@@ -1,6 +1,7 @@
 // Every screen outside the race, and moving between them by mouse, touch, keyboard or gamepad.
 // Screens come in two kinds: `side` sits on a curved sweep of colour with the race still
 // showing, `stage` is the full-screen showroom in stage.js.
+import { toggleFull, needsHomeScreen } from '../fullscreen.js';
 import { buildTrack } from '../track.js';
 import { Stage } from './stage.js';
 import { OPTIONS, settings, change, reset, onChange } from '../settings.js';
@@ -70,6 +71,7 @@ export class Menus {
     clearTimeout(this.end); clearTimeout(this.slow); this.pace = 1;
     if (name === from) return; // already there, or on the way: let it arrive
     const turn = ++this.turn, stale = () => turn !== this.turn;
+    if (from === 'layout') this.layout.end();
     this.screen = name || null; this.last = from; document.body.dataset.screen = 'moving';
     const ready = () => { document.body.dataset.screen = name || 'race'; this.focus(); };
     this.fill(name);
@@ -88,7 +90,7 @@ export class Menus {
   go(name) { this.chirp(true); if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help') this.cameFrom = this.screen; if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show(this.mode === 'cup' ? 'cups' : 'tracks'), calm ? 0 : 330); return; } this.show(name); }
   act(what) {
     const S = this.screen; if (what !== 'prev' && what !== 'next' && what !== 'random') this.chirp(what === 'back' ? 'back' : true);
-    if (what === 'prev' || what === 'next') { const d = what === 'prev' ? -1 : 1; if (S === 'cars') this.choose(d); if (S === 'tracks') this.seek(d); if (S === 'cups') this.reach(d); }
+    if (what === 'prev' || what === 'next') { const d = what === 'prev' ? -1 : 1; if (S === 'cars') this.choose(d); if (S === 'tracks') this.seek(d); if (S === 'cups') this.reach(d); if (S === 'layout') { this.layout.pick(d); this.chirp(); } }
     if (what === 'random') this.random();
     if (what === 'back') this.back();
     if (what === 'resume') this.resume();
@@ -102,11 +104,13 @@ export class Menus {
     if (what === 'quit' || what === 'home') { if (S === 'results') this.seal(); this.dress(); this.home(); }
     if (what === 'race') { const m = this.playable[this.track]; sessionStorage.setItem('drift-mode', this.mode); if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; document.body.dataset.screen = 'loading'; setTimeout(() => this.pickMap(m.id), 260); } }
     if (what === 'reset') this.defaults();
-    if (what === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+    if (what === 'layout') this.show('layout');
+    if (what === 'hud-reset') this.layout.reset();
+    if (what === 'full') toggleFull();
   }
   back() {
     const S = this.screen;
-    if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); }
+    if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout') this.show('settings'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); }
   }
   focus() { const el = this.screen && $(this.screen); if (!el || (document.body.classList.contains('touch') && !document.body.classList.contains('pad'))) { document.activeElement?.blur?.(); return; } (el.querySelector('.btn.main') || el.querySelector('.btn, input'))?.focus({ preventScroll: true }); }
 
@@ -119,6 +123,7 @@ export class Menus {
       $('paused-info').textContent = solo ? `Time trial. ${B ? `Your best lap is ${clock(B.t)}.` : 'Finish a lap to set a time.'}` : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}. ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
     if (name === 'settings') { this.undo = null; this.switches(); }
     if (name === 'cars') this.car();
+    if (name === 'layout') this.layout.begin();
     if (name === 'tracks') this.map_();
     if (name === 'cups') this.cup_();
   }
@@ -126,7 +131,9 @@ export class Menus {
   options() {
     const groups = [...new Set(OPTIONS.map((o) => o.group))].map((g) => {
       const f = document.createElement('fieldset'); f.innerHTML = `<legend>${g}</legend>`; f.append(...OPTIONS.filter((o) => o.group === g).map((o) => this.option(o)));
-      if (g === 'Screen' && document.fullscreenEnabled) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'full'; b.setAttribute('role', 'switch'); b.innerHTML = '<span>Full screen</span><i></i>'; f.append(b); } return f;
+      if (g === 'Screen') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'layout'; b.innerHTML = '<span>Customise HUD</span><output>Move, resize, fade</output>'; f.append(b); }
+      if (g === 'Screen' && needsHomeScreen()) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'To play full screen on an iPhone, tap Share, then Add to Home Screen.'; f.append(p); }
+      if (g === 'Screen' && document.fullscreenEnabled) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'full'; b.setAttribute('role', 'switch'); b.innerHTML = '<span>Full screen <kbd>F</kbd></span><i></i>'; f.append(b); } return f;
     });
     const list = $('options'); list.replaceChildren(...groups);
     // Shows there is more below, until you reach the end.
@@ -143,6 +150,7 @@ export class Menus {
   }
   // Left and right on a setting
   nudge(el, d) {
+    if (el?.type === 'range' && !el.dataset.key) { el.value = +el.value + d * el.step; el.dispatchEvent(new Event('input')); this.chirp(); return true; } // Customise HUD
     const o = OPTIONS.find((q) => q.key === el?.dataset?.key); if (!o) return false;
     if (o.type === 'range') change(o.key, settings[o.key] + d * o.step); else if (o.type === 'toggle') change(o.key, d > 0); else { const n = o.choices.length, at = o.choices.findIndex(([id]) => id === settings[o.key]); change(o.key, o.choices[(at + d + n) % n][0]); }
     this.chirp(); return true;

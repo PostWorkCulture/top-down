@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#151a3a">
   <title>Top Down</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Top Down">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23151a3a'/><circle cx='16' cy='16' r='12.500' fill='%23fff'/><path d='M9 10h14v4.200h-4.700V24h-4.600v-9.800H9z' fill='%23151a3a'/></svg>">
   <script>try { const f = JSON.parse(localStorage.getItem('drift-flood')); for (const k in f) document.documentElement.style.setProperty('--' + k, f[k]); } catch {}</script>
 </head>
@@ -21,7 +27,7 @@
     <div id="rig" aria-hidden="true">
       <div id="held"></div><kbd id="held-key">E</kbd>
     </div>
-    <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>↑</kbd><kbd>↓</kbd> go and brake</span><span><kbd class="wide">Space</kbd> turbo</span><span><kbd>E</kbd> pickup</span></div>
+    <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>↑</kbd><kbd>↓</kbd> go and brake</span><span><kbd class="wide">Space</kbd> turbo</span><span><kbd>F</kbd> full screen</span><span><kbd>E</kbd> pickup</span></div>
   </div>
   <div id="pads" class="hud">
     <div id="stick-zone"></div>
@@ -70,6 +76,16 @@
     <p id="gpu-tip" hidden>Not running smoothly? Your browser is using the built-in graphics. In Windows, open Settings, Display, Graphics and set your browser to High performance.</p>
   </section>
 
+  <section id="layout" class="screen" aria-label="Customise HUD">
+    <div class="card">
+      <div class="who"><button class="round" data-do="prev" type="button" aria-label="Previous item"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2 id="layout-name" aria-live="polite"></h2><button class="round" data-do="next" type="button" aria-label="Next item"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button></div>
+      <p>Drag to move. Tap to choose.</p>
+      <label class="btn opt"><span>Size</span><input id="layout-size" type="range" min="50" max="200" step="5"><output></output></label>
+      <label class="btn opt"><span>Transparency</span><input id="layout-clear" type="range" min="0" max="90" step="5"><output></output></label>
+      <nav><button class="btn" data-do="hud-reset" type="button">Reset all</button><button class="btn main" data-do="back" type="button">Done</button></nav>
+    </div>
+  </section>
+
   <section id="help" class="screen side page" aria-label="How to play">
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>How to play</h2></header>
     <div class="how">
@@ -79,6 +95,7 @@
       <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go and brake</dd></div>
       <div><dt><kbd class="wide">Space</kbd></dt><dd>Turbo</dd></div>
       <div><dt><kbd>E</kbd></dt><dd>Use your pickup</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
     </dl>
     <p class="thumbs">Steer with your left thumb. Go, brake and turbo are under your right. Your pickup appears above them when you have one.</p>
     </div>

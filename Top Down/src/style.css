@@ -30,7 +30,7 @@ html, body { height: 100%; overflow: hidden; background: var(--flood); overscrol
 
 /* ---------- Shared pieces ---------- */
 .screen { position: fixed; inset: 0; color: var(--on); opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
-[data-screen='loading'] #loading, [data-screen='title'] #title, [data-screen='settings'] #settings, [data-screen='help'] #help, [data-screen='paused'] #paused, [data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results { opacity: 1; visibility: visible; transition: opacity .22s; }
+[data-screen='loading'] #loading, [data-screen='title'] #title, [data-screen='settings'] #settings, [data-screen='help'] #help, [data-screen='paused'] #paused, [data-screen='layout'] #layout, [data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results { opacity: 1; visibility: visible; transition: opacity .22s; }
 h1, h2, .logo, .btn { font-family: var(--show); font-weight: 400; }
 h2 { font-size: 1.7rem; line-height: 1.1; }
 
@@ -129,7 +129,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 
 /* ---------- In the race ---------- */
 .hud { position: fixed; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
-[data-screen='race'] .hud { opacity: 1; visibility: visible; transition: opacity .3s .15s; }
+:is([data-screen='race'], [data-screen='layout']) .hud { opacity: 1; visibility: visible; transition: opacity .3s .15s; }
 #hud { inset: 0; }
 #standing { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; }
 #place { position: relative; z-index: 1; width: 6.2rem; height: 6.2rem; border-radius: 50%; background: var(--white); border: .42rem solid var(--ink); box-shadow: inset 0 0 0 .34rem var(--car); display: flex; align-items: baseline; justify-content: center; font-family: var(--show); line-height: 5.3rem; }
@@ -171,7 +171,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 #fps { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); translate: -50% 0; background: var(--ink); color: var(--white); border-radius: 9em; padding: .2rem 1rem .25rem; font-variant-numeric: tabular-nums; z-index: 5; }
 
 /* ---------- Touch ---------- */
-#pads { display: none; } .touch #keys, .touch #held, .touch #held-key { display: none; }
+#pads { display: none; } .touch #keys, .touch #held, .touch #held-key, .touch .opt kbd { display: none; } .opt kbd { font-size: .8em; margin-left: .35rem; }
 .touch #pads { display: block; inset: 0; touch-action: none; }
 [data-screen='race'].touch #pads > * { pointer-events: auto; }
 #stick-zone { position: absolute; left: 0; bottom: 0; width: 46%; height: 72%; touch-action: none; }
@@ -185,10 +185,19 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 #pad-turbo { right: calc(max(22px, env(safe-area-inset-right)) + 82px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 104px); width: 88px; height: 88px; background: conic-gradient(var(--turbo-c) calc(var(--turbo) * 360deg), rgb(255 255 255 / .35) 0); }
 #pad-turbo::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--ink); } #pads span { position: relative; display: grid; place-items: center; } #pads svg { width: 42px; }
 .turbo-ready #pad-turbo::before { background: var(--turbo-c); }
-#pad-use { right: calc(max(22px, env(safe-area-inset-right)) - 2px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 160px); width: 84px; height: 84px; background: var(--item); scale: 0; transition: scale .12s, transform .08s !important; } body[data-item]:not([data-item='']) #pad-use { scale: 1; transition: scale .35s var(--spring), transform .08s !important; }
+#pad-use { right: calc(max(22px, env(safe-area-inset-right)) - 2px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 160px); width: 84px; height: 84px; background: var(--item); scale: 0; transition: scale .12s, transform .08s !important; } body[data-item]:not([data-item='']) #pad-use { scale: var(--hs, 1); transition: scale .35s var(--spring), transform .08s !important; }
 .touch #minimap { bottom: auto; top: calc(var(--t) + 4rem); width: clamp(84px, 20vmin, 140px); }
 
 .touch .btn:not(.opt) { min-height: 2.9rem; } .touch .btn.opt { min-height: 2.2rem; }
+
+/* ---------- Customise HUD: --hx --hy moved by, --hs size, --ho how solid. Set in ui/layout.js ---------- */
+#standing, #gap, #minimap, #pause, #stick, #pads button { translate: var(--hx, 0) var(--hy, 0); } #standing, #gap, #minimap, #pause, #stick, #pads button:not(#pad-use) { scale: var(--hs, 1); } #standing, #minimap, #pause, #stick, #pads button, #hud #gap.show { opacity: var(--ho, 1); }
+#standing, #gap { transform-origin: 0 0; } #stick.on { translate: none; }
+#layout { display: grid; place-items: center; pointer-events: none; } #layout .card { --on: var(--white); --key: var(--white); --key-on: var(--ink); --well: rgb(255 255 255 / .24); pointer-events: auto; width: min(23rem, 88vw); display: grid; gap: .5rem; padding: 1rem; border-radius: 1.8rem; background: var(--ink); color: var(--white); text-align: center; transition: opacity .15s; }
+#layout .who { display: grid; grid-template-columns: auto 1fr auto; align-items: center; } #layout h2 { font-size: 1.35rem; line-height: 1.1; } #layout .round { width: 2.7rem; height: 2.7rem; } #layout p { font-size: 1rem; line-height: 1.25; opacity: .8; } #layout .opt { grid-template-columns: 7.6rem 1fr 3.2rem; } #layout nav { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .2rem; } #layout nav .btn { font-size: 1.3rem; }
+.dragging #layout .card { opacity: .1; } .note { font-size: 1rem; line-height: 1.3; padding: .2rem .75rem .4rem; opacity: .85; }
+#layout .card { touch-action: none; cursor: move; } @media (max-aspect-ratio: 9/10) { #layout { place-items: start center; padding-top: max(9.2rem, 22.8vh); } } [data-screen='layout'] :is(#rig, #keys) { display: none; } [data-screen='layout'] #stick-zone { pointer-events: none !important; }
+[data-screen='layout'] :is(#standing, #gap, #minimap, #pause, #stick, #pads button) { pointer-events: auto !important; touch-action: none; cursor: move; outline: .16rem dashed rgb(255 255 255 / .85); outline-offset: .22rem; } [data-screen='layout'] .picked { outline: .3rem solid #ffd84a !important; } [data-screen='layout'] :is(#standing, #minimap) { border-radius: 1rem; }
 
 /* ---------- Tall, narrow screens: a phone held upright ---------- */
 @media (max-aspect-ratio: 9 / 10) { .touch .btn.opt { min-height: 2.6rem; } }

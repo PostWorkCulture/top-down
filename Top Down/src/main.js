@@ -14,6 +14,7 @@ import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
 import { Particles, Skids, carEffects, bakeMarks } from './fx.js';
 import { Hints, hinted } from './hints.js';
+import { startFull, keepFull } from './fullscreen.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
@@ -22,6 +23,7 @@ import { Sound } from './audio.js';
 import { Hud } from './hud.js';
 import { Callouts } from './callouts-view.js';
 import { Menus } from './ui/menus.js';
+import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
 import { loadRecords, playOut } from './records.js';
 import { layout } from './layouts.js';
@@ -33,7 +35,7 @@ import { Trial } from './trial.js';
 import { GhostView } from './ghost-view.js';
 
 const $ = (id) => document.getElementById(id);
-const params = new URLSearchParams(location.search);
+const params = new URLSearchParams(location.search); startFull();
 const touch = matchMedia('(pointer: coarse)').matches;
 const tier = params.get('q') || (touch ? 'low' : 'high');
 const QUALITY = {
@@ -161,7 +163,7 @@ async function boot() {
   }
   function begin() {
     sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
-    setState('race'); document.activeElement?.blur?.();
+    setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
     snapCamera(); hud.start(race); calls.reset(); ui.show(null);
   }
   // Back to the title, with the computer driving
@@ -180,12 +182,12 @@ async function boot() {
   volumes(); sound.announcer = settings.announcer; setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
   const ui = new Menus({
-    renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
+    layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
     resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
     pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); },
     // Another map means loading the page again. It goes straight into the race.
-    pickMap(id) { localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (params.has('map')) location.search = ''; else location.reload(); },
-    pickCup(id) { takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
+    pickMap(id) { keepFull(); localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (params.has('map')) location.search = ''; else location.reload(); },
+    pickCup(id) { keepFull(); takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
   });
   $('pause').onclick = () => { if (state === 'race') setPaused(true); }; // pausing the celebration would lose the results
 

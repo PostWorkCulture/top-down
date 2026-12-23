@@ -7,7 +7,7 @@ const KEYS = {
   ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'go', w: 'go', ArrowDown: 'brake', s: 'brake',
   ' ': 'turbo', e: 'use',
 };
-const PRESS = { Enter: 'enter', r: 'restart', p: 'pause', Escape: 'pause', m: 'mute', f: 'fps', ArrowLeft: 'left', ArrowRight: 'right' };
+const PRESS = { Enter: 'enter', r: 'restart', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right' };
 const REACH = 52; // how far the thumb moves for full lock, in pixels
 
 // Sensitivity bends the middle of the range. Full lock is always full lock, so
@@ -37,16 +37,16 @@ export class Controls {
     const zone = $('stick-zone'), base = $('stick'), knob = $('knob'), S = this.stick;
     zone.addEventListener('pointerdown', (e) => {
       if (S.id !== null) return;
-      wake(); S.id = e.pointerId; zone.setPointerCapture?.(e.pointerId); S.x0 = e.clientX; S.y0 = e.clientY; S.x = 0;
+      wake(); S.id = e.pointerId; zone.setPointerCapture?.(e.pointerId); S.x0 = e.clientX; S.y0 = e.clientY; S.x = 0; S.k = parseFloat(base.style.getPropertyValue('--hs')) || 1; // its size, see Customise HUD
       base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`; base.classList.add('on');
     });
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== S.id) return;
       let dx = e.clientX - S.x0, dy = e.clientY - S.y0; const l = Math.hypot(dx, dy);
-      if (l > REACH) { dx *= REACH / l; dy *= REACH / l; }
-      const x = Math.max(-1, Math.min(1, (e.clientX - S.x0) / REACH)), dead = 0.12;
+      const far = REACH * S.k; if (l > far) { dx *= far / l; dy *= far / l; }
+      const x = Math.max(-1, Math.min(1, (e.clientX - S.x0) / far)), dead = 0.12;
       S.x = Math.abs(x) < dead ? 0 : (Math.sign(x) * (Math.abs(x) - dead)) / (1 - dead);
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      knob.style.transform = `translate(${dx / S.k}px, ${dy / S.k}px)`;
     });
     const drop = (e) => { if (e.pointerId === S.id) this.release(true); };
     zone.addEventListener('pointerup', drop); zone.addEventListener('pointercancel', drop);
