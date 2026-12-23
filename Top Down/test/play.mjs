@@ -1,0 +1,68 @@
+// Checks pickups, oil, shockwaves and the crowd without any graphics.
+import assert from 'node:assert/strict';
+import { MAPS } from '../src/maps/index.js';
+import { buildTrack } from '../src/track.js';
+import { Race, place, step } from '../src/sim.js';
+import { KIND } from '../src/fx.js';
+
+for (const m of MAPS.filter((q) => q.data)) {
+console.log(m.name);
+for (const [what, kind] of Object.entries(m.data.bits || {})) assert(KIND[kind] || what === 'hammer', `${m.name}: there is no effect called ${kind}`);
+const T = buildTrack(m.data), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
+const fresh = () => { const r = new Race(T); r.count = 0; r.time = 2; /* after any plunger has fired */ r.cars.forEach((c, k) => place(T, c, T.n * 0.25 + k * 60 | 0, 0)); return r; };
+const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+{ // every pickup and person is somewhere sensible
+  const { play } = fresh(), crowds = play.groups.filter((g) => !g.kind), people = crowds.flatMap((g) => g.people);
+  console.log(play.boxes.length, 'pickups,', people.length, 'people in', crowds.length, 'groups,', people.filter((p) => !p.behind).length, 'on the track side');
+  for (const b of play.boxes) for (let k = -20; k <= 20; k++) assert(!T.gap[T.next(b.i, k)], `pickup too close to a jump at ${T.u[b.i]}`);
+  for (const g of crowds) assert(g.people.length > 8, 'group lost its people');
+  for (const p of people) assert(Math.abs((p.hx - T.x[p.i]) * T.nx[p.i] + (p.hz - T.z[p.i]) * T.nz[p.i]) > 6.9, 'someone is standing in the racing line');
+}
+{ // pickups: turbo fills the meter, others go in the slot, and they come back
+  for (const kind of ['turbo', 'oil', 'shock']) {
+    const r = fresh(), p = r.player, b = r.play.boxes.find((q) => q.kind === kind);
+    place(T, p, b.i, b.lat); r.play.boxes.forEach((q) => { if (q !== b) q.t = 9; }); r.update(dt, idle);
+    if (kind === 'turbo') assert.equal(p.turbo, 1); else assert.equal(p.item, kind);
+    assert(b.t > 0); place(T, p, (b.i + 200) % T.n, 0); for (let k = 0; k < 120 * 5; k++) r.play.update(dt, r); assert(b.t <= 0, 'pickup should return');
+  }
+}
+{ // one press uses one thing: the item first, then turbo on the next press
+  const r = fresh(), p = r.player; place(T, p, 100, 0, 20); p.item = 'oil'; p.turbo = 1;
+  for (let k = 0; k < 40; k++) r.update(dt, { ...idle, throttle: 1, use: true });
+  assert.equal(p.item, null); assert.equal(r.play.slicks.length, 1); assert.equal(p.turbo, 1, 'holding the button must not also burn turbo');
+  r.update(dt, idle); r.update(dt, { ...idle, turbo: true }); assert(p.boost > 0 && p.turbo === 0);
+  assert.equal(p.spin, 0, 'you should not slip on your own oil as you drop it');
+  // a following car spins on it, then recovers
+  const o = r.cars[3], s = r.play.slicks[0]; place(T, o, s.i - 12, s.lat, 25); let spun = 0;
+  for (let k = 0; k < 240; k++) { step(T, o, { steer: 0, throttle: 1, brake: false }, dt); r.play.update(dt, r); if (o.spin > 0) spun++; }
+  assert(spun > 60 && o.spin === 0, 'oil should spin a car for a moment'); assert(Number.isFinite(o.x));
+}
+{ // shockwave shoves cars away, not the one who fired it
+  const r = fresh(), [p, a] = r.cars; place(T, p, 100, 0, 20); place(T, a, 106, 2, 20); const d = near(p, a), v = p.vx;
+  p.fire = 'shock'; r.play.update(dt, r); assert.equal(p.vx, v); for (let k = 0; k < 40; k++) for (const c of [p, a]) step(T, c, { steer: 0, throttle: 0, brake: false }, dt);
+  assert(near(p, a) > d + 3, 'the other car should be pushed clear');
+}
+{ // driving through the crowd sends people flying, and they all walk back
+  const r = fresh(), p = r.player, g = r.play.groups.find((q) => !q.kind), who = g.people.find((q) => !q.behind); who.nerve = 1;
+  const lat = (who.hx - T.x[who.i]) * T.nx[who.i] + (who.hz - T.z[who.i]) * T.nz[who.i]; place(T, p, who.i - 6, lat, 30);
+  let top = 0; for (let k = 0; k < 60; k++) { step(T, p, { steer: 0, throttle: 1, brake: false }, dt); r.play.update(dt, r); top = Math.max(top, who.y - who.hy); }
+  assert(p.bowled > 0 && top > 1, 'they should fly'); assert(p.speed > 20, 'and barely slow you down');
+  place(T, p, (who.i + (T.n >> 1)) % T.n, 0); for (let k = 0; k < 120 * 14; k++) r.play.update(dt, r);
+  assert(g.people.every((q) => q.state === 'cheer' && near(q, { x: q.hx, z: q.hz }) < 0.01), 'everyone should be back in place');
+}
+{ // whole races: everything gets used and nothing breaks. Some of it is luck (nobody hits the oil in about one race in eight), so it has up to three races to turn up
+  const seen = {}, all = ['pickup', 'oil', 'shock', 'spin', 'bowl', 'dive'];
+  for (let go = 0; go < 3 && (!go || all.some((k) => !seen[k])); go++) {
+  const r = new Race(T, { autopilot: true }); let n = 0;
+  while (r.cars.some((c) => !c.finished) && n++ < 120 * 420) {
+    r.update(dt, idle); for (const e of r.play.events.splice(0)) seen[e.type] = (seen[e.type] || 0) + 1;
+  }
+  console.log('one race:', JSON.stringify(seen), 'bowled each', r.cars.map((c) => c.bowled).join(' '));
+  assert(r.cars.every((c) => c.finished), 'everyone should finish');
+  for (const q of r.play.groups.flatMap((g) => g.people)) assert(Number.isFinite(q.x + q.y + q.z));
+  }
+  for (const k of all) assert(seen[k] > 0, `no ${k} in three races`);
+}
+}
+console.log('OK');

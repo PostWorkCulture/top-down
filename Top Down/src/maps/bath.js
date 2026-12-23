@@ -1,0 +1,100 @@
+// Bathtub. x = east, z = south (towards the camera), the rim is y = 0. You race
+// up the right-hand rim, across the tap end, down the left rim and jump in.
+// The way out is up through a shampoo bottle, over the near end on to the bath
+// mat, and back up a towel. Same format as pool.js, plus:
+//   hazards: moving things, see hazards.js. The flood changes the water each lap
+//   top: the area the scenery counts as the table top, when there is no table
+//   bits: what flies off things when they are hit
+const TUB = -18, FLOOR = -28;
+export default {
+  id: 'bath',
+  pace: 0.98,
+  name: 'Bathtub',
+  laps: 3,
+  clean: true, dry: true, fall: -70, top: [-140, -350, 140, 262], bits: { suds: 'suds', soaps: 'suds', pearls: 'petal' },
+  points: [
+    [117, 120, 0, { surf: 'tarmac', edge: 'wall', land: 'tile', bridge: false, drop: false }],
+    [117, 50, 0],
+    [117, -30, 0],
+    [117, -110, 0, { jump: true }], // over the soap dish
+    [117, -166, 0],
+    [110, -250, 0],
+    [76, -294, 0, { mark: 'arrow' }],
+    [18, -306, 0],
+    [-44, -304, 0],
+    [-94, -280, 0],
+    [-118, -232, 0],
+    [-119, -170, 0],
+    [-118, -100, 0],
+    [-107, -50, 0.6, { jump: true, spring: 1.35 }], // off the diving board and into the bath
+    [-64, -8, TUB, { wild: 110, surf: 'enamel' }],
+    [-10, 12, TUB],
+    [42, 38, TUB],
+    [55, 80, TUB],
+    [22, 112, TUB],
+    [-26, 122, TUB],
+    [-53, 146, TUB + 0.3, { wild: false, surf: 'tarmac' }], // back on the road
+    [-55, 175, -11.5, { jump: true, spring: 1.55 }], // the rubber duck throws you out of the bath
+    [-54, 226, 2],
+    [-51, 247, 2],
+    [-47, 268, 2.4, { jump: true }], // over the end
+    [-34, 318, FLOOR, { wild: 90, surf: 'rug' }], // the bath mat
+    [-6, 372, FLOOR],
+    [44, 404, FLOOR],
+    [94, 404, FLOOR],
+    [116, 372, FLOOR + 0.4, { wild: false, surf: 'tarmac' }], // up the towel
+    [119, 326, -15],
+    [118, 284, -2.4],
+    [117, 252, 0.4],
+    [117, 190, 0],
+  ],
+  ground: [
+    { box: [97, -350, 140, 262], y: -0.4 }, { box: [-140, -350, -97, 262], y: -0.4 }, { box: [-140, -350, 140, -240], y: -0.4 }, { box: [-140, 218, 140, 262], y: -0.4 },
+    { box: [-99, -242, 99, 220], y: TUB, tide: true }, { box: [-700, -800, 700, 700], y: FLOOR }, // the tub, and the bathroom floor
+  ],
+  solids: [
+    // The sides of the tub
+    { kind: 'side', x: 103, z: -11, y: TUB, w: 12, d: 462, h: 16, wall: true }, { kind: 'side', x: -103, z: 40, y: TUB, w: 12, d: 360, h: 16, wall: true }, { kind: 'side', x: 31, z: 224, y: TUB, w: 134, d: 12, h: 16, wall: true }, { kind: 'side', x: -86, z: 224, y: TUB, w: 26, d: 12, h: 16, wall: true },
+    // The sponge: four legs with three ways through
+    { kind: 'leg', x: -10.6, z: 71.8, y: TUB, w: 25, d: 15, h: 17, turn: -0.464 }, { kind: 'leg', x: 9.1, z: 38.4, y: TUB, w: 25, d: 9, h: 17, turn: -0.464 }, { kind: 'leg', x: 22.9, z: 11.6, y: TUB, w: 25, d: 9, h: 17, turn: -0.464 }, { kind: 'leg', x: 39.4, z: -22, y: TUB, w: 25, d: 15, h: 17, turn: -0.464 },
+    { kind: 'soap', x: 20, z: 88, y: TUB, w: 26, d: 15, h: 8, turn: 0.5 }, { kind: 'submarine', x: 76, z: 128, y: TUB, w: 40, d: 14, h: 15, turn: 1.1 },
+    // On the mat: a pair of slippers, a loo-roll tube to drive through, and the scales
+    { kind: 'slipper', x: -36, z: 385, w: 48, d: 19, h: 10, turn: -0.9 }, { kind: 'slipper', x: 18, z: 344, w: 48, d: 19, h: 10, turn: -0.75 },
+    { kind: 'tube', x: 54, z: 421.5, w: 38, d: 3, h: 20, turn: -0.02, wall: true }, { kind: 'tube', x: 54, z: 390.5, w: 38, d: 3, h: 20, turn: -0.02, wall: true },
+    { kind: 'brush', x: 78, z: 366, w: 40, d: 9, h: 6, turn: 0.35 },
+  ],
+  roofs: [{ kind: 'sponge', x: 16, z: 25, w: 27, d: 108, turn: -0.464 }, { kind: 'loo', x: 54, z: 406, w: 38, d: 32, turn: -0.02 }],
+  covers: [{ kind: 'curtain', u: [9.55, 10.7] }],
+  routes: [
+    { name: 'Bath rack', from: 2.04, to: 7.19, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'tile', look: 'rack', bridge: true, ai: 0.25,
+      points: [[98.3, -64.8, 1], [76.7, -141.5, 2.6], [52.5, -201.7, 2.6], [41.1, -258.1, 1]] },
+    { name: 'Plughole dash', from: 7.45, to: 12.37, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'tile', look: 'rack', bridge: true, retry: true, ai: 0.25,
+      points: [[-44.5, -262.2, -1], [-57.4, -218.7, -4.4], [-75.3, -171, -4.4, { drop: false }], [-93.1, -143.2, -1]] },
+  ],
+  hazards: [
+    { kind: 'flood', levels: [TUB + 1.5, TUB + 6.5, TUB - 1.5], floor: TUB, box: [-99, -242, 99, 220], surf: ['water', 'foam', 'enamel'] }, // shallow, bubbles, and then somebody pulls the plug
+    { kind: 'pull', look: 'plug', x: -40, z: -190, r: 62, pull: 62, swirl: 26 },
+    { kind: 'ripple', look: 'drip', x: 0, z: -218, r: 330, speed: 46, period: 9, up: 3.4, push: 5, floor: TUB },
+  ],
+  toys: [{ u: 14.9, lat: -15, kind: 'duck', r: 4.2 }, { u: 16.75, lat: -14, kind: 'duck', r: 4.2 }, { u: 18.5, lat: 16, kind: 'duck', r: 4.2 }],
+  pickups: [{ u: 4.4, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 31.3, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5, kind: 'rocket' }, { route: 1, at: 0.5, kind: 'shield' }],
+  boosts: [{ u: 1, lat: 5 }, { u: 30.6, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],
+  smash: [
+    { u: 1.5, kind: 'soaps', lat: 8, n: 2, gap: 6 }, { u: 5.3, kind: 'suds', lat: 7, n: 3, gap: 5 }, { u: 8.4, kind: 'soaps', lat: -8, n: 2, gap: 6 }, { u: 11.7, kind: 'pearls', lat: -8, n: 3, gap: 4 },
+    { u: 25.4, kind: 'pearls', lat: -9, n: 4, gap: 4 }, { u: 28.2, kind: 'soaps', lat: 14, n: 2, gap: 5 }, { u: 31.7, kind: 'soaps', lat: -8, n: 2, gap: 6 }, { u: 32.6, kind: 'suds', lat: 8, n: 3, gap: 5 },
+    { route: 0, at: 0.4, kind: 'pearls', lat: 2.6, n: 2, gap: 4 }, { route: 1, at: 0.6, kind: 'suds', lat: -2 },
+  ],
+  herds: [{ u: 4.7, kind: 'frog', n: 8, spread: 8 }, { u: 11.2, kind: 'frog', n: 8, spread: 8 }, { u: 32.2, kind: 'frog', n: 8, spread: 8 }],
+  things: [
+    { kind: 'shampoo', x: 124, z: -330, y: -0.4, r: 9, h: 31 }, { kind: 'candle', x: -122, z: -326, y: -0.4, r: 9, h: 18 }, { kind: 'dish', x: -72, z: -336, y: -0.4, r: 10, h: 8 }, { kind: 'cup', x: 68, z: -336, y: -0.4, r: 8, h: 28 },
+    { kind: 'basket', x: 218, z: -120, y: FLOOR, r: 46, h: 78 }, { kind: 'plant', x: 224, z: 210, y: FLOOR, r: 30, h: 84 }, { kind: 'scales', x: -222, z: 120, y: FLOOR, w: 84, d: 84, h: 10, turn: 0.2 }, { kind: 'boat', x: 172, z: 456, y: FLOOR, r: 27, h: 29, turn: 0.6 }, { kind: 'loorolls', x: -126, z: 420, y: FLOOR, r: 28, h: 44 }, { kind: 'stool', x: -236, z: -150, y: FLOOR, r: 40, h: 54 },
+  ],
+  crowds: [
+    { u: 0.5, side: 'both', n: 28, spread: 13 },
+    { u: 5.6, side: 1, n: 26, spread: 11 },
+    { u: 8.0, side: 1, n: 22, spread: 9 },
+    { u: 11.6, side: 1, n: 18, spread: 8 },
+    { u: 22.8, side: 'both', n: 18, spread: 6 },
+    { u: 32.6, side: 'both', n: 26, spread: 11 },
+  ],
+};

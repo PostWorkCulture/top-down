@@ -1,0 +1,129 @@
+// The showroom: a colour, giant lettering, and a real car in front of it. Cars also get a
+// picture behind them (backdrops.js), and a theme with `gloss` reflects the car in the floor.
+// Used for choosing a car, choosing a map and the results. It draws straight to the
+// screen instead of the race, so the race costs nothing while it is up.
+import * as THREE from 'three';
+import { Fleet, STYLES } from '../car.js';
+import { cupModel } from './cups.js';
+import { backdrop } from './backdrops.js';
+
+const TILT = -0.05; // lettering leans uphill, in radians
+const ease = (t) => 1 - (1 - t) ** 3;
+const WIPE = 0.62, IN = 0.85, OUT = 0.5; // seconds
+
+const parked = () => ({ style: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, hit: 0, steer: 0, surf: 'tarmac', invuln: 0, boost: 0, air: false, whirl: 0 });
+
+export class Stage {
+  constructor(renderer, envMap, noise) {
+    this.r = renderer; this.noise = noise; this.cup = this.gone = null; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(22, 1, 1, 90);
+    this.scene.environment = envMap; this.scene.environmentIntensity = 0.5;
+    const sun = (this.sun = new THREE.DirectionalLight(0xfff0d2, 2.7)); sun.position.set(3, 10, 4.5); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
+    Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 26 });
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.34 })); this.floor.receiveShadow = true;
+    this.scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe6ff, 0x8a8478, 1.05), this.floor);
+    this.now = parked(); this.old = parked(); this.fleet = new Fleet([this.now, this.old], envMap); this.scene.add(this.fleet.root);
+
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
+    const u = (this.u = {
+      tCar: { value: this.rt.texture }, uSize: { value: new THREE.Vector2(1, 1) }, uWipe: { value: 1 }, uGap: { value: 1 },
+      uFlood: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uShade: { value: new THREE.Vector3() },
+      tOld: { value: null }, tNew: { value: null }, tMirror: { value: null }, uMirror: { value: 0 },
+    });
+    // Everything inside the moving circle is the new screen, everything outside the old one.
+    const mat = new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, uniforms: u,
+      vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `uniform sampler2D tCar, tOld, tNew, tMirror; uniform vec2 uSize; uniform float uWipe, uGap, uMirror; uniform vec3 uFlood[2], uShade; varying vec2 v;
+        vec3 film(vec4 c){ vec3 x = c.rgb / max(c.a, .001) * .8; return pow(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14), 0., 1.), vec3(.4545)); }
+        void main(){
+          vec2 p = vec2(v.x, 1. - v.y) * uSize; float R = 1.25 * max(uSize.x, uSize.y), reach = R - sqrt(R * R - uSize.y * uSize.y * 1.103) + 60. * uGap;
+          float edge = mix(-70. * uGap, uSize.x + reach + 4., uWipe), d = length(p - vec2(edge - R, uSize.y * 1.05)) - R;
+          vec4 p0 = texture2D(tOld, v), p1 = texture2D(tNew, v); vec3 a = mix(uFlood[0], p0.rgb, p0.a), b = mix(uFlood[1], p1.rgb, p1.a);
+          float w = 11. * uGap, m = min(abs(d + 14. * uGap), abs(d + 46. * uGap)) - w * .5;
+          vec3 bg = mix(b, a, smoothstep(-.7, .7, d)); if (uWipe < 1.) bg = mix(uShade, bg, smoothstep(-.7, .7, m));
+          if (uMirror > 0.) { vec4 m = texture2D(tMirror, v); bg = mix(bg, film(m), clamp(m.a, 0., 1.) * uMirror); }
+          vec4 c = texture2D(tCar, v); gl_FragColor = vec4(mix(bg, film(c), clamp(c.a, 0., 1.)), 1.);
+        }`,
+    });
+    this.paper = new THREE.Scene(); this.paper.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)); this.flat = new THREE.Camera();
+    this.words = [0, 1].map(() => { const cv = document.createElement('canvas'), t = new THREE.CanvasTexture(cv); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { cv, t, text: '' }; });
+    this.t = 9; this.wipe = 9; this.spin = 0; this.drag = 0; this.idle = 0; this.view = { x: 0.5, y: 0.58, size: 0.5 }; this.home = false; this.leaving = false; this.party = 0;
+    this.cur = null;
+  }
+
+  // Changes the colour, lettering and car. `view` places the car: x and y across the
+  // screen, size as a share of the width. cup: { id, locked }, shown instead of a car.
+  // stay: only the lettering changes, whatever is on show stays where it is.   art: with the car's picture behind it.
+  set({ theme, text, style = null, cup = null, view, instant = false, party = false, stay = false, art = false }) {
+    if (view) this.view = view;
+    const u = this.u, now = this.cur || { theme, text: '' }, col = (v, c) => { const k = new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace); v.set(k.r, k.g, k.b); };
+    this.words.reverse(); Object.assign(this.words[1], { text, theme, art: style !== null && art ? theme.art : null }); this.write(this.words[1]);
+    u.tOld.value = this.words[0].t; u.tNew.value = this.words[1].t;
+    col(u.uFlood.value[0], now.theme.flood); col(u.uFlood.value[1], theme.flood); col(u.uShade.value, theme.shade);
+    this.floor.material.color.setStyle(theme.shade).multiplyScalar(0.12);
+    this.wipe = instant ? WIPE : 0; u.uWipe.value = instant ? 1 : 0; this.cur = { theme, text }; this.party = party ? 1 : 0; if (stay) return;
+    if (this.gone) this.scene.remove(this.gone); this.gone = instant ? null : this.cup; if (this.gone) { this.goneT = 0; this.goneX = this.gone.position.x; } else if (this.cup) this.scene.remove(this.cup);
+    this.cup = cup ? cupModel(cup.id, this.noise, cup.locked) : null; if (this.cup) { if (this.gone === this.cup) this.gone = null; this.scene.add(this.cup); this.cup.position.set(-16, 0, 0); }
+    // The last car drives off as the next one arrives.
+    if (this.home && !this.leaving && !instant) { const o = this.fleet.models[0]; Object.assign(this.old, this.now); this.outT = 0; this.outX = this.now.x; this.fleet.models[0] = this.fleet.models[1]; this.fleet.models[1] = o; }
+    else if (instant || !this.home) this.outT = 9;
+    this.home = style !== null; this.leaving = false; this.t = 0; this.spin = 0; this.drag = 0; this.idle = 0;
+    if (style !== null) { Object.assign(this.now, parked(), { style, x: -16 }); }
+  }
+  // The car sets off with its turbo lit.
+  launch() { if (!this.home || this.leaving) return; Object.assign(this.old, this.now); const m = this.fleet.models; [m[0], m[1]] = [m[1], m[0]]; this.outT = 0; this.outX = this.now.x; this.leaving = true; }
+  turn(dx) { this.drag = dx * 0.011; this.spin += this.drag; this.idle = 0; }
+
+  resize(w, h, dpr) {
+    if (this.w === w && this.h === h && this.dpr === dpr) return;
+    this.w = w; this.h = h; this.dpr = dpr; const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    this.rt.setSize(W, H); this.u.uSize.value.set(W, H); this.u.uGap.value = dpr;
+    for (const q of this.words) this.write(q);
+  }
+  // Lettering as big as the space allows, on two lines when the screen is tall.
+  write(q) {
+    if (!this.w) return;
+    const { cv } = q, W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; q.t.dispose(); }
+    const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); q.t.needsUpdate = true; if (!q.text) return;
+    if (q.art) { g.fillStyle = q.theme.flood; g.fillRect(0, 0, W, H); backdrop(g, q.art, W, H, this.view, q.theme.flood); }
+    const v = this.view, tall = this.w < this.h * 0.9, lines = (v.split ?? tall) && / |-/.test(q.text) ? q.text.split(/[ ]|(?<=-)/) : [q.text], room = W * (v.words || 0.88), max = H * (v.high || (lines.length > 1 ? 0.17 : 0.34));
+    g.font = '100px "Tilt Warp"'; const wide = Math.max(...lines.map((s) => g.measureText(s).width)), size = Math.min((room / wide) * 100, max);
+    g.font = `${size}px "Tilt Warp"`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = q.theme.type;
+    g.translate(W * (v.tx ?? v.x), H * (v.base || v.y - (tall ? 0.13 : 0.1))); g.rotate(TILT); lines.forEach((s, i) => g.fillText(s, 0, (i - lines.length + 1) * size * 0.86));
+  }
+
+  update(dt) {
+    dt = Math.min(dt, 0.05); this.t += dt; this.wipe += dt; this.outT = (this.outT ?? 9) + dt; this.idle += dt;
+    this.u.uWipe.value = Math.min(1, ease(Math.min(1, this.wipe / WIPE)) * 0.35 + (this.wipe / WIPE) * 0.65);
+    const c = this.now, o = this.old, F = this.fleet;
+    if (this.home && !this.leaving) {
+      const k = Math.min(1, this.t / IN), x = -16 * (1 - ease(k)); c.speed = dt > 0 ? (x - c.x) / dt : 0; c.x = x;
+      c.steer += ((k >= 1 ? 0.55 : 0) - c.steer) * Math.min(1, dt * 7);
+      if (k >= 1) { if (this.idle > 0.15) { this.drag *= Math.exp(-3 * dt); this.spin += this.drag; } if (this.idle > 2.5 || this.party) this.spin += dt * (this.party ? 0.7 : 0.28) * Math.min(1, this.party ? this.t - IN : this.idle - 2.5); }
+      c.h = this.spin; c.boost = this.party && this.t % 3.4 > 2.6 ? 1 : 0;
+      F.update(0, c, dt);
+    } else { c.x = 60; F.update(0, c, dt); }
+    if (this.outT < OUT + 0.3) { const k = this.outT / OUT; o.x = this.outX + 19 * k * k; o.speed = (38 * k) / OUT; o.boost = 1; o.steer = 0; o.h = Math.atan2(Math.sin(o.h), Math.cos(o.h)) * Math.exp(-14 * dt); } else { o.x = 60; o.boost = 0; o.speed = 0; }
+    F.update(1, o, dt);
+    // Cups slide in like glasses along a bar, leaning into it, then turn slowly on the spot.
+    if (this.cup) { const q = this.cup, k = Math.min(1, this.t / IN), x = -16 * (1 - ease(k)), v = dt > 0 ? (x - q.position.x) / dt : 0; q.position.x = x; q.rotation.set(0, (this.turnT = (this.turnT || 0) + dt * (k < 1 ? 1.6 : this.party ? 1.1 : 0.42)), Math.min(0.16, v * 0.006) * (1 - k)); }
+    if (this.gone) { this.goneT += dt; const k = this.goneT / OUT; this.gone.position.x = this.goneX + 19 * k * k; this.gone.rotation.z = -0.12 * Math.min(1, k * 2); if (k > 1.4) { this.scene.remove(this.gone); this.gone = null; } }
+    if (F.glow) F.glow.visible = F.models.some((M) => M.root === F.glow.parent && STYLES[M.style]?.glow); // only under the car it belongs to
+  }
+
+  render() {
+    const { r, cam, view: v, w, h } = this, a = w / h, tan = Math.tan((cam.fov * Math.PI) / 360);
+    const tall = Math.max(6.6 / v.size / a, 6.2), D = tall / (2 * tan); // the car is about 6.6 across
+    cam.aspect = a; cam.position.set(0.62, 0.4, 0.68).normalize().multiplyScalar(D); cam.position.y += 1.1; cam.near = D - 25 > 1 ? D - 25 : 1; cam.far = D + 60; cam.lookAt(0, 1.1, 0);
+    cam.setViewOffset(w, h, (0.5 - v.x) * w, (0.5 - v.y) * h, w, h);
+    const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(), auto = r.autoClear;
+    r.shadowMap.needsUpdate = true; r.autoClear = true; r.setClearColor(0, 0); r.setRenderTarget(this.rt); r.render(this.scene, cam);
+    const gloss = this.cur?.theme.gloss || 0; this.u.uMirror.value = gloss;
+    if (gloss) { // the car again, upside down, at half the size so it comes out soft
+      const m = (this.mirror ||= new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType })), F = this.fleet; if (m.width !== this.rt.width >> 1 || m.height !== this.rt.height >> 1) m.setSize(this.rt.width >> 1, this.rt.height >> 1); this.u.tMirror.value = m.texture;
+      F.root.scale.y = -1; this.floor.visible = false; if (this.cup) this.cup.visible = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(m); r.render(this.scene, cam); F.root.scale.y = 1; this.floor.visible = true; if (this.cup) this.cup.visible = true;
+    }
+    r.setRenderTarget(null); r.render(this.paper, this.flat); r.setClearColor(color, alpha); r.autoClear = auto; r.shadowMap.needsUpdate = true;
+  }
+}

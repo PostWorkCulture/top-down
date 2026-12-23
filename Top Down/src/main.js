@@ -1,0 +1,369 @@
+import '@fontsource/barlow-condensed/700-italic.css';
+import './style.css';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MAPS } from './maps/index.js';
+import { buildTrack } from './track.js';
+import { Race, setHelp } from './sim.js';
+import { makeNoiseTexture } from './noise.js';
+import { Fleet, STYLES, portraits, chunks } from './car.js';
+import { Wake } from './wake.js';
+import { Particles, Skids, carEffects, bakeMarks } from './fx.js';
+import { PlayView } from './play-view.js';
+import { ThingsView } from './things-view.js';
+import { WorldPass } from './world-pass.js';
+import { Controls } from './controls.js';
+import { Sound } from './audio.js';
+import { Hud } from './hud.js';
+import { Callouts } from './callouts-view.js';
+import { Menus } from './ui/menus.js';
+import { settings, change, onChange } from './settings.js';
+import { loadRecords, playOut } from './records.js';
+import { layout } from './layouts.js';
+import { layoutView } from './layouts-view.js';
+import { load as loadCups, taking, arrived, go as takeCup } from './tournament.js';
+import { Breaks } from './breaks.js';
+import { Shatter } from './shatter.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const touch = matchMedia('(pointer: coarse)').matches;
+const tier = params.get('q') || (touch ? 'low' : 'high');
+const QUALITY = {
+  high: { grassStep: 0.92, grassScale: 1.0, blades: 7, trees: 11000, shadow: 2048, particles: 1900, cell: 1.8, noise: 512, crowd: 1 },
+  low: { grassStep: 1.7, grassScale: 1.25, blades: 6, trees: 6000, shadow: 1024, particles: 800, cell: 2.8, noise: 256, crowd: 0.6 },
+}[tier];
+// Detail settings, best first. The game picks one at the start by timing itself
+// and moves between them if the frame rate asks for it.
+const LEVELS = [
+  { pixels: 3.6e6, ao: true, bloom: true, grass: 1, samples: 4, shadowGap: 11 },
+  { pixels: 2.1e6, ao: true, bloom: true, grass: 0.7, samples: 4, shadowGap: 14 },
+  { pixels: 1.5e6, ao: false, bloom: true, grass: 0.5, samples: 2, shadowGap: 22 },
+  { pixels: 1.0e6, ao: false, bloom: false, grass: 0.36, samples: 2, shadowGap: 32 },
+  { pixels: 0.6e6, ao: false, bloom: false, grass: 0.25, samples: 0, shadowGap: 45 },
+];
+
+// The map to race on: from the address bar, else the one picked last time.
+// A tournament race says which map it needs, and lays the track out its own way.
+const playable = MAPS.filter((m) => m.data), cup = taking(loadCups()), CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || playable[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
+$('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}. ${MAP.wait}` : MAP.wait;
+
+const FIXED = { high: 0, medium: 2, low: 4 }; // detail level for each graphics setting
+const buzz = (ms) => { if (settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); };
+const next = () => new Promise((r) => setTimeout(r));
+
+async function boot() {
+  await Promise.all(['italic 700 40px "Barlow Condensed"', '40px "Tilt Warp"'].map((f) => document.fonts.load(f))).catch(() => {});
+  // base: the track the scenery is built from. T: the way round it in this race, nearly always the same thing.
+  const map = MAP.data, base = buildTrack(map), T = CUP ? layout(base, CUP.spec) : base, { look: L0, build } = await MAP.scene();
+  if (T.spec?.reverse) base.marks = base.marks.filter((m) => m.kind !== 'arrow'); // these would point the wrong way
+  document.body.style.background = `#${L0.background.toString(16).padStart(6, '0')}`;
+  const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.autoUpdate = false;
+  let dpr = 1, level = 0;
+
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(L0.background);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false;
+  const camera = new THREE.PerspectiveCamera(35, 1, 8, 420);
+  const sunDir = new THREE.Vector3(...L0.sunDir).normalize();
+  const uniforms = { uTime: { value: 0 }, uSun: { value: sunDir }, uWake: { value: null }, uWakeBox: { value: new THREE.Vector4() } };
+  scene.add(new THREE.HemisphereLight(...L0.hemi));
+  const sun = new THREE.DirectionalLight(...L0.sun);
+  sun.castShadow = true; sun.shadow.mapSize.set(QUALITY.shadow, QUALITY.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2;
+  scene.add(sun, sun.target);
+
+  await next();
+  const noise = makeNoiseTexture(QUALITY.noise);
+  await next();
+  const land = await build({ T: base, map, noise, uniforms, quality: QUALITY, touch });
+  scene.add(...land.parts);
+  await next();
+  const race = new Race(T, { autopilot: true, crowd: QUALITY.crowd, laps: CUP?.laps, level: CUP?.level }), { play } = race;
+  play.settle(land.height, land.stand); scene.add(...land.dress(play));
+
+  race.count = 0;
+  const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = STYLES[pick] ? pick : 0;
+  const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 8); }; mix(); race.dress(); // which cars the others bring: new every race, but the same all through a cup
+  const fleet = new Fleet(race.cars, scene.environment); scene.add(fleet.root);
+  const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
+  wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
+  const old = new Skids(tier === 'low' ? 12000 : 26000); bakeMarks(new Race(T, { autopilot: true, play: false }), old);
+  const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
+  const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
+  scene.add(fx.mesh, skids.mesh, old.mesh, layoutView(T, uniforms).root);
+  const sound = new Sound(), hud = new Hud(T, race.cars);
+
+  /* ---------- Post-processing ---------- */
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+  const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: L0.uniforms, dry: T.dry });
+  composer.addPass(world);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uBoost: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uBoost; varying vec2 vUv; void main(){
+      vec2 d = vUv - .5; float r = dot(d,d);
+      vec3 c = vec3(texture2D(tDiffuse, vUv - d*r*uBoost*.014).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + d*r*uBoost*.014).b);
+      float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, 1.13); c = mix(c, c*c*(3.-2.*c), .22);
+      gl_FragColor = vec4(c * (1. - r*.42), 1.); }`,
+  });
+  composer.addPass(grade);
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    dpr = Math.min(devicePixelRatio, 1.75, Math.sqrt(LEVELS[level].pixels / Math.max(1, w * h)));
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    fx.uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  }
+  function setLevel(n) {
+    level = Math.max(0, Math.min(LEVELS.length - 1, n)); const L = LEVELS[level];
+    world.ao = L.ao; bloom.enabled = L.bloom; world.samples = L.samples; resize();
+    scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * L.grass)); });
+  }
+  addEventListener('resize', resize); setLevel(0);
+
+  /* ---------- Input ---------- */
+  let state = 'menu', paused = false;
+  const controls = new Controls({
+    touch: touch || params.has('touch'), wake: () => sound.start(), holding: () => !!race.player.item,
+    press(k) {
+      if (k === 'restart' && state === 'race') begin();
+      if (k === 'pause' && state === 'race') setPaused(!paused);
+      if (k === 'mute') { sound.toggle(); ui.switches(); }
+      if (k === 'fps') change('fps', !settings.fps);
+    },
+  });
+
+  /* ---------- Flow ---------- */
+  const bestKey = `drift-best-${COURSE}`;
+  let side = -1, best = loadRecords(COURSE, parseFloat(localStorage.getItem(bestKey))).you.lap, startBest = best, record = false, lastCount = 9, shake = 0, doneAt = 0;
+  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, hud, camera, focus });
+  if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
+  function setState(s) { state = s; document.body.dataset.state = s; }
+  function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
+  function begin() {
+    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); race.reset(); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+    setState('race'); document.activeElement?.blur?.();
+    snapCamera(); hud.start(race); calls.reset(); ui.show(null);
+  }
+  // Back to the title, with the computer driving
+  function home() { paused = false; ui.live = 0; race.autopilot = true; race.reset(); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') setPaused(true); });
+
+  // Options apply at once, whether changed from the menu or mid-race.
+  const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100 });
+  onChange((key, value) => {
+    if (key === 'announcer') sound.announcer = value;
+    if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts') { volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
+    if (key === 'help') setHelp(value / 100);
+    if (key === 'fps') $('fps').hidden = !value;
+    if (key === 'graphics' && !params.has('level')) { if (value === 'auto') { failed.clear(); settle = 2; good = 0; } else setLevel(FIXED[value]); }
+  });
+  volumes(); sound.announcer = settings.announcer; setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
+
+  const ui = new Menus({
+    renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
+    resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
+    pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); },
+    // Another map means loading the page again. It goes straight into the race.
+    pickMap(id) { localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (params.has('map')) location.search = ''; else location.reload(); },
+    pickCup(id) { takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
+  });
+  $('pause').onclick = () => { if (state === 'race') setPaused(true); }; // pausing the celebration would lose the results
+
+  const subject = () => race.player;
+  // Looks further ahead when driving down the screen, where there is least room to see.
+  // If the car goes over an edge the camera stays up top and watches it fall.
+  // It leans towards the start lights during the countdown, and stays at the line when you finish.
+  const breaks = new Breaks(scene), shatter = new Shatter(scene, fleet, T, fx);
+  const line = new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish?.look || new THREE.Vector3());
+  const grid = land.finish?.start ? new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish.start) : line;
+  function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
+  function aimAt(out, c) { return out.set(c.x + c.vx * 0.42 - (state === 'menu' && innerWidth > 560 ? 7 : 0), c.fell ? T.y[c.safe] : c.y, c.z + c.vz * (c.vz > 0 ? 0.72 : 0.42) + (state === 'menu' && innerWidth <= 560 ? 14 : 0)); }
+  function snapCamera() { aim(focus, subject()); }
+  let zoom = 1, flying = 0, back = 1; // back: some maps step back during the countdown, to fit in more than the lights
+  function moveCamera(dt) {
+    const c = subject(); aim(look, c);
+    focus.lerp(look, 1 - Math.exp(-3.6 * dt));
+    // Pull back on narrow screens so there is always road ahead to read.
+    const narrow = 46 / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+    back += ((state === 'race' && race.count > 0.6 && land.finish?.back || 1) - back) * (1 - Math.exp(-3 * dt));
+    flying = c.air && !c.sunk && T.jumpOf[c.i] ? flying + dt : 0; // a big jump: step back to show how high you are
+  zoom += ((c.size < 1 ? 0.86 : c.size > 1 ? 1.1 : 1) * (1 + 0.17 * Math.min(1, Math.max(0, flying - 0.15) / 0.5)) - zoom) * (1 - Math.exp(-(flying ? 3.4 : 2.4) * dt)); // closer when you are tiny
+    const D = Math.min(112, Math.max(72, narrow)) * back * zoom + Math.min(8, Math.abs(c.speed) * 0.16);
+    shake = Math.max(0, shake - dt * 2.6);
+    const jolt = shake * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
+    camera.position.set(focus.x + sx, focus.y + D * 0.72 + sy, focus.z + D * 0.69);
+    camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
+    if (land.lean && settings.shake > 0) { camera.rotateZ(land.lean.x * 0.055); camera.rotateX(land.lean.z * 0.018); } // the whole place leans, see Tilt in hazards.js
+    const S = D * 0.98; // shadow box, snapped to whole texels so edges do not crawl
+    if (sun.shadow.camera.right !== S) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+    const tx = (2 * S) / QUALITY.shadow * 8;
+    sun.target.position.set(Math.round(focus.x / tx) * tx, Math.round(focus.y), Math.round((focus.z - 8) / tx) * tx);
+    sun.position.copy(sun.target.position).addScaledVector(sunDir, 130);
+  }
+
+  // Sparks, puffs and noises for everything play.js reports.
+  function happenings(p) {
+    const burst = (kind, e, n, v, up = 0) => { for (let k = 0; k < n; k++) { const a = (k / n) * 6.283; fx.emit(kind, e.x, e.y + 0.6, e.z, Math.cos(a) * v, up, Math.sin(a) * v); } };
+    for (const e of play.events.splice(0)) {
+      const d = Math.hypot(e.x - focus.x, e.z - focus.z); if (d > (e.type === 'horn' ? 130 : 80) && e.type !== 'lastlap') { sound.event(e, 0, (e.x - focus.x) / 40, state === 'race', true); continue; } // the last lap starts with the leader, but it changes the map for everyone
+      const mine = e.car === p.id && state === 'race', k = state === 'race' ? (mine ? 1 : Math.max(0, 0.6 - d / 130)) : 0;
+      if (e.type === 'pickup') { burst(e.kind, e, 22, 9, 1); if (mine) { sound.pickup(e.kind); sound.one('whoosh', 0.18, 0, 1.7); buzz(15); } }
+      if (e.type === 'pad') { burst('turbo', e, 12, 6, 1); if (mine) { sound.one('pad', 0.5); shake = Math.max(shake, 0.25); buzz(25); } }
+      if (e.type === 'trail') { fx.emit('smoke', e.x, e.y - 0.4, e.z, 0, 0, 0, 0.5); fx.emit('flame', e.x - Math.cos(e.h || 0), e.y - 0.4, e.z - Math.sin(e.h || 0), 0, 0, 0, 0.9); }
+      if (e.type === 'rocket') { burst('smoke', e, 8, 6); sound.one('rocket', 0.8 * k, (e.x - focus.x) / 40); if (mine) buzz(35); }
+      if (e.type === 'bang') { playView.wave(e); burst('spark', e, 26, 15, 4); burst('smoke', e, 12, 9); sound.bang(k, (e.x - focus.x) / 40); shake = Math.max(shake, (mine ? 1.5 : 0.8) - d / 60); if (mine) buzz(90); }
+      if (e.type === 'shield') { burst('shield', e, 16, 6, 1); sound.one('shield', 0.5 * k, (e.x - focus.x) / 40); }
+      if (e.type === 'pop-shield') { burst('shield', e, 30, 13, 2); sound.one('block', 0.6 * k, (e.x - focus.x) / 40); if (mine) buzz(30); }
+      const pan = (e.x - focus.x) / 40;
+      if (e.type === 'oil') sound.oil(k, pan);
+      if (e.type === 'spin') if (mine) { shake = Math.max(shake, 0.6); buzz(60); }
+      if (e.type === 'shock') { playView.wave(e); burst('smoke', e, 22, 26); sound.shock(k, pan); shake = Math.max(shake, 1.5 - d / 40); if (mine) buzz(80); }
+      if (e.type === 'startle') sound.animal(e.kind, k * 0.7 + 0.2 * (state === 'race'), pan);
+      if (e.type === 'smash') { things.smash(e); sound.smash(e.kind, k, pan); if (e.kind === 'hay' || e.kind === 'castle') burst('sand', e, 12, 5, 2); else if (e.kind === 'snowman') burst('snow', e, 14, 5, 2); else if (e.kind === 'cubes') burst('chalk', e, 14, 6, 2); else if (e.kind === 'coins') burst('spark', e, 10, 8, 3); else if (map.bits?.[e.kind]) burst(map.bits[e.kind], e, 12, 6, 2); else if (T.dry) burst('crumb', e, e.kind === 'toast' ? 14 : 6, 5, 2); else if (e.kind !== 'cone' && e.kind !== 'tyres') burst('dirt', e, 4, 3, 1); if (mine) { shake = Math.max(shake, e.kind === 'cone' ? 0.1 : 0.35); buzz(20); } }
+      if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
+      if (e.type === 'breach') { if (e.kind !== 'wall') breaks.open(e); burst(e.kind === 'wall' ? 'spark' : T.dry ? 'crumb' : 'dirt', e, 18, 9, 3); burst('smoke', e, 8, 6, 1); sound.breach(e.kind, k, pan); if (mine) { shake = 1.5; buzz(140); } }
+      if (e.type === 'boom') { shatter.blast(race.cars[e.car], e); burst('spark', e, 40, 17, 7); sound.blowup(k, pan); if (mine) { shake = 1.5; buzz(160); } else shake = Math.max(shake, 0.5 * k); }
+      if (e.type === 'horn') sound.one('horn', state === 'race' ? 0.4 * (1 - d / 140) : 0, pan);
+      if (e.type === 'train' || e.type === 'rock') { burst('spark', e, 16, 9, 3); sound.one('boom', 0.7 * k, pan); if (mine) { shake = 1.5; buzz(120); } }
+      if (e.type === 'timber' && state === 'race') { sound.one(map.tree.name ? 'rustle' : 'creak', 0.6, pan); }
+      if (e.type === 'treedown') { burst(T.dry ? 'crumb' : 'dirt', e, 26, 11, 2); land.landed?.(e, things); if (state === 'race') { sound.one('boom', 0.6, pan, 0.8); shake = Math.max(shake, 1.2); } }
+      if (e.type === 'pop') sound.one('ding', state === 'race' ? 0.5 * Math.max(0.15, 1 - d / 90) : 0, pan);
+      if (e.type === 'toast') { burst('crumb', e, 10, 6, 1); sound.one('thump', 0.45 * (state === 'race' ? 1 - d / 90 : 0), pan, 1.6); }
+      if (e.type === 'squash' && mine) { shake = 1.5; buzz(120); }
+      if (e.type === 'moo') sound.one('moo', 0.5 * k, pan);
+      if (e.type === 'clack') { sound.clack(e.v, state === 'race' ? (mine ? 1 : Math.max(0, 1 - d / 95)) : 0, pan, e.soft); if (e.v > 25) burst('spark', e, 6, 7, 2); if (e.big) { burst('chalk', e, 16, 12, 2); if (state === 'race') shake = Math.max(shake, 0.9 - d / 90); } if (mine) { shake = Math.max(shake, Math.min(1, e.v * 0.03)); buzz(40); } }
+      if (e.type === 'potted') { sound.one('clunk', 0.6 * (state === 'race' ? 1 - d / 95 : 0), pan, 0.7); burst('chalk', e, 10, 6, 1); }
+      const own = (e.type === 'boing' && land.flings?.(e)) || sound.event(e, e.car === undefined ? Math.max(0, 1 - d / 85) : k, pan, state === 'race');
+      if (e.type === 'lastlap' && state === 'race' && !own) sound.one('whoosh', 0.5, Math.max(-0.4, Math.min(0.4, pan)), 0.6);
+      if (e.type === 'loose' && state === 'race' && !own) sound.one('whoosh', 0.4, pan, 0.6);
+      if (e.type === 'boing' && e.kind === 'cushion') sound.one('thump', Math.min(0.5, e.v * 0.025) * k, pan, 0.8 + Math.random() * 0.15);
+      else if (e.type === 'boing' && !own) sound.one('boing', Math.min(0.5, e.v * 0.02) * k, pan, 0.85 + Math.random() * 0.4);
+      land.happen?.(e, { mine, k, pan, sound, fx, burst, race: state === 'race', shake: (v) => { shake = Math.max(shake, v); }, buzz });
+      if (e.type === 'strike') { burst(map.bits?.strike || 'spark', e, 14, 8, 3); if (!own) sound.one(map.bits?.hammer || 'clunk', 0.7 * (state === 'race' ? Math.max(0, 1 - d / 95) : 0), pan, 0.55); if (state === 'race') shake = Math.max(shake, 0.8 - d / 60); }
+      if (e.type === 'nudge') { sound.one('thump', Math.min(0.5, e.v * 0.03) * k, pan, 1.2); if (mine) { shake = Math.max(shake, 0.4); buzz(25); } }
+      if (e.type === 'bumper') { burst('neon', e, 14, 11, 3); if (!own) { sound.one('boing', 0.4 * k, pan, 1.5 + Math.random() * 0.4); sound.tone(660 + ((e.x * 7 + 400) % 5) * 110, 0.18, 0.1 * k); } if (mine) { shake = Math.max(shake, 0.5); buzz(30); } }
+      if (e.type === 'drum') { burst('note', { ...e, y: e.y + 0.4 }, 8, 8, 2); if (!own) sound.one('thump', 0.75 * k, pan, e.note || 1); if (mine) buzz(25); }
+      if (e.type === 'shove') { burst('spark', e, 14, 9, 3); sound.one('pad', 0.6 * k, pan, 0.7); if (state === 'race' && (mine || e.car === undefined)) { sound.one('boom', 0.5, pan, 1.3); shake = Math.max(shake, 0.9); buzz(70); } }
+      if (e.type === 'bowl' && e.kind) { burst(e.kind === 'chicken' ? 'snow' : e.kind === 'ant' ? 'crumb' : e.kind === 'bunny' ? 'fluff' : 'shard', e, e.kind === 'bunny' ? 12 : 6, 4, 1); sound.animal(e.kind, k, pan); if (mine) buzz(20); }
+      else if (e.type === 'bowl') { burst(T.dry ? 'shell' : 'shard', e, T.dry ? 7 : 5, 4, 1); sound.bowl(k, pan); if (mine) { shake = Math.max(shake, 0.35); buzz(20); } }
+      if (e.type === 'splash') { burst('drop', { ...e, y: 0 }, 14, 5, 2); wake.drop(e.x, e.z, 1.2); sound.splash(k * 0.5, pan); }
+    }
+  }
+
+  const wrecked = (c) => c.flipT > 0 || c.out > 0 || c.firm > 6.2; // rolling, off the course, or just landed from a roll
+  function events(dt) {
+    const p = race.player; if (state === 'race') calls.events(dt, play.events);
+    race.cars.forEach((c, i) => {
+      fleet.update(i, c, dt);
+      const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
+      if (near) carEffects(c, fx, skids, dt);
+      if (near && !c.air && (c.flipT > 0 || (c.daze > 0.2 && c.speed > 12)) && Math.random() < dt * 70) fx.emit('spark', c.x, c.y + 0.4, c.z, c.vx * 0.4, 2, c.vz * 0.4); // metal on the road
+      if (c === p && state === 'race') {
+        if (c.hit > 4) { shake = Math.min(1.4, c.hit * 0.06); sound.hit(c.hit); buzz(Math.min(60, c.hit * 3)); }
+        if (c.landed > 5) { shake = Math.max(shake, Math.min(1.25, c.landed * 0.05)); if (!wrecked(c)) sound.land(c.landed); buzz(c.landed > 20 ? 60 : 25); }
+        if (c.boost > 0 && !c.wasBoost) sound.boost();
+        if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
+        c.wasBoost = c.boost > 0;
+        if (c.newLap) {
+          const before = best;
+          if (c.lastLap > 0 && c.lastLap < best && !race.autopilot) { best = c.lastLap; record = true; localStorage.setItem(bestKey, best); }
+          if (c.lap < race.laps) { const last = c.lap === race.laps - 1, pb = c.lastLap < before; sound.sting(last ? 'final' : pb ? 'best' : 'lap', 0.5); if (last || pb) sound.speak(last ? 'final' : 'best', last ? 0.9 : 0.4); }
+        }
+      }
+      if (near && c.landed > 4 && wrecked(c) && state === 'race') sound.slam(c.landed, c === p ? 1 : Math.max(0, 0.6 - Math.hypot(c.x - focus.x, c.z - focus.z) / 130), (c.x - focus.x) / 40);
+      if (c.entered && near && c !== p && state === 'race') sound.splash(0.35, (c.x - focus.x) / 40);
+      if (c.fell && !c.wasFell && c === p && state === 'race') { sound.one('whoosh', 0.5, 0, 0.7); buzz(40); }
+      c.wasFell = c.fell;
+      if (c.dunk) { const D = c.dunk; c.dunk = null; if (near) { for (let k = 0; k < 44; k++) { const a = k * 0.55, w = 2 + Math.random() * 8; fx.emit('milk', D.x, D.y + 0.2, D.z, Math.cos(a) * w, 6 + Math.random() * 7, Math.sin(a) * w, 1.3); } if (state === 'race') sound.splash(c === p ? 1.2 : 0.4); } } // into the milk
+      if (c.plunge) { if (near) { wake.drop(c.plunge.x, c.plunge.z, 2.5); if (state === 'race') sound.splash(c === p ? 1.3 : 0.4); } c.plunge = null; }
+      if (c.inWater && near && Math.random() < dt * 9) wake.drop(c.x + (Math.random() - 0.5) * 11, c.z + (Math.random() - 0.5) * 11, 0.35);
+      c.entered = 0; c.hit = 0; c.by = -1; c.landed = 0; c.respawned = 0; c.newLap = false;
+    });
+    happenings(p);
+    if (state === 'race') {
+      const n = Math.ceil(race.count - 0.6);
+      if (race.count > 0 && n !== lastCount && n <= 3) {
+        lastCount = n;
+        if (n > 0) { hud.say(String(n)); sound.sting('count', 0.5); } else { hud.say('Go!', 'go'); sound.sting('go', 0.6); }
+      }
+      if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
+        doneAt = race.time; sound.fanfare(race.order[0] === p); calls.finish(); hud.say(race.order[0] === p ? 'You won!' : 'Finish!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); }
+      const hunted = race.human(p) && play.gear.hunting(p); if (hunted && !(hud.beep > uniforms.uTime.value)) { hud.beep = uniforms.uTime.value + 0.24; sound.tone(988, 0.09, 0.14); } hud.hunted = hunted;
+    }
+  }
+
+  /* ---------- Loop ---------- */
+  let last = performance.now(), gradeT = 0, gaps = [], settle = 0, good = 0, shadowAt = 0, throttle = 0; const failed = new Set();
+  const stats = { fps: 0, frame: 0 }; let gpu = '';
+  function frame(now) {
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+    const hidden = ui.covers && state === 'done'; if (hidden) playOut(race); advance(paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); ui.update(dt);
+    draw();
+    if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw); if (gaps.length >= 45) judge(); } else gaps.length = 0;
+    requestAnimationFrame(frame);
+  }
+  // Looks at the last 45 frames and moves the detail level if needed.
+  function judge() {
+    const n = gaps.length, fps = n / gaps.reduce((a, b) => a + b, 0), quick = gaps.sort((a, b) => a - b)[Math.floor(n * 0.1)]; gaps = [];
+    stats.fps = fps; if (!$('fps').hidden) $('fps').textContent = `${Math.round(fps)} fps, detail ${LEVELS.length - level} of ${LEVELS.length}, ${gpu}`;
+    if (params.has('level') || settings.graphics !== 'auto' || paused) return;
+    if (settle > 0) { settle--; return; }
+    // On fast screens 60 still looks slow, so ask for more there.
+    if (level < LEVELS.length - 1 && (fps < 56 || (quick < 0.0095 && fps < 112 && level < 2))) { failed.add(level); setLevel(level + 1); settle = 2; good = 0; } else if (level > 0 && !failed.has(level - 1) && fps > 58 && ++good > 14) { setLevel(level - 1); settle = 2; good = 0; }
+  }
+  function advance(dt) {
+    if (dt > 0) {
+      const input = controls.read();
+      // Whole frames are split evenly rather than ticking at a fixed rate, so the
+      // cars move the same amount every frame on any screen.
+      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) race.update(dt / n, input);
+      throttle = race.human(race.player) ? input.throttle : 1;
+      if (state === 'menu' && race.cars.every((c) => c.finished)) { race.reset(); race.count = 0; }
+      uniforms.uTime.value += dt;
+      if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt);
+      land.update(dt, { focus, fx, wake, race, play, camera, sound });
+      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); calls.update(dt); playView.update(dt, focus); things.update(dt, race, focus);
+      gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); grade.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
+    }
+    const on = state === 'race' && !paused; let crowd = 0, sea = 0;
+    if (on) { for (const G of play.groups) crowd = Math.max(crowd, 1 - Math.hypot(G.x - focus.x, G.z - focus.z) / 75); if (land.sea) for (const [a, b] of [[0, 0], [38, 0], [-38, 0], [0, 38], [0, -38]]) if (land.sea(focus.x + a, focus.z + b)) sea += 0.25; }
+    sound.update(race, on, focus, dt, throttle, crowd, Math.min(1, sea), things.near);
+  }
+  function draw() {
+    const now = performance.now(); if (now - shadowAt >= LEVELS[level].shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
+    if (ui.covers) { ui.render(); return; }
+    renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
+
+  setState('menu'); snapCamera();
+  window.__game = { T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, things, setLevel, get level() { return level; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  advance(0.016);
+
+  // Send everything to the graphics card now, so nothing hitches when it first comes into view.
+  const tiny = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: 4 }), was = [];
+  scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(tiny); renderer.render(scene, camera); renderer.setRenderTarget(null); tiny.dispose();
+  for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
+  // Time a few frames and start at a level this machine can manage.
+  const gl = renderer.getContext(), px = new Uint8Array(4), info = gl.getExtension('WEBGL_debug_renderer_info'), full = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  gpu = (full.match(/ANGLE \([^,]*, ([^(,]*(?:\((?:TM|R)\)[^(,]*)*)/)?.[1] || full || 'unknown graphics').trim();
+  $('gpu-tip').hidden = touch || !/Radeon\(TM\) (Vega \d+ )?Graphics|Intel|SwiftShader|Basic Render/i.test(full);
+  const time = () => { let t = 0; for (let k = 0; k < 4; k++) { if (k === 1) t = performance.now(); renderer.shadowMap.needsUpdate = true; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / 3; };
+  for (const t = performance.now(); performance.now() - t < 350;) time(); // laptop graphics need a moment to wake up
+  if (params.has('level')) setLevel(+params.get('level')); else if (settings.graphics !== 'auto') setLevel(FIXED[settings.graphics]); else for (let n = 0; n < LEVELS.length; n++) { setLevel(n); const ms = time(); (stats.bench ||= []).push(+ms.toFixed(1)); if (ms < (touch ? 20 : 7.8)) break; }
+  draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] });
+  if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
+  requestAnimationFrame((t) => { last = t; frame(t); });
+}
+
+boot().catch((e) => { console.error(e); $('loading-text').textContent = `The game could not start: ${e.message}. Try updating your browser or turning on hardware acceleration.`; });

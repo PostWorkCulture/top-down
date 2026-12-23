@@ -1,0 +1,465 @@
+// Driving, AI and race rules. Pure logic so it can be tested without a browser.
+import { locate, inSpill } from './track.js';
+import { press } from './wild.js';
+import { follow } from './routes.js';
+import { Play } from './play.js';
+import { handling } from './stats.js';
+import { blown, breach, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
+import { big, feel, plain, sized } from './size.js';
+
+export const TUNE = {
+  maxSpeed: 42, engine: 36, straight: 9, rival: 0.4, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
+  gravity: 24,
+  turn: 1.85, driftTurn: 0.8, grip: 8, driftGrip: 4.6,
+  boostSpeed: 8, boostPush: 26,
+};
+export const AI = { base: 8, look: 0.5, mix: 0.35, gain: 1.3 };
+export const SURF = {
+  tarmac: { grip: 1, speed: 1 },
+  dirt: { grip: 0.8, speed: 0.94 },
+  snow: { grip: 0.66, speed: 0.95 },
+  sand: { grip: 0.74, speed: 0.88 },
+  water: { grip: 0.8, speed: 0.78 },
+  milk: { grip: 0.4, speed: 0.95 }, // slides like ice
+  ice: { grip: 0.34, speed: 1.02 },
+  syrup: { grip: 1.2, speed: 0.6 }, // sticks
+  chalk: { grip: 0.42, speed: 0.97 }, // loose dust
+  butter: { grip: 0.62, speed: 0.78 }, // slithery
+  enamel: { grip: 0.72, speed: 1 }, // wet bath
+  foam: { grip: 0.62, speed: 0.86 },
+  sawdust: { grip: 0.7, speed: 0.92 },
+  paper: { grip: 1.15, speed: 1 },
+  ink: { grip: 0.42, speed: 0.98 },
+  wasabi: { grip: 0.8, speed: 0.87 }, // slithery paste
+  crushed: { grip: 0.88, speed: 1 }, // crushed ice
+  vinyl: { grip: 0.95, speed: 1 },
+  rug: { grip: 1, speed: 0.94 },
+  lawn: { grip: 0.84, speed: 0.93 },
+  mud: { grip: 0.66, speed: 0.86 },
+  wet: { grip: 0.8, speed: 1 },
+  icing: { grip: 0.6, speed: 0.98 }, // smooth and slippery
+  felt: { grip: 1.18, speed: 0.98 }, // holds on well
+  slime: { grip: 1.12, speed: 0.78 }, // sticky
+  frost: { grip: 0.44, speed: 1 },
+};
+export const DRIVERS = [
+  { name: 'You', color: 0xd4d4d0 },
+  { name: 'Turbo Tina', color: 0xee4a35 },
+  { name: 'Sidewind', color: 0x5b8def },
+  { name: 'Bubbles', color: 0xf0569f },
+  { name: 'Citrus', color: 0xc9d945 },
+  { name: 'Marmalade', color: 0xf4a940 },
+  { name: 'Minty', color: 0x58cf96 },
+  { name: 'Grapes', color: 0x9468e8 },
+  { name: 'Skipper', color: 0x4fc6d6 },
+];
+// Whose car each one is, in the order of STYLES. Three drivers have two, in the same colour, and bring one of them.
+export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7];
+// Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
+export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd];
+const SKILL = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export function makeCar(id) {
+  return {
+    id, style: id, ...DRIVERS[id], skill: SKILL[id],
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, yaw: 0,
+    i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, charge: 0, boost: 0,
+    slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, wobble: Math.random() * 100, bias: 0,
+    lag: 0.07, chase: 0.06, eager: 1, // computer drivers: how much they ease off ahead of you and hurry behind you, and seconds before they will use a pickup
+    held: 0, heldX: 0, heldZ: 0, // how long it has been driving without getting anywhere, and where
+    safe: 0, stuck: 0, invuln: 0, sprung: 0, aim: null, arc: null, hit: 0, by: -1, landed: 0, respawned: 0, splash: 0,
+    turbo: 0, item: null, itemT: 0, fire: null, armed: true, primed: true, // item: null or one of ORDER in gear.js, except turbo
+    shield: 0, guard: 0, popped: false, // shield: seconds left. guard: safe for a moment after it pops
+    route: null, picked: -1, waiting: false, tried: '', tries: 0, // route: side road a computer driver has chosen, null for people
+    spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
+    lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last paid out
+    // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
+    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, blown: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0,
+  };
+}
+
+export function place(T, c, i, lat, speed = 0) {
+  if (i < 0) i += T.n;
+  c.i = c.safe = i; c.lat = lat;
+  c.x = T.x[i] + T.nx[i] * lat; c.z = T.z[i] + T.nz[i] * lat; c.y = T.y[i];
+  c.h = Math.atan2(T.tz[i], T.tx[i]);
+  c.vx = T.tx[i] * speed; c.vz = T.tz[i] * speed; c.vy = 0;
+  c.yaw = c.steer = c.drift = c.charge = c.boost = c.stuck = c.held = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = false; settle(c);
+}
+
+// Turbo and Use are separate buttons, and each needs a fresh press.
+function useTurbo(c) { if (c.turbo < 0.25 || c.boost > 0) return; c.boost = 0.35 + c.turbo * 1.35; c.turbo = 0; c.primed = false; }
+function useItem(c) { c.armed = false; if (c.item) { c.fire = c.item; c.item = null; } }
+
+// Lose control for a moment. The body whirls but the car keeps its heading, so
+// nobody ends up facing the wrong way.
+// A shield takes the hit instead. Returns whether the car spun.
+export function spinOut(c, secs, turns) {
+  if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } if (c.guard > 0) return false;
+  c.spin = c.spinT = secs; c.turns = turns; c.boost = c.charge = 0; return true;
+}
+
+export function step(T, c, input, dt) {
+  if (c.size !== 1 || c.sizeT > 0 || c.spare > 0) sized(c, dt); if (c.flat > 0) input = { ...input, throttle: input.throttle * 0.3 };
+  if (input.manual && !c.out) { // nothing to press while the car is off the course or in pieces
+    if (!input.use) c.armed = true; else if (c.armed) useItem(c);
+    if (!input.turbo) c.primed = true; else if (c.primed) useTurbo(c);
+  }
+  if (c.boom > 0) { if (blown(c, dt)) putBack(T, c, c.back, 8); return; } // in pieces
+  if (c.out > 0) { if (thrown(T, c, dt)) respawn(T, c); return; } // knocked off the course (see crash.js)
+  if (tumble(c, dt)) input = { ...input, steer: 0, throttle: 0, brake: false };
+  if (c.spin > 0) {
+    c.spin = Math.max(0, c.spin - dt); c.whirl = (c.spin / c.spinT) * c.turns * Math.PI * 2;
+    input = { ...input, steer: 0, throttle: input.throttle * 0.15 };
+  }
+  const cs = Math.cos(c.h), sn = Math.sin(c.h);
+  let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
+  const surf = SURF[c.surf], H = handling(c.style, input.manual), [quick, hold, pull, fast] = feel(c); // H: what this car is good at, see stats.js. The rest: how big it is, see size.js
+  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * big(c) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1);
+  c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
+  c.invuln = Math.max(0, c.invuln - dt);
+
+  if (!c.air) {
+    c.aim = c.arc = null; const turning = Math.abs(input.steer) > 0.5 && vf > 13;
+    c.run = clamp(c.run + (Math.abs(c.yaw) < 0.4 && input.throttle > 0.5 && !input.brake && vf > 24 ? 0.75 : -1.8) * dt, 0, 1);
+    c.drift = clamp(c.drift + (turning ? 2.1 : -3.2) * dt, 0, 1);
+    const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1);
+    c.yaw += (target - c.yaw) * Math.min(1, dt * 12);
+    const grip = (c.spin > 0 ? 0.25 : c.daze > 0 ? 0.38 : 1) * surf.grip * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift);
+    const before = Math.abs(vl);
+    vl *= Math.exp(-grip * dt);
+    vf += (before - Math.abs(vl)) * 0.42; // sliding keeps most of its speed
+    if (input.throttle < 0.1 && !input.brake) vf -= vf * 0.55 * dt;
+    if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
+    else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (vf / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
+    if (vf > top) vf -= (vf - top) * 2.2 * dt;
+    // Drift charge: hold a slide, then straighten up for a boost.
+    // The player banks it as turbo instead and chooses when to spend it.
+    if (Math.abs(vl) > 4.5) { c.charge = Math.min(1.2, c.charge + dt); if (input.manual) c.turbo = Math.min(1, c.turbo + dt * 0.42); }
+    else if (!turning) {
+      if (c.charge > 0.45 && !input.manual) c.boost = Math.max(c.boost, 0.35 + c.charge * 0.6);
+      c.charge = 0;
+    }
+  } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // thrown up in the air: the nose swings round to face the landing
+  c.boost = Math.max(0, c.boost - dt);
+  c.h = wrap(c.h + (c.yaw + c.twist) * dt);
+  c.slip = c.air ? 0 : vl;
+
+  const c2 = Math.cos(c.h), s2 = Math.sin(c.h);
+  if (c.air) {
+    c.vy -= TUNE.gravity * dt;
+    if (c.arc && !(c.flipT > 0 || c.spin > 0 || c.whirl > 0)) { const k = Math.min(1, dt * 3.5); c.vx += (c.arc[0] - c.vx) * k; c.vz += (c.arc[1] - c.vz) * k; } // bumped in mid-air: back to the line it took off on. Take off crooked, or get hit by something worse, and it is no help
+  }
+  else { // velocity is held in the car's old frame, so turning creates slide
+    c.vx = vf * cs - vl * sn; c.vz = vf * sn + vl * cs;
+  }
+  c.x += c.vx * dt; c.z += c.vz * dt;
+  c.speed = c.vx * c2 + c.vz * s2;
+
+  const prev = T.prog(c.i), i = (c.i = gateway(T, c, follow(T, c, locate))), now = T.prog(i);
+  if (prev > T.n * 0.75 && now < T.n * 0.25) { c.lap++; c.crossed = true; }
+  else if (prev < T.n * 0.25 && now > T.n * 0.75) c.lap--;
+  const dx = c.x - T.x[i], dz = c.z - T.z[i];
+  c.lat = dx * T.nx[i] + dz * T.nz[i];
+  const along = dx * T.tx[i] + dz * T.tz[i];
+  const short = i < T.n ? T.apron[i] : -1, wild = T.wild[i] > 0 || short >= 0, lay = wild ? T.lay(c.x, c.z) : 0; // open ground has its own height, or none past its edges
+  const bit = c.lat < 0 ? 1 : 2, open = T.cut[i] & bit, off = pitted(T, c, i) || (T.lost && T.lost[i] * c.lat > T.lostAt) || (wild ? lay === -Infinity : !!(T.drop[i] & bit) && !open && Math.abs(c.lat) > T.limit[i] + 0.3); // lost: half the road has fallen away
+  const gap = (T.gap[i] === 1 && short < 0) || off; // off the side of a pier counts as a gap
+  const ground = gap ? -Infinity : wild ? lay : Math.max(T.y[i] + T.slope[i] * along, T.sea.y > -900 ? T.afloat(c.x, c.z) : -Infinity);
+  const lim = T.limit[short >= 0 ? short : i] - (c.size > 1 && !wild ? (c.size - 1) * 1.1 : 0); // a huge car needs more room
+
+  // Edges
+  if (gap && !off && !wild && c.loose >= 0 && missed(T, c, i, Math.abs(c.lat) - lim)) return; // open ground that ends in a ramp, and you went past the side of it
+  if (!gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > lim) {
+    const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
+    if (c.air && c.y < ground - 1.5) return respawn(T, c);
+    const vn = c.vx * ox + c.vz * oz;
+    if (T.edge[i] === 'open') { // soft edge: deep water and dunes drag you back
+      const over = Math.abs(c.lat) - lim;
+      c.vx -= ox * (over * 9 + Math.max(0, vn) * 3) * dt; c.vz -= oz * (over * 9 + Math.max(0, vn) * 3) * dt;
+      c.vx *= 1 - 0.9 * dt; c.vz *= 1 - 0.9 * dt;
+    } else {
+      const push = Math.abs(c.lat) - lim;
+      if (missed(T, c, i, push) || breach(T, c, side, vn, ground)) return;
+      c.x -= ox * push; c.z -= oz * push; c.lat = side * lim;
+      if (vn > 0) {
+        const back = 1.35 + (T.map.bounce ? T.map.bounce - 0.35 : 0); c.vx -= ox * vn * back; c.vz -= oz * vn * back; if (T.map.bounce && vn > 7) c.bounced = vn;
+        const keep = 1 - clamp(vn * (T.map.bounce ? 0.006 : 0.012), 0, 0.3);
+        c.vx *= keep; c.vz *= keep;
+        if (vn > 3) { c.hit = Math.max(c.hit, vn); c.scrape = { i, side, v: vn }; }
+        // Nudge the nose along the wall so you never get wedged.
+        const th = Math.atan2(T.tz[i], T.tx[i]);
+        const diff = wrap(th - c.h);
+        if (Math.abs(diff) < 2) c.h = wrap(c.h + diff * clamp(vn * 0.03, 0.03, 0.4));
+      }
+    }
+  }
+
+  // Solid things on open ground
+  if (T.hold[i]) for (const S of T.hold[i]) {
+    if (c.y > S.y + S.h || c.y < S.y - 3) continue; const p = press(S, c.x, c.z, 1.5 * c.size); if (!p) continue; if (S.crush && (S.flatT > 0 || c.size > 1.35)) { if (!(S.flatT > 0)) c.crushed = S; S.flatT = 9; continue; } // squashed flat, and anybody can drive over it for a while
+    c.x += p[0] * p[2]; c.z += p[1] * p[2]; const vn = c.vx * p[0] + c.vz * p[1]; if (vn >= 0) continue;
+    if (S.kick) { const k = Math.max(S.kick, -vn * 1.1); c.vx += p[0] * (k - vn); c.vz += p[1] * (k - vn); c.bumped = S; continue; }
+    // Slide off round the nearest end, so nobody is left pushing against it.
+    const tx = -p[1], tz = p[0], e = Math.sign(S.wall ? T.tx[i] * tx + T.tz[i] * tz : S.r ? cs * tx + sn * tz : (c.x - S.x) * tx + (c.z - S.z) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; }
+    c.vx -= p[0] * vn * 1.35; c.vz -= p[1] * vn * 1.35; if (vn < -3) c.hit = Math.max(c.hit, -vn);
+    const turn = wrap(Math.atan2(p[0], -p[1]) - c.h), way = S.wall ? wrap(Math.atan2(tz * e, tx * e) - c.h) : Math.abs(turn) < Math.PI / 2 ? turn : wrap(turn + Math.PI); c.h = wrap(c.h + way * clamp(-vn * 0.03, S.wall ? 0.06 : 0.03, 0.35)); // glance off along its side
+  }
+
+  // Height
+  if (c.air) {
+    if (c.sunk && c.y < T.y[i] - 11) return respawn(T, c);
+    if (wild && off && c.y < T.y[i] - 1 && !c.fell) c.fell = 1;
+    c.y += c.vy * dt; const under = T.under(c.x, c.z, c.y);
+    if (c.y <= ground) {
+      if (c.y < ground - 2.2) return respawn(T, c);
+      if (wild && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
+      c.landed = Math.max(c.landed, -c.vy); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+    } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
+      if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
+      // Landed on the table: skid, perhaps off the edge, then get put back.
+      if (c.vy < -4) { c.landed = Math.max(c.landed, -c.vy); if (under.wet) c.plunge = { x: c.x, z: c.z }; }
+      const k = Math.exp(-2.2 * dt); c.vx *= k; c.vz *= k; c.y = under.y; c.vy = 0; c.lost += dt; if (c.lost > 0.9) return respawn(T, c);
+    } else if (c.y < T.deep || (gap && !off && c.y < Math.min(T.y[i], jumpEnd(T, i)) - 5)) return respawn(T, c);
+  } else {
+    const along2 = c.vx * T.tx[i] + c.vz * T.tz[i];
+    if (off && T.catches?.[i]) throwUp(T, c, T.catches[i], along2); else if (off) { c.air = true; c.vy = 0; c.fell = 1; } else if (gap) launch(T, c, i, along2, input.manual);
+    else {
+      const free = c.y + (c.vy - TUNE.gravity * dt) * dt;
+      if (free > ground + 0.05 && along2 > 16) c.air = true;
+      else {
+        c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(T.slope[i] * along2, -12, 12); c.y = ground;
+        if (wild) { const gx = T.lay(c.x + 1, c.z) - T.lay(c.x - 1, c.z), gz = T.lay(c.x, c.z + 1) - T.lay(c.x, c.z - 1); if (Math.abs(gx) < 4 && Math.abs(gz) < 4) { c.vx -= gx * 7 * dt; c.vz -= gz * 7 * dt; } } // the sides of a bowl roll you back in
+      }
+    }
+  }
+  if (!c.air && !gap) {
+    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf;
+    if (Math.abs(c.lat) < lim * 0.8 && (i >= T.n || T.clear[i])) c.safe = i;
+    const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
+    if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);
+    else c.pitch += (Math.atan(T.slope[i]) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) - c.pitch) * Math.min(1, dt * 16);
+  } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(c.vy * 0.02, -0.35, 0.3)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 4)); // nose first over an edge
+}
+
+function jumpEnd(T, i) { const J = T.jumpOf[i]; return J ? T.y[J.land] : 0; }
+
+// At a fair speed the arc is solved so a straight jump always lands cleanly.
+function launch(T, c, i, v, own) {
+  c.air = true;
+  const J = T.jumpOf[i];
+  if (J?.spring) return throwUp(T, c, J, v);
+  if (!J || v < 13) return;
+  const drop = T.y[T.next(J.land, 6)] - c.y, main = J.lip < T.n, most = main ? 21 : 17; let t = (J.len + 7) / v;
+  if (main && v > 20) { const up = (most + Math.sqrt(Math.max(0, most * most - 2 * TUNE.gravity * drop))) / TUNE.gravity; if (t > up) { c.vx *= t / up; c.vz *= t / up; t = up; } } // slower than that and the ramp gives you a push too. On a side road you are on your own
+  c.vy = clamp((drop + 0.5 * TUNE.gravity * t * t) / t, 1, most);
+  c.arc = [c.vx, c.vz]; if (own && !J.help) return; // computer drivers who take off crooked are nudged so they still come down on the road. So are you where the hole is a surprise (J.help)
+  const e = J.land, room = Math.max(1, T.limit[e] - 3), lat = (c.x + c.vx * t - T.x[e]) * T.nx[e] + (c.z + c.vz * t - T.z[e]) * T.nz[e], fix = (clamp(lat, -room, room) - lat) / t; c.vx += T.nx[e] * fix; c.vz += T.nz[e] * fix; c.arc = [c.vx, c.vz];
+}
+
+// Holes in the road (see Pit in hazards.js): once most of the car is over one it tips in, and there is no climbing out
+function pitted(T, c, i) {
+  if (c.sunk) return true; const P = T.pits?.[i]; if (!P || c.invuln > 0.6 || c.y > T.y[i] + 0.3 || Math.hypot(c.x - P.x, c.z - P.z) > P.r - 0.9) return false;
+  c.sunk = P; c.fell = 1; c.air = true; c.vy = -2; c.boost = 0; return true;
+}
+
+// Uphill jumps, which only exist in some layouts: a pad throws every car up and over,
+// however fast it arrives, and lines it up with the road.
+function throwUp(T, c, J, v) {
+  c.air = true;
+  const e = T.next(J.land, 6), room = T.limit[e] * 0.4, lat = clamp(c.lat, -room, room), t = Math.max(J.spring, (J.len + 7) / Math.max(v, 13));
+  c.vx = (T.x[e] + T.nx[e] * lat - c.x) / t; c.vz = (T.z[e] + T.nz[e] * lat - c.z) / t; c.vy = (T.y[e] - c.y) / t + (TUNE.gravity / 2) * t; c.sprung = c.vy; c.boost = 0; c.aim = Math.atan2(c.vz, c.vx); c.arc = [c.vx, c.vz];
+}
+
+export function respawn(T, c) {
+  if (!T.dry && c.y < 0.5) c.plunge = { x: c.x, z: c.z };
+  let i = c.safe;
+  for (let k = 0; k < 40; k++) {
+    const J = T.jumpOf[T.next(i, k)] || T.jumpOf[T.next(i, -k)];
+    if (J && T.path[J.lip] === T.path[i]) {
+      let again = c.fell || J.lip >= T.n || Math.abs(c.lat) > T.limit[c.i] + 0.8; if (again && J.lip < T.n) { const key = `${c.lap} jump ${J.lip}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key; again = c.tries < 4; } // and nobody is made to try a fourth time
+      i = again ? T.next(J.lip, -34) : T.next(J.land, 8); break;
+    } // a short jump on the main road restarts just past the gap; on a side road, or off the side, you do it again
+  }
+  const B = i >= T.n ? T.branches[T.path[i]] : null; if (B) { const key = `${c.lap} ${B.id}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key; } // three misses in a lap and you are let off
+  if (B && (B.retry || c.tries > 2)) { i = (B.from + 34) % T.n; if (c.route !== null) c.route = -1; } // the riskiest roads cost you the whole short cut: back to the main road where they began
+  for (let k = 0; k < 60 && i < T.n && !T.clear[i]; k++) i = T.next(i, -1);
+  putBack(T, c, i, 12);
+}
+function putBack(T, c, i, speed) {
+  const wasLate = T.prog(c.i) > T.n * 0.75 && T.prog(i) < T.n * 0.25;
+  if (wasLate) { c.lap++; c.crossed = true; } else if (T.prog(c.i) < T.n * 0.25 && T.prog(i) > T.n * 0.75) c.lap--; // back behind the line: crossing it again is not another lap
+  const lap = c.lap;
+  place(T, c, i, T.lost?.[i] ? -T.lost[i] * 3.6 : 0, speed); // on the half that is left, if some of the road has gone
+  c.lap = lap; c.respawned = 1; c.invuln = 1.5;
+}
+
+export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = null, goal = null) { // goal: where across the road to aim, for a pickup or boost
+  const open = c.i < T.n && T.wild[c.i], look = Math.round((AI.base + c.speed * AI.look) * (open ? 0.62 : 1));
+  const t = T.next(c.i, look, c.route);
+  // Ease around slower cars ahead.
+  let dodge = 0;
+  for (const o of cars) if (o !== c) {
+    const ahead = T.ahead(c.i, o.i);
+    if (ahead > 0 && ahead < 14 && Math.abs(o.lat - c.lat) < 3.4) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / 14) * 4;
+  }
+  // A few like to lean on whoever is alongside, where the road has sides.
+  if (c.id % 3 === 1 && c.i < T.n && !T.wild[c.i] && !T.drop[c.i] && !c.daze && Math.sin(time * 1.1 + c.wobble) > 0.2) for (const o of cars) if (o !== c && !o.out) {
+    const dx = o.x - c.x, dz = o.z - c.z, f = dx * Math.cos(c.h) + dz * Math.sin(c.h), s = dz * Math.cos(c.h) - dx * Math.sin(c.h);
+    if (Math.abs(f) < 3.6 && Math.abs(s) < 6.5 && Math.abs(o.y - c.y) < 1.5) { dodge += Math.sign(s) * 7; break; }
+  }
+  // Some drivers spot oil in time.
+  for (const s of avoid) if (!s.w) {
+    const ahead = T.ahead(c.i, s.i);
+    if (ahead > 0 && ahead < 32 && Math.abs(s.lat - c.lat) < 3.6 && (s.id * 7 + c.id * 3) % 10 < 5) dodge += (c.lat >= s.lat ? 1 : -1) * (1 - ahead / 40) * 6;
+  }
+  c.bias += (dodge + Math.sin(time * 0.35 + c.wobble) * 1.3 * (c.wander || 1) - c.bias) * 0.03;
+  const room = Math.min(7, T.limit[t] - 1.7); let off = clamp(goal === null ? T.line[t] + c.bias : goal + dodge * 0.5, -room, room);
+  // Line up early for a side road.
+  const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null; if (J && (J.from - c.i + T.n) % T.n < 80) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
+  // Open ground: each driver takes one of the planned lines, a different one each lap.
+  const W = t < T.n ? T.wayOf[t] : -1; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[(c.id * 5 + Math.max(0, c.lap) + W) % 3][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
+  // Coming off open ground: line up with the way back onto the road.
+  const G = c.i < T.n && !(J && (J.from - c.i + T.n) % T.n < 110) ? T.gateIn[c.i] : 0; if (G) off *= G > 50 ? 1 : 0.55;
+  // Solid things in the road: aim for whichever side has space.
+  for (const s of avoid) if (s.w) {
+    const ahead = T.ahead(c.i, s.i), need = s.w + 1.9;
+    if (ahead < 48 && T.path[s.i] === T.path[c.i] && Math.abs(off - s.lat) < need) { const l = s.lat - need, r = s.lat + need, R = T.limit[s.i] - 1.3; off = r > R ? Math.max(-R, l) : l < -R ? Math.min(R, r) : Math.abs(off - l) < Math.abs(off - r) ? l : r; }
+  }
+  const px = T.x[t] + T.nx[t] * off, pz = T.z[t] + T.nz[t] * off;
+  const vh = Math.atan2(c.vz, c.vx);
+  const mixed = c.speed > 6 ? wrap(vh + wrap(c.h - vh) * AI.mix) : c.h;
+  // Pure pursuit: the turn rate whose arc passes through the target point.
+  const err = wrap(Math.atan2(pz - c.z, px - c.x) - mixed);
+  const rate = (2 * Math.sin(clamp(err, -1.5, 1.5)) * Math.max(8, c.speed)) / Math.hypot(px - c.x, pz - c.z);
+  const steer = clamp((rate * AI.gain) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
+  const gap = playerProgress - (c.lap * T.n + T.prog(c.i));
+  const pace = c.skill * (T.map.pace || 1) * (1 + clamp(gap / (T.n * 0.5), -c.lag, c.chase));
+  let want = T.speed[T.next(c.i, Math.round(c.speed * 0.3), c.route)] * pace;
+  // Level crossing: most drivers stop for the train, a few chance it.
+  c.waiting = false;
+  if (train) {
+    const d = T.ahead(c.i, train.i) - 7;
+    if (d > -1 && d < 50 && T.path[c.i] < 0 && train.blocked(d / Math.max(9, c.speed)) && (train.count + c.id * 3) % 7) { want = Math.min(want, Math.sqrt(36 * Math.max(0, d - 1))); c.waiting = c.speed < 5; }
+  }
+  return { steer, throttle: c.speed < want ? 1 : 0, brake: c.speed > want + 5, pace };
+}
+
+// Gentle help for the player: letting go settles the car along the road, and
+// holding a turn is trimmed towards what the corner needs. Set to 0 for none.
+export const ASSIST = { settle: 0.4, trim: 0.5, hold: 0.5 };
+export function setHelp(k) { ASSIST.settle = 0.4 * k; ASSIST.trim = 0.5 * k; ASSIST.hold = 1 - 0.5 * k; } // 1 is the tuned amount, 0 is none
+export function assist(T, c, input) {
+  const t = T.next(c.i, Math.round(8 + c.speed * 0.4)), free = T.wild[c.i] > 0, room = Math.min(free ? 60 : 6, T.limit[t] - 1.6);
+  const off = clamp(c.lat, -room, room);
+  const px = T.x[t] + T.nx[t] * off, pz = T.z[t] + T.nz[t] * off;
+  const vh = c.speed > 6 ? Math.atan2(c.vz, c.vx) : c.h, dir = wrap(vh + wrap(c.h - vh) * 0.5);
+  const err = clamp(wrap(Math.atan2(pz - c.z, px - c.x) - dir), -1.5, 1.5);
+  const need = clamp((2 * Math.sin(err) * Math.max(8, c.speed)) / Math.hypot(px - c.x, pz - c.z) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
+  const s = input.steer;
+  if (Math.abs(s) < 0.1) return { ...input, manual: true, steer: need * ASSIST.settle * (free ? 0.3 : 1) };
+  if (free) return { ...input, manual: true, steer: s * (0.5 + ASSIST.hold * 0.4) }; // you choose the way on open ground
+  // The car always answers the way you press, even against the bend.
+  const side = Math.sign(s), pull = Math.max(0.4 * Math.abs(s), side * (s * ASSIST.hold + need * ASSIST.trim));
+  return { ...input, manual: true, steer: side * Math.min(1, pull) };
+}
+
+export class Race {
+  constructor(T, { laps, autopilot = false, play = true, crowd = 1, routes = true, level = {} } = {}) {
+    this.level = level; // how good the others are and where you start: see tournament.js
+    this.T = T; this.laps = laps || T.map.laps; this.autopilot = autopilot;
+    this.cars = DRIVERS.map((_, id) => makeCar(id));
+    this.routes = routes;
+    this.pick = 0; // which car the player drives
+    this.turn = 0; // which of their two cars those drivers bring, one bit each
+    this.play = play ? new Play(T, { crowd }) : null;
+    this.reset();
+  }
+  human(c) { return c.id === 0 && !this.autopilot && !c.finished; }
+  reset() {
+    this.play?.reset();
+    // The player starts mid-pack, unless the level says otherwise.
+    const L = this.level, grid = [1, 2, 3, 4, 5, 6, 7, 8]; grid.splice(L.slot ?? 5, 0, 0);
+    this.time = 0; this.count = 3.6; this.over = false;
+    grid.forEach((id, slot) => {
+      const c = this.cars[id] = Object.assign(this.cars[id], makeCar(id), id ? L.rivals : null); if (id && L.pace) c.skill = SKILL[((id - L.lead + 8) % 8) + 1] * L.pace;
+      place(this.T, c, -5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3, slot % 2 ? 3.6 : -3.6);
+      c.lap = -1; c.crossed = false; // crossing the line starts lap 0
+    });
+    this.dress();
+    this.rank();
+  }
+  // Whoever owns the car you picked drives your old one instead, so no two cars share a colour.
+  dress() {
+    for (const c of this.cars) {
+      const spare = OWNER.indexOf(c.id, DRIVERS.length), swap = spare > 0 && (this.turn >> (spare - DRIVERS.length)) & 1;
+      c.style = c.id === 0 ? this.pick : c.id === OWNER[this.pick] ? 0 : swap ? spare : c.id; c.color = DOTS[c.style];
+    }
+  }
+  get player() { return this.cars[0]; }
+  progress(c) { return c.lap * this.T.n + this.T.prog(c.i); }
+  // Computer drivers decide on each side road shortly before they reach it.
+  choose(c) {
+    for (const B of this.T.branches) {
+      const d = (B.from - c.i + this.T.n) % this.T.n;
+      if (c.i < this.T.n && d < 90 && d > 40 && c.picked !== B.id) { c.picked = B.id; c.route = this.routes && Math.random() < B.ai ? B.id : -1; }
+    }
+    if (c.route === null) c.route = -1;
+  }
+  rank() {
+    this.order = [...this.cars].sort((a, b) =>
+      (a.finished && b.finished) ? a.finished - b.finished :
+      a.finished ? -1 : b.finished ? 1 : this.progress(b) - this.progress(a));
+  }
+  update(dt, input) {
+    if (this.count > 0) {
+      this.count -= dt;
+      if (this.count > 0.6) return;
+    }
+    this.time += dt;
+    const pp = this.progress(this.player);
+    for (const c of this.cars) {
+      const human = this.human(c);
+      if (human) c.route = null; else this.choose(c);
+      const cmd = human ? assist(this.T, c, input) : aiInput(this.T, c, this.cars, this.time, pp, this.play?.avoid, this.play?.things.train, this.play?.gear.goal(c));
+      step(this.T, c, cmd, dt);
+      // Anything stationary or facing backwards for too long gets put back.
+      const facing = Math.cos(c.h) * this.T.tx[c.i] + Math.sin(c.h) * this.T.tz[c.i];
+      c.stuck = !c.waiting && !c.out && !c.flipT && ((!human && (c.speed < 3 || facing < -0.2)) || (human && Math.abs(c.speed) < 1.5 && input.throttle > 0.5 && !input.brake)) ? c.stuck + dt : 0;
+      // So does anything that keeps moving but gets nowhere, such as bouncing off the same cushion.
+      if (c.waiting || c.out || c.flipT || c.fell || (human && !(input.throttle > 0.5 && !input.brake)) || Math.hypot(c.x - c.heldX, c.z - c.heldZ) > 3) { c.held = 0; c.heldX = c.x; c.heldZ = c.z; } else c.held += dt;
+      if (c.stuck > 1.8 || c.held > 2.5) respawn(this.T, c);
+      c.lapTime += dt;
+      if (c.crossed) {
+        c.crossed = false;
+        if (c.lap > (c.done || 0)) {
+          c.done = c.lap;
+          if (!c.finished) { c.lastLap = c.lapTime; c.bestLap = Math.min(c.bestLap, c.lapTime); c.newLap = true; if (c.lap >= this.laps) c.finished = this.time; } // laps after the finish are only for show
+        }
+        if (c.lap >= (c.done || 0)) c.lapTime = 0;
+      }
+    }
+    collide(this.cars); this.wrecks();
+    for (const c of this.cars) if (c.bounced) { this.play?.emit('boing', c, { car: c.id, v: c.bounced, kind: 'cushion' }); c.bounced = 0; }
+    for (const c of this.cars) {
+      if (c.sizeOver) { c.sizeOver = false; this.play?.emit('size', c, { car: c.id, to: 'normal' }); }
+      if (c.flattened) { this.play?.emit('flatten', c, { car: c.id, by: c.flattened.by }); c.flattened = null; }
+      if (c.crushed) { const S = c.crushed; c.crushed = null; this.play?.emit('crush', S, { car: c.id, look: S.kind }); }
+    }
+    for (const c of this.cars) if (c.sprung) { this.play?.emit('boing', c, { car: c.id, v: 24, kind: 'spring' }); c.sprung = 0; }
+    this.play?.update(dt, this);
+    this.rank();
+    if (this.player.finished) this.over = true;
+  }
+  // Tells the rest of the game who was rolled over or knocked off the course, and pays whoever did it.
+  wrecks() {
+    for (const c of this.cars) for (const [key, type] of [['flipped', 'flip'], ['broke', 'breach'], ['blown', 'boom']]) {
+      const w = c[key]; if (!w) continue; c[key] = null; const o = w.by >= 0 && w.by !== c.id ? this.cars[w.by] : null;
+      if (o && !(c.paidT > this.time - 2.5)) { c.paidT = this.time; o.wrecked++; if (this.human(o)) o.turbo = Math.min(1, o.turbo + 0.35); }
+      this.play?.emit(type, c, { car: c.id, ...w });
+      if (w.kind === 'fence' || w.kind === 'tyres') this.play?.emit('smash', c, { kind: w.kind, i: w.i, side: w.side, vx: c.vx, vz: c.vz, car: c.id });
+    }
+  }
+}

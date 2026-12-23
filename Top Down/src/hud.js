@@ -1,0 +1,77 @@
+// What you see while racing. Place and lap sit in a corner, and only your pickup rides along
+// with the car. Turbo has no gauge on purpose: your tyres glow orange instead (see car.js).
+import * as THREE from 'three';
+import { ORD, hex, clock } from './ui/theme.js';
+import { ICONS, NAME } from './ui/icons.js';
+
+const $ = (id) => document.getElementById(id);
+const LEARN = 3; // races before the key hints stop showing
+
+export class Hud {
+  constructor(T, cars) {
+    this.buildMap(T, cars); this.cache = {}; this.v = new THREE.Vector3(); this.runs = parseInt(localStorage.getItem('drift-runs'), 10) || 0;
+    this.hunted = false; $('pad-turbo').firstElementChild.innerHTML = ICONS.turbo;
+  }
+  set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } }
+
+  buildMap(T, cars) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, d = '';
+    for (let i = 0; i < T.n; i += 8) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); d += `${i ? 'L' : 'M'}${T.x[i].toFixed(0)} ${T.z[i].toFixed(0)}`; }
+    const sides = T.branches.map((B) => { let q = ''; for (let k = 0; k < B.len; k += 5) q += `${k ? 'L' : 'M'}${T.x[B.start + k].toFixed(0)} ${T.z[B.start + k].toFixed(0)}`; return `<path class="side" d="${q}"/>`; }).join('');
+    let open = ''; for (const Y of T.ways) for (let k = 0; k < Y.len; k += 4) { const i = (Y.from + k) % T.n; open += `${k ? 'L' : 'M'}${T.x[i].toFixed(0)} ${T.z[i].toFixed(0)}`; } // no road here
+    const svg = $('minimap'), s = Math.max(x1 - x0, z1 - z0) / 640; svg.style.setProperty('--s', s);
+    svg.setAttribute('viewBox', `${x0 - 26 * s} ${z0 - 26 * s} ${x1 - x0 + 52 * s} ${z1 - z0 + 52 * s}`);
+    svg.innerHTML = `<path class="under" d="${d}Z"/><path class="over" d="${d}Z"/><path class="open" d="${open}"/>${sides}` + [...cars].reverse().map((c) => `<circle id="dot${c.id}" class="${c.id ? '' : 'me'}" r="${(c.id ? 13 : 22) * s}" fill="${hex(c.color)}"/>`).join('');
+    this.dots = cars.map((c) => svg.querySelector(`#dot${c.id}`));
+  }
+
+  // Digits get equal widths, so the clock does not wobble.
+  tick(text) {
+    const el = $('time'); while (el.children.length < text.length) el.append(document.createElement('i')); while (el.children.length > text.length) el.lastChild.remove();
+    [...text].forEach((ch, i) => { const s = el.children[i]; if (s.textContent !== ch) { s.textContent = ch; s.className = /\d/.test(ch) ? 'n' : ''; } });
+  }
+
+  start(race) {
+    localStorage.setItem('drift-runs', ++this.runs); $('keys').classList.toggle('show', this.runs <= LEARN); this.place = null; $('held-key').hidden = this.runs > LEARN;
+    document.documentElement.style.setProperty('--car', hex(race.player.color));
+  }
+
+  update(race, show, camera, dt = 0.016) {
+    const p = race.player;
+    if (show) {
+      const place = race.order.indexOf(p), el = $('place');
+      if (place !== this.place) {
+        const up = this.place !== null && place < this.place, was = this.place; this.place = place;
+        el.firstElementChild.textContent = place + 1; el.lastElementChild.textContent = ORD[place].slice(1);
+        el.className = ''; if (was !== null && race.count <= 0) { void el.offsetWidth; el.className = up ? 'up' : 'down'; }
+      }
+      this.set('lap', p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
+      this.tick(clock(p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt);
+      if (race.time > 6) $('keys').classList.remove('show');
+    }
+    // Redrawing the map is slow for a browser, so 15 times a second is plenty.
+    const now = performance.now(); if (now - (this.mapAt || 0) < 66) return; this.mapAt = now;
+    race.cars.forEach((c, i) => { if (this.dots[i].col !== c.color) { this.dots[i].col = c.color; this.dots[i].setAttribute('fill', hex(c.color)); } this.dots[i].setAttribute('cx', c.x.toFixed(0)); this.dots[i].setAttribute('cy', c.z.toFixed(0)); });
+  }
+
+  rig(p, camera, dt) {
+    const { v } = this, B = document.body;
+    if (camera) {
+      const d = v.set(p.x, p.y, p.z).distanceTo(camera.position), unit = innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360) * d); v.set(p.x, p.y + 0.8, p.z).project(camera);
+      $('rig').style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) scale(${Math.max(0.62, (unit * 9.6) / 120).toFixed(3)})`;
+    }
+    if (p.boost > 0) this.most = Math.max(this.most || 0, p.boost); else this.most = 0;
+    const t = Math.round((p.boost > 0 ? p.boost / this.most : p.turbo) * 100) / 100, ready = p.boost <= 0 && p.turbo >= 0.25;
+    if (t !== this.turbo) { this.turbo = t; B.style.setProperty('--turbo', t); }
+    this.quiet = p.item || this.hunted ? 0 : (this.quiet || 0) + dt;
+    const cls = `${this.quiet > 0.6 ? 'quiet' : ''} ${this.hunted ? 'hunted' : ''}`;
+    if (cls !== this.cls) { this.cls = cls; $('rig').className = cls; }
+    if (ready !== this.ready) { this.ready = ready; B.classList.toggle('turbo-ready', ready); }
+    if (p.item !== this.item) { this.item = p.item; B.dataset.item = p.item || ''; if (p.item) { $('held').innerHTML = $('pad-use').firstElementChild.innerHTML = ICONS[p.item]; $('pad-use').setAttribute('aria-label', `Use ${NAME[p.item]}`); } }
+  }
+
+  // Big words are only for the countdown and the finish. Nothing should pop up over the road mid-race.
+  say(text, cls = '') {
+    const el = $('shout'); el.firstElementChild.textContent = text; el.className = ''; void el.offsetWidth; el.className = `show ${cls}`;
+  }
+}

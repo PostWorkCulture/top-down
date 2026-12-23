@@ -1,0 +1,320 @@
+import * as THREE from 'three';
+import { fbm, smooth, lerp, makeSlopeTexture } from './noise.js';
+import { sampleOf } from './track.js';
+import { fieldAt } from './wild.js';
+
+// Builds the island around the road: high ground follows the track, water fills
+// the space between, and biomes are painted from the map data.
+export class Terrain {
+  constructor(T, map, cell = 2.5) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < T.total; i++) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); }
+    const pad = 110;
+    this.T = T; this.map = map; this.cell = cell;
+    this.x0 = x0 - pad; this.z0 = z0 - pad;
+    this.nx = Math.ceil((x1 - x0 + pad * 2) / cell) + 1;
+    this.nz = Math.ceil((z1 - z0 + pad * 2) / cell) + 1;
+    const N = this.nx * this.nz;
+    this.h = new Float32Array(N); this.road = new Float32Array(N).fill(99);
+    this.snow = new Float32Array(N); this.sand = new Float32Array(N);
+    this.dirt = new Float32Array(N); this.rock = new Float32Array(N); this.red = new Float32Array(N);
+    this.build();
+  }
+
+  build() {
+    const { T, map, nx, nz, cell } = this;
+    const HC = 20, hash = new Map();
+    for (let i = 0; i < T.total; i += 2) {
+      const key = Math.floor(T.x[i] / HC) * 1000 + Math.floor(T.z[i] / HC);
+      if (!hash.has(key)) hash.set(key, []);
+      hash.get(key).push(i);
+    }
+    const fields = T.fields.map((F) => { const xs = F.path.map((p) => p[0]), zs = F.path.map((p) => p[1]), m = F.r + 42; return { F, a: Math.min(...xs) - m, b: Math.max(...xs) + m, c: Math.min(...zs) - m, d: Math.max(...zs) + m }; });
+    const Q = map.train, ri = Q ? sampleOf(T, Q.u) : 0;
+    for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
+      const o = gz * nx + gx, x = this.x0 + gx * cell, z = this.z0 + gz * cell;
+      const cx = Math.floor(x / HC), cz = Math.floor(z / HC);
+      let dg = 99, ig = -1, db = 99, ib = -1, dj = 99, ij = -1, low = Infinity, lowD = 99, lowI = -1, dr = 99;
+      let off0 = 99, layY = 0, open = null; for (const { F, a, b, c, d } of fields) if (x > a && x < b && z > c && z < d) { const [q, y] = fieldAt(F, x, z); if (q - F.r < off0) { off0 = q - F.r; layY = y; open = F; } } // off0: how far outside open country, negative inside
+      let ws = 0, wh = 0, wSnow = 0, wSand = 0;
+      for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+        const list = hash.get((cx + a) * 1000 + cz + b);
+        if (!list) continue;
+        for (const i of list) {
+          const d = Math.hypot(T.x[i] - x, T.z[i] - z) + T.inset[i]; // side roads are narrower
+          if (!T.wild[i] && d < dr) dr = d;
+          if (T.gap[i]) { if (d < dj) { dj = d; ij = i; } continue; }
+          if (T.bridge[i]) { if (d < db) { db = d; ib = i; } continue; }
+          if (d < dg) { dg = d; ig = i; }
+          if (d < 12 && T.y[i] < low - 4) { low = T.y[i]; lowD = d; lowI = i; }
+          else if (lowI >= 0 && d < lowD && Math.abs(T.y[i] - T.y[lowI]) < 4) { lowD = d; lowI = i; low = T.y[i]; }
+          if (d < 85) {
+            const w = 1 / (d * d + 30) ** 1.5;
+            ws += w; wh += w * T.y[i];
+            if (T.land[i] === 'snow') wSnow += w;
+            if (T.land[i] === 'sand') wSand += w;
+          }
+        }
+      }
+      if (lowI >= 0 && lowI !== ig && T.y[lowI] < T.y[ig] - 4) { dg = lowD; ig = lowI; }
+      const n1 = fbm(x * 0.02, z * 0.02, 4, 0, 5), n2 = fbm(x * 0.07, z * 0.07, 3, 0, 9);
+      const roads = Math.min(dg, db, dj); let all = roads;
+      let h = -6, ravine = 0;
+      const snowW = ws ? wSnow / ws : 0, sandW = ws ? wSand / ws : 0;
+      if (ig >= 0 && ws > 0) {
+        const tar = T.surf[ig] === 'tarmac';
+        const roadH = T.y[ig] - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
+        const wide = wh / ws + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
+        const inner = tar ? 12 : 14;
+        h = lerp(roadH, wide, smooth(inner, inner + 16, dg));
+        // Uneven beaches so the shoreline wanders, with grassy dunes further out
+        if (!tar && T.surf[ig] !== 'dirt') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' ? 0.5 : 1);
+        if (sandW > 0.4) h += smooth(0.56, 0.7, fbm(x * 0.055, z * 0.055, 2, 0, 39)) * 2.6 * smooth(15, 21, dg);
+        const edge = lerp(26 + n1 * 34, 11 + n1 * 16, sandW);
+        h = lerp(h, -5.5, smooth(edge, edge + lerp(30, 22, sandW), Math.min(dg, off0 + 14)));
+      }
+      if (ib >= 0) {
+        const clear = smooth(11, 19, dg);
+        h = lerp(h, -3.8, (1 - smooth(13, 26, db)) * clear);
+        if (db < 14) h = Math.min(h, T.y[ib] - 1.2);
+      }
+      if (ij >= 0 && dj < 17) {
+        const J = T.jumpOf[ij];
+        const base = Math.min(T.y[J.lip], T.y[J.land]) - (J.len > 28 || ij >= T.n ? 6 : 2.2);
+        let t = (1 - smooth(11, 17, dj)) * smooth(4, 9, dg);
+        if (ij >= T.n) { // side roads: cut straight across between the two ramps, never beside them
+          const A = J.lip, Z = J.land, p = (x - T.x[A]) * T.tx[A] + (z - T.z[A]) * T.tz[A], q = (T.x[Z] - x) * T.tx[Z] + (T.z[Z] - z) * T.tz[Z];
+          t = (1 - smooth(13, 19, dj)) * smooth(0.2, 2.6, Math.min(p, q)); ravine = t;
+        }
+        h = Math.min(h, lerp(h, base, t));
+      }
+      if (open) { h = lerp(layY, h, Math.max(smooth(3, 24, off0), (1 - smooth(9, 15, dr)) * smooth(-16, -4, off0))); all = Math.min(all, Math.max(0, off0 + 9)); }
+      if (Q) { // the railway: a level bed, then a hill at each end with a tunnel in it
+        const dx = x - T.x[ri], dz = z - T.z[ri], a = Math.abs(dx * T.nx[ri] + dz * T.nz[ri]), p = Math.abs(dz * T.nx[ri] - dx * T.nz[ri]);
+        if (p < 24 && a < Q.reach + 30) {
+          h = lerp(h, T.y[ri] - 0.35, (1 - smooth(3, 9, p)) * smooth(10.5, 13.5, roads) * (1 - smooth(Q.reach + 5, Q.reach + 9, a)));
+          h = lerp(h, Math.max(h, T.y[ri] + 8.6), (1 - smooth(6, 15, p)) * smooth(Q.reach + 2.6, Q.reach + 4.6, a) * (1 - smooth(Q.reach + 13, Q.reach + 26, a)) * smooth(13, 18, roads));
+          if (a < Q.reach + 3) all = Math.min(all, 9 + p * 0.9);
+        }
+      }
+      let rock = 0, red = 0, cap = 0;
+      const free = smooth(12.5, 20, all);
+      for (const H of map.hills) {
+        const d = Math.hypot(x - H.x, z - H.z) + (n2 - 0.5) * 9;
+        if (d > H.r) continue;
+        const f = 1 - smooth(H.r * 0.42, H.r, d);
+        const top = H.h + (n1 - 0.5) * 6 + (Math.abs(n2 - 0.5) * 2) * 3;
+        const nh = lerp(h, top, f * free);
+        if (nh > h) {
+          rock = Math.max(rock, smooth(0.02, 0.2, f * free));
+          if (H.kind === 'red') red = Math.max(red, smooth(0.02, 0.2, f * free));
+          if (H.kind === 'snow') cap = Math.max(cap, smooth(0.8, 0.97, f * free));
+          h = nh;
+        }
+      }
+      this.h[o] = h; this.road[o] = all; this.red[o] = red;
+      this.snow[o] = Math.max(cap, smooth(0.35, 0.6, snowW + (n2 - 0.5) * 0.3) * smooth(1.5, 4, h) * (rock > 0.5 ? 0 : 1));
+      this.rock[o] = rock;
+      let off = ig >= 0 && dg < 16 ? T.surf[ig] : '';
+      // Carry loose ground a little way under the end of the tarmac so no grass shows in the join
+      if (off === 'tarmac') for (const d of [-5, 5]) { const s = T.surf[T.next(ig, d)]; if (s !== 'tarmac') off = s; }
+      if (open && off0 < 6 && dr > 9) off = open.surf;
+      this.dirt[o] = off === 'dirt' ? 1 - smooth(9, 14, dg + (n2 - 0.5) * 8) : 0;
+      if (off === 'dirt') this.snow[o] *= 1 - this.dirt[o];
+      this.sand[o] = Math.max(1 - smooth(1, 2, h + (n2 - 0.5) * 1.2), off === 'sand' || off === 'water' ? 1 : 0);
+      if (open?.surf === 'snow') { const k = 1 - smooth(1, 11, off0 + (n2 - 0.5) * 6); this.snow[o] = Math.max(this.snow[o], k); this.rock[o] *= 1 - k; this.sand[o] *= 1 - k; }
+      if (ravine > 0.3) { this.rock[o] = 1; this.snow[o] = this.dirt[o] = 0; }
+    }
+    // Steep ground turns to rock.
+    for (let gz = 1; gz < nz - 1; gz++) for (let gx = 1; gx < nx - 1; gx++) {
+      const o = gz * nx + gx;
+      const s = Math.hypot(this.h[o + 1] - this.h[o - 1], this.h[o + nx] - this.h[o - nx]) / (2 * cell);
+      const r = smooth(0.62, 1.0, s) * (this.h[o] > 0.4 ? 1 : 0);
+      this.rock[o] = Math.max(this.rock[o] * (this.snow[o] > 0.5 ? smooth(0.7, 1.2, s) : 1), r);
+      if (r > 0.5) this.snow[o] *= 0.2;
+    }
+  }
+
+  // Bilinear lookup of any grid.
+  at(grid, x, z) {
+    const fx = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / this.cell));
+    const fz = Math.max(0, Math.min(this.nz - 1.001, (z - this.z0) / this.cell));
+    const gx = Math.floor(fx), gz = Math.floor(fz), u = fx - gx, v = fz - gz, o = gz * this.nx + gx;
+    return lerp(lerp(grid[o], grid[o + 1], u), lerp(grid[o + this.nx], grid[o + this.nx + 1], u), v);
+  }
+  height(x, z) { return this.at(this.h, x, z); }
+
+  mesh(noise, uniforms) {
+    const { nx, nz, cell } = this, N = nx * nz;
+    const pos = new Float32Array(N * 3), bio = new Float32Array(N * 4), red = new Float32Array(N);
+    for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
+      const o = gz * nx + gx;
+      pos.set([this.x0 + gx * cell, this.h[o], this.z0 + gz * cell], o * 3);
+      bio.set([this.snow[o], this.sand[o], this.dirt[o], this.rock[o]], o * 4);
+      red[o] = this.red[o];
+    }
+    const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+    let k = 0;
+    for (let gz = 0; gz < nz - 1; gz++) for (let gx = 0; gx < nx - 1; gx++) {
+      const a = gz * nx + gx, b = a + 1, c = a + nx, d = c + 1;
+      if ((gx + gz) & 1) { idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }
+      else { idx[k++] = a; idx[k++] = c; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = b; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aBio', new THREE.BufferAttribute(bio, 4));
+    g.setAttribute('aRed', new THREE.BufferAttribute(red, 1));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals();
+    const slope = makeSlopeTexture(noise);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.25 });
+    mat.onBeforeCompile = (s) => {
+      s.uniforms.uNoise = { value: noise }; s.uniforms.uSlope = { value: slope }; s.uniforms.uTime = uniforms.uTime;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 aBio; attribute float aRed; varying vec4 vBio; varying float vRed; varying vec3 vW;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBio = aBio; vRed = aRed; vW = position;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform sampler2D uNoise, uSlope; uniform float uTime;
+          varying vec4 vBio; varying float vRed; varying vec3 vW;
+          float gRough; vec3 gN;
+          vec3 crumple(vec3 p, vec3 n) { // triplanar so cliffs do not stretch
+            vec3 w = pow(abs(n), vec3(4.)); w /= w.x + w.y + w.z;
+            return texture2D(uNoise, p.zy * .042).rgb * w.x + texture2D(uNoise, p.xz * .042).rgb * w.y + texture2D(uNoise, p.xy * .042).rgb * w.z;
+          }`)
+        .replace('#include <color_fragment>', `
+          vec3 wn = normalize(cross(dFdx(vW), dFdy(vW)));
+          vec4 a = texture2D(uNoise, vW.xz * .012), b = texture2D(uNoise, vW.xz * .07), c = texture2D(uNoise, vW.xz * .31);
+          float j = (b.r - .5) * 1.1 + (c.r - .5) * .5;
+          float snow = smoothstep(.42, .5, vBio.x + j * .55);
+          float sand = smoothstep(.4, .6, vBio.y + j * .5);
+          float dirt = smoothstep(.4, .52, vBio.z + j * .7);
+          dirt = max(dirt, smoothstep(.45, .65, vBio.x + vBio.z) * smoothstep(.02, .12, vBio.z) * step(.02, vBio.x));
+          float rock = smoothstep(.42, .55, vBio.w + j * .5);
+          vec3 cr = crumple(vW, wn), cf = crumple(vW * 3.1 + 7., wn);
+          vec3 grass = mix(vec3(.045,.08,.008), vec3(.12,.16,.015), a.r * .9 + (c.g - .5) * .5);
+          grass = mix(grass, vec3(.075,.13,.02), smoothstep(.5, .7, b.r) * .5);
+          vec3 sandC = mix(vec3(.62,.43,.215), vec3(.7,.51,.28), smoothstep(.2,.8,b.r * .5 + a.r * .5)) * (.88 + c.g * .24);
+          vec3 dirtC = mix(vec3(.115,.056,.028), vec3(.2,.105,.054), smoothstep(.25,.75,b.r * .5 + c.r * .5)) * (.7 + c.g * .6); dirtC = mix(dirtC, vec3(.32,.23,.16), step(.8, texture2D(uNoise, vW.xz * .52).g) * .5);
+          vec3 rockC = mix(vec3(.05,.038,.032), vec3(.25,.198,.15), smoothstep(.0,.55, cr.b * .7 + cf.b * .3)) * mix(vec3(.82,.88,1.), vec3(1.12,1.03,.92), smoothstep(.35,.65,cr.r));
+          vec3 redC = mix(vec3(.26,.04,.008), vec3(.78,.2,.04), smoothstep(.05,.8, cr.b * .72 + cf.b * .32)) * (.8 + .4 * sin(vW.y * 2.4 + cr.r * 5.));
+          vec3 snowC = mix(vec3(.56,.65,.8), vec3(.8,.83,.88), smoothstep(.3,.7,b.r)) * (.93 + c.g * .14) ;
+          vec3 col = mix(grass, sandC, sand);
+          col = mix(col, dirtC, dirt);
+          col = mix(col, mix(rockC, redC, vRed), rock);
+          // Moss line where rock meets grass
+          col = mix(col, vec3(.12,.14,.01), smoothstep(.2,.42, vBio.w + j*.5) * (1. - rock) * (1. - sand) * (1. - snow));
+          col = mix(col, snowC, snow);
+          // Wet sand and moving light under the water
+          float wet = 1. - smoothstep(.02, .55, vW.y + (b.r - .5) * .3);
+          col *= mix(1., .72, wet * sand * step(0., vW.y));
+          if (vW.y < 0.) {
+            vec2 q = vW.xz * .036;
+            float l1 = texture2D(uNoise, q + vec2(uTime * .008, uTime * .005)).a, l2 = texture2D(uNoise, q * 1.23 - vec2(uTime * .006, -uTime * .007)).a;
+            col += vec3(.75,.85,.7) * min(l1, l2) * .85 * smoothstep(0., -.5, vW.y) * smoothstep(-5.5, -1., vW.y);
+          }
+          // Snow glitter
+          col += snow * step(.985, texture2D(uNoise, vW.xz * .9 + cameraPosition.xz * .002).g) * 1.2;
+          diffuseColor.rgb = col;
+          vec3 tw = pow(abs(wn), vec3(4.)); tw /= tw.x + tw.y + tw.z;
+          #define TRI(S) (vec3(0., texture2D(uSlope, vW.zy * S).gr - .502) * tw.x + vec3(texture2D(uSlope, vW.xz * S).r - .502, 0., texture2D(uSlope, vW.xz * S).g - .502) * tw.y + vec3(texture2D(uSlope, vW.xy * S).rg - .502, 0.) * tw.z)
+          gN = -rock * (TRI(.042) * 4.2 + TRI(.13) * 2.2);
+          vec2 fold = texture2D(uSlope, vW.xz * .07).ba - .502, fine = texture2D(uSlope, vW.xz * .27).ba - .502, crisp = texture2D(uSlope, vW.xz * .085).rg - .502;
+          float flat_ = 1. - rock, dry = sand * (1. - snow) * (1. - dirt);
+          gN -= flat_ * (vec3(fold.x, 0., fold.y) * (snow * .8 + dirt * 1.5 + dry * .35) + vec3(fine.x, 0., fine.y) * (snow * .35 + dirt * 1.1 + dry * .3) + vec3(crisp.x, 0., crisp.y) * (snow * .22 + dirt * .5));
+          // Wind ripples in the sand
+          float rp = dot(vW.xz, vec2(2.1, 1.25)) + a.r * 26. + b.r * 5.;
+          gN -= flat_ * dry * vec3(.86, 0., .51) * cos(rp) * .3 * smoothstep(.35,.6, a.r) * smoothstep(.1,.6,abs(vW.y));
+          gRough = mix(.95, .55, snow * .5 + wet * sand * .6);`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+        .replace('#include <normal_fragment_maps>', `
+          normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);`);
+    };
+    // One shared vertex buffer, drawn in tiles so hidden ground is skipped.
+    const group = new THREE.Group(), TILE = 48, box = new THREE.Box3(), v = new THREE.Vector3();
+    for (let tz = 0; tz < nz - 1; tz += TILE) for (let tx = 0; tx < nx - 1; tx += TILE) {
+      const list = []; box.makeEmpty();
+      for (let gz = tz; gz < Math.min(nz - 1, tz + TILE); gz++) for (let gx = tx; gx < Math.min(nx - 1, tx + TILE); gx++) {
+        const q = (gz * (nx - 1) + gx) * 6, reach = Math.ceil(9 / cell); let top = -9;
+        for (let k = 0; k <= reach; k++) for (let e = -1; e <= 2; e++) top = Math.max(top, this.h[Math.min(nz - 1, gz + k) * nx + Math.max(0, Math.min(nx - 1, gx + e))]);
+        if (top < -5.4) continue; // hidden bed, allowing for looking north through the shallows
+        for (let e = 0; e < 6; e++) list.push(idx[q + e]);
+        box.expandByPoint(v.fromArray(pos, (gz * nx + gx) * 3)); box.expandByPoint(v.fromArray(pos, ((gz + 1) * nx + gx + 1) * 3));
+      }
+      if (!list.length) continue;
+      const tg = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'aBio', 'aRed']) tg.setAttribute(k, g.attributes[k]);
+      tg.setIndex(list); tg.boundingBox = box.clone(); tg.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const m = new THREE.Mesh(tg, mat); m.receiveShadow = m.castShadow = true; group.add(m);
+    }
+    return group;
+  }
+
+  water(noise, uniforms) {
+    const data = new Float32Array(this.h);
+    const tex = new THREE.DataTexture(data, this.nx, this.nz, THREE.RedFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: {
+        uNoise: { value: noise }, uTime: uniforms.uTime, uH: { value: tex }, uSun: uniforms.uSun, uWake: uniforms.uWake, uWakeBox: uniforms.uWakeBox,
+        uBox: { value: new THREE.Vector4(this.x0, this.z0, (this.nx - 1) * this.cell, (this.nz - 1) * this.cell) },
+      },
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `
+        uniform sampler2D uNoise, uH, uWake; uniform vec4 uWakeBox; uniform float uTime; uniform vec4 uBox; uniform vec3 uSun; varying vec3 vW;
+        void main(){
+          vec2 uv = (vW.xz - uBox.xy) / uBox.zw;
+          float inside = step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+          float depth = mix(5.5, -texture2D(uH, uv).r, inside);
+          vec2 p = vW.xz;
+          vec4 n1 = texture2D(uNoise, p*.02 + uTime*vec2(.006,.004)), n2 = texture2D(uNoise, p*.055 - uTime*vec2(.009,.005));
+          vec4 n3 = texture2D(uNoise, p*.16 + uTime*vec2(.02,-.012)); vec4 n4 = texture2D(uNoise, p*vec2(.21,.5) + uTime*vec2(-.03,.04));
+          vec3 shallow = vec3(.30,.78,.62), mid = vec3(.075,.52,.47), deep = vec3(.025,.36,.4);
+          float d = depth + (n1.r-.5)*1.2;
+          vec3 col = mix(shallow, mid, smoothstep(.2,2.6,d)); col = mix(col, deep, smoothstep(2.4,5.6,d));
+          float a = mix(.16, 1., smoothstep(0.,4.9,depth));
+          // Ripples and sun glints
+          vec3 n = normalize(vec3((n2.r-.5)*.4+(n4.r-.5)*.6, 1., (n1.r-.5)*.3+(n4.g-.5)*.4+(n3.r-.5)*.3));
+          // Waves pushed out by the cars
+          vec4 wk = vec4(0.); vec2 wg = vec2(0.);
+          if (uWakeBox.w > .5) {
+            vec2 ru = (p - uWakeBox.xy) * uWakeBox.z + .5;
+            if (ru.x > 0. && ru.x < 1. && ru.y > 0. && ru.y < 1.) {
+              const float e = 1. / 256.; wk = texture2D(uWake, ru);
+              wg = vec2(texture2D(uWake, ru + vec2(e,0.)).r - texture2D(uWake, ru - vec2(e,0.)).r, texture2D(uWake, ru + vec2(0.,e)).r - texture2D(uWake, ru - vec2(0.,e)).r);
+              n = normalize(n + vec3(-wg.x, 0., -wg.y) * 5.);
+              float lit = dot(wg, vec2(.77, .64));
+              col *= 1. + clamp(lit * 4., -.55, .8); col += vec3(.5,.85,.85) * smoothstep(.06, .3, lit) * .22;
+            }
+          }
+          vec3 v = normalize(cameraPosition - vW);
+          float spec = pow(max(dot(n, normalize(v + uSun)), 0.), 420.);
+          float fres = pow(1. - max(dot(n, v), 0.), 4.);
+          col += vec3(.4,.62,.7) * fres * .5 + (n3.r-.5)*.05;
+          col += vec3(1.,.96,.85) * spec * 1.5;
+          // Surf rolling up the beach
+          float px = 1.8 / uBox.z, pz = 1.8 / uBox.w;
+          float steep = length(vec2(texture2D(uH, uv + vec2(px,0.)).r - texture2D(uH, uv - vec2(px,0.)).r, texture2D(uH, uv + vec2(0.,pz)).r - texture2D(uH, uv - vec2(0.,pz)).r)) / 3.6;
+          float shore = depth / max(steep, .06) * .26; // measured along the ground, so gentle beaches do not turn white
+          float swell = sin(uTime*.7 + n1.r*9.)*.14;
+          float edge = max(depth * .55, shore) + swell + (n3.r-.5)*.3;
+          float lace = n3.a * .55 + n4.r * .5; float foam = (1. - smoothstep(.0, .13, edge)) * smoothstep(.2, .5, lace + .12); foam = max(foam, smoothstep(.5,.72, lace + (1. - smoothstep(.05,.62,edge)) * .42) * (1. - smoothstep(.3,.75,edge)));
+          foam = max(foam, smoothstep(.12,0., abs(edge - 1.0 - (n2.r-.5)*.7)) * .5 * smoothstep(.35,.65,lace));
+          foam *= inside;
+          if (wk.b > .02) { // churned white behind the cars, breaking into lace as it fades
+            float cells = texture2D(uNoise, p * .1 + wg * .1).a * .75 + texture2D(uNoise, p * .27 - uTime * .01).a * .45 + n3.r * .35, thin = 1. - min(1., wk.b * 1.5);
+            foam = max(foam, smoothstep(thin, thin + .3, cells) * smoothstep(.02, .12, wk.b) * .95);
+          }
+          a = max(a, clamp(length(wg) * 2.2 + abs(wk.r) * .3, 0., .6));
+          col = mix(col, vec3(.98), foam); a = max(a, foam*.95) * smoothstep(-.1, .05, depth + (n3.r-.5)*.12);
+          if (depth < -.25) discard;
+          gl_FragColor = vec4(col, a);
+        }`,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), mat);
+    m.position.set(this.x0 + (this.nx * this.cell) / 2, 0, this.z0 + (this.nz * this.cell) / 2);
+    m.renderOrder = 1;
+    return m;
+  }
+}

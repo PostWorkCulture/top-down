@@ -1,0 +1,14 @@
+# Built or installed, never edited
+node_modules/
+dist/
+/play/
+
+# Only for this computer
+.claude/
+*.log
+*.local
+.env*
+
+# Working material, not part of the game
+/Car style ideas/
+/New engine sounds.mp3

@@ -1,0 +1,130 @@
+// Alternative routes. Each one is a narrow side road that leaves the main loop
+// and rejoins it later. Its samples are stored after the loop's own samples
+// (index n and up), so everything that reads T.x[i] works on both.
+
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const KEYS = ['x', 'z', 'y', 'tx', 'tz', 'nx', 'nz', 'k', 'slope', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'drop', 'wild', 'limit', 'line', 'speed'];
+const ZONE = 75; // how far from a junction a car may swap between the two roads
+
+export function addRoutes(T, specs, { catmull, sampleOf, dropBits }) {
+  const n = T.n;
+  T.total = n; T.branches = []; T.path = new Int16Array(n).fill(-1); T.inset = new Float32Array(n);
+  T.jumpOf = new Array(n).fill(null);
+  for (const J of T.jumps) for (let k = 0; k <= J.len; k++) T.jumpOf[(J.lip + k) % n] = J;
+
+  specs.forEach((R, id) => {
+    const a = sampleOf(T, R.from), b = sampleOf(T, R.to), M = (i, o = 0) => { i = (i + n) % n; return [T.x[i] + T.nx[i] * o, T.z[i] + T.nz[i] * o, T.y[i]]; }; // lead: how far to one side of the main road it starts
+    const ctrl = [M(a - 14, R.lead), M(a, R.lead), ...R.points, M(b), M(b + 14)], opts = []; let cur = { surf: 'dirt', edge: 'fence', land: 'grass', bridge: false, ...R };
+    for (const p of ctrl) { cur = { ...cur, jump: false, spring: 0, ...(p[3] || {}) }; opts.push(cur); }
+    const dense = [];
+    for (let s = 1; s < ctrl.length - 2; s++) for (let k = 0; k < 40; k++) { const [x, z] = catmull(ctrl[s - 1], ctrl[s], ctrl[s + 1], ctrl[s + 2], k / 40), f = k / 40; dense.push({ x, z, y: ctrl[s][2] + (ctrl[s + 1][2] - ctrl[s][2]) * f, o: opts[s] }); }
+    dense.push({ x: T.x[b], z: T.z[b], y: T.y[b], o: opts.at(-2) });
+    const cum = [0]; for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + Math.hypot(dense[i].x - dense[i - 1].x, dense[i].z - dense[i - 1].z));
+    const len = Math.round(cum.at(-1)) + 1, st = cum.at(-1) / (len - 1), S = Object.fromEntries(KEYS.map((k) => [k, new Array(len).fill(0)])), start = T.total;
+    for (let i = 0, j = 0; i < len; i++) {
+      const s = Math.min(cum.at(-1), i * st); while (j < cum.length - 2 && cum[j + 1] < s) j++;
+      const p = dense[j], q = dense[j + 1], f = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
+      S.x[i] = p.x + (q.x - p.x) * f; S.z[i] = p.z + (q.z - p.z) * f; S.y[i] = p.y + (q.y - p.y) * f;
+      Object.assign(p.o, {}); S.surf[i] = p.o.surf; S.edge[i] = p.o.edge; S.land[i] = p.o.land; S.gap[i] = p.o.jump ? 1 : 0; if (p.o.spring) (S.spring ||= {})[i] = p.o.spring; S.bridge[i] = p.o.bridge ? 1 : 0; S.drop[i] = dropBits(p.o); S.limit[i] = R.width || 4.6;
+    }
+    const raw = S.y.slice(), cl = (i) => Math.max(0, Math.min(len - 1, i));
+    for (let i = 0; i < len; i++) { let sum = 0, w = 0; for (let k = -9; k <= 9; k++) { const j = i + k; if (j < 0 || j >= len || S.gap[j] !== S.gap[i]) continue; const g = Math.exp(-4 * (k / 9) ** 2); sum += raw[j] * g; w += g; } S.y[i] = sum / w; }
+    // Ramps up to and down from each gap
+    const jumps = [];
+    for (let i = 1; i < len; i++) if (S.gap[i] && !S.gap[i - 1]) { let e = i; while (e < len && S.gap[e]) e++; jumps.push({ lip: start + i - 1, land: start + e, len: e - i + 1, ...(S.spring?.[i] && { spring: S.spring[i] }) }); for (let k = 0; k < 10; k++) { const f = (1 - k / 10) ** 2; S.y[cl(i - 1 - k)] += 1.3 * f; S.y[cl(e + k)] += 0.7 * f; } }
+    // Where the two roads overlap they share one surface. Beside a jump there is no surface to share, and a road that only runs close by leaves the ramp alone.
+    const shared = new Uint8Array(len), drawn = S.y.slice();
+    for (let i = 0; i < len; i++) {
+      const head = i < len / 2, from = head ? a : b; let bd = 1e9, bi = from;
+      for (let k = -6; k < 66; k++) { const m = (from + (head ? k : -k) + n) % n, d = Math.hypot(T.x[m] - S.x[i], T.z[m] - S.z[i]); if (d < bd) { bd = d; bi = m; } }
+      const t = smooth(T.limit[bi] + S.limit[i] + 1, T.limit[bi] + S.limit[i] + 13, bd); S.u[i] = T.u[bi]; if (T.gap[bi]) continue; shared[i] = t === 0 ? 1 : 0;
+      const y = T.y[bi] - T.ramp[bi] * smooth(0, 0.5, t); S.y[i] = y + (S.y[i] - y) * t;
+    }
+    // No sudden steps on the way between the two
+    const even = (i, j) => { if (!shared[i] && !S.gap[i] && !S.gap[j]) S.y[i] = drawn[i] + Math.max(S.y[j] - drawn[j] - 0.3 * st, Math.min(S.y[j] - drawn[j] + 0.3 * st, S.y[i] - drawn[i])); }; for (let i = 1; i < len; i++) even(i, i - 1); for (let i = len - 2; i >= 0; i--) even(i, i + 1);
+    // ...and no sharp crests, which would throw a car off a narrow road. Its own ramps stay as they are
+    const own = (i) => { for (let k = -10; k <= 10; k++) if (S.gap[cl(i + k)]) return true; return false; }, still = Uint8Array.from(shared, (q, i) => (q || own(i) ? 1 : 0)); for (let p = 0; p < 3; p++) { const was = S.y.slice(); for (let i = 0; i < len; i++) if (!still[i]) { let sum = 0, w = 0; for (let k = -5; k <= 5; k++) { const g = 6 - Math.abs(k); sum += was[cl(i + k)] * g; w += g; } S.y[i] = sum / w; } }
+    for (let i = 0; i < len; i++) {
+      const p = cl(i - 1), q = cl(i + 1), dx = S.x[q] - S.x[p], dz = S.z[q] - S.z[p], l = Math.hypot(dx, dz);
+      S.tx[i] = dx / l; S.tz[i] = dz / l; S.nx[i] = -S.tz[i]; S.nz[i] = S.tx[i];
+      S.slope[i] = S.gap[q] && !S.gap[i] ? (S.y[i] - S.y[p]) / st : S.gap[p] && !S.gap[i] ? (S.y[q] - S.y[i]) / st : (S.y[q] - S.y[p]) / l;
+    }
+    for (let i = 0; i < len; i++) {
+      const p = cl(i - 5), q = cl(i + 5), dh = Math.atan2(S.tz[q], S.tx[q]) - Math.atan2(S.tz[p], S.tx[p]);
+      S.k[i] = Math.atan2(Math.sin(dh), Math.cos(dh)) / (q - p); S.speed[i] = Math.min(56, Math.sqrt(56 / Math.max(1e-3, Math.abs(S.k[i]))));
+    }
+    S.speed[len - 1] = Math.min(S.speed[len - 1], T.speed[b]);
+    for (let i = len - 2; i >= 0; i--) S.speed[i] = Math.min(S.speed[i], Math.sqrt(S.speed[i + 1] ** 2 + 48));
+
+    for (const k of KEYS) T[k] = ArrayBuffer.isView(T[k]) ? T[k].constructor.from([...T[k], ...S[k]]) : [...T[k], ...S[k]];
+    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]);
+    T.jumpOf.push(...new Array(len).fill(null)); for (const J of jumps) { T.jumps.push(J); for (let i = J.lip; i <= J.land; i++) T.jumpOf[i] = J; }
+    T.branches.push({ id, side: sideOf(T, a, start, len), retry: !!R.retry, name: R.name, start, len, from: a, to: b, span: (b - a + n) % n, ai: R.ai ?? 0.25 }); T.total += len;
+  });
+
+  return joinUp(T);
+}
+
+// Which side of the main road a side road leaves on: -1 left, 1 right.
+export function sideOf(T, from, start, len) { const k = start + Math.min(30, len - 1), m = (from + 30) % T.n; return Math.sign((T.x[k] - T.x[m]) * T.nx[m] + (T.z[k] - T.z[m]) * T.nz[m]) || 1; }
+
+// Finding your way about once all the roads are laid, and the openings between them.
+export function joinUp(T) {
+  const { n } = T;
+  // Moves k samples along the road, crossing junctions. `route` says which side
+  // road to take, if any; without it the main loop is followed.
+  T.next = (i, k, route = -1) => {
+    if (i < n) {
+      const B = route >= 0 ? T.branches[route] : null;
+      if (B && k > 0) { const d = (B.from - i + n) % n; if (k > d && d < 400) { const j = k - d; return j < B.len ? B.start + j : (B.to + j - B.len) % n; } }
+      return (((i + k) % n) + n) % n;
+    }
+    const B = T.branches[T.path[i]], j = i - B.start + k;
+    return j < 0 ? (B.from + j + n) % n : j >= B.len ? (B.to + j - B.len) % n : B.start + j;
+  };
+  // Position round the lap, 0 to n, wherever you are.
+  T.prog = (i) => { if (i < n) return i; const B = T.branches[T.path[i]]; return B.from + ((i - B.start) / B.len) * B.span; };
+  T.ahead = (from, to) => { const d = (T.prog(to) - T.prog(from) + n) % n; return T.path[from] === T.path[to] || d < 60 ? d : 1e9; };
+
+  // Openings in the walls and fences where the roads join. Bit 1 is left, bit 2 right.
+  T.cut = new Uint8Array(T.total);
+  const inside = (x, z, y, lo, hi, room) => { for (let j = lo; j < hi; j++) { const q = lo < n ? ((j % n) + n) % n : j, dx = x - T.x[q], dz = z - T.z[q]; if (Math.abs(dx * T.tx[q] + dz * T.tz[q]) < 0.8 && Math.abs(dx * T.nx[q] + dz * T.nz[q]) < T.limit[q] + room && Math.abs(y - T.y[q]) < 3) return true; } return false; };
+  T.gores = [];
+  for (const B of T.branches) {
+    for (const [c, dir] of [[B.from, 1], [B.to, -1]]) for (const [bit, side] of [[1, -1], [2, 1]]) {
+      let last = -1;
+      for (let k = -4; k < ZONE; k++) { const i = (c + dir * k + n) % n, o = (T.limit[i] + 0.9) * side; if (inside(T.x[i] + T.nx[i] * o, T.z[i] + T.nz[i] * o, T.y[i], B.start, B.start + B.len, 0.6)) { T.cut[i] |= bit; last = i; } }
+      if (last >= 0) { const i = (last + dir * 2 + n) % n, o = (T.limit[i] + 1.4) * side; T.gores.push({ id: B.id, x: T.x[i] + T.nx[i] * o, y: T.y[i], z: T.z[i] + T.nz[i] * o, i, fork: dir > 0, h: Math.atan2(T.tz[c], T.tx[c]) }); }
+    }
+    for (let i = B.start; i < B.start + B.len; i++) for (const [bit, side] of [[1, -1], [2, 1]]) {
+      const o = (T.limit[i] + 0.9) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, k = i - B.start;
+      if ((k < ZONE && inside(x, z, T.y[i], B.from - 6, B.from + ZONE, 1.5)) || (B.len - k < ZONE && inside(x, z, T.y[i], B.to - ZONE, B.to + 6, 1.5))) T.cut[i] |= bit;
+    }
+  }
+  return T;
+}
+
+const latOf = (T, i, x, z) => (x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i];
+// Which sample a car is on, swapping between roads at the junctions. Computer
+// drivers only swap on to the route they have chosen.
+export function follow(T, c, locate) {
+  let i = locate(T, c.x, c.z, c.i);
+  const n = T.n;
+  for (const B of T.branches) {
+    let j = -1, keen = false; // keen: a computer driver at the fork it has chosen
+    if (i < n) {
+      if (c.route !== null && c.route !== B.id) continue;
+      const d = (i - B.from + n) % n, e = (B.to - i + n) % n;
+      keen = d < 24 && c.route === B.id && !c.fell; if (d < ZONE) j = locate(T, c.x, c.z, B.start + Math.min(d, B.len - 1), 30); else if (e < ZONE) j = locate(T, c.x, c.z, B.start + Math.max(0, B.len - 1 - e), 30); else continue;
+    } else if (T.path[i] === B.id) {
+      const k = i - B.start, along = (c.x - T.x[i]) * T.tx[i] + (c.z - T.z[i]) * T.tz[i];
+      if (k === B.len - 1 && along > 0.4) { i = locate(T, c.x, c.z, B.to); break; }
+      if (k === 0 && along < -0.4) { i = locate(T, c.x, c.z, B.from); break; }
+      if (k < ZONE) j = locate(T, c.x, c.z, (B.from + k) % n, 30); else if (B.len - k < ZONE) j = locate(T, c.x, c.z, (B.to - (B.len - k) + n) % n, 30); else continue;
+      if (c.route === B.id && k < ZONE && Math.abs(latOf(T, i, c.x, c.z)) < T.limit[i] + (k < 34 ? 5 : 0)) continue;
+    } else continue;
+    const li = Math.abs(latOf(T, i, c.x, c.z)), lj = Math.abs(latOf(T, j, c.x, c.z)), al = Math.abs((c.x - T.x[j]) * T.tx[j] + (c.z - T.z[j]) * T.tz[j]);
+    if (lj <= T.limit[j] && al < 2 && !T.gap[j] && Math.abs(c.y - T.y[j]) < 3.5 && (keen || li > T.limit[i] || lj < li - 0.8)) { i = j; break; }
+  }
+  return i;
+}

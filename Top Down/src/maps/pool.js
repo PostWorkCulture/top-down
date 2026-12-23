@@ -1,0 +1,106 @@
+// Pool table. x = east, z = south (towards the camera), the cloth is y = 0.
+// The long side runs up the screen, so the start straight is all uphill to the
+// eye: up the right, across the top, down a pocket and through the ball return,
+// over the rail and across the bare cloth, round a bend, off the near end on to
+// an armchair, and back up. Same format as breakfast.js, plus:
+//   bounce: how much speed the cushions give back
+//   rail: how wide and high the wooden rim is; pockets: [x, z, r]
+//   holes: [x, z, r] where the cloth gives way to the road going down the pocket
+//   balls: the break (see balls.js)
+const SEAT = -20;
+export default {
+  id: 'pool',
+  pace: 0.98,
+  name: 'Pool table',
+  laps: 3,
+  clean: true, // no old tyre marks where there is no road
+  dry: true, fall: -60, bounce: 0.6, table: [-170, -320, 170, 320],
+  rail: { cushion: 8, width: 34, top: 7 }, pockets: [[170, -320, 17], [174, 0, 15], [170, 320, 17], [-172, -306, 26], [-174, 0, 15], [-170, 320, 17]],
+  holes: [[-122, -292, 20], [-144, -298, 22], [-168, -304, 28]],
+  points: [
+    [130, 15, 0, { surf: 'tarmac', edge: 'wall', land: 'cloth', bridge: false, drop: false }],
+    [130, -35, 1.2],
+    [130, -98, 7, { jump: true }], // over the rolling balls
+    [129, -154, 6],
+    [118, -238, 0],
+    [78, -280, 0, { mark: 'arrow' }],
+    [20, -288, 0],
+    [-40, -284, 0],
+    [-92, -284, 0],
+    [-140, -298, -4], // down the corner pocket
+    [-180, -308, -12],
+    [-216, -294, -19],
+    [-234, -258, -22], // the ball return
+    [-234, -202, -19],
+    [-232, -156, -4],
+    [-218, -117, 8.8],
+    [-191, -84, 9.5],
+    [-164, -62, 9.5, { jump: true }], // over the rail
+    [-126, -34, 0, { wild: 58 }], // bare cloth
+    [-74, -10, 0],
+    [-16, 18, 0],
+    [44, 46, 0, { wild: false }], // back on the road, and zigzag down the table
+    [80, 74, 0],
+    [84, 113, 0],
+    [52, 143, 0],
+    [-8, 168, 0],
+    [-68, 196, 0],
+    [-101, 230, 0],
+    [-107, 270, 4.4],
+    [-104, 314, 9.3],
+    [-100, 353, 10, { jump: true }], // off the end of the table
+    [-95, 403, SEAT, { wild: 56 }], // the armchair
+    [-58, 455, SEAT],
+    [10, 475, SEAT],
+    [80, 452, SEAT + 0.4, { wild: false }], // back up
+    [116, 404, SEAT + 0.4, { jump: true, spring: 2.1 }], // a spring in the seat throws you back up
+    [130, 326, 9],
+    [131, 294, 5.4],
+    [131, 256, 0.6],
+    [130, 180, 0],
+    [130, 96, 0],
+  ],
+  ground: [{ box: [-146, 388, 150, 520], y: SEAT, spring: true }],
+  solids: [
+    // The triangle stands on three cubes of chalk. r: cars slide round them instead of catching on the corners
+    { kind: 'chalk', x: -62.1, z: 46.2, r: 6.8, w: 11, d: 11, h: 11, turn: 0.4 }, { kind: 'chalk', x: 2.8, z: 3.1, r: 6.8, w: 11, d: 11, h: 11, turn: 0.9 }, { kind: 'chalk', x: -67, z: -31.4, r: 6.8, w: 11, d: 11, h: 11, turn: 0.1 },
+    // The armchair
+    { kind: 'back', x: 161, z: 454, y: SEAT, w: 22, d: 176, h: 46, wall: true }, { kind: 'arm', x: 2, z: 531, y: SEAT, w: 296, d: 22, h: 11, wall: true }, { kind: 'arm', x: 66, z: 377, y: SEAT, w: 168, d: 22, h: 11, wall: true },
+    { kind: 'remote', x: 0, z: 430, w: 34, d: 10, h: 4, turn: 0.15 }, { kind: 'pillow', x: -126, z: 468, y: SEAT, w: 50, d: 13, h: 20, turn: -0.785, wall: true },
+  ],
+  roofs: [{ kind: 'triangle', x: -42, z: 6, r: 45, turn: -0.459, y: 10.6 }],
+  covers: [{ kind: 'pocket', u: [9.7, 10.75] }, { kind: 'pocket', u: [11.55, 12.35] }], // two short pipes, so you are never out of sight for long
+  routes: [
+    { name: 'Cue ball alley', from: 1.03, to: 6.95, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.18,
+      points: [[124, -78, 0], [104, -120, 0], [60, -180, 0], [16, -236, 0], [-18, -272, 0]] },
+    { name: 'High rail', from: 7.55, to: 16.05, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.25,
+      points: [[-112, -272, 1], [-146, -252, 7], [-178, -226, 10, { drop: 'right' }], [-188, -190, 10], [-184, -155, 9.8], [-190, -118, 9.5]] },
+  ],
+  balls: {
+    rack: [73, -4], cue: [107, -10], spread: [-150, -75, 85, 75], keep: [[-126, -34, 34], [-164, -62, 30], [44, 50, 26]],
+    alley: { route: 0, from: 0.32, to: 0.84, speed: 15 }, loose: { u: 1.2, speed: 34 },
+    posts: [[-6, -14.6, 2.6], [6, -14.6, 2.6], [12, -15, 6]], // two flags and a dice cup by the start line: how far past it, how far to the side, how big
+  },
+  // Left on the rails by whoever was playing
+  things: [
+    { kind: 'glass', x: 187, z: -150, y: 7, r: 7, h: 21 }, { kind: 'nutbowl', x: 188, z: 146, y: 7, r: 11, h: 7 }, { kind: 'chalk', x: 186, z: 28, y: 7, w: 10, d: 10, h: 10, turn: 0.5 }, { kind: 'chalk', x: 48, z: -337, y: 7, w: 10, d: 10, h: 10, turn: 0.2 },
+    { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
+  ],
+  spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: 124, z: 170, rx: 8, rz: 13, seed: 3.1 }],
+  pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 25.4, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5, kind: 'rocket' }, { route: 1, at: 0.5, kind: 'shield' }],
+  boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 38.6, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],
+  smash: [
+    { u: 1.5, kind: 'cubes', lat: -8, n: 2, gap: 6 }, { u: 6.9, kind: 'nuts', lat: 7, n: 4, gap: 3 }, { u: 12.7, kind: 'coins', lat: 8, n: 3, gap: 4 },
+    { u: 20, kind: 'cubes', lat: -16, n: 2, gap: 7 }, { u: 24.7, kind: 'coins', lat: 8, n: 3, gap: 4 }, { u: 32, kind: 'nuts', lat: 9, n: 5, gap: 4 }, { u: 32.9, kind: 'nuts', lat: -11, n: 4, gap: 4 }, { u: 33.5, kind: 'coins', lat: 8, n: 2, gap: 5 }, { u: 37.9, kind: 'cubes', lat: 8, n: 2, gap: 6 }, { u: 40.4, kind: 'coins', lat: 8, n: 3, gap: 4 },
+    { route: 0, at: 0.1, kind: 'cubes', lat: 3.2 }, { route: 1, at: 0.44, kind: 'coins', lat: -2.6 }, { route: 1, at: 0.6, kind: 'cubes', lat: 2.6 },
+  ],
+  herds: [{ u: 6.2, kind: 'bunny', n: 8, spread: 8 }, { u: 13.6, kind: 'bunny', n: 9, spread: 9 }, { u: 32.6, kind: 'bunny', n: 8, spread: 8 }],
+  crowds: [
+    { u: 0.5, side: 1, n: 26, spread: 14 },
+    { u: 3.2, side: 1, n: 24, spread: 12 },
+    { u: 4.4, side: -1, n: 22, spread: 9 },
+    { u: 8.55, side: 1, n: 18, spread: 7 },
+    { u: 25.6, side: 'both', n: 24, spread: 8 },
+    { u: 39.6, side: 'both', n: 26, spread: 11 },
+  ],
+};
