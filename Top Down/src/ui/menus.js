@@ -11,7 +11,7 @@ import { order } from '../layouts.js';
 import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, paint, ORD, hex, clock } from './theme.js';
 import { STATS, RATINGS } from '../stats.js';
-import { loadTrial } from '../trial.js';
+import { loadTrial, GOES } from '../trial.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -119,8 +119,8 @@ export class Menus {
     const t = carTheme(this.style); paint(t); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t));
   }
   fill(name) {
-    if (name === 'paused') { const { race } = this, p = race.player; paint(carTheme(this.style)); const solo = race.trial, B = solo?.best; for (const [what, a, b] of [['restart', 'Restart race', 'Start again'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = solo ? b : a;
-      $('paused-info').textContent = solo ? `Time trial. ${B ? `Your best lap is ${clock(B.t)}.` : 'Finish a lap to set a time.'}` : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}. ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
+    if (name === 'paused') { const { race } = this, p = race.player; paint(carTheme(this.style)); const solo = race.trial; for (const [what, a, b] of [['restart', 'Restart race', 'Start again'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = solo ? b : a;
+      $('paused-info').textContent = solo ? `Time trial. ${solo.target === null ? 'Finish a lap to set a time.' : `Go ${solo.go} of ${GOES}. The time to beat is ${clock(solo.target)}.`}` : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}. ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
     if (name === 'settings') { this.undo = null; this.switches(); }
     if (name === 'cars') this.car();
     if (name === 'layout') this.layout.begin();
@@ -191,7 +191,7 @@ export class Menus {
     $('tracks').classList.toggle('single', this.playable.length < 2);
     $('track-line').textContent = t.line; $('track-name').textContent = m.name; $('track-art').innerHTML = this.art(m);
     const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : 'Race';
-    if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${this.styles[G.style] ? ` in ${this.styles[G.style].name}` : ''}. Beat it.` : 'Set a fast lap, then race your own ghost.';
+    if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${this.styles[G.style] ? ` in ${this.styles[G.style].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
     else $('track-facts').textContent = `${m.data.laps} laps. ${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` The record is ${clock(R.lap.t)} by ${R.lap.name}.` : R.lap ? ' That is the course record.' : ''}`;
   }
   // The track lying flat, like a toy set, drawn from the map itself.
@@ -283,15 +283,30 @@ export class Menus {
 
   /* ---------- Results ---------- */
   finish(race, best, record) {
+    if (race.trial) return this.tried(race.trial);
     const p = race.player, at = race.order.indexOf(p), { bowled, animals, smashed, wrecked } = p, some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     $('result-title').textContent = VERDICT[at];
     this.board = { theme: carTheme(this.style), text: ORD[at], style: this.race.pick, party: at === 0 }; this.sealed = this.told = false; $('results').classList.remove('told');
-    $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; $('result-main').textContent = !this.cup ? 'Race again' : this.cup.last ? 'Standings' : 'Next race';
+    $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; this.wire('result-main', !this.cup ? 'Race again' : this.cup.last ? 'Standings' : 'Next race', 'do', 'again'); this.wire('result-other', 'Change car', 'go', 'cars');
     this.before = loadRecords(this.course, this.wasBest); this.counts = !race.autopilot; this.settle();
     const did = [wrecked && `wrecked ${some(wrecked, 'rival', 'rivals')}`, bowled && `sent ${some(bowled, 'spectator', 'spectators')} flying`, animals && `launched ${some(animals, 'animal', 'animals')}`, smashed && `smashed ${some(smashed, 'thing', 'things')}`].filter(Boolean);
     $('result-crowd').textContent = did.length ? `You ${did.length > 1 ? `${did.slice(0, -1).join(', ')} and ${did.at(-1)}` : did[0]}.` : 'You left everything exactly as you found it.';
-    this.live = 0.01; this.table(); paint(carTheme(this.style)); this.pace = 0.35;
+    this.live = 0.01; this.table(); this.curtain();
+  }
+  // Slow motion over the line, then the celebration, then the results
+  curtain() {
+    paint(carTheme(this.style)); this.pace = 0.35;
     clearTimeout(this.end); clearTimeout(this.slow); this.slow = setTimeout(() => { this.pace = 1; }, SLOW); this.end = setTimeout(() => { if (!this.screen) this.show('results'); }, PARTY);
+  }
+  wire(id, text, kind, what) { const b = $(id); b.textContent = text; delete b.dataset.go; delete b.dataset.do; b.dataset[kind] = what; }
+  // The end of a time trial. Beat the time and the next track is waiting; if not, another try is.
+  tried({ goes, target, set, won }) {
+    const best = goes.reduce((a, b) => (b.t < a.t ? b : a)), off = Math.max(0.01, Math.abs(best.by)).toFixed(2), n = this.playable.length, row = (at, name, t, by, me) => `<tr class="${me ? 'me' : ''}"><td>${at}</td><th scope="row">${name}</th><td>${clock(t)}</td><td>${by === null ? '' : `${by < 0 ? '-' : '+'}${Math.abs(by).toFixed(2)}`}</td></tr>`;
+    $('result-title').textContent = won ? 'You beat it!' : best.by < 1 ? 'So close!' : 'Not this time'; $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
+    $('head-a').textContent = 'Time'; $('head-b').textContent = 'Gap'; this.rows = ''; $('result-rows').innerHTML = (set === null ? '' : row('', 'Lap to set the time', set, null)) + goes.map((g, i) => row(i + 1, ['First go', 'Second go'][i] || `Go ${i + 1}`, g.t, g.by, g === best)).join('');
+    $('result-records').innerHTML = `<tr><td></td><th scope="row">${won ? 'New time to beat' : 'Time to beat'}</th><td><span class="${won ? 'new' : ''}">${clock(won ? best.t : target)}</span></td><td></td></tr>`;
+    if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.wire('result-other', 'Go again', 'do', 'again'); } else { this.wire('result-main', 'Try again', 'do', 'again'); this.wire('result-other', 'Change track', 'go', 'tracks'); }
+    this.board = { theme: carTheme(this.style), text: clock(best.t), style: this.race.pick, party: won }; this.live = 0; this.sealed = true; this.curtain();
   }
   // Compares with the records from before this race. Runs again once every car is home.
   settle() {

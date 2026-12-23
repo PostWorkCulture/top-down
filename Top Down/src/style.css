@@ -147,6 +147,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 /* Time trial: the clock on its own, your best under it, and your ghost on the map */
 #minimap .ghost { display: none; fill: #bfe3ff; } .trial #minimap circle:not(.me, .ghost) { display: none; }
 .trial #place, .trial #keys span:last-child { display: none; } .trial #plate { margin-left: 0; padding: .5rem 1.5rem .6rem; border-radius: 1.7rem; } .trial #time { order: -1; font-size: 2.1rem; line-height: 1.1; color: var(--white); } .trial #lap { font-size: 1.1rem; color: #c3c9ee; } .trial #time.best { color: #ffd84a; } .trial #gap { top: calc(var(--t) + 5.4rem); }
+@media (max-height: 340px) { .trial #hud #gap { left: calc(var(--l) + 13.8rem); } }
+.trial #result-table { height: auto; } .trial #result-table :is(td, th) { padding-block: .42rem; }
 
 /* Turbo and pickup, riding with the car */
 #rig { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; transition: opacity .3s; will-change: transform; } #rig.quiet { opacity: 0; }

@@ -32,7 +32,7 @@ export class Callouts {
     for (const e of list) if (e.type === 'spin' || e.type === 'blasted' || e.type === 'train' || e.type === 'rock') { const c = race.cars[e.car], d = c ? Math.hypot(c.x - this.focus.x, c.z - this.focus.z) : 99; if (d < 60) this.sound.spin(c === p ? 1 : 0.6 / (1 + (d / 26) ** 2), (c.x - this.focus.x) / 36); if (c === p) this.jolt = Math.max(this.jolt, 0.6); }
     this.caller.update(dt, list, this.near);
   }
-  finish() { const line = this.caller.finish(); this.caller.gap = null; this.gapEl.className = this.shown = ''; this.sound.speak(line, 1.5); }
+  finish(say) { const line = say || (this.caller.finish()); if (say) this.caller.over = true; this.caller.gap = null; this.gapEl.className = this.shown = ''; this.sound.speak(line, 1.5); }
 
   // Every frame: keep the gap up to date.
   update(dt) {

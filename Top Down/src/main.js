@@ -31,7 +31,7 @@ import { layoutView } from './layouts-view.js';
 import { load as loadCups, taking, arrived, go as takeCup } from './tournament.js';
 import { Breaks } from './breaks.js';
 import { Shatter } from './shatter.js';
-import { Trial } from './trial.js';
+import { Trial, GOES } from './trial.js';
 import { GhostView } from './ghost-view.js';
 
 const $ = (id) => document.getElementById(id);
@@ -286,7 +286,7 @@ async function boot() {
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
-        if (c.newLap && race.trial) { const L = trial.last, best = L?.beat && L.by !== null; sound.sting(best ? 'best' : 'lap', 0.5); if (best) sound.speak('best', 0.4); }
+        if (c.newLap && race.trial) { if (!trial.over) { const last = trial.go === GOES; sound.sting(last ? 'final' : 'lap', 0.5); if (last) sound.speak('final', 0.9); } } // the end of it is below
         else if (c.newLap) {
           const before = best;
           if (c.lastLap > 0 && c.lastLap < best && !race.autopilot) { best = c.lastLap; record = true; localStorage.setItem(bestKey, best); }
@@ -310,7 +310,7 @@ async function boot() {
         if (n > 0) { hud.say(String(n)); sound.sting('count', 0.5); } else { hud.say('Go!', 'go'); sound.sting('go', 0.6); }
       }
       if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
-        doneAt = race.time; sound.fanfare(race.order[0] === p); calls.finish(); hud.say(race.order[0] === p ? 'You won!' : 'Finish!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); }
+        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(race.trial && (won ? 'best' : 'finish')); hud.say(!won ? 'Finish!' : race.trial ? 'Beat it!' : 'You won!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); }
       const hunted = race.human(p) && play.gear.hunting(p); if (hunted && !(hud.beep > uniforms.uTime.value)) { hud.beep = uniforms.uTime.value + 0.24; sound.tone(988, 0.09, 0.14); } hud.hunted = hunted;
     }
   }
@@ -345,7 +345,7 @@ async function boot() {
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt);
       land.update(dt, { focus, fx, wake, race, play, camera, sound });
-      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial, race.player); calls.update(dt); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
+      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(dt); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); grade.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;

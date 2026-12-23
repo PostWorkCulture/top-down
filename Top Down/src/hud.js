@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ORD, hex, clock } from './ui/theme.js';
 import { ICONS, NAME } from './ui/icons.js';
+import { GOES } from './trial.js';
 
 const $ = (id) => document.getElementById(id);
 const LEARN = 3; // races before the key hints stop showing
@@ -46,7 +47,7 @@ export class Hud {
         el.className = ''; if (was !== null && race.count <= 0) { void el.offsetWidth; el.className = up ? 'up' : 'down'; }
       }
       const trial = race.trial, L = trial?.justDone(race); if (L !== this.told) { this.told = L; $('time').classList.toggle('best', !!L?.beat); }
-      this.set('lap', trial ? (trial.best ? `Best ${clock(trial.best.t)}` : 'No best lap yet') : p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
+      this.set('lap', trial ? (trial.target === null ? 'Set a time' : trial.over ? `Best ${clock(trial.best.t)}` : `Go ${trial.go}/${GOES}, beat ${clock(trial.target)}`) : p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
       this.tick(clock(L ? L.t : p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt);
       if (race.time > 6) $('keys').classList.remove('show');
     }
