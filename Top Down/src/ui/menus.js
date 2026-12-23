@@ -28,7 +28,7 @@ export class Menus {
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
     this.playable = o.maps.filter((m) => m.data); this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
-    this.mode = o.cup ? 'cup' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.sealed = true; // shelf: the cup on show
+    this.mode = o.cup ? 'cup' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise);
     $('car-row').replaceChildren(...o.styles.map((S, i) => {
       const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => this.choose(i - this.race.pick); return b;
@@ -86,8 +86,9 @@ export class Menus {
   }
   go(name) { this.chirp(true); if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help') this.cameFrom = this.screen; if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show(this.mode === 'cup' ? 'cups' : 'tracks'), calm ? 0 : 330); return; } this.show(name); }
   act(what) {
-    const S = this.screen; if (what !== 'prev' && what !== 'next') this.chirp(what === 'back' ? 'back' : true);
+    const S = this.screen; if (what !== 'prev' && what !== 'next' && what !== 'random') this.chirp(what === 'back' ? 'back' : true);
     if (what === 'prev' || what === 'next') { const d = what === 'prev' ? -1 : 1; if (S === 'cars') this.choose(d); if (S === 'tracks') this.seek(d); if (S === 'cups') this.reach(d); }
+    if (what === 'random') this.random();
     if (what === 'back') this.back();
     if (what === 'resume') this.resume();
     if (what === 'solo') { this.mode = 'race'; this.show('cars'); }
@@ -166,6 +167,13 @@ export class Menus {
     [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === this.race.pick)); $('car-row').children[this.race.pick].scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   choose(d) { if (!d || this.screen !== 'cars') return; this.pickCar(d); this.dress(); this.car(); this.look(); this.chirp(); }
+  // Rolls the dice for a car or a track. Never the one already showing, and none comes up twice until all have been up.
+  random() {
+    const S = this.screen, car = S === 'cars', n = car ? this.styles.length : this.playable.length, at = car ? this.race.pick : this.track; if ((!car && S !== 'tracks') || n < 2) return;
+    let bag = (this.bags[S] || []).filter((i) => i !== at); if (!bag.length) bag = [...Array(n).keys()].filter((i) => i !== at);
+    const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[S] = bag; if (car) this.choose(i - at); else this.seek(i - at);
+    if (!calm) $(S).querySelector('.dice svg').animate([{ transform: 'none' }, { transform: 'translateY(-45%) rotate(230deg) scale(1.12)', offset: 0.45 }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' });
+  }
   seek(d) { const n = this.playable.length; if (n < 2) return; this.track = (this.track + d + n) % n; this.map_(); this.look(); this.chirp(); }
   map_() {
     const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap; paint(t);

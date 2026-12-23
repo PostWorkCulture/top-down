@@ -95,7 +95,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 #car-stats i { width: 1.85rem; border-radius: .28rem; background: rgb(255 255 255 / .16); transition: background-color .18s; } #car-stats i.on { background: var(--bar); }
 #car-stats i:nth-child(2) { transition-delay: .05s; } #car-stats i:nth-child(3) { transition-delay: .1s; } #car-stats i:nth-child(4) { transition-delay: .15s; } #car-stats i:nth-child(5) { transition-delay: .2s; }
 .arrow { position: absolute; top: 55%; width: 4rem; height: 4rem; } .arrow.prev { left: var(--l); } .arrow.next { right: var(--r); }
-.single .arrow { display: none; }
+.single .arrow, .single .dice { display: none; }
+.dice { width: 4rem; height: 4rem; } .dice svg { width: 58%; rotate: -12deg; fill: currentColor; stroke: none; overflow: visible; }
 .row { display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: .3rem 0; margin: -.3rem 0; } .row::-webkit-scrollbar { display: none; }
 .chip { flex: 0 1 5.6rem; min-width: 4.2rem; aspect-ratio: 7 / 5; border: 0; border-radius: 1.1rem; background: none; cursor: pointer; padding: .3rem; transition: transform .22s var(--spring), background-color .15s; }
 .chip img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; } .chip:hover { transform: translateY(-.2rem); } .chip.on { background: var(--white); }
@@ -194,7 +195,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   #title .btn.main { grid-column: 1 / -1; font-size: 1.9rem; } #title-car { left: 14vw; width: 72vw; bottom: 56vh; } #cups .facts { text-wrap: balance; } .how, #options, #kinds { text-align: left; } .btn.opt { grid-template-columns: 1fr 6.4rem 3.1rem; font-size: 1.05rem; } #reset-options { font-size: 1rem; min-width: 9.8rem; padding-inline: .8em; }
   .stage footer { grid-template-columns: 1fr; justify-items: center; text-align: center; } #cars .row { max-width: 100%; } .arrow { top: 56%; width: 3.2rem; height: 3.2rem; }
   #cars .arrow { top: 40%; } #car-stats { left: var(--l); right: var(--r); top: auto; bottom: calc(var(--b) + 12.3rem); max-width: 26rem; margin: auto; gap: .6rem; padding: 1rem 1.4rem; font-size: 1.15rem; } #car-stats div { grid-template-columns: 4.8rem 1fr; } #car-stats dd { height: 1.05rem; } #car-stats i { flex: 1; width: auto; }
-  .line { font-size: 1.25rem; } #track-art { width: 86vw; height: 34vh; top: 56%; } #tracks .arrow { top: auto; bottom: calc(var(--b) + .7rem); }
+  .line { font-size: 1.25rem; } #track-art { width: 86vw; height: 34vh; top: 56%; } #tracks .arrow { top: auto; bottom: calc(var(--b) + .7rem); } .stage .go { justify-self: center; }
   #cups footer { grid-template-columns: 1fr; } #cups .go { justify-self: center; } #cup-races { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem .2rem; } #cup-races li { width: 23.6%; font-size: .85rem; line-height: 1.1; } #cup-races svg { height: 3.6rem; margin-bottom: .3rem; } #cups .arrow { top: 40%; } #cups .btn.main { font-size: 1.8rem; }
   #results header { left: 1.2rem; right: 1.2rem; width: auto; text-align: center; } #results h2 { font-size: 2.2rem; } #results:not(.told) #result-crowd { display: none; }
   #results nav { left: 1.2rem; right: 1.2rem; bottom: var(--b); display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } #results nav .main { grid-column: 1 / -1; font-size: 1.7rem; }
@@ -223,7 +224,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   #car-stats { right: var(--r); top: calc(var(--t) + 2.7rem); gap: .42rem; padding: .75rem 1.1rem .75rem 1rem; border-radius: 1.1rem; font-size: 1.05rem; } #car-stats div { grid-template-columns: 4.2rem auto; } #car-stats dd { height: .95rem; gap: .24rem; } #car-stats i { width: 1.4rem; }
   /* Tracks: name and facts on the left, the track itself on the right, buttons together */
   #track-art { left: 73%; top: 41%; width: 46vw; height: 72vh; } #tracks footer { grid-template-columns: minmax(0, 50vw) auto; } #track-facts { font-size: 1rem; margin-top: .1rem; }
-  #tracks .arrow { top: auto; bottom: var(--b); width: 2.9rem; height: 2.9rem; } #tracks .arrow.prev { left: auto; right: calc(var(--r) + 11.2rem); } #tracks .arrow.next { right: calc(var(--r) + 7.8rem); } #tracks .main { min-width: 7rem; justify-self: end; }
+  #tracks .arrow { top: auto; bottom: var(--b); width: 2.9rem; height: 2.9rem; } #tracks .arrow.prev { left: auto; right: calc(var(--r) + 11.2rem); } #tracks .arrow.next { right: calc(var(--r) + 7.8rem); } #tracks .main { min-width: 7rem; } .dice { width: 2.9rem; height: 2.9rem; } #tracks .dice { position: absolute; right: 14.6rem; bottom: 0; }
 
   #cups footer { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; } #cups h2 { display: none; } #cups .arrow { top: 36%; width: 2.9rem; height: 2.9rem; } #cups .arrow.prev { left: 54vw; } #cups .facts { grid-column: 1; max-width: 50vw; } #cup-facts { font-size: 1rem; margin-top: .1rem; } #cup-races { gap: .25rem; } #cup-races svg { height: min(3.2rem, 14vh); margin-bottom: .15rem; } #cup-races li { font-size: .9rem; line-height: 1.1; } #cups .go { grid-column: 2; }
 
