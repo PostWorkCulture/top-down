@@ -6,15 +6,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MAPS } from './maps/index.js';
+import { MAPS, byLevel } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { Race, setHelp } from './sim.js';
 import { makeNoiseTexture } from './noise.js';
 import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
 import { Particles, Skids, carEffects, bakeMarks } from './fx.js';
-import { Hints, hinted } from './hints.js';
+import { Hints, hinted, paintTrail } from './hints.js';
 import { startFull, keepFull } from './fullscreen.js';
+import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
@@ -55,7 +56,7 @@ const LEVELS = [
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
 const playable = MAPS.filter((m) => m.data), cup = taking(loadCups()), CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
-const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || playable[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
+const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || byLevel(playable)[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
 $('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}. ${MAP.wait}` : MAP.wait;
 
 const FIXED = { high: 0, medium: 2, low: 4 }; // detail level for each graphics setting
@@ -104,11 +105,12 @@ async function boot() {
   const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
   scene.add(fx.mesh, skids.mesh, old.mesh, layoutView(T, uniforms).root);
   const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
+  { const trail = paintTrail(T, noise); if (trail) scene.add(trail); }
   const sound = new Sound(), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
 
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
-  const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: L0.uniforms, dry: T.dry });
+  const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry });
   composer.addPass(world);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -196,7 +198,7 @@ async function boot() {
   // If the car goes over an edge the camera stays up top and watches it fall.
   // It leans towards the start lights during the countdown, and stays at the line when you finish.
   const breaks = new Breaks(scene), shatter = new Shatter(scene, fleet, T, fx);
-  const line = new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish?.look || new THREE.Vector3());
+  let tipped = 1; const line = new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish?.look || new THREE.Vector3());
   const grid = land.finish?.start ? new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish.start) : line;
   function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
   function aimAt(out, c) { return out.set(c.x + c.vx * 0.42 - (state === 'menu' && innerWidth > 560 ? 7 : 0), c.fell ? T.y[c.safe] : c.y, c.z + c.vz * (c.vz > 0 ? 0.72 : 0.42) + (state === 'menu' && innerWidth <= 560 ? 14 : 0)); }
@@ -215,7 +217,7 @@ async function boot() {
     const jolt = shake * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
     camera.position.set(focus.x + sx, focus.y + D * 0.72 + sy, focus.z + D * 0.69);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
-    if (land.lean && settings.shake > 0) { camera.rotateZ(land.lean.x * 0.055); camera.rotateX(land.lean.z * 0.018); } // the whole place leans, see Tilt in hazards.js
+    if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ(L.x * tipped * 0.085); camera.rotateX(L.z * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
     const S = D * 0.98; // shadow box, snapped to whole texels so edges do not crawl
     if (sun.shadow.camera.right !== S) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
     const tx = (2 * S) / QUALITY.shadow * 8;

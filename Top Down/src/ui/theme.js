@@ -44,10 +44,15 @@ export const MAPS = {
   lab: { flood: '#8fe0c8', type: '#10302c', on: INK, shade: '#5cc2a8', line: 'Do not touch the rays. Touch the rays.' },
   maze: { flood: '#3f8fd6', type: '#ffffff', on: INK, shade: '#2a6cae', line: 'Hold on, it is tipping again.' },
   cake: { flood: '#ff9ec4', type: '#5a2038', on: INK, shade: '#e87aa6', line: 'Get round it before they finish it.' },
+  picnic: { flood: '#8fc450', type: WHITE, on: INK, shade: '#74a83a', line: 'Sunshine, sandwiches, no hurry.' },
+  chess: { flood: '#d9b380', type: '#1f5a3c', on: INK, shade: '#c29a64', line: 'Your move.' },
+  bed: { flood: '#a9c8f5', type: '#27407e', on: INK, shade: '#88aee6', line: 'Soft landings only.' },
+  sandpit: { flood: '#f2cf85', type: '#d9561a', on: INK, shade: '#dcb464', line: 'Up, round and over your own road.' },
   garden: { flood: '#4b3bd6', type: '#ffe06a', on: WHITE, shade: '#382ab0', line: 'Headlights on.' },
 };
 // The tournament's cups (see tournament.js)
 export const CUPS = {
+  paper: { flood: '#8fd8b4', type: WHITE, on: INK, shade: '#6cbf98' },
   sippy: { flood: '#6cc6f2', type: WHITE, on: INK, shade: '#4aabdc' },
   egg: { flood: '#ffcb45', type: '#e2532a', on: INK, shade: '#eab128' },
   tea: { flood: '#e5433d', type: '#ffe7c4', on: WHITE, shade: '#c22f2a' },

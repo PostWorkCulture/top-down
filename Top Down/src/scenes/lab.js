@@ -1,7 +1,7 @@
 // Draws the science lab: a bench of bubbling glassware, a Petri dish of jelly, the lab floor, and two rays that change your size.
 import * as THREE from 'three';
 import { shape as S, put, picture, range, rbox, ball, rod, ring, lathe, tube, slab, grid, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, tunnel, vault, along, skin, poster, text, frameAt, rand, plank, under, surface, signal } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, vault, along, poster, text, frameAt, rand, plank, under, surface, signal } from '../stage-kit.js';
 import { dishY } from '../wild.js';
 import { WHITE, STEEL, DARK, BLACK, RUBBER, CORK, YELLOW, TEAL, BRASS, BREW, KINDS, SOLIDS, crowd, crowdColors, mouse, props, breaks, flask, beaker, tubeOf, cup, sponge } from './lab-things.js';
 import { launcher, stack, bubbles, jumpAt, voice } from '../launch.js';
@@ -15,7 +15,7 @@ export const look = {
 };
 
 // Test tubes along the straights, warning blocks on the bends, steel rail where the road is high up
-const rails = (L) => { const tubes = (c, d) => [S(lathe([[0, -L / 2 + 0.3], [0.7, -L / 2 + 0.5], [0.95, -L / 2 + 1.3], [0.95, L / 2 - 1.2], [0, L / 2 - 1.2]], 14).rotateZ(HALF), { c: (x, y) => (y < 0.35 + 0.95 ? c : 0xb4d4d8), r: 0.07, e: 0.3 }, 0, 0.95, 0), S(rod(0.8, 1.3, 0.95, 12).rotateZ(HALF), d, -L / 2 + 0.7, 0.95, 0), S(rbox(0.8, 1.1, 2.1, 0.2, 1), WHITE, L * 0.22, 0.55, 0), S(rbox(0.8, 1.1, 2.1, 0.2, 1), WHITE, -L * 0.22, 0.55, 0)]; return { straight: [tubes(BREW[0], CORK), tubes(BREW[1], CORK), tubes(BREW[3], CORK), tubes(BREW[2], CORK)], bend: range(4, (k) => S(rbox(L / 4 - 0.02, 1.9, 1.7, 0.14, 1), { c: k % 2 ? 0x1c2226 : 0xf2b81c, r: 0.45 }, (k - 1.5) * (L / 4), 0.95, 0)), air: [S(rod(0.35, L, 0.35, 9).rotateZ(HALF), STEEL, 0, 1.7, 0), S(rod(0.25, L, 0.25, 8).rotateZ(HALF), STEEL, 0, 0.8, 0), S(rod(0.4, 1.9, 0.4, 9), STEEL, 0, 0.9, 0)] }; };
+const rails = (L) => { const tubes = (c, d) => [S(lathe([[0, -L / 2 + 0.3], [0.7, -L / 2 + 0.5], [0.95, -L / 2 + 1.3], [0.95, L / 2 - 1.2], [0, L / 2 - 1.2]], 14).rotateZ(HALF), { c: (x, y) => (y < 0.35 + 0.95 ? c : 0xb4d4d8), r: 0.07, e: 0.3 }, 0, 0.95, 0), S(rod(0.8, 1.3, 0.95, 12).rotateZ(HALF), d, -L / 2 + 0.7, 0.95, 0), S(rbox(0.8, 1.1, 2.1, 0.2, 1), WHITE, L * 0.22, 0.55, 0), S(rbox(0.8, 1.1, 2.1, 0.2, 1), WHITE, -L * 0.22, 0.55, 0)]; return { straight: [tubes(BREW[1], CORK)], bend: range(4, (k) => S(rbox(L / 4 - 0.02, 1.9, 1.7, 0.14, 1), { c: k % 2 ? 0x1c2226 : 0xf2b81c, r: 0.45 }, (k - 1.5) * (L / 4), 0.95, 0)), air: [S(rod(0.35, L, 0.35, 9).rotateZ(HALF), STEEL, 0, 1.7, 0), S(rod(0.25, L, 0.25, 8).rotateZ(HALF), STEEL, 0, 0.8, 0), S(rod(0.4, 1.9, 0.4, 9), STEEL, 0, 0.9, 0)] }; };
 const near = (T, u) => { let b = 0, d = 99; for (let i = 0; i < T.n; i++) { const q = Math.abs(T.u[i] - u); if (q < d) { d = q; b = i; } } return b; };
 
 export async function build(ctx) {
@@ -58,14 +58,11 @@ export async function build(ctx) {
   }
 
   /* ---------- Through things ---------- */
-  const of = (k) => T.covers.find((q) => q.kind === k), V = (w, h, sq = 0.94, m = 25) => vault(m, w, h, -0.5, sq), bottle = of('flask'), coil = of('coil');
+  const of = (k) => T.covers.find((q) => q.kind === k), V = (w, h, sq = 0.94, m = 25) => vault(m, w, h, -0.5, sq);
   stage.covers({
-    // A big conical flask on its side: wide end first, neck at the far end
-    flask: (Q) => { const L = Q.to - Q.from, out = tunnel(T, Q, { w: 13.4, h: 11.9, t: 0.8, sq: 0.94, seg: 49, look: { c: 0x8fc4c8, r: 0.06 }, lining: 0x4a7a80 }), swell = (f) => (f < 0.05 ? 4.6 * Math.sqrt(f / 0.05) : f < 0.7 ? 4.6 * (1 - (f - 0.05) / 0.65) ** 1.1 : f > 0.94 ? (f - 0.94) * 26 : 0); out.push(S(grid(40, 49, (q, c) => { const f = q / 39, v = V(14.25 + swell(f), 12.75 + swell(f), 0.94, 49)[c]; return pos(Q.from + L * f, v[0], v[1]); }, { flip: true }), (() => { let k = 0; return { c: () => { const q = Math.floor(k / 49), c = k++ % 49; return q < 26 && (c < 13 || c > 35) ? 0x3fe07a : q > 33 ? 0xc4dcde : 0x9accd0; }, r: 0.05, e: 0.1 }; })())); for (const f of [0.24, 0.36, 0.48]) out.push(S(tube(V(14.5 + swell(f), 13 + swell(f), 0.94, 25).slice(7, 14).map(([a, b]) => pos(Q.from + L * f, a, b)), 0.3, 24, 6), WHITE)); return out; },
     // Glass tube wound round and round the road, full of something that glows
-    coil: (Q) => { const L = Q.to - Q.from, out = tunnel(T, Q, { w: 13.2, h: 11.7, t: 0.8, sq: 0.94, seg: 49, look: { c: 0x243238, r: 0.4 }, lining: 0x1c282e, ends: { look: STEEL, t: 0.7, up: 0.1 } }), m = 9; for (let k = 0; k < m; k++) { const f0 = (k + 0.3) / m, f1 = (k + 1.0) / m, P = V(15.1, 13.6, 0.94, 33).map(([a, b], q) => pos(Q.from + L * (f0 + (f1 - f0) * 0.72 * (q / 32)), a, b)); out.push(S(tube(P, 1.25, 80, 9), { c: BREW[k % 2 ? 1 : 3], r: 0.05, e: 0.55 })); } return out; },
+    coil: (Q) => { const L = Q.to - Q.from, out = [], m = 5; for (let k = 0; k < m; k++) { const f0 = (k + 0.3) / m, f1 = (k + 1.0) / m, P = V(15.1, 13.6, 0.94, 33).map(([a, b], q) => pos(Q.from + L * (f0 + (f1 - f0) * 0.72 * (q / 32)), a, b)); out.push(S(tube(P, 0.75, 80, 9), { c: BREW[1], r: 0.05, e: 0.55 })); } return out; },
   });
-  { const l = bottle.to - bottle.from, label = picture(1024, 640, (g, w, h) => { g.fillStyle = '#d8d2bc'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b81c'; g.fillRect(0, 0, w, 96); g.fillRect(0, h - 96, w, 96); g.fillStyle = '#1c2226'; for (let k = -2; k < 22; k++) for (const y of [0, h - 96]) { g.beginPath(); g.moveTo(k * 60, y + 96); g.lineTo(k * 60 + 30, y + 96); g.lineTo(k * 60 + 70, y); g.lineTo(k * 60 + 40, y); g.fill(); } g.fillStyle = '#b02c1c'; text(g, 210, 'italic 800'); g.fillText('FIZZ', w / 2, h * 0.42); g.fillStyle = '#1c2226'; text(g, 82, 'italic 700'); g.fillText('do not shake', w / 2, h * 0.68); }); stage.group.add(skin(T, bottle.from + l * 0.22, bottle.from + l * 0.62, V(17.2, 15.7, 0.94, 97), [0.26, 0.74], label, 0, 0.55, { roughness: 0.6 })); void coil; }
 
   /* ---------- Big air ---------- */
   { // somebody has spilt the acid

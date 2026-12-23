@@ -26,7 +26,7 @@ export default {
     [-118, -232, 0],
     [-119, -170, 0],
     [-118, -100, 0],
-    [-107, -50, 0.6, { jump: true, spring: 1.35 }], // off the diving board and into the bath
+    [-107, -50, 0.6, { jump: true, spring: true }], // off the diving board and into the bath
     [-64, -8, TUB, { wild: 110, surf: 'enamel' }],
     [-10, 12, TUB],
     [42, 38, TUB],
@@ -34,7 +34,7 @@ export default {
     [22, 112, TUB],
     [-26, 122, TUB],
     [-53, 146, TUB + 0.3, { wild: false, surf: 'tarmac' }], // back on the road
-    [-55, 175, -11.5, { jump: true, spring: 1.55 }], // the rubber duck throws you out of the bath
+    [-55, 175, -11.5, { jump: true, spring: true }], // the rubber duck throws you out of the bath
     [-54, 226, 2],
     [-51, 247, 2],
     [-47, 268, 2.4, { jump: true }], // over the end
@@ -64,7 +64,7 @@ export default {
     { kind: 'brush', x: 78, z: 366, w: 40, d: 9, h: 6, turn: 0.35 },
   ],
   roofs: [{ kind: 'sponge', x: 16, z: 25, w: 27, d: 108, turn: -0.464 }, { kind: 'loo', x: 54, z: 406, w: 38, d: 32, turn: -0.02 }],
-  covers: [{ kind: 'curtain', u: [9.55, 10.7] }],
+  covers: [{ kind: 'curtain', u: [9.55, 10.7], open: true, hoops: 3 }],
   routes: [
     { name: 'Bath rack', from: 2.04, to: 7.19, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'tile', look: 'rack', bridge: true, ai: 0.25,
       points: [[98.3, -64.8, 1], [76.7, -141.5, 2.6], [52.5, -201.7, 2.6], [41.1, -258.1, 1]] },
@@ -90,6 +90,7 @@ export default {
     { kind: 'basket', x: 218, z: -120, y: FLOOR, r: 46, h: 78 }, { kind: 'plant', x: 224, z: 210, y: FLOOR, r: 30, h: 84 }, { kind: 'scales', x: -222, z: 120, y: FLOOR, w: 84, d: 84, h: 10, turn: 0.2 }, { kind: 'boat', x: 172, z: 456, y: FLOOR, r: 27, h: 29, turn: 0.6 }, { kind: 'loorolls', x: -126, z: 420, y: FLOOR, r: 28, h: 44 }, { kind: 'stool', x: -236, z: -150, y: FLOOR, r: 40, h: 54 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
+  calm: 0.4, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.5, side: 'both', n: 28, spread: 13 },
     { u: 5.6, side: 1, n: 26, spread: 11 },

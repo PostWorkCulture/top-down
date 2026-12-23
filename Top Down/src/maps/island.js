@@ -64,7 +64,7 @@ export default {
     [512, -82, 4], // then through the red rocks
     [511, -128, 5.6],
     [516, -174, 7.2],
-    [512, -230, 7.8, { jump: true, spring: 1.8 }], // a geyser blows you up the cliff
+    [512, -230, 7.8, { jump: true, spring: true }], // a geyser blows you up the cliff
     [509, -303, 15],
     [509, -334, 15.1],
     [511, -362, 15.2],
@@ -120,7 +120,7 @@ export default {
     { kind: 'stack', x: 506, z: 8, r: 3.6, h: 9, y: 1.6362667755946672 }, { kind: 'stack', x: 412, z: 65, r: 3, h: 6, y: 1.2350825237385434 }, { kind: 'stack', x: 471, z: 19, r: 4.6, h: 12, y: 0.8123732203127145 }, { kind: 'stack', x: 441, z: 66, r: 3.6, h: 8, y: 0.9411923413170197 }, { kind: 'boat', x: 438, z: 28, w: 13, d: 5, h: 3.4, turn: 0.5, y: 1.0792215211961456 },
   ],
   spills: [{ surf: 'ice', x: 98, z: -379, rx: 17, rz: 9, seed: 0.7 }],
-  covers: [{ kind: 'barn', u: [4.12, 4.92] }, { kind: 'bridge', u: [28.15, 29.25] }, { kind: 'tunnel', u: [42.9, 44.1] }],
+  covers: [{ kind: 'bridge', u: [28.15, 29.25], open: true }, { kind: 'tunnel', u: [43.05, 43.95] }],
   // Landmarks: rock = bare stone, red = canyon rock, snow = snow-capped
   hills: [
     { x: 60, z: -300, r: 34, h: 24, kind: 'rock' }, { x: 128, z: -318, r: 32, h: 30, kind: 'snow' }, { x: -66, z: -392, r: 32, h: 30, kind: 'snow' }, { x: 44, z: -462, r: 36, h: 30, kind: 'snow' },
@@ -161,6 +161,7 @@ export default {
   barn: { route: 0, at: 0.605, length: 14 },
   // Spectators: side is 'out' (outside of the bend), 'both', -1 (left) or 1 (right)
   arrows: 'dark', // the hints across open ground, see hints.js
+  calm: 0.45, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.45, side: 1, n: 24, spread: 13 }, { u: 2, side: 'both', n: 24, spread: 10 }, { u: 3.75, side: 'both', n: 14, spread: 7 }, { u: 5.3, side: 'both', n: 16, spread: 10 },
     { u: 11, n: 24 }, { u: 19, n: 24 }, { u: 24.9, n: 22 }, { u: 41.6, side: -1, n: 24, spread: 9 },

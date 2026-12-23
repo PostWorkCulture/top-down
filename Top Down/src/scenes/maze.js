@@ -1,7 +1,7 @@
 // Draws the marble maze: a wooden tilt board on a sunny rug, with somebody turning its knobs.
 import * as THREE from 'three';
 import { shape as S, put, picture, range, rbox, ball, rod, ring, lathe, tube, slab, grid, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, tunnel, vault, along, skin, poster, text, frameAt, plank, boxAt, carve, join } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, tunnel, along, poster, text, frameAt, plank, boxAt, carve, join } from '../stage-kit.js';
 import { RED, BLUE, CREAM, PINE, OAK, DARK, WHITE, INKY, YELLOW, GREEN, BRASS, STEEL, PAINTS, GLASS, KINDS, SOLIDS, crowd, crowdColors, beetle, props, breaks, domino, knob, hand, pail } from './maze-things.js';
 import { launcher, flap, stack as pile, jumpAt } from '../launch.js';
 
@@ -14,12 +14,10 @@ export const look = {
 };
 
 // Painted wooden rails along the road
-const rails = (L) => { const beam = (look) => [S(rbox(L - 0.12, 1.9, 1.7, 0.3, 2), look, 0, 0.95, 0), S(rbox(L * 0.2, 2.3, 2, 0.3, 2), CREAM, 0, 1.15, 0)]; return { straight: [beam(RED), beam(BLUE)], bend: [...beam(YELLOW)], air: [S(rbox(L - 0.1, 1.2, 1.2, 0.2, 2), RED, 0, 1.5, 0), S(rbox(0.9, 2, 1.4, 0.2, 1), CREAM, 0, 1, 0)] }; };
+const rails = (L) => { const beam = (look) => [S(rbox(L - 0.12, 1.9, 1.7, 0.3, 2), look, 0, 0.95, 0), S(rbox(L * 0.2, 2.3, 2, 0.3, 2), CREAM, 0, 1.15, 0)]; return { straight: [beam(RED)], bend: [...beam(YELLOW)], air: [S(rbox(L - 0.1, 1.2, 1.2, 0.2, 2), RED, 0, 1.5, 0), S(rbox(0.9, 2, 1.4, 0.2, 1), CREAM, 0, 1, 0)] }; };
 const near = (T, u) => { let b = 0, d = 99; for (let i = 0; i < T.n; i++) { const q = Math.abs(T.u[i] - u); if (q < d) { d = q; b = i; } } return b; };
 const swirl = () => picture(256, 128, (g, w, h) => { g.fillStyle = '#8d8d8d'; g.fillRect(0, 0, w, h); for (let k = 0; k < 5; k++) { g.strokeStyle = ['#ffffff', '#5a5a5a', '#f2f2f2', '#d0d0d0', '#ffffff'][k]; g.lineWidth = [22, 12, 9, 15, 7][k]; g.beginPath(); for (let x = -10; x <= w + 10; x += 8) { const y = h * (0.12 + k * 0.19) + Math.sin((x / w) * TAU + k * 1.7) * h * 0.13; g[x < 0 ? 'moveTo' : 'lineTo'](x, y); } g.stroke(); } });
 
-// The same outline with its points spread evenly along it, so a label is not stretched at the corners
-const even = (V) => { const at = [0]; for (let k = 1; k < V.length; k++) at.push(at[k - 1] + Math.hypot(V[k][0] - V[k - 1][0], V[k][1] - V[k - 1][1])); return V.map((_, k) => { const s = (at.at(-1) * k) / (V.length - 1); let j = 0; while (j < V.length - 2 && at[j + 1] < s) j++; const f = (s - at[j]) / (at[j + 1] - at[j] || 1); return [V[j][0] + (V[j + 1][0] - V[j][0]) * f, V[j][1] + (V[j + 1][1] - V[j][1]) * f]; }); };
 
 export async function build(ctx) {
   const { T, map, noise, uniforms, touch } = ctx, party = new StageParty(T, { kit: null, uniforms }, partySpec()), stage = new Stage(ctx, { seed: 47, env: 0.5, walls: wallsOf(rails, 7.1), road: { dark: [0.02, 0.03, 0.07], light: [0.045, 0.062, 0.13], stitch: [0.82, 0.74, 0.56], ribbon: [0.5, 0.12, 0.06] }, blocks: [...map.things, ...party.spots] }); party.paintWith(stage.kit);
@@ -33,7 +31,7 @@ export async function build(ctx) {
     const out = []; outline.forEach(([ax, az], k) => { const [bx, bz] = outline[(k + 1) % outline.length], len = Math.hypot(bx - ax, bz - az), m = Math.round(len / 9), dx = (bx - ax) / len, dz = (bz - az) / len, ox = dz * 2.2, oz = -dx * 2.2; for (let q = 0; q < m; q++) { const f = ((q + 0.5) * len) / m, x = ax + dx * f + ox, z = az + dz * f + oz, open = stage.top.road(x, z) < 6.5, top = open ? -1.4 : 3; out.push(S(rbox(len / m + (q === 0 || q === m - 1 ? 3 : 0.04), top - LOW, 4.4, 0.5, 2), OAK, x, (top + LOW) / 2, z, 0, -Math.atan2(dz, dx))); if (!open) out.push(S(rbox(len / m + (q === 0 || q === m - 1 ? 3 : 0.02), 0.7, 5, 0.3, 2), { c: 0x7a4a22, r: 0.45, g: 'polish' }, x, top + 0.1, z, 0, -Math.atan2(dz, dx))); } }); stage.add(out);
   }
   // Rug, floorboards and a felt play mat
-  const rug = [-196, 92, 300, 400]; stage.sheet([-520, -470, 520, 520], LOW, `vec4 a = n(p * .012), b = n(p * .21); vec2 lo = vec2(${rug[0]}., ${rug[1]}. - 330.), hi = vec2(${rug[2]}., ${rug[3]}.); vec2 q = min(p - lo, hi - p); float ex = min(q.x, q.y); float w = 34., k = floor(p.x / w), off = h(k) * 300., t = h(vec2(k, floor((p.y + off) / 230.))); vec4 g = n(vec2(p.x * .03 + k * .3, p.y * .003 + t)); vec3 wood = mix(vec3(.2,.105,.05), vec3(.36,.2,.1), g.r * .6 + t * .4) * smoothstep(0., .5, min(fract(p.x / w), 1. - fract(p.x / w)) * w); vec2 u = p / 46., id = floor(u), e = abs(fract(u) - .5); float dia = e.x + e.y; vec3 wool = mix(vec3(.07,.19,.4), vec3(.1,.27,.52), a.r); wool = mix(wool, vec3(.72,.62,.44), smoothstep(.03, .02, abs(dia - .4)) * .9); wool = mix(wool, vec3(.62,.16,.1), smoothstep(.17, .16, dia)); wool = mix(wool, vec3(.76,.5,.12), smoothstep(.07, .06, dia)); wool = mix(wool, vec3(.7,.6,.42), smoothstep(13., 12.4, ex) * smoothstep(8., 8.6, ex)); wool = mix(wool, vec3(.56,.13,.09), smoothstep(7., 6.6, ex) * smoothstep(3., 3.4, ex)); float tuft = b.g * .6 + n(p * .55).r * .4; wool *= .78 + tuft * .42 * (.4 + show * .6); float on = smoothstep(-.3, .3, ex); col = mix(wood, wool, on); rough = mix(.35, .98, on); gH = on * tuft * .5;`, { env: 0.32 });
+  const rug = [-196, 92, 300, 400]; stage.sheet([-520, -470, 520, 520], LOW, `vec4 a = n(p * .012), b = n(p * .21); vec2 lo = vec2(${rug[0]}., ${rug[1]}. - 330.), hi = vec2(${rug[2]}., ${rug[3]}.); vec2 q = min(p - lo, hi - p); float ex = min(q.x, q.y); float w = 34., k = floor(p.x / w), off = h(k) * 300., t = h(vec2(k, floor((p.y + off) / 230.))); vec4 g = n(vec2(p.x * .03 + k * .3, p.y * .003 + t)); vec3 wood = mix(vec3(.2,.105,.05), vec3(.36,.2,.1), g.r * .6 + t * .4) * smoothstep(0., .5, min(fract(p.x / w), 1. - fract(p.x / w)) * w); vec2 u = p / 46., id = floor(u), e = abs(fract(u) - .5); float dia = e.x + e.y; vec3 wool = mix(vec3(.07,.19,.4), vec3(.1,.27,.52), a.r); wool = mix(wool, vec3(.16,.33,.55), smoothstep(.03, .02, abs(dia - .4)) * .9); wool = mix(wool, vec3(.05,.14,.31), smoothstep(.17, .16, dia)); wool = mix(wool, vec3(.7,.6,.42), smoothstep(13., 12.4, ex) * smoothstep(8., 8.6, ex)); wool = mix(wool, vec3(.56,.13,.09), smoothstep(7., 6.6, ex) * smoothstep(3., 3.4, ex)); float tuft = b.g * .6 + n(p * .55).r * .4; wool *= .78 + tuft * .42 * (.4 + show * .6); float on = smoothstep(-.3, .3, ex); col = mix(wood, wool, on); rough = mix(.35, .98, on); gH = on * tuft * .5;`, { env: 0.32 });
   stage.sheet([TRAY[0] - 5, TRAY[1] - 5, TRAY[2] + 5, TRAY[3] + 5], LOW + 0.06, `vec4 a = n(p * .02), b = n(p * .4); vec2 q = min(p - vec2(${TRAY[0] - 5}., ${TRAY[1] - 5}.), vec2(${TRAY[2] + 5}., ${TRAY[3] + 5}.) - p); float ex = min(q.x, q.y); col = mix(vec3(.05,.27,.13), vec3(.08,.36,.18), a.r) * (.8 + b.g * .35); vec2 c = p - vec2(${(TRAY[0] + TRAY[2]) / 2}., ${(TRAY[1] + TRAY[3]) / 2}.); float d = length(c); col = mix(col, vec3(.78,.7,.5), max(line(d - 22., .45), line(d - 11., .35))); col = mix(col, vec3(.78,.7,.5), line(ex - 5., .5)); col = mix(col, vec3(.55,.12,.08), smoothstep(3.4, 3., ex)); rough = .96; gH = b.g * .3;`, { env: 0.25 });
 
   /* ---------- Holes ---------- */
@@ -70,13 +68,10 @@ export async function build(ctx) {
   pile(stage, 24, 25, { high: 7.2, long: 15, looks: PAINTS.map((q) => (typeof q === 'object' ? q : { c: q, r: 0.4 })), layer: (w, h, d, look, k) => [-1, 1].flatMap((s) => { const c = [RED, BLUE, YELLOW, GREEN][(k + (s > 0 ? 1 : 0)) % 4]; return [S(rbox(w / 2 - 0.2, h - 0.2, d - 0.3, 0.8, 3), CREAM, s * w * 0.25, 0, 0), S(rbox(0.3, h * 0.7, d * 0.72, 0.1, 1), c, s * (w / 2 - 0.02), 0, 0), S(rbox(0.3, h * 0.44, d * 0.42, 0.1, 1), CREAM, s * (w / 2 + 0.06), 0, 0), S(rbox(w * 0.36, h * 0.7, 0.6, 0.15, 1), c, s * w * 0.25, 0, d / 2 + 0.1), S(rbox(w * 0.2, h * 0.42, 0.6, 0.15, 1), CREAM, s * w * 0.25, 0, d / 2 + 0.3)]; }) });
 
   /* ---------- Through things ---------- */
-  const of = (k) => T.covers.find((q) => q.kind === k), pos = (s, a, b) => along(T, s, a, b), carton = of('box'), BV = even(vault(97, 14.4, 12.8, -0.5, 0.3)), TV = vault(97, 14.6, 13, -0.5, 0.94);
+  const of = (k) => T.covers.find((q) => q.kind === k), pos = (s, a, b) => along(T, s, a, b);
   stage.covers({
-    box: (Q) => { const card = { c: 0xc49a62, r: 0.85, g: 'paper' }; return [...tunnel(T, Q, { w: 13.4, h: 12, t: 0.9, sq: 0.3, seg: 61, look: card, lining: 0xa87c48 }), ...[Q.from, Q.to].flatMap((s, e) => { const q = stage.frame(s), d = e ? -1 : 1; return [-1, 1].map((k) => S(rbox(9.4, 11.6, 0.5, 0.2, 1), card).applyMatrix4(q(k * 18.4, 5.3, d * 2.8, 0, -k * d * 0.8))); }), ...[-1, 1].map((k) => S(rbox(26, 0.5, 8, 0.2, 1), card).applyMatrix4(stage.frame(k < 0 ? Q.from : Q.to)(0, 13.4, k < 0 ? 3.6 : -3.6, k * 0.3, 0)))]; },
+    box: (Q) => { const card = { c: 0xc49a62, r: 0.85, g: 'paper' }; return [...tunnel(T, Q, { w: 13.4, h: 12, t: 0.9, sq: 0.3, seg: 61, look: card, lining: 0xa87c48 }), ...[Q.from, Q.to].flatMap((s, e) => { const q = stage.frame(s), d = e ? -1 : 1; return [-1, 1].map((k) => S(rbox(9.4, 6.4, 0.5, 0.2, 1), card).applyMatrix4(q(k * 18.4, 2.7, d * 2.8, 0, -k * d * 0.8))); })]; },
   });
-  { const l = carton.to - carton.from, lid = picture(1024, 900, (g, w, h) => { g.fillStyle = '#d9c08c'; g.fillRect(0, 0, w, h); g.fillStyle = '#b83028'; g.fillRect(0, 0, w, 100); g.fillRect(0, h - 100, w, 100); g.strokeStyle = '#2f6fc4'; g.lineWidth = 16; g.lineJoin = 'round'; for (const [q, o] of [[1, 0], [0.76, 1], [0.52, 0]]) { g.beginPath(); const a = w * 0.42 * q, b = h * 0.3 * q; g.moveTo(w / 2 + (o ? 60 : -60), h / 2 - b); g.lineTo(w / 2 + (o ? a : -a), h / 2 - b); g.lineTo(w / 2 + (o ? a : -a), h / 2 + b); g.lineTo(w / 2 + (o ? -a : a), h / 2 + b); g.lineTo(w / 2 + (o ? -a : a), h / 2 - b * 0.2); g.stroke(); } g.lineWidth = 34; g.strokeStyle = '#e8d6ac'; g.fillStyle = '#17181f'; g.strokeStyle = '#d9c08c'; text(g, 172, 'italic 800'); for (const [s, y] of [['MARBLE', 0.4], ['MAZE', 0.61]]) { g.strokeText(s, w / 2, h * y); g.fillText(s, w / 2, h * y); } g.fillStyle = '#f0e2be'; text(g, 54, '700'); g.fillText('KEEP IT LEVEL IF YOU CAN', w / 2, 54); g.fillText('AGES 3 TO 103', w / 2, h - 46); });
-    stage.group.add(skin(T, carton.from + l * 0.1, carton.to - l * 0.1, BV, [0.02, 0.98], lid, 0, 0.5, { roughness: 0.75 }));
-  }
   // Over the wall: a road along the top of a real wall
   const ridge = T.branches.find((B) => map.routes[B.id].name === 'Over the wall'); if (ridge) stage.add([...plank(T, ridge, [[-4.95, 0], [4.95, 0], [4.95, -0.7], [-4.95, -0.7], [-4.95, 0]], { c: (k, s, lat) => (Math.floor((k + 200) / 5) % 2 ? 0xd8ab6c : 0xc6965a), r: 0.55, g: 'wood' }), ...plank(T, ridge, [[-4.4, -0.7], [4.4, -0.7], [4.4, -6], [-4.4, -6], [-4.4, -0.7]], { c: 0xc8372c, r: 0.42 })]);
   // Toy blocks hold up the way back from the rug
@@ -107,7 +102,7 @@ export async function build(ctx) {
 
   let t = 0, end = 0, fell = 0, snd = null, wasDown = false;
   return stage.scene({
-    party, machines, models: { post: 0xc8372c, props, breaks, bits: {}, herds: { mouse: [beetle, 0.85] }, crowd, crowdColors }, lean: tilting(() => tilt),
+    party, machines, models: { post: 0xc8372c, props, breaks, bits: {}, herds: { mouse: [beetle, 0.85] }, crowd, crowdColors },
     happen(e, { mine, sound, race, burst, shake }) {
       snd = race ? sound : null;
       if (e.type === 'sink') { burst('smoke', { ...e, y: e.y + 0.4 }, 6, 5, 2); if (mine) shake(0.6); }
@@ -126,7 +121,6 @@ export async function build(ctx) {
   });
 }
 // How the view leans with the board
-const tilting = (get) => ({ get x() { return get().x; }, get z() { return get().z; } });
 
 // The start lights are three big marbles sitting in cups along a wooden beam
 const partySpec = () => ({

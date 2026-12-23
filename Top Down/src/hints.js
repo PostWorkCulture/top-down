@@ -26,6 +26,28 @@ export function trail(T) {
   return out;
 }
 
+// A trail painted on the ground along the same line, in every race, for open ground where the way is hard to see.
+// In a map file, trail: { c: [r, g, b], a: how strong, w: half its width, above: only on ground higher than this }
+export function paintTrail(T, noise) {
+  const D = T.map.trail; if (!D) return null; const pos = [], at = [], idx = [];
+  for (const Y of T.ways) {
+    if (T.y[(Y.from + (Y.len >> 1)) % T.n] < (D.above ?? -1e9)) continue; let last = -1, run = 0, p0 = null;
+    for (let k = 0; k < Y.len; k++) {
+      const i = (Y.from + k + T.n) % T.n, j = Math.max(0, Math.min(Y.len - 1, k)); if (T.gap[i]) { last = -1; continue; } const off = Y.lat[0][j], x = T.x[i] + T.nx[i] * off, z = T.z[i] + T.nz[i] * off; run += p0 ? Math.hypot(x - p0[0], z - p0[1]) : 0; p0 = [x, z];
+      const base = pos.length / 3; for (let q = 0; q <= 8; q++) { const l = (q / 4 - 1) * (D.w + 1.6), px = x + T.nx[i] * l, pz = z + T.nz[i] * l, g = T.lay(px, pz); pos.push(px, (Math.abs(g - T.y[i]) < 1.8 ? g : T.y[i]) + 0.09, pz); at.push(l, run); }
+      if (last >= 0) for (let q = 0; q < 8; q++) idx.push(last + q, last + q + 1, base + q, last + q + 1, base + q + 1, base + q); last = base;
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(at, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(...D.c), roughness: 0.28, envMapIntensity: 0.7, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uNoise = { value: noise }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 at; varying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = at;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt; uniform sampler2D uNoise;').replace('#include <color_fragment>', `#include <color_fragment>
+      float wob = (texture2D(uNoise, vec2(vAt.y * .011, sign(vAt.x) * .3)).r - .5) * 3.4 + (texture2D(uNoise, vec2(vAt.y * .05, .6 + sign(vAt.x) * .2)).g - .5) * 1.2, rim = ${D.w.toFixed(1)} + wob - abs(vAt.x); diffuseColor.a = smoothstep(0., .5, rim) * ${D.a.toFixed(2)}; diffuseColor.rgb *= 1. + .5 * smoothstep(1.3, .2, rim); if (diffuseColor.a < .01) discard;`);
+  };
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1.2; mesh.frustumCulled = false; return mesh;
+}
+
 export class Hints {
   constructor(T, uTime) {
     this.T = T; this.on = 0; const list = trail(T), S = 4, pos = [], uv = [], at = [], look = [], idx = [], A = T.map.arrows, tubs = (T.map.ground || []).filter((G) => G.tide); // S: each arrow is a small grid, so it follows bumps in the ground

@@ -10,7 +10,7 @@ import { Race, place, step } from '../src/sim.js';
 const dt = 1 / 120, go = { steer: 0, throttle: 1, brake: false, use: false, manual: true };
 for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'tilt'))) for (const spec of [null, { reverse: true }, { via: [0, 1] }]) {
   const base = buildTrack(m.data), T = spec ? layout(base, spec) : base, name = `${m.name}${spec ? ' ' + JSON.stringify(spec) : ''}`, r = new Race(T, { laps: 3 }), all = r.play.things.hazards.list, pits = all.filter((H) => H.kind === 'pit' && H.i < T.n), tilt = all.find((H) => H.kind === 'tilt'), c = r.player; r.count = 0;
-  assert(pits.length > 1, `${name}: no holes in the road`);
+  if (tilt.D.rolling) assert(pits.length > 1, `${name}: no holes in the road`);
   for (const H of pits) {
     for (const v of [18, 38, 52]) { // straight at it, at any speed: down, once, and back on the road
       place(T, c, T.next(H.i, -9), H.lat, v); c.respawned = 0; H.reset(); r.play.events.length = 0; let k = 0, down = 0; while (!c.respawned && k++ < 480) { step(T, c, go, dt); H.update(dt, { cars: [c] }); if (c.sunk) down++; }
@@ -26,6 +26,10 @@ for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'tilt
       const W = [[1, 0], [-1, 0], [0, 1], [0, -1]][way]; assert(W && vx * W[0] + vz * W[1] > 8, `${name}: leaning did nothing`); assert.equal(tilt.tilt.ax + tilt.tilt.az, 0, `${name}: still leaning when it should be level`); assert(way !== seen.at(-1), `${name}: leaned the same way twice running`); seen.push(way); }
     assert(new Set(seen).size > 2, `${name}: always leans the same way`); tilt.marbles = marbles;
   }
+  { // The same every time in a time trial
+    const order = () => { const S = new Race(T, { laps: 3 }), Q = S.play.things.hazards.list.find((H) => H.kind === 'tilt'), out = []; S.solo = true; S.count = 0; Q.marbles = []; let was = -1; for (let q = 0; q < 60 * tilt.D.period * 5; q++) { Q.update(1 / 60, S); if (Q.way >= 0 && was < 0) out.push(Q.way); was = Q.way; } return out.join(); }; const a = order(); assert(a.length > 5 && a === order(), `${name}: tilts differently in a time trial`);
+  }
+  if (!tilt.D.rolling) { console.log(`${name}: tilts`); continue; }
   // Whole races
   let sinks = 0, passes = 0, wide = 0, far = 0, hop = 0; const was = new Map(); for (let go3 = 0; go3 < 2; go3++) {
     const R = new Race(T, { laps: 3, autopilot: true }), Q = R.play.things.hazards.list.find((H) => H.kind === 'tilt'), last = Q.marbles.filter((q) => q.last); assert(last.length && last.every((q) => !q.on), `${name}: the last-lap marbles are out already`); let t = 0, out = -1;

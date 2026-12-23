@@ -1,7 +1,7 @@
 // Draws the bathroom: white enamel, turquoise water that rises, fills with bubbles and drains away, and pink tiles.
 import * as THREE from 'three';
 import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tube, pill, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, tunnel, skin, vault, plank, under, basin, surface, text, rand } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, tunnel, plank, under, basin, surface, text, rand } from '../stage-kit.js';
 import { launcher, jumpAt, bubbles as fizz, voice } from '../launch.js';
 import { CHROME, WHITE, WOOD, PINK, KINDS, SOLIDS, duck, frog, crowd, crowdColors, props, breaks, bits, puff, taps } from './bath-things.js';
 
@@ -16,7 +16,7 @@ export const look = {
 const TUB = -18, DECK = -0.4, FLOOR = -28;
 const walls = wallsOf((L) => ({
   straight: [[S(pill(1, L - 2.1, 16).rotateZ(HALF), { c: 0xff8fb4, r: 0.18, g: 'glaze' }, 0, 0.95, 0)], [S(pill(1, L - 2.1, 16).rotateZ(HALF), { c: 0xfff4ee, r: 0.18, g: 'glaze' }, 0, 0.95, 0)]],
-  bend: [S(new THREE.CapsuleGeometry(1, L - 2.1, 6, 24, 30).rotateZ(HALF), { c: (x, y, z) => { const a = ((Math.atan2(z, y) / TAU + x * 0.3) % 1 + 1) % 1; return a < 0.3 ? 0xe0302a : a < 0.6 ? 0xffffff : a < 0.8 ? 0x2a8fe0 : 0xffffff; }, r: 0.16 }, 0, 0.95, 0)],
+  bend: [S(new THREE.CapsuleGeometry(1, L - 2.1, 6, 24, 30).rotateZ(HALF), { c: (x, y, z) => { const a = ((Math.atan2(z, y) / TAU + x * 0.3) % 1 + 1) % 1; return a < 0.5 ? 0xff5a8c : 0xffffff; }, r: 0.16 }, 0, 0.95, 0)],
   air: [S(rod(0.7, L, 0.7, 16).rotateZ(HALF), CHROME, 0, 1.3, 0), S(rod(0.35, 1.4, 0.35, 10), CHROME, 0, 0.6, 0)],
 }));
 

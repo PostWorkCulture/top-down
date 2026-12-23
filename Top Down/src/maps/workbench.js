@@ -39,7 +39,7 @@ export default {
     [-202, 330, FLOOR],
     [-150, 338, FLOOR],
     [-118, 316, FLOOR + 0.4, { wild: false, surf: 'tarmac' }],
-    [-112, 272, FLOOR + 0.4, { jump: true, spring: 2.3 }], // the mousetrap snaps you back up on to the bench
+    [-112, 272, FLOOR + 0.4, { jump: true, spring: true }], // the mousetrap snaps you back up on to the bench
     [-112, 184, 0.6],
     [-112, 158, 0],
     [-112, 118, 0],
@@ -53,10 +53,10 @@ export default {
     // Offcuts lying in the sawdust, and a jar of screws
     { kind: 'offcut', x: 44, z: -74, w: 28, d: 10, h: 7, turn: 0.5 }, { kind: 'offcut', x: -18, z: -30, w: 10, d: 26, h: 7, turn: 0.25 }, { kind: 'jar', x: 26, z: -34, r: 7, h: 13 }, { kind: 'offcut', x: 82, z: -8, w: 26, d: 10, h: 7, turn: -0.5 }, { kind: 'reel', x: 16, z: 28, r: 8, h: 8 },
     // On the garage floor: a tyre lying down, a skateboard to drive under, an oil can
-    { kind: 'tyre', x: -182, z: 246, r: 23, h: 15 }, { kind: 'truck', x: -301, z: 262, r: 8, w: 14, d: 30, h: 12 }, { kind: 'truck', x: -229, z: 262, r: 8, w: 14, d: 30, h: 12 }, { kind: 'can', x: -300, z: 194, r: 9, h: 22 }, { kind: 'brick', x: -196, z: 376, w: 34, d: 16, h: 10, turn: 0.2 },
+    { kind: 'tyre', x: -182, z: 246, r: 23, h: 15 }, { kind: 'truck', x: -301, z: 262, r: 8, w: 14, d: 20, h: 12 }, { kind: 'truck', x: -229, z: 262, r: 8, w: 14, d: 20, h: 12 }, { kind: 'can', x: -300, z: 194, r: 9, h: 22 }, { kind: 'brick', x: -196, z: 376, w: 34, d: 16, h: 10, turn: 0.2 },
   ],
-  roofs: [{ kind: 'skateboard', x: -265, z: 262, w: 130, d: 36, turn: 0 }],
-  covers: [{ kind: 'toolbox', u: [8.35, 9.3] }],
+  roofs: [{ kind: 'skateboard', x: -265, z: 262, w: 100, d: 24, turn: 0 }],
+  covers: [{ kind: 'toolbox', u: [8.35, 9.3], open: true }],
   routes: [
     { name: 'Saw line', from: 1.32, to: 6.15, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'wood', look: 'timber', bridge: true, ai: 0.25,
       points: [[-91, -126.3, 1], [-76.9, -170.6, 5, { drop: 'left' }], [-33.1, -210.9, 5], [-12.9, -260, 1, { drop: false }]] },
@@ -85,6 +85,7 @@ export default {
     { kind: 'boots', x: -330, z: 130, y: FLOOR, r: 24, h: 50 }, { kind: 'bucket', x: -152, z: 252, y: FLOOR, r: 15, h: 26 }, { kind: 'cone', x: -318, z: 372, y: FLOOR, r: 18, h: 40 },
   ],
   arrows: { darkAbove: -19 }, // the hints across open ground, see hints.js
+  calm: 0.4, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.5, side: -1, n: 24, spread: 13 },
     { u: 4.6, side: -1, n: 22, spread: 10 },

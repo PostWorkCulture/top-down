@@ -25,6 +25,7 @@ export const SMASH = {
   baubles: { r: 1.5, keep: 0.97, turbo: 0.12 }, candy: { r: 1.4, keep: 0.96, turbo: 0.12 }, chocs: { r: 1.5, keep: 0.95, turbo: 0.16 },
   cubes: { r: 1.6, keep: 0.94, turbo: 0.14 }, coins: { r: 1.5, keep: 0.96, turbo: 0.16 }, nuts: { r: 1.2, keep: 0.99, turbo: 0.06 },
   cupcakes: { r: 1.6, keep: 0.94, turbo: 0.16 }, dolly: { r: 1.5, keep: 0.98, turbo: 0.1 }, partycups: { r: 1.5, keep: 0.97, turbo: 0.12 }, dominoes: { r: 1.2, keep: 0.98, turbo: 0.07 }, dice: { r: 1.7, keep: 0.94, turbo: 0.16 }, pegpeople: { r: 1.5, keep: 0.98, turbo: 0.12 },
+  cherries: { r: 1.4, keep: 0.98, turbo: 0.1 }, crisps: { r: 1.5, keep: 0.98, turbo: 0.1 }, draughts: { r: 1.6, keep: 0.95, turbo: 0.14 }, socks: { r: 1.5, keep: 0.98, turbo: 0.1 }, slippers: { r: 1.8, keep: 0.95, turbo: 0.14 }, pies: { r: 1.6, keep: 0.97, turbo: 0.12 }, shells: { r: 1.4, keep: 0.98, turbo: 0.1 }, flags: { r: 1.3, keep: 0.98, turbo: 0.1 },
   beakers: { r: 1.6, keep: 0.95, turbo: 0.14 }, papers: { r: 1.9, keep: 0.96, turbo: 0.12 }, dishes: { r: 1.5, keep: 0.98, turbo: 0.1 },
 };
 const K0 = (kind) => SMASH[kind].wide; // doors stand square across the road

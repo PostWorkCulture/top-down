@@ -18,11 +18,11 @@ export default {
     [112, -186, 0],
     [56, -214, 0, { mark: 'arrow' }],
     [2, -192, 0],
-    [-16, -136, 0],
-    [2, -78, 0],
-    [-20, -22, 0, { jump: true, spring: 1.6 }], // the jack-in-the-box throws you up on to the presents
-    [-80, -14, 14],
-    [-108, -62, 14],
+    [-13, -136, 0],
+    [14, -76, 0],
+    [-16, -27, 0, { jump: true, spring: true }], // the jack-in-the-box throws you up on to the presents
+    [-77, -15, 14],
+    [-111, -58, 14],
     [-104, -122, 14.6, { jump: true }], // down into the snow
     [-122, -177, 0],
     [-164, -199, 0, { wild: 40, surf: 'snow' }], // the cotton-wool village
@@ -48,10 +48,10 @@ export default {
     { kind: 'house', x: -166, z: -165, w: 19, d: 15, h: 15, turn: 0.3 }, { kind: 'house', x: -232, z: -186, w: 17, d: 14, h: 14, turn: -0.5 }, { kind: 'fir', x: -196, z: -207, r: 4.6, h: 15 }, { kind: 'snowman', x: -198, z: -152, r: 4.4, h: 11 },
     { kind: 'dog', x: -116, z: 190, w: 58, d: 27, h: 17, turn: 0.12 }, { kind: 'slipper', x: -212, z: 172, w: 14, d: 27, h: 9, turn: 0.35 }, { kind: 'slipper', x: -164, z: 238, w: 14, d: 27, h: 9, turn: -0.9 },
   ],
-  covers: [{ kind: 'present', u: [1.4, 2.25] }, { kind: 'bough', u: [8.5, 8.9] }, { kind: 'cracker', u: [25.2, 25.95] }],
+  covers: [{ kind: 'present', u: [1.4, 2.25], open: true }, { kind: 'bough', u: [8.5, 8.9], open: true }, { kind: 'cracker', u: [25.2, 25.95], open: true }],
   routes: [
     { name: 'Train line', from: 3.26, to: 8.3, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.25, points: [[104.8, -102.2, 0.6], [84.4, -138.9, 0.8], [23.5, -157.2, 0.6]] },
-    { name: 'Ribbon run', from: 9.32, to: 11.97, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'cloth', look: 'ribbon', bridge: true, ai: 0.25, points: [[-32.9, -36.4, 4], [-64.9, -43.4, 9], [-88.2, -43.2, 13]] },
+    { name: 'Ribbon run', from: 9.4, to: 12.05, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'cloth', look: 'ribbon', bridge: true, ai: 0.25, points: [[-16, -54, 4], [-46, -52, 9], [-68, -52, 11.1, { drop: 'left' }], [-86, -56, 13]] }, // a kerb on the outside of each bend, open on the inside
   ],
   train: { route: 0, at: 0.52, reach: 40, period: 11, speed: 20 },
   hazards: [
@@ -73,11 +73,12 @@ export default {
   ],
   herds: [{ u: 5.6, kind: 'mouse', n: 6, spread: 6 }, { u: 16.4, kind: 'mouse', n: 7, spread: 13 }, { u: 22.9, kind: 'mouse', n: 8, spread: 14 }],
   things: [
-    { kind: 'tree', x: -57, z: -88, r: 31, h: 20, top: 74, slices: [[25, 50], [14, 74]] } /* a cone: narrower the higher you go, [half width, height] */, { kind: 'globe', x: 62, z: -50, r: 22, h: 40 }, { kind: 'gifts', x: 30, z: 6, w: 62, d: 44, h: 26, seed: 3 }, { kind: 'gifts', x: -150, z: -40, w: 40, d: 44, h: 22, seed: 8 }, { kind: 'gifts', x: -62, z: -218, w: 60, d: 40, h: 24, seed: 5 }, { kind: 'gifts', x: 62, z: -178, w: 26, d: 18, h: 16, seed: 11 },
-    { kind: 'nutcracker', x: -140, z: 30, r: 11, h: 44 }, { kind: 'teddy', x: 78, z: 44, r: 15, h: 34 }, { kind: 'ginger', x: -62, z: 40, w: 38, d: 30, h: 32, turn: 0.2 }, { kind: 'candle', x: 154, z: -166, r: 9, h: 30 }, { kind: 'candle', x: -246, z: 40, r: 9, h: 34 }, { kind: 'cookies', x: 28, z: -106, r: 14, h: 6 },
+    { kind: 'tree', x: -57, z: -95, r: 31, h: 20, top: 74, slices: [[25, 50], [14, 74]] } /* a cone: narrower the higher you go, [half width, height] */, { kind: 'globe', x: 62, z: -50, r: 22, h: 40 }, { kind: 'gifts', x: 32, z: 22, w: 62, d: 44, h: 26, seed: 3 }, { kind: 'gifts', x: -150, z: -40, w: 40, d: 44, h: 22, seed: 8 }, { kind: 'gifts', x: -62, z: -218, w: 60, d: 40, h: 24, seed: 5 }, { kind: 'gifts', x: 62, z: -178, w: 26, d: 18, h: 16, seed: 11 },
+    { kind: 'nutcracker', x: -140, z: 30, r: 11, h: 44 }, { kind: 'teddy', x: 81, z: 46, r: 15, h: 34 }, { kind: 'ginger', x: -62, z: 40, w: 38, d: 30, h: 32, turn: 0.2 }, { kind: 'candle', x: 154, z: -166, r: 9, h: 30 }, { kind: 'candle', x: -246, z: 40, r: 9, h: 34 }, { kind: 'cookies', x: 46, z: -118, r: 14, h: 6 },
     { kind: 'horse', x: 56, z: 278, y: RUG, w: 56, d: 26, h: 46, turn: 0.4 }, { kind: 'logs', x: -266, z: 292, y: RUG, r: 20, h: 26 }, { kind: 'mug', x: -34, z: 268, y: RUG, r: 11, h: 18 }, { kind: 'bigball', x: 176, z: 262, y: RUG, r: 13, h: 26 },
   ],
   arrows: { darkAbove: -8 }, // the hints across open ground, see hints.js
+  calm: 0.65, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.5, side: 1, n: 24, spread: 11 },
     { u: 5.4, side: 1, n: 22, spread: 9 },

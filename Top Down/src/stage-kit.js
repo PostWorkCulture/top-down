@@ -53,7 +53,18 @@ export function wallsOf(make, LEN = 7.1, skip = null) {
 }
 
 // A tunnel along the road. w, h: room inside, t: how thick, sq: 1 round to 0.5 square, ribs: hoops round it, ends: a rim at each mouth
+// A tunnel round the road. In a map file, open: true leaves only the sides, so you never lose sight of your car, and hoops: n adds thin ones over the top.
 export function tunnel(T, C, { w = 13.2, h = 11.6, t = 2, base = -0.5, sq = 0.8, look, lining = null, ribs = null, ends = null, seg = 31, step = 1.6 }) {
+  if (C.open) {
+    const up = C.open === true ? 6 : C.open, pos = (s, lat, y) => along(T, s, lat, y), out = [], rim = (ends || ribs)?.look || look, cut = (a, b, side) => { const V = vault(181, a, b, base, sq), k = V.findIndex((q) => q[1] >= up); return range(9, (j) => { const q = V[Math.round((j / 8) * k)]; return [q[0] * side, q[1]]; }); };
+    for (const side of [1, -1]) {
+      const g = arch(pos, C.from, C.to, step, cut(w, h, side), cut(w + t, h + t, side), null, look, 5, lining), i = Math.floor(g.attributes.position.count / 2), P = g.attributes.position, N = g.attributes.normal, m = Math.round((C.from + C.to) / 2) % T.n;
+      if ((P.getX(i) - T.x[m]) * N.getX(i) + (P.getZ(i) - T.z[m]) * N.getZ(i) < 0) { const I = g.index.array; for (let q = 0; q < I.length; q += 3) [I[q], I[q + 1]] = [I[q + 1], I[q]]; g.computeVertexNormals(); }
+      const e = cut(w + t / 2, h + t / 2, side)[8], n = Math.max(6, Math.round((C.to - C.from) / 3)); out.push(g, S(tube(range(n + 1, (k) => pos(C.from + ((C.to - C.from) * k) / n, e[0], up)), Math.max(0.42, t * 0.56), n * 3, 9), rim));
+    }
+    for (let k = 1; k <= (C.hoops || 0); k++) out.push(S(tube(vault(25, w + t, h + t, base, sq).map(([a, b]) => pos(C.from + ((C.to - C.from) * (k - 0.5)) / C.hoops, a, b)), 0.4, 60, 7), rim));
+    return out;
+  }
   const pos = (s, lat, y) => along(T, s, lat, y), out = [arch(pos, C.from, C.to, step, vault(seg, w, h, base, sq), vault(seg, w + t, h + t, base, sq), null, look, 5, lining)], hoop = (s, o, q) => out.push(S(tube(vault(25, w + t + (o.up ?? 0.2), h + t + (o.up ?? 0.2), base, sq).map(([a, b]) => pos(s, a, b)), q ?? o.t, 60, 9), o.look));
   const L = C.to - C.from; if (ribs) for (let k = 1; k <= ribs.n; k++) hoop(C.from + (L * k) / (ribs.n + 1), ribs); if (ends) for (const s of [C.from, C.to]) hoop(s, ends); return out;
 }

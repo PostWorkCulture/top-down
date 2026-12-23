@@ -13,7 +13,7 @@ export default {
     [142, 60, 0, { surf: 'tarmac', edge: 'wall', land: 'field', bridge: false, drop: false }],
     [142, 0, 0],
     [142, -80, 0],
-    [142, -160, 0, { jump: true, spring: 1.6 }], // the flippers knock you up to the top deck
+    [142, -160, 0, { jump: true, spring: true }], // the flippers knock you up to the top deck
     [142, -224, 14],
     [112, -298, 14],
     [48, -322, 14],
@@ -38,7 +38,7 @@ export default {
     [54, 370, INSIDE],
     [108, 366, INSIDE],
     [138, 330, INSIDE + 0.4, { wild: false }], // the plunger lane
-    [142, 296, INSIDE + 0.4, { jump: true, spring: 1.9 }], // and fired back up the table
+    [142, 296, INSIDE + 0.4, { jump: true, spring: true }], // and fired back up the table
     [142, 212, 0.4],
     [142, 168, 0],
     [142, 116, 0],
@@ -48,12 +48,13 @@ export default {
     { kind: 'bumper', x: -28, z: -50, r: 9, h: 9, kick: 17 }, { kind: 'bumper', x: 60, z: -92, r: 9, h: 9, kick: 17 }, { kind: 'bumper', x: 58, z: -18, r: 9, h: 9, kick: 17 }, { kind: 'bumper', x: 22, z: 44, r: 8, h: 9, kick: 17 }, { kind: 'bumper', x: 10, z: -140, r: 8, h: 9, kick: 17 }, { kind: 'bumper', x: -70, z: -78, r: 7, h: 9, kick: 17 },
     { kind: 'coil', x: 46, z: 312, r: 7, h: 12, kick: 14 }, { kind: 'coil', x: -58, z: 324, r: 7, h: 12, kick: 14 }, { kind: 'bigbulb', x: -34, z: 388, r: 7, h: 14 }, { kind: 'bigbulb', x: 92, z: 322, r: 6, h: 12 }, { kind: 'relay', x: 16, z: 412, w: 34, d: 14, h: 9 }, { kind: 'plunger', x: 141, z: 408, w: 15, d: 40, h: 8 },
   ],
-  covers: [{ kind: 'clown', u: [1.5, 2.25] }, { kind: 'scoreboard', u: [30.1, 30.95] }],
+  covers: [{ kind: 'clown', u: [1.5, 1.66] }, { kind: 'scoreboard', u: [30.1, 30.95], open: 5 }],
   routes: [
     { name: 'Wire ramp', from: 2.68, to: 6.54, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'field', look: 'wire', bridge: true, ai: 0.25, points: [[110.8, -184.3, 4], [100.4, -225.6, 10, { drop: 'right' }], [77.9, -256.5, 13], [32.5, -308.5, 14]] },
     { name: 'Flipper gap', from: 17.32, to: 21.04, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'field', look: 'flipper', ai: 0.25, points: [[-112, 70, 0.6], [-102, 96, 3, { jump: true }], [-92, 124, 1], [-80, 151, 0.6]] },
   ],
   hazards: [
+    { kind: 'tilt', push: 15, period: 15, lean: 3.4, floor: -3 }, // TILT! Somebody shoves the table
     { kind: 'shove', look: 'plunger', u: 27.55, push: 12, start: true },
     { kind: 'keys', look: 'rollovers', span: [9.2, 11.0], size: 8 },
     { kind: 'drum', look: 'pad', x: -36, z: 352, r: 7, up: 8 }, { kind: 'drum', look: 'pad', x: 34, z: 336, r: 7, up: 8 },
@@ -73,6 +74,7 @@ export default {
     { kind: 'dice', x: -76, z: -230, r: 10, h: 12 }, { kind: 'planet', x: -164, z: -110, r: 8, h: 14 }, { kind: 'star', x: -146, z: 24, r: 10, h: 8 }, { kind: 'star', x: 96, z: 200, r: 11, h: 8 }, { kind: 'flipper', x: -76, z: 224, w: 40, d: 9, h: 6, turn: -0.42 }, { kind: 'flipper', x: 30, z: 220, w: 40, d: 9, h: 6, turn: 3.56 }, { kind: 'star', x: -30, z: -180, r: 10, h: 8 },
     { kind: 'motor', x: -98, z: 398, y: INSIDE, r: 14, h: 16 }, { kind: 'relay', x: -100, z: 348, y: INSIDE, w: 22, d: 14, h: 9 }, { kind: 'transformer', x: -92, z: 288, y: INSIDE, w: 34, d: 18, h: 16 },
   ],
+  calm: 0.7, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.5, side: -1, n: 24, spread: 11 },
     { u: 2.55, side: 1, n: 20, spread: 8 },

@@ -5,6 +5,7 @@ import { CLOTH } from '../track.js';
 import { R } from '../balls.js';
 import { along, arch, vault } from '../arches.js';
 import { TableParty } from '../table-party.js';
+import { tunnel } from '../stage-kit.js';
 import { shape as S, join, put, picture, range, grid, rbox, ball, rod, ring, pill, lathe, tube, TAU, HALF } from '../shapes.js';
 import { MAHOGANY, BRASS, LEATHER, PEARL, outward } from './pool-table.js';
 import { chalk, cueRest } from './pool-things.js';
@@ -67,6 +68,7 @@ export function cueCase(T, C) {
 }
 // The ball return: a wooden pipe with brass hoops, from the pocket out along the front of the table
 export function ballReturn(T, C) {
+  if (C.open) return tunnel(T, C, { w: 12.9, h: 11, t: 2, base: -0.6, sq: 0.85, look: { ...MAHOGANY, c: 0x6b3219 }, lining: 0x1c0c07, ends: { look: BRASS, t: 1.1 } });
   const pos = (s, lat, h) => along(T, s, lat, h), out = [arch(pos, C.from, C.to, 1.6, vault(29, 12.9, 11, -0.6, 0.85), vault(29, 14.9, 13, -0.6, 0.85), null, { ...MAHOGANY, c: 0x6b3219 }, 5, 0x1c0c07)];
   for (let s = C.from, n = Math.round((C.to - C.from) / 15), k = 0; k <= n; k++) { const q = s + ((C.to - s) * k) / n, V = vault(25, 15.2, 13.3, -0.6, 0.85); out.push(S(tube(V.map(([o, h]) => pos(q, o, h)), k && k < n ? 0.6 : 1.1, 56, 9), BRASS)); if (k % 2 && k < n) for (const j of [5, 9, 12, 15, 19]) out.push(S(ball(0.62, 9, 7), BRASS, ...pos(q + 3, V[j][0] * 0.99, V[j][1] * 0.99))); }
   return out;

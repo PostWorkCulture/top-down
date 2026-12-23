@@ -106,12 +106,13 @@ function shingles(T, C, over, half, tones, moss) {
 
 export function coveredBridge(T, C) {
   const out = [], P = (s, o, h) => along(T, s, o, h), eave = 7.6, top = 13.4, W = 11.6;
-  out.push(arch(P, C.from - 1.6, C.to + 1.6, 1, [[-14, eave - 1.1], [-7, 9.9], [0, top - 0.5], [7, 9.9], [14, eave - 1.1]].flatMap((q, k, l) => (l[k + 1] ? range(6, (j) => [mix(q[0], l[k + 1][0], j / 6), mix(q[1], l[k + 1][1], j / 6)]) : [q])), [[-14.4, eave - 0.9], [-7.2, 10.5], [0, top], [7.2, 10.5], [14.4, eave - 0.9]].flatMap((q, k, l) => (l[k + 1] ? range(6, (j) => [mix(q[0], l[k + 1][0], j / 6), mix(q[1], l[k + 1][1], j / 6)]) : [q])), null, { c: 0x5a4030, r: 0.9, g: 'wood' }, 2));
-  out.push(shingles(T, C, 1.6, [[14.6, eave - 1], [7.2, 10.5], [0, top]], [0xa9714a, 0x96603c, 0xb98558, 0x8a5636, 0xa67d5c], true));
+  if (!C.open) out.push(arch(P, C.from - 1.6, C.to + 1.6, 1, [[-14, eave - 1.1], [-7, 9.9], [0, top - 0.5], [7, 9.9], [14, eave - 1.1]].flatMap((q, k, l) => (l[k + 1] ? range(6, (j) => [mix(q[0], l[k + 1][0], j / 6), mix(q[1], l[k + 1][1], j / 6)]) : [q])), [[-14.4, eave - 0.9], [-7.2, 10.5], [0, top], [7.2, 10.5], [14.4, eave - 0.9]].flatMap((q, k, l) => (l[k + 1] ? range(6, (j) => [mix(q[0], l[k + 1][0], j / 6), mix(q[1], l[k + 1][1], j / 6)]) : [q])), null, { c: 0x5a4030, r: 0.9, g: 'wood' }, 2));
+  if (!C.open) out.push(shingles(T, C, 1.6, [[14.6, eave - 1], [7.2, 10.5], [0, top]], [0xa9714a, 0x96603c, 0xb98558, 0x8a5636, 0xa67d5c], true));
   for (const s of [-1, 1]) {
     out.push(boards(T, C, s * W, 1.2, 4, 1.05, (k) => ({ ...WOOD, c: k % 3 ? 0xb3342b : RED })), boards(T, C, s * W, 6.6, 7.7, 2.1, () => ({ ...WOOD, c: RED })));
     const n = Math.round((C.to - C.from) / 6), d = (C.to - C.from) / n; for (let k = 0; k <= n; k++) { const a = C.from + k * d; out.push(beam(T, a, s * (W - 0.1), -2, a, s * (W - 0.1), 7.8, 0.75, { ...WOOD, c: CREAM })); if (k < n) out.push(beam(T, a, s * W, 4, a + d, s * W, 6.7, 0.4, { ...WOOD, c: CREAM }), beam(T, a, s * W, 6.7, a + d, s * W, 4, 0.4, { ...WOOD, c: CREAM })); }
   }
+  if (C.open) return out;
   for (let a = C.from + 6; a < C.to - 3; a += 6) out.push(beam(T, a, -W, 7.7, a, W, 7.7, 0.5, { ...WOOD, c: 0x7a5534 }));
   for (const [s, e] of [[C.from - 0.6, -1], [C.to + 0.6, 1]]) { out.push(gable(T, s, [[-W - 0.6, 6.4], [W + 0.6, 6.4], [W + 0.9, 7.4], [0, top - 0.6], [-W - 0.9, 7.4]], { ...WOOD, c: RED }), beam(T, s + e * 0.4, -W - 0.4, 6.4, s + e * 0.4, W + 0.4, 6.4, 0.6, { ...WOOD, c: CREAM })); for (const q of [-1, 1]) out.push(beam(T, s + e * 0.4, q * (W + 2.6), 6.6, s + e * 0.4, 0, top + 0.1, 0.6, { ...WOOD, c: CREAM }), beam(T, s + e * 0.2, q * W, -2, s + e * 0.2, q * W, 6.6, 0.95, { ...WOOD, c: CREAM }), beam(T, s + e * 0.3, q * W, 4.2, s + e * 0.3, q * (W - 3.2), 6.4, 0.45, { ...WOOD, c: CREAM })); }
   return out;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { CALM, CALM_HEAD } from './calm.js';
 
 // Soft shade drifting across the ground. A map can bring its own: code that dims
 // `c` using the world position `w`, the time and the direction of the sun, and
@@ -44,7 +45,7 @@ export class WorldPass extends Pass {
       depthTest: false, depthWrite: false, vertexShader: vs,
       uniforms: { tColor: { value: this.rt.texture }, tAO: { value: this.rtAO.texture }, tDepth: { value: depth }, uInv: this.uInv, uView: { value: camera.matrixWorld }, uCam: { value: camera.position }, uRes: this.uRes, uNoise: { value: noise }, uTime, uAO: { value: 1 }, uSunDir: { value: sun }, ...extra },
       defines: dry ? { DRY: 1 } : {},
-      fragmentShader: `${common} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${head}
+      fragmentShader: `${common} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${head}
         void main(){
           vec3 c = texture2D(tColor, vUv).rgb, p = vp(vUv); float ao = 1.;
           if (uAO > .5) { ao = 0.; float ws = 0.;
@@ -57,6 +58,7 @@ export class WorldPass extends Pass {
           #endif
           // Occluded areas keep a little warm bounce instead of going grey
           c *= mix(vec3(.16,.15,.2), vec3(1.), ao);
+          ${CALM}
           ${shade}
           gl_FragColor = vec4(c, 1.);
         }`,

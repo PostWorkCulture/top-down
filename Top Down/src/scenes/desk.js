@@ -1,7 +1,7 @@
 ﻿// Draws the classroom: two pale desks in the sun, a chalkboard road, rulers that bend, and somebody's drawing that won't keep still.
 import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, tunnel, skin, vault, plank, under, surface, poster, text, along, signal, frameAt, rolls } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, tunnel, plank, under, surface, text, along, signal, frameAt, rolls } from '../stage-kit.js';
 import { stack, book } from '../launch.js';
 import { STEEL, YEL, RED, BLUE, PINE, WAX, KINDS, SOLIDS, crayon, hexRod, crowd, crowdColors, frog, props, breaks, bits, stub, stapler } from './desk-things.js';
 
@@ -15,7 +15,7 @@ export const look = {
 const TOP = -0.4, SEAT = -28, FLOOR = -118;
 const walls = wallsOf((L) => {
   const pencil = (c) => [S(hexRod(0.95, L * 0.86).rotateZ(HALF), { c, r: 0.35 }, -L * 0.07, 0.95, 0), S(rod(0.95, L * 0.08, 0.5, 14).rotateZ(-HALF), PINE, L * 0.4, 0.95, 0), S(rod(0.5, L * 0.06, 0.12, 10).rotateZ(-HALF), { c, r: 0.4 }, L * 0.465, 0.95, 0)];
-  return { straight: [pencil(0xffc21e), pencil(0xe23a34), pencil(0xffc21e), pencil(0x2f6fe0)], bend: range(4, (k) => S(rbox(L / 4 - 0.08, 1.9, 1.8, 0.34, 3), { c: k % 2 ? 0x3f7fe0 : 0xff8fae, r: 0.85 }, (k - 1.5) * (L / 4), 0.95, 0)), air: [S(rbox(L, 1.8, 0.7, 0.2, 2), { c: 0x2fae8a, r: 0.25 }, 0, 0.95, 0), ...range(5, (k) => S(rbox(0.14, 0.7, 0.76, 0.05, 1), { c: 0xffffff, r: 0.5 }, (k - 2) * (L / 5), 1.5, 0))] };
+  return { straight: [pencil(0xffc21e)], bend: range(4, (k) => S(rbox(L / 4 - 0.08, 1.9, 1.8, 0.34, 3), { c: k % 2 ? 0xe23a34 : 0xf4efe2, r: 0.85 }, (k - 1.5) * (L / 4), 0.95, 0)), air: [S(rbox(L, 1.8, 0.7, 0.2, 2), { c: 0x2fae8a, r: 0.25 }, 0, 0.95, 0), ...range(5, (k) => S(rbox(0.14, 0.7, 0.76, 0.05, 1), { c: 0xffffff, r: 0.5 }, (k - 2) * (L / 5), 1.5, 0))] };
 });
 
 export async function build(ctx) {
@@ -33,23 +33,16 @@ export async function build(ctx) {
   /* ---------- The drawing ---------- */
   const PB = [-173, -324, -20, -92], W = PB[2] - PB[0], D = PB[3] - PB[1], art = picture(1024, Math.round((1024 * D) / W), (g, w, h) => doodles(g, w, h)); art.wrapS = art.wrapT = THREE.ClampToEdgeWrapping;
   stage.add([S(rbox(W + 0.6, 0.3, D + 0.6, 0.1, 1), { c: 0xd8d2c4, r: 0.95 }, (PB[0] + PB[2]) / 2, TOP + 0.02, (PB[1] + PB[3]) / 2)], { cast: false });
-  stage.sheet(PB, TOP + 0.19, `vec2 q = (p - uAt.xy) / uAt.zw; float beat = floor(uTime * 5.); vec2 boil = (soft(p * .021 + beat * .37).rg - .5) * .02; vec4 d = texture2D(uArt, vec2(q.x, 1. - q.y) + boil * .55); float f = n(p * .12).r, k = n(p * .7).g; col = d.rgb * vec3(.68,.66,.62) * (.93 + f * .1); rough = .95; gH = (f * .5 + k * .35) * show;
+  stage.sheet(PB, TOP + 0.19, `vec2 q = (p - uAt.xy) / uAt.zw; float beat = floor(uTime * 5.); vec2 boil = (soft(p * .021 + beat * .37).rg - .5) * .02; vec4 d = texture2D(uArt, vec2(q.x, 1. - q.y) + boil * .55); float f = n(p * .12).r, k = n(p * .7).g; col = mix(vec3(.9,.88,.84), d.rgb, .5) * vec3(.68,.66,.62) * (.93 + f * .1); rough = .95; gH = (f * .5 + k * .35) * show;
     float crease = smoothstep(.5, .0, abs(p.x - uAt.x - uAt.z * .5)) + smoothstep(.5, .0, abs(p.y - uAt.y - uAt.w * .5)); col *= 1. - crease * .14;`, { extra: { uArt: { value: art }, uAt: { value: new THREE.Vector4(PB[0], PB[1], W, D) } }, head: 'uniform sampler2D uArt; uniform vec4 uAt;', env: 0.2 });
   stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(150);
-  stage.litter([0xf0c890, 0xe23a34, 0xf4d6a4, 0x2f6fe0], 420, [0.3, 0.8], { geo: new THREE.ConeGeometry(1, 0.5, 9, 1, true, 0, TAU * 0.7), mat: new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.2 }) });
+  stage.litter([0xf0c890, 0xf4d6a4], 160, [0.3, 0.8], { geo: new THREE.ConeGeometry(1, 0.5, 9, 1, true, 0, TAU * 0.7), mat: new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.2 }) });
 
   /* ---------- Through things ---------- */
-  const P = { w: 13.2, h: 11.6 }, V = vault(31, 15, 13.4, -0.5, 0.8), of = (k) => T.covers.find((C) => C.kind === k), caseC = of('case'), tent = of('tent');
+  const P = { w: 13.2, h: 11.6 };
   stage.covers({
-    case: (C) => { const zip = (o) => range(Math.floor((C.to - C.from) / 1.1), (k) => along(T, C.from + k * 1.1, o, 13.6)); return [...tunnel(T, C, { ...P, t: 1.8, look: { c: 0x7a4fe0, r: 0.9, g: 'fur' }, lining: 0xffc21e, ends: { look: { c: 0xffc21e, r: 0.6 }, t: 0.8, up: 0.2 } }), S(tube(zip(0), 0.9, 90, 8), { c: 0x26282c, r: 0.7 }), ...zip(0).filter((_, k) => k % 2 === 0).map((p) => S(rbox(1.2, 0.5, 1.6, 0.2, 1), STEEL, p[0], p[1] + 0.8, p[2])), S(rbox(3, 1, 5, 0.6, 3), STEEL, ...along(T, C.to - 8, 0, 15))]; },
-    tent: () => [],
+  case: (C) => [...tunnel(T, C, { ...P, t: 1.8, look: { c: 0x7a4fe0, r: 0.9, g: 'fur' }, lining: 0xffc21e, ends: { look: { c: 0xffc21e, r: 0.6 }, t: 0.8 } }), ...[-1, 1].flatMap((s) => range(Math.floor((C.to - C.from) / 1.6), (k) => { const [x, y, z] = along(T, C.from + 0.8 + k * 1.6, s * 13.4, 6.9); return S(rbox(1, 0.6, 1, 0.2, 1), STEEL, x, y, z); }))],
   });
-  const starry = picture(1024, 512, (g, w, h) => { g.fillStyle = '#7a4fe0'; g.fillRect(0, 0, w, h); for (let k = 0; k < 26; k++) { const x = ((k * 397) % 1000) + 12, y = ((k * 233) % 500) + 6, r = 26 + (k % 3) * 12; g.fillStyle = ['#ffc21e', '#ff7ab0', '#5cd0f0', '#ffffff'][k % 4]; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - HALF + k, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); } });
-  stage.show(skin(T, caseC.from + 2, caseC.to - 2, V, [0.05, 0.45], starry, 1)); stage.show(skin(T, caseC.from + 2, caseC.to - 2, V, [0.55, 0.95], starry, 1));
-  // An exercise book standing open like a tent
-  { const L = (tent.to - tent.from) * T.step, f = frameAt(T, Math.round((tent.from + tent.to) / 2) % T.n), a = Math.atan2(15.4, 17.4), w = 24; stage.group.add(f); const cover = picture(768, 640, (g, W2, H2) => { g.fillStyle = '#1f7ad0'; g.fillRect(0, 0, W2, H2); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 3; for (let k = 0; k < 40; k++) { g.beginPath(); g.moveTo(k * 40 - 640, 0); g.lineTo(k * 40, H2); g.stroke(); } g.fillStyle = '#fffaf0'; g.fillRect(120, 150, W2 - 240, 300); g.strokeStyle = '#e23a34'; g.lineWidth = 6; g.strokeRect(134, 164, W2 - 268, 272); g.fillStyle = '#1c2a6a'; text(g, 130); g.fillText('Maths', W2 / 2, 262); g.font = '400 56px "Barlow Condensed", sans-serif'; g.fillText('Do not drive through', W2 / 2, 372); });
-    for (const s of [-1, 1]) { stage.add([S(rbox(w, 0.8, L, 0.3, 2), { c: 0x1f7ad0, r: 0.5 }, s * 8.7, 7.7, 0, 0, 0, -s * a), S(rbox(w - 1.4, 1, L - 2, 0.3, 1), { c: 0xf6f0e0, r: 0.95, g: 'paper' }, s * 8.1, 7, 0, 0, 0, -s * a)], { parent: f }); const m = poster(cover, L, w - 1.5, 0, 0, 0); m.rotation.set(0, 0, 0); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -s), new THREE.Vector3(-s * Math.cos(a), Math.sin(a), 0), new THREE.Vector3(s * Math.sin(a), Math.cos(a), 0))); m.position.set(s * (8.7 + Math.sin(a) * 0.45), 7.7 + Math.cos(a) * 0.45, 0); f.add(m); }
-    stage.add([S(rbox(2.2, 1.6, L + 0.4, 0.7, 3), { c: 0x155a9c, r: 0.5 }, 0, 15.7, 0)], { parent: f }); }
 
   stack(stage, 18.98, 23.98, { looks: [0x1f3f8f, 0xffc21e, 0xe23a34, 0x2fa85a, 0x8a4fd8, 0xff8a2a].map((c) => ({ c, r: 0.5 })), high: 3.6, long: 26, layer: book, ground: TOP });
 

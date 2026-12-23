@@ -56,8 +56,8 @@ export function loaf(T, R) {
     out.push(S(grid(n, 48, (r, k) => mix(at(r), 0, k)), { c: cut, r: 0.86, g: 'crumb' }), S(grid(n, 48, (r, k) => mix(at(r), 1, k), { flip: true }), CRUMB));
     for (const [s, flip] of [[from, false], [to, true]]) out.push(S(grid(5, 48, (r, k) => mix(s, [0, 0.13, 0.2, 0.6, 1][r], k), { flip }), { ...CRUMB, c: (x, y, z) => { const lat = Math.hypot(x - T.x[c], z - T.z[c]); return lat > 1e3 ? 0 : 0xf3dcae; } }), S(grid(2, 48, (r, k) => { const q = mix(s, r * 0.16, k), o = flip ? 0.05 : -0.05; const i = ((Math.round(s) % T.n) + T.n) % T.n; return [q[0] + T.tx[i] * o, q[1], q[2] + T.tz[i] * o]; }, { flip }), { c: 0x9a5722, r: 0.86, g: 'crumb' }));
   };
-  // Three slices, then the rest of the loaf
-  let s = c - half; for (const lean of [-0.07, -0.03, 0.02]) { piece(s, s + 2.7, lean); s += 5.4; } piece(s + 0.6, c + half, 0, true);
+  // Three slices, far enough apart to see the road between them
+  for (const [k, lean] of [-0.07, -0.03, 0.02].entries()) piece(c - half + k * (half - 1.35), c - half + k * (half - 1.35) + 2.7, lean);
   const board = put([S(rbox(56, 1.9, 54, 0.9, 4), { c: 0xb57f49, r: 0.6, g: 'wood' }, 0, CLOTH + 0.95, 0), S(rbox(11, 1.8, 14, 0.9, 4), { c: 0xb57f49, r: 0.6, g: 'wood' }, 13, CLOTH + 0.95, -32)], R.x, 0, R.z, R.turn);
   return { bread: out, board };
 }
@@ -90,7 +90,7 @@ export function cerealBowl(P) {
 }
 
 /* ---------- The bench ---------- */
-const PINE = { c: 0xc99a62, r: 0.6, g: 'wood' }, PATCH = [0x2f7f86, 0xe0a63a, 0xc9543c, 0xe9e1cd, 0x33507e, 0xd98a7a, 0x7f9a5a];
+const PINE = { c: 0xc99a62, r: 0.6, g: 'wood' }, PATCH = [0x7fa3b4, 0xd9d2bf, 0x6b90a6, 0xcfc8b6, 0x8fb0bd, 0xd9d2bf, 0x7699ac];
 export function bench(B, y, floor) {
   const [x0, z0, x1, z1] = B, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, out = [], n = 4, pd = d / n;
   for (let k = 0; k < n; k++) out.push(S(rbox(w, 3.4, pd - 0.5, 0.7, 3), { ...PINE, c: [0xc99a62, 0xbf8f58, 0xd0a26a, 0xc49460][k] }, cx, y - 1.7, z0 + pd * (k + 0.5)));

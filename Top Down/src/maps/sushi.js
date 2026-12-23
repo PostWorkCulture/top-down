@@ -1,7 +1,7 @@
 // Sushi bar. x = east, z = south (towards the camera). The counter is y = 0, with the
 // chef's chopping board below the near end. Up the left on the first conveyor belt,
 // through a giant roll, over the top on another belt and through the steamers, loose
-// over the crushed ice of the fish counter, through a lantern, off the counter on to the
+// over the crushed ice of the fish counter, off the counter on to the
 // chopping board, round the knife, and back up a menu. The belts are in `hazards`.
 // Same format as pool.js.
 const BOARD = -26;
@@ -17,7 +17,7 @@ export default {
     [-118, -40, 0],
     [-118, -138, 0, { jump: true }], // over the soy sauce
     [-114, -190, 0],
-    [-88, -250, 0, { jump: true, spring: 1.75 }], // chopsticks flick you up on to the plates
+    [-88, -250, 0, { jump: true, spring: true }], // chopsticks flick you up on to the plates
     [-38, -276, 14, { mark: 'arrow' }],
     [24, -272, 14],
     [80, -256, 14],
@@ -51,9 +51,8 @@ export default {
     { kind: 'fish', x: 50, z: -48, w: 50, d: 15, h: 10, turn: 0.9 }, { kind: 'lemon', x: 74, z: -140, r: 8, h: 6 }, { kind: 'lettuce', x: -20, z: -104, r: 10, h: 7 }, { kind: 'ice', x: 36, z: -132, w: 11, d: 11, h: 10, turn: 0.5 }, { kind: 'ice', x: -38, z: -34, w: 11, d: 11, h: 10, turn: 1 },
     { kind: 'knife', x: -62, z: 304, w: 74, d: 13, h: 4, turn: -0.12 }, { kind: 'onigiri', x: 30, z: 362, w: 24, d: 14, h: 20, turn: 0.5 }, { kind: 'salmon', x: -30, z: 408, w: 40, d: 20, h: 11, turn: 0.15 }, { kind: 'cucumber', x: 42, z: 312, r: 8, h: 5 },
   ],
-  covers: [{ kind: 'steamers', u: [8.65, 9.4] }, { kind: 'lantern', u: [18.1, 18.95] }],
   routes: [
-    { name: 'Chopsticks', from: 2.66, to: 7.02, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'counter', look: 'chop', bridge: true, ai: 0.25, points: [[-100.1, -129.7, 4], [-68.6, -187.3, 9, { jump: true, spring: 1.15 }], [-45.2, -226.4, 11, { drop: 'both' }], [-21.4, -251.1, 13.4]] },
+    { name: 'Chopsticks', from: 2.66, to: 7.02, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'counter', look: 'chop', bridge: true, ai: 0.25, points: [[-100.1, -129.7, 4], [-68.6, -187.3, 9, { jump: true, spring: true }], [-45.2, -226.4, 11, { drop: 'right' }], [-21.4, -251.1, 13.4]] },
     { name: 'Wasabi dash', from: 9.6, to: 18.17, width: 4.6, surf: 'wasabi', edge: 'wall', land: 'counter', look: 'wasabi', ai: 0.25, points: [[149.9, -148.6, 12], [154.1, -130.3, 8], [146.3, -78.9, 3.6], [93.1, -53.4, 0.6], [90.5, -8, 0], [122.3, 17.3, 0], [152.9, 63.3, 0]] },
   ],
   hazards: [
@@ -81,6 +80,7 @@ export default {
     { kind: 'towels', x: 98, z: 224, w: 40, d: 24, h: 8, turn: 0.15 }, { kind: 'grater', x: 70, z: 420, y: BOARD, w: 24, d: 34, h: 5, turn: 0.3 }, { kind: 'bowl', x: -164, z: 412, y: BOARD, r: 20, h: 14 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
+  calm: 0.6, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.4, side: 1, n: 24, spread: 13 },
     { u: 2.2, side: 1, n: 22, spread: 9 },

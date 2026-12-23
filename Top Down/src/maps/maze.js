@@ -33,7 +33,7 @@ export default {
     [52, 236, LOW, { wild: false, surf: 'tarmac' }],
     [116, 212, -11.4],
     [146, 166, -3.4],
-    [148, 104, 0, { jump: true, spring: 1.6 }], // the see-saw throws you up on to the toy box
+    [148, 104, 0, { jump: true, spring: true }], // the see-saw throws you up on to the toy box
     [148, 40, 14],
     [148, -40, 14.6, { jump: true }], // dive in among the pegs
     [148, -97, 0, { wild: 30 }],
@@ -61,7 +61,7 @@ export default {
     // What has rolled off the board: fluff, a remote control, a toy brick
     { kind: 'fluff', x: -128, z: 204, r: 7, h: 9, kick: 13, k: 0 }, { kind: 'fluff', x: -84, z: 214, r: 6, h: 8, kick: 13, k: 1 }, { kind: 'remote', x: -96, z: 258, w: 44, d: 13, h: 5, turn: 0.16 }, { kind: 'brick', x: -150, z: 236, w: 16, d: 9, h: 10, turn: 0.5 },
   ],
-  covers: [{ kind: 'box', u: [1.6, 2.5] }],
+  covers: [{ kind: 'box', u: [1.6, 2.5], open: true }],
   routes: [
     { name: 'Between the holes', from: 2.83, to: 7.87, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.25, points: [[-31.3, -73.7, 0.4], [-66.2, -94.4, 0.8, { drop: 'left', bridge: true }], [-107.8, -93.8, 0.4, { drop: false, bridge: false }]] },
     { name: 'Over the wall', from: 8.18, to: 14.92, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'wood', ai: 0.25, points: [[-124.7, -37.2, 1.6, { drop: 'right', bridge: true }], [-145.2, 13.2, 4.6], [-143.6, 64.6, 1.6, { drop: false, bridge: false }]] },
@@ -71,7 +71,7 @@ export default {
       { u: 1.2, r: 2.5, back: 14 }, { u: 5.5, r: 2.5, back: 26 }, { u: 9.4, r: 2.5, back: 24 }, { u: 13.6, r: 2.5, back: 24 }, { u: 25.0, r: 2.5, back: 26 }, { u: 31.1, r: 2.5, back: 24 }, { u: 34.2, r: 2.5, back: 22 },
       { u: 25.5, r: 2.5, back: 40, last: true, n: 5 }, { u: 33.6, r: 2.5, back: 40, last: true, n: 4 },
     ], loose: [{ box: [-46, 206, 34, 268], n: 13, r: 2.6 }, { box: [84, -174, 160, -98], n: 5, r: 2.5, board: true }] },
-    { kind: 'pit', u: 5.6, lat: 5, r: 3.2 }, { kind: 'pit', u: 10.6, lat: -5, r: 3.2 }, { kind: 'pit', u: 12.9, lat: -5, r: 3.2 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
+    { kind: 'pit', u: 5.6, lat: 5, r: 3.2 }, { kind: 'pit', u: 10.6, lat: -6.2, r: 2.6 }, { kind: 'pit', u: 12.9, lat: -5, r: 3.2 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
     { kind: 'last', name: 'spill', u: 23.6 },
   ],
   pickups: [{ u: 3.9, lat: 5 }, { u: 13.2, lat: 5 }, { u: 18.6, lat: -14 }, { u: 24.6, lat: 4 }, { u: 31.4, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.24, kind: 'rocket' }, { route: 1, at: 0.24, kind: 'shield' }],
@@ -86,6 +86,7 @@ export default {
     { kind: 'sofa', x: -252, z: 236, y: LOW, w: 92, d: 190, h: 60 }, { kind: 'cushion', x: -218, z: 110, y: LOW, r: 16, h: 14 }, { kind: 'tower', x: 37, z: 44, r: 16, h: 23 }, { kind: 'jar', x: 206, z: 212, y: LOW, r: 17, h: 34 }, { kind: 'books', x: 214, z: 60, y: LOW, w: 46, d: 60, h: 22 }, { kind: 'mug', x: 212, z: -40, y: LOW, r: 15, h: 26 }, { kind: 'cards', x: 70, z: 292, y: LOW, w: 60, d: 40, h: 8 }, { kind: 'robot', x: 214, z: -140, y: LOW, r: 14, h: 34 }, { kind: 'plane', x: -40, z: 300, y: LOW, w: 50, d: 30, h: 12 }, { kind: 'blocks', x: -224, z: 40, y: LOW, w: 40, d: 40, h: 26 }, { kind: 'yarn', x: -222, z: -60, y: LOW, r: 18, h: 30 },
   ],
   arrows: { darkAbove: -8 }, // the hints across open ground, see hints.js
+  calm: 0.6, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.4, side: -1, n: 24, spread: 11 },
     { u: 4.7, side: -1, n: 22, spread: 9 },

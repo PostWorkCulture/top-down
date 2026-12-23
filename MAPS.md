@@ -1,4 +1,4 @@
-# Top Down: the next 10 maps
+# Top Down: the maps
 
 ![Layouts for all ten maps](map-layouts.png)
 
@@ -6,28 +6,30 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 
 ## What makes every map great
 
-1. **Race through it and over it, not round it.** The road goes over, under, inside and between the things on the map. Jumping over a landmark, or being thrown by one, counts as much as driving through it. Jumps beat tunnels, so keep to about two proper tunnels a map. If a landmark is only something you drive past, move the road or drop the landmark.
+1. **Race through it and over it, not round it.** The road goes over, under, inside and between the things on the map. Jumping over a landmark, or being thrown by one, counts as much as driving through it. Jumps beat tunnels, and tunnels are rare: most maps have none. Use an open arch or something without a top instead. If a landmark is only something you drive past, move the road or drop the landmark.
 2. **Leave the road.** Every lap has at least two stretches with no road at all, where you find your own way. One is inside a landmark. The other takes you right off the main stage: off the table, out of the bath, on to the floor. There are always at least three good ways across, obstacles you can see, and an exit you can spot from the way in. Miss the way back on to the road and your car blows up, then is put back at the entrance after about a second. So every entrance must be easy to see early, with the ends of the road or an arch in view. The little map shows these stretches as dots.
 3. **One big idea per map.** You get it within one lap, with nothing to read. Everything else on the map supports that idea.
 4. **Short laps.** 32 to 49 seconds, about two to two and a half minutes a race. The island's laps are about 80 seconds. You see the best bit more often, and it suits a phone.
 5. **Two risky side roads.** Each saves about 1 to 3.5 seconds if you nail it and loses time if you don't. Each one holds at least two rewards, usually a turbo and something to fight with, placed where only people who take it can reach them. The little map shows side roads only as faint dashes, so you can guess there is something there but not what.
 6. **Fair warning.** At full speed the camera shows what's coming 1.4 seconds ahead when you drive up the screen, 1.3 sideways, but only 0.8 when you drive down it. So hazards and hard corners go on the "up" and "sideways" stretches, and "down" stretches stay gentle.
 7. **Hide the car, but not for long.** Roofs, bridges and tall things do hide you, and that's part of the fun. Keep each hidden stretch to about 1.3 seconds, make the shape of the roof show where the road goes, curve gently, and put nothing solid, no pickups and no hazards where you can't see them.
-8. **Three surfaces at most**, each a different colour, sound and feel.
+8. **Three surfaces at most**, each a different colour, sound and feel. Keep the colours calm: the road, the cars and the way on must be the first things you see.
 9. **A last-lap surprise.** One big event that changes the final lap, set off by the leader.
 10. **Know it from a thumbnail.** Each map has its own main colour, light and track shape.
 11. **Its own start and finish.** Start lights and a finish party made from things on that map, like the fried-egg lights on Breakfast table.
 12. **Everything reacts.** Things to smash, things that scatter, and the turbo reward for doing it.
 13. **Race up the screen.** The start straight and most of the fast parts run up, where you can see furthest. Get back down with shorter, twistier or slower parts, or with drops and jumps.
 14. **No pop-ups over the race.** Words on the screen are only for the countdown and the finish.
-15. **Big jumps, up as well as down.** Every lap has at least three, all different. At least one throws you up on to something higher, off a thing that belongs on that map and moves when it fires: a toaster, a whale, a see-saw. Each has its own sound, and the landing is in view before you leave the ground.
+15. **Big jumps, up as well as down.** Every lap has at least three, all different. At least one throws you up on to something higher, off a thing that belongs on that map and moves when it fires: a toaster, a whale, a see-saw. Each has its own sound, and the landing is in view before you leave the ground. The four warm-up tracks need only one.
+16. **You always know where to go.** Nobody should ever stop and wonder. Open ground has one clear way across, marked with faint arrows, and nothing on it that looks like road but isn't.
+17. **Let it tilt.** On flat table tops the whole table can lean now and then, view and all. It is worth more than a tunnel.
 
 ## The maps, in build order
 
 ### 1. Breakfast table (built)
 *Sunday morning. Off the table, through the loaf, under the paper.*
 - **Big idea:** breakfast is the racetrack, and the table has an edge.
-- **Race through:** the fruit bowl, a plate of sausage and egg, a newspaper tent and a hollow loaf of bread.
+- **Race through:** the fruit bowl, a plate of sausage and egg, a newspaper tent and a loaf of bread. The table rocks as you go.
 - **Big jumps:** off the table on to the bench. A giant toaster on a pile of books pops you back up to the table. Then over a stack of pancakes.
 - **Leave the road:** you jump off the table on to the bench and find your way round a school bag, a ball of wool and building blocks. The fruit bowl and the plate have no road either.
 - **Look:** low sun through a window, red gingham cloth, steam off a mug, long soft shadows.
@@ -41,7 +43,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 2. Pool table (built)
 *A dark room, one lamp, and fifteen balls that never land in the same place twice.*
 - **Big idea:** the break. As the lights go green, the cue ball smashes the rack beside the grid. The balls stay where they stop, so every race is different. Hit one and it rolls away. One rolling fast sends you spinning.
-- **Race through:** down a corner pocket and along the ball return in two short pipes, and under the wooden triangle stood on cubes of chalk.
+- **Race through:** down a corner pocket, along the open ball return, and under the wooden triangle stood on cubes of chalk. Now and then somebody leans on the table and it tips.
 - **Big jumps:** off a ramp of chalk over two balls that roll and clack underneath, off the rail on to the cloth, off the table on to the armchair, and the armchair's springs fling you back up.
 - **Shape:** the table stands upright, so the start straight and the long run home are one flat-out blast up the right-hand side.
 - **Leave the road:** at the top left you jump off the rail on to bare green cloth, with the balls wherever the break left them. Then you jump off the near end of the table on to a leather armchair, find your way round a cushion and a remote, and climb back up.
@@ -83,7 +85,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 5. School desk (built)
 *Two desks, one gap, and doodles that come to life.*
 - **Big idea:** big air. You leap the gap between two desks twice a lap, off bending rulers that twang.
-- **Race through:** a pencil case unzipped at both ends, and under an exercise book propped open like a tent.
+- **Race through:** an open pencil case. One leg of the desk is short, so it rocks.
 - **Big jumps:** the gap between the desks twice, a third ruler that flicks you up on to a long pile of books, and off the end of the pile down to the chair.
 - **Leave the road:** a huge sheet of drawing paper with only doodles on it. Then down on to a chair seat, round a lunchbox and a schoolbag, and back up a ruler.
 - **Look:** sunny classroom, blue ink, yellow pencils. The crowd are stick-figure doodles drawn on the paper, jumping about as you pass.
@@ -109,7 +111,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 7. Sushi bar (built)
 *The road is moving.*
 - **Big idea:** conveyor belts. One lane carries you forward, the other drags you back, with big arrows so it's obvious. Pick your lane.
-- **Race through:** a stack of bamboo steamers and a paper lantern.
+- **Race through:** the bar itself: over the soy sauce, up on the plates and across the ice. There is nothing overhead.
 - **Big jumps:** over a dish of soy sauce, a pair of chopsticks that flick you up on to stacked plates, down on to the ice, and off the bar on to the chopping board.
 - **Leave the road:** the fish counter: a bed of crushed ice, lemon slices and lettuce with no road. Then off the bar on to the chef's chopping board, round the knives and the rice, and back up a menu.
 - **Look:** night, red lacquer, paper lanterns, neon reflected in a wet counter, steam.
@@ -122,7 +124,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 8. Music room (built)
 *The track is an instrument and nine cars are playing it.*
 - **Big idea:** you make the music. Piano keys light up and play as you drive over them, always in tune. The giant record spins and carries you round.
-- **Race through:** the bass drum and the bell of a tuba.
+- **Race through:** the bell of a tuba, one of the few real tunnels.
 - **Big jumps:** through a tambourine, off a drum that bounces you up on to a stack of speakers, and off the stage.
 - **Leave the road:** the drum kit: hop from drum to drum, any order you like, and each one thumps. Then off the stage on to a rug of cables, pedals and sheet music, and back up an amp ramp.
 - **Look:** purple stage lights, spotlights following the leader, equaliser bars bouncing round the edge.
@@ -134,7 +136,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 9. Garden at night (built)
 *Headlights on.*
 - **Big idea:** the dark. Your headlights show the way, and fireflies and little solar lamps mark the edges so you never lose the road.
-- **Race through:** a hollow log and the greenhouse.
+- **Race through:** a hollow log, one of the few real tunnels, and the open greenhouse.
 - **Big jumps:** over a lily pond, down into the vegetable patch, and off a toadstool that throws you back over the hedge.
 - **Leave the road:** the long grass. Your tyres flatten it, so by lap 3 you can see everyone's favourite way through. Then the vegetable patch, in and out of cabbages by headlight.
 - **Look:** blue moonlight, warm lamps, giant daisies, glowing snail trails. It reuses the island's grass and flowers.
@@ -146,7 +148,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 10. Pinball (built)
 *The grand finale. Everything bounces.*
 - **Big idea:** you are the ball. The plunger fires the whole grid off the line, and bumpers fling you and fill your turbo.
-- **Race through:** a clown's mouth and under the scoreboard. Rows of drop targets stand along the road to knock over.
+- **Race through:** a clown's mouth and under the open scoreboard. Somebody shoves the table now and then and it tilts. Rows of drop targets stand along the road to knock over.
 - **Big jumps:** a flipper bats you up to the top deck, you fly down through three wire loops, drop down the drain, and a giant coil fires you back out.
 - **Leave the road:** the middle of the table is all bumpers and no lanes. Then you drop down the drain between the flippers into the machine's insides, round springs, lamps and wires, and get fired back up the plunger lane.
 - **Look:** black glass, chrome and neon, with lights that chase the leader and a scoreboard that never stops.
@@ -156,7 +158,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - The first sketch lay the table sideways. It was turned upright for rule 13, so the plunger fires you up the screen.
 
 ### Island circuit (built)
-- **Race through:** an igloo, a covered bridge, the inside of a shipwreck, a tunnel through the red rocks, and a barn whose doors you smash.
+- **Race through:** the ribs of a bridge, a shipwreck, a barn whose doors you smash, and a tunnel through the red rocks, one of the few real tunnels.
 - **Big jumps:** a geyser past the red rocks goes off under you and blows you up to the clifftop. Three long ones come back down.
 - **Shape:** two long climbs up the screen, one each side of the island. The first runs flat out from the grandstand over the railway and through the big barn to the snow. The second runs from the beach through the red rocks to the geyser. Hairpins, shallow diagonals and three big jumps bring you back down, and one of the jumps goes right over the road below.
 - **Leave the road:** a snowfield with pines, snowmen and a slippery frozen pond, and the beach at low tide, with rock stacks, tide pools and sandcastles round the wreck.
@@ -198,15 +200,34 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 ### 15. Science lab (built)
 *Do not touch the rays. Touch the rays.*
 - **Big idea:** a violet ray makes you tiny for about six seconds and a green one makes you huge. Tiny cars turn quicker and pull away faster, but a huge car squashes them flat for a second. Huge cars also flatten the paper cups and the sponge on the floor. A shield saves you from being squashed.
-- **Race through:** a glass flask and a coil of glowing tube.
+- **Race through:** an open coil of glowing tube.
 - **Big jumps:** over a pool of spilt acid, a lump of jelly that throws you up on to a rack of test tubes, and off the bench to the lab floor.
 - **Leave the road:** a giant Petri dish with wobbling jelly blobs, then off the end of the bench on to the lab floor, round the mop puddle, the cups and a wet-floor sign.
 - **Side roads:** *Pipette*, through a gate that shrinks everybody. *Test-tube rack*, along the top of the rack with no rail on the right.
 - **Hazards:** a centrifuge arm that sweeps the road, two flasks that boil over on a steady beat, frost (slippery) and slime (slow).
 - **Last lap:** the volcano goes off and patches of foam spread over the road, always with a way round.
-- **Changed from the plan:** the flask isn't see-through, because of the rule about no see-through windows.
+- **Changed from the plan:** the flask was taken out, because it was a tunnel you couldn't see into.
 
-**All fifteen maps are built.** Spare ideas are at the end of `MAPS-NEXT.md`.
+### 16 to 19. The warm-up tracks (built)
+*Four gentle ones to play first.* Wide plain roads, soft colours, one or two easy jumps, one short stretch with no road, and two side roads with a kerb along nearly all of them.
+- **Picnic blanket.** Over a jam sandwich, round the top of the blanket, down past the hamper and across the grass. Side roads: *Breadstick bridge* and *Tablecloth hem*.
+- **Chess board.** Down past the queens, up between the kings, a hop off the chess clock and across the bare squares. Side roads: *Domino run* and *Back rank*.
+- **Bedtime.** A pillow throws you up on to the bolster, you drop off the far side and cross the turned-back sheet, while the mattress sinks slowly to one side and then the other. Side roads: *Ribbon* and *Bedside*.
+- **Sandpit.** A figure of eight in toy track: under the big jump, round the sandcastle, over your own road and across the raked sand. Side roads: *Spade bridge* and *Lolly stick lane*.
+
+**All nineteen maps are built.** Spare ideas are at the end of `MAPS-NEXT.md`.
+
+## Easy, medium and hard
+
+The track menu shows one group at a time, with a picture of each track.
+
+| Group | Tracks |
+|---|---|
+| Easy | Picnic blanket, Chess board, Bedtime, Sandpit, Garden at night, Sushi bar |
+| Medium | Island circuit, Music room, Under the Christmas tree, Crazy golf, Birthday cake, Breakfast table |
+| Hard | Pool table, School desk, Science lab, Pinball, Bathtub, Workbench, Marble maze |
+
+The groups are `LEVELS` in `src/maps/index.js`. A new map goes in exactly one of them and needs a picture: `src/ui/tracks/<id>.webp`, 600 by 375, under 90 KB, taken in the game with the camera a little further back than in a race. `test/levels.mjs` checks both.
 
 ## Why this order
 
@@ -233,9 +254,10 @@ Each map adds one new thing that later maps use again, so they get cheaper to bu
 
 - a first-time player finishes the race and can say what the map's big idea was
 - all nine cars finish, and an average player isn't put back on track unfairly
-- there are at least three big jumps, one of them up on to something higher and thrown by something that moves. There are about two tunnels at most, and two stretches with no road that rivals cross in different ways
+- there are at least three big jumps, one of them up on to something higher and thrown by something that moves. There is no tunnel, or one short one with a good reason, and two stretches with no road that rivals cross in different ways
 - every launcher and machine has a sound of its own (`src/synth-jumps.js`)
-- both side roads pass the risk and reward test
+- both side roads pass the risk and reward test, and every jump passes `test/jumps.mjs`
+- it is in one difficulty group and has its picture (`test/levels.mjs`)
 - the car is never hidden for more than about 1.3 seconds, and every hazard can be seen in time to react
 - it holds the island's frame rate, on a real phone as well as the PC
 - the last-lap event happens every race
@@ -244,50 +266,59 @@ Each map adds one new thing that later maps use again, so they get cheaper to bu
 
 ## What has been checked so far
 
-**All fifteen maps** are built and on the play link. Every test passes on all of them, and a computer-steered car finished a full race on each one, with no drawing errors. Every big jump was looked at in phone shapes on the PC, but not on a real phone. Nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
+**All nineteen maps** are built. Every test passes on all of them. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
 
-**The big jumps (23 December 2026):** every map was scored for jumps, looks, moving things, clutter and variety, and all fifteen were changed. Sixteen tunnels came out and a launcher went in on every map. Falls in the air are fairer too: a bump in mid-air no longer decides where you land, and any car going at a sensible speed clears a jump on the main road. Taking off crooked still costs you, and jumps on side roads are as hard as they were.
+**The jumps (23 December 2026):** every map was scored for jumps, looks, moving things, clutter and variety, and a launcher went in on every one. Later that day all 69 jumps were rebuilt on one simple rule, because some felt odd: ramps did not match the way cars flew, about twenty jumps bent in the air, and launchers threw away your speed. Now the road is dead straight through every jump, you leave along the ramp at the speed you came, and gravity does the rest. A bump just before the ramp, or in the air, doesn't spoil it, and a slow car gets a push so it always clears a jump on the main road. A gap on a side road can still be missed if you drive off the side.
 
 **Things to know:** rivals roll over about 9 to 12 times a race on the newer maps, against a limit of 14 (20 on the bouncy ones). A car once jumped about in the Garden, in one test race out of more than 500. The likeliest cause, the robot mower brushing past a rock, was removed, and `test/squeeze.mjs` now stops any machine from passing that close to something solid.
 
-**Racing up the screen (rule 13), measured again after the big jumps:** share of each map's fast parts that run up, down and across the screen:
+**Racing up the screen (rule 13), measured again after the jumps were rebuilt:** share of each map's fast parts that run up, down and across the screen:
 
 | Map | Up | Down | Across |
 |---|---|---|---|
+| Island circuit | 39% | 21% | 40% |
 | Breakfast table | 41% | 27% | 32% |
 | Pool table | 37% | 32% | 31% |
-| Bathtub | 50% | 35% | 15% |
+| Bathtub | 51% | 35% | 15% |
 | Workbench | 40% | 33% | 27% |
-| School desk | 47% | 39% | 14% |
-| Crazy golf | 49% | 36% | 16% |
-| Sushi bar | 45% | 32% | 22% |
-| Music room | 41% | 30% | 29% |
+| School desk | 46% | 41% | 13% |
+| Crazy golf | 48% | 35% | 17% |
+| Sushi bar | 45% | 32% | 23% |
+| Music room | 41% | 29% | 30% |
 | Garden at night | 45% | 29% | 26% |
-| Pinball | 40% | 35% | 26% |
-| Island circuit | 39% | 20% | 41% |
-| Under the Christmas tree | 45% | 34% | 21% |
-| Birthday cake | 42% | 24% | 34% |
-| Marble maze | 43% | 35% | 21% |
-| Science lab | 48% | 27% | 25% |
+| Pinball | 40% | 35% | 25% |
+| Under the Christmas tree | 43% | 33% | 24% |
+| Birthday cake | 42% | 23% | 35% |
+| Marble maze | 43% | 35% | 22% |
+| Science lab | 48% | 26% | 26% |
+| Picnic blanket | 37% | 26% | 37% |
+| Chess board | 48% | 39% | 12% |
+| Bedtime | 32% | 28% | 40% |
+| Sandpit | 40% | 36% | 24% |
 
-The Pool table (37, 32, 31) is the least any map may have.
+The Pool table (37, 32, 31) is the least any map may have. Bedtime has less, but it is a slow warm-up track.
 
-**The cups:** four races each, about 8 to 10 minutes of racing.
+**The cups:** four races each, about 6 to 10 minutes of racing. Finish in the top three to open the next one.
 
 | Cup | Races |
 |---|---|
-| Sippy (easy, main roads only) | Breakfast table, Birthday cake, Under the Christmas tree, Music room |
-| Egg (medium, down the short cuts) | Marble maze, Sushi bar, Garden at night, Science lab |
+| Paper (warm-up, slow rivals) | Picnic blanket, Chess board, Bedtime, Sandpit |
+| Sippy (easy, main roads only) | Sushi bar, Garden at night, Under the Christmas tree, Music room |
+| Egg (medium, down the short cuts) | Breakfast table, Birthday cake, Marble maze, Science lab |
 | Tea (hard, backwards) | Pool table, Workbench, Crazy golf, Island circuit |
 | Gold (expert, backwards down the short cuts) | Breakfast table, Bathtub, School desk, Pinball |
 
 Some maps race badly under some cups' rules, with the pack coming off about 25 times a race where 2 to 10 is normal: Music room and Garden at night backwards. Fix those before using them in a cup that way. Crazy golf by its short cuts used to be one of them (16 to 25), until the Windmill road got a rail beside the sails on 23 December 2026: it is now about 8 either way, so it can be used.
 
-**Building a big jump:** `src/launch.js` has the parts. `launcher(stage, u, make, heard)` puts something at a jump that moves when it fires, and `heard` is its sound and sparks. `pad`, `flap` and `jet` are ready-made ones, `stack` builds a pile of things under a high road, and `lite` gives the older scenes (Breakfast, Island) the same helpers. In the map file, `jump: true` on a point makes the gap to the next one, and `spring: 1.7` throws every car over it in 1.7 seconds, lined up with the road.
-- Without a spring, keep a gap to about 57 long, with the take-off pointing at the landing and a straight after it. A spring manages 1.6 seconds for 65 long and 14 up, and 2.3 for 90 long and 38 up.
+**Building a jump:** in the map file, `jump: true` on a point makes the gap to the next one. Add `spring: true` if something throws the cars up, and `pace` only if a jump is built for another speed than 44. That is all: `src/jump.js` works out the ramp and the flight, high enough to clear the far edge, also when a track runs backwards, and the road straightens itself, so leave room for a straight before and after. `test/jumps.mjs` flies every jump at four speeds from three places across the road. `node test/jumps.mjs <id>` tries one map. `src/launch.js` has the moving parts: `launcher(stage, u, make, heard)` puts something at a jump that moves when it fires, and `heard` is its sound and sparks. `pad`, `flap` and `jet` are ready-made ones, `stack` builds a pile of things under a high road, and `lite` gives the older scenes (Breakfast, Island) the same helpers.
+- Without a spring, keep a gap to about 57 long, and nothing higher than the take-off at the far end. With one, 14 up over 65 long takes 1.7 seconds, and 36 up over 90 long takes 2.4.
 - Pickups stay more than 20 steps from any gap, and turbo arrows don't lead into one.
 - A side road needs one open edge on every map, but not on both sides of a tight bend. That is what made Bathtub's and Workbench's so unfair.
 
-**Showing the way across open ground:** `src/hints.js` lays faint arrows along the cleanest line through every stretch with no road. They work themselves out for a new map. They show in single races and in the Easy and Medium cups, never in the Hard and Expert ones. On pale ground such as snow or sand, put `arrows: 'dark'` in the map file, or `arrows: { darkAbove: y }` where only the higher ground is pale. `test/hints.mjs` checks them.
+**Showing the way across open ground:** `src/hints.js` lays faint arrows along the cleanest line through every stretch with no road. They work themselves out for a new map. They show in single races and in the Warm-up, Easy and Medium cups, never in the Hard and Expert ones. On pale ground such as snow or sand, put `arrows: 'dark'` in the map file, or `arrows: { darkAbove: y }` or `{ darkBelow: y }` where only some of the ground is pale. `test/hints.mjs` checks them.
+
+**Keeping colours calm:** `src/calm.js` makes everything away from the road a little softer, darker and flatter, so the road and the cars stand out. `calm: 0` to `1` in a map file sets how much (0.5 if left out). Kerbs use two colours at most.
+
+**Tilting:** `{ kind: 'tilt', push, period, lean, floor }` in `hazards` leans the whole table and the view with it. `push` is how hard cars slide, `period` the seconds between leans. Breakfast table, Pool table, School desk, Pinball, Bedtime and Marble maze have it.
 
 **For whoever builds more:** where a side road leaves the main road is touchy. Moving it by 0.3 of a control point can make rivals miss it completely, and one run isn't enough to tell. Run each side road about 25 times after any change.

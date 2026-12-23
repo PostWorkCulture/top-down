@@ -9,10 +9,11 @@
 import { buildRacingLine, spot } from './track.js';
 import { planWays, aprons } from './wild.js';
 import { joinUp, sideOf } from './routes.js';
+import { GRAVITY } from './jump.js';
 
 const START = 6; // the chequers are painted on samples 1 to 5, so backwards the lap starts on their far side
 const FUNNEL = 34; // how gradually a wide road narrows to a side road
-const G = 24; // gravity, as in sim.js
+const G = GRAVITY;
 const ease = (t) => t * t * (3 - 2 * t), swap = (b) => (b & 1 ? 2 : 0) | (b & 2 ? 1 : 0);
 
 export const plain = (L) => !L || !(L.reverse || L.via?.length || L.shut?.length);
@@ -54,13 +55,11 @@ export function layout(T, spec) {
     D.branches.push({ ...B, id, was: B.id, start, from, to, span: (to - from + n) % n, side: sideOf(D, from, start, B.len) }); start += B.len;
   });
 
-  // Jumps. One that was a drop is now a climb, so a pad throws cars up it. `spring` is how
-  // many seconds they are in the air, long enough to come down over the far edge.
+  // Jumps. One that was a drop is now a climb, so a pad throws cars up it (`spring`).
   D.jumps = []; D.jumpOf = new Array(total).fill(null);
   D.catches = {}; // the last bit of open ground before a pad: going over its edge here still counts as reaching the pad
   const leap = (lip, land, len) => {
-    const J = { lip, land, len }, f = len / (len + 7), rise = D.y[land] - D.y[lip], on = D.y[land < n ? (land + 6) % n : land + 6] - D.y[lip], need = Math.sqrt(Math.max(0, (rise + 1 - f * on) / ((G / 2) * f * (1 - f)))); if (reverse && need > (len + 7) / 42) J.spring = need;
-    const was = T.jumpOf[all[lip]]?.spring; if (was) J.spring = Math.max(was, J.spring || 0);
+    const J = { lip, land, len }, f = len / (len + 7), rise = D.y[land] - D.y[lip], on = D.y[land < n ? (land + 6) % n : land + 6] - D.y[lip], need = Math.sqrt(Math.max(0, (rise + 1 - f * on) / ((G / 2) * f * (1 - f)))); const was = T.jumpOf[all[lip]]; J.pace = was?.pace || 0; if (was?.spring || (reverse && need > (len + 7) / 42)) J.spring = true;
     if (J.spring && D.wild[lip]) for (let k = 0; k < 20; k++) D.catches[(lip - k + n) % n] = J;
     D.jumps.push(J); for (let k = 0; k <= len; k++) D.jumpOf[lip < n ? (lip + k) % n : lip + k] = J;
   };

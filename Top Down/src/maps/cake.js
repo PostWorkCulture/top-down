@@ -4,6 +4,7 @@
 // Somebody is eating the cake: two slices of the road are lifted out on the second lap and another on the last (see Slice in
 // hazards.js). Same format as pool.js.
 const LOW = -14.5, TIER = 12, TOP = 28, BEAT = 2.4;
+const CANDLES = [[-30, -53], [-52, -65], [-31, -27], [-55, -18], [-18, 4], [-40, 17]];
 export default {
   id: 'cake',
   name: 'Birthday cake',
@@ -18,7 +19,7 @@ export default {
     [92, -207, 0, { jump: true }], // over the cupcakes, candles lit
     [40, -213, 0, { mark: 'arrow' }],
     [-40, -206, 0],
-    [-126, -158, 0, { jump: true, spring: 1.7 }], // a marshmallow throws you up
+    [-126, -158, 0, { jump: true, spring: true }], // a marshmallow throws you up
     [-154, -90, TIER],
     [-146, -20, TIER],
     [-114, 38, TIER],
@@ -31,7 +32,7 @@ export default {
     [-14, -86, TOP + 1, { surf: 'icing' }],
     [-46, -46, TOP],
     [-34, 0, TOP],
-    [-18, 34, TOP + 1.6, { jump: true, spring: 2.2, surf: 'tarmac' }], // the party popper
+    [-18, 34, TOP + 1.6, { jump: true, spring: true, pace: 40, surf: 'tarmac' }], // the party popper
     [-8, 136, LOW, { wild: 44 }], // the children's table
     [6, 188, LOW],
     [44, 232, LOW],
@@ -47,12 +48,12 @@ export default {
     { box: [-170, 112, 150, 316], y: LOW },
   ],
   solids: [
-    // Candles in the icing
-    ...[[-26, -62], [-66, -40], [-36, -28], [-10, -44], [-54, 0], [-14, -6], [-34, 22], [4, -20]].map(([x, z], k) => ({ kind: 'candle', x, z, r: 2.6, h: 25, k })),
+    // Candles in the icing, in pairs either side of the way through
+    ...CANDLES.map(([x, z], k) => ({ kind: 'candle', x, z, r: 2.6, h: 13, k: k >> 1 })),
     // On the children's table: wobbling jellies that bounce you, paper cups and a hat
     { kind: 'jelly', x: 4, z: 199, r: 10, h: 12, kick: 24, k: 0 }, { kind: 'jelly', x: 58, z: 212, r: 8.5, h: 11, kick: 22, k: 1 }, { kind: 'cup', x: -34, z: 200, r: 6, h: 15, k: 0 }, { kind: 'cup', x: 18, z: 250, r: 6, h: 15, k: 1 }, { kind: 'hat', x: 38, z: 178, r: 8, h: 19, k: 0 },
   ],
-  covers: [{ kind: 'cakebox', u: [1.5, 2.4] }],
+  covers: [{ kind: 'cakebox', u: [1.5, 2.4], open: true }],
   routes: [
     { name: 'Candle row', from: 2.6, to: 7.62, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'wafer', ai: 0.25, points: [[148, -108, 1.4], [92, -140, 3.6, { drop: 'right', bridge: true }], [20, -152, 3.6], [-34, -172, 1.6, { drop: false, bridge: false }]] },
     { name: 'Jam layer', from: 11.24, to: 16.51, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.25, points: [[-48.2, 42.8, TIER], [29.5, 34.9, TIER], [60.6, 15.3, 13]] },
@@ -81,7 +82,9 @@ export default {
     { kind: 'jug', x: 140, z: -6, r: 13, h: 32 }, { kind: 'plates', x: -168, z: 68, r: 19, h: 11 }, { kind: 'gifts', x: -168, z: -206, w: 40, d: 34, h: 24, seed: 3 }, { kind: 'icecream', x: 142, z: 66, r: 16, h: 16 }, { kind: 'bottle', x: 198, z: -196, r: 9, h: 40 }, { kind: 'partyhat', x: 140, z: -68, r: 9, h: 21 }, { kind: 'card', x: 26, z: -233, w: 34, d: 4, h: 26 }, { kind: 'cups', x: -178, z: 8, r: 9, h: 18 },
     { kind: 'crisps', x: -112, z: 176, y: LOW, r: 26, h: 12 }, { kind: 'bigjelly', x: -106, z: 262, y: LOW, r: 22, h: 22 }, { kind: 'sandwiches', x: 92, z: 290, y: LOW, r: 20, h: 13 }, { kind: 'partyhat', x: 104, z: 184, y: LOW, r: 10, h: 24 },
   ],
-  arrows: 'dark', // the hints across open ground, see hints.js
+  arrows: { darkBelow: 20 }, // the hints across open ground, see hints.js
+  calm: 0.6, // how far the colours soften away from the road, see calm.js
+  trail: { above: 20, c: [0.075, 0.022, 0.012], a: 0.92, w: 6.4 }, // chocolate sauce across the top of the cake, see hints.js
   crowds: [
     { u: 0.4, side: 1, n: 24, spread: 11 },
     { u: 4.3, side: 1, n: 22, spread: 9 },

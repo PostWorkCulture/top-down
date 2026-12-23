@@ -16,7 +16,7 @@ export default {
     [-148, -122, 0],
     [-106, -176, 0, { mark: 'arrow' }],
     [-44, -190, 0, { surf: 'frost' }],
-    [2, -156, 0, { surf: 'tarmac', jump: true, spring: 1.1 }], // over the acid
+    [2, -156, 0, { surf: 'tarmac', jump: true, spring: true }], // over the acid
     [6, -99, 0],
     [-22, -48, 0, { surf: 'slime' }],
     [-16, 10, 0],
@@ -27,8 +27,8 @@ export default {
     [112, -186, 0],
     [168, -198, 0],
     [212, -158, 0], // the Petri dish
-    [219, -99, 0],
-    [216, -64, 0, { jump: true, spring: 1.6 }], // the jelly bounces you up on to the rack
+    [219, -95, 0],
+    [216, -64, 0, { jump: true, spring: true }], // the jelly bounces you up on to the rack
     [206, 2, 14],
     [206, 66, 15, { jump: true }], // off the end of the bench
     [198, 122, -15, { wild: 46 }],
@@ -51,7 +51,7 @@ export default {
     // On the lab floor. A huge car flattens the paper cups and the sponge
     { kind: 'sign', x: 176, z: 136, w: 13, d: 8, h: 15, turn: 0.5 }, { kind: 'cup', x: 152, z: 190, r: 5, h: 12, crush: true, k: 0 }, { kind: 'cup', x: 138, z: 168, r: 5, h: 12, crush: true, k: 1 }, { kind: 'cup', x: 186, z: 166, r: 5, h: 12, crush: true, k: 2 }, { kind: 'sponge', x: 116, z: 208, w: 20, d: 12, h: 7, turn: 0.35, crush: true },
   ],
-  covers: [{ kind: 'flask', u: [1.4, 2.3] }, { kind: 'coil', u: [14.3, 15.2] }],
+  covers: [{ kind: 'coil', u: [14.3, 15.2], open: true }],
   routes: [
     { name: 'Pipette', from: 3.95, to: 8.6, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'glass', ai: 0.25, points: [[-127.3, -144.9, 1], [-78.3, -140.2, 2], [-11.8, -115.6, 1]] },
     { name: 'Test-tube rack', from: 13.52, to: 20.38, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'rack', ai: 0.25, points: [[90.4, -141.7, 3, { drop: 'right', bridge: true }], [147.4, -163, 8, { drop: false, bridge: false }], [191, -99.8, 12], [182.8, -15.8, 13.6]] },
@@ -79,6 +79,7 @@ export default {
     { kind: 'burner', x: 140, z: 26, r: 24, h: 40 }, { kind: 'goggles', x: 124, z: -34, w: 34, d: 20, h: 12 }, { kind: 'bucket', x: 78, z: 124, y: LOW, r: 24, h: 26 }, { kind: 'stool', x: 262, z: 176, y: LOW, r: 24, h: 40 }, { kind: 'extinguisher', x: -20, z: 292, y: LOW, r: 13, h: 38 }, { kind: 'crate', x: 176, z: 280, y: LOW, w: 56, d: 36, h: 18 }, { kind: 'robotarm', x: -176, z: 250, y: LOW, r: 14, h: 22 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
+  calm: 0.5, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.4, side: -1, n: 24, spread: 11 },
     { u: 4.7, side: -1, n: 24, spread: 10 },

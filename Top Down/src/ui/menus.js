@@ -11,6 +11,8 @@ import { order } from '../layouts.js';
 import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, paint, ORD, hex, clock } from './theme.js';
 import { STATS, RATINGS } from '../stats.js';
+import { LEVELS, levelOf, byLevel } from '../maps/index.js';
+import { PICTURES } from './pictures.js';
 import { loadTrial, GOES } from '../trial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,12 +31,13 @@ export class Menus {
   //   cup: the tournament race this page was loaded for, if any, course: what records are kept under }
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
-    this.playable = o.maps.filter((m) => m.data); this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
+    this.playable = byLevel(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise);
     $('car-row').replaceChildren(...o.styles.map((S, i) => {
       const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => this.choose(i - this.race.pick); return b;
     }));
+    $('levels').replaceChildren(...LEVELS.map((L) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = L.name; b.dataset.level = L.id; b.onclick = () => this.level(L.id); return b; }));
     $('car-stats').innerHTML = STATS.map(([, label]) => `<div><dt>${label}</dt><dd>${'<i></i>'.repeat(5)}<span class="sr"></span></dd></div>`).join('');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do]'); if (b && this.screen) { this.sound.start(); if (b.dataset.go) this.go(b.dataset.go); else this.act(b.dataset.do); } });
     addEventListener('keydown', (e) => this.key(e), true);
@@ -178,18 +181,40 @@ export class Menus {
     [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === this.race.pick)); $('car-row').children[this.race.pick].scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   choose(d) { if (!d || this.screen !== 'cars') return; this.pickCar(d); this.dress(); this.car(); this.look(); this.chirp(); }
-  // Rolls the dice for a car or a track. Never the one already showing, and none comes up twice until all have been up.
+  // Rolls the dice for a car, or for a track of the difficulty on show. Never the one already showing, and none comes up twice until all have been up.
   random() {
-    const S = this.screen, car = S === 'cars', n = car ? this.styles.length : this.playable.length, at = car ? this.race.pick : this.track; if ((!car && S !== 'tracks') || n < 2) return;
-    let bag = (this.bags[S] || []).filter((i) => i !== at); if (!bag.length) bag = [...Array(n).keys()].filter((i) => i !== at);
-    const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[S] = bag; if (car) this.choose(i - at); else this.seek(i - at);
+    const S = this.screen, car = S === 'cars', L = car ? null : levelOf(this.playable[this.track]), all = car ? [...this.styles.keys()] : [...this.playable.keys()].filter((i) => levelOf(this.playable[i]) === L), at = car ? this.race.pick : this.track, name = car ? S : L.id; if ((!car && S !== 'tracks') || all.length < 2) return;
+    let bag = (this.bags[name] || []).filter((i) => i !== at); if (!bag.length) bag = all.filter((i) => i !== at);
+    const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[name] = bag; if (car) this.choose(i - at); else this.seek(i - at);
     if (!calm) $(S).querySelector('.dice svg').animate([{ transform: 'none' }, { transform: 'translateY(-45%) rotate(230deg) scale(1.12)', offset: 0.45 }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' });
   }
+  // Steps through the tracks. After the last easy one come the medium ones, and so on.
   seek(d) { const n = this.playable.length; if (n < 2) return; this.track = (this.track + d + n) % n; this.map_(); this.look(); this.chirp(); }
+  pick(m) { const d = this.playable.indexOf(m) - this.track; if (d) this.seek(d); this.focus(); }
+  // Easy, Medium or Hard. Goes back to the track you last had there.
+  level(id) { const L = this.playable.filter((m) => levelOf(m).id === id), m = this.left[id] || L[0]; if (m) this.pick(m); }
+  // Up or down a row of pictures. Past the last row is the next difficulty.
+  climb(d) {
+    const all = [...$('track-cards').children], at = all.find((b) => b.classList.contains('on')); if (!at) return this.seek(d);
+    const beyond = all.filter((b) => (b.offsetTop - at.offsetTop) * d > 4), row = beyond.length && Math[d > 0 ? 'min' : 'max'](...beyond.map((b) => b.offsetTop)), off = (b) => Math.abs(b.offsetLeft - at.offsetLeft);
+    if (beyond.length) { const to = beyond.filter((b) => Math.abs(b.offsetTop - row) < 4).reduce((a, b) => (off(b) < off(a) ? b : a)); this.seek(all.indexOf(to) - all.indexOf(at)); } else this.seek(d > 0 ? all.length - all.indexOf(at) : -1 - all.indexOf(at));
+  }
+  // The pictures for one difficulty.
+  deal(L) {
+    if (this.dealt === L.id) return; this.dealt = L.id; const maps = this.playable.filter((m) => levelOf(m) === L);
+    $('track-cards').style.setProperty('--cols', maps.length > 6 ? 4 : 3); $('track-cards').scrollTop = 0;
+    $('track-cards').replaceChildren(...maps.map((m) => {
+      const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'pick'; b.tabIndex = -1; b.dataset.map = m.id; s.textContent = m.name;
+      if (PICTURES[m.id]) { const im = new Image(); im.src = PICTURES[m.id]; im.alt = ''; im.draggable = false; b.append(im); } else { b.style.background = mapTheme(m).flood; b.innerHTML = this.art(m); }
+      b.append(s); b.onclick = () => this.pick(m); b.ondblclick = () => { this.pick(m); this.act('race'); }; return b;
+    }));
+    if (!this.fetched) { this.fetched = true; setTimeout(() => { for (const m of this.playable) if (PICTURES[m.id]) new Image().src = PICTURES[m.id]; }, 600); } // the other two difficulties, ready for when they are asked for
+  }
   map_() {
-    const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap; paint(t);
-    $('tracks').classList.toggle('single', this.playable.length < 2);
-    $('track-line').textContent = t.line; $('track-name').textContent = m.name; $('track-art').innerHTML = this.art(m);
+    const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap, L = levelOf(m); paint(t); this.left[L.id] = m; this.deal(L);
+    for (const b of $('levels').children) { const on = b.dataset.level === L.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const b of $('track-cards').children) { const on = b.dataset.map === m.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest' }); }
+    $('track-line').textContent = t.line; $('track-title').textContent = m.name; $('track-name').textContent = `${m.name}, ${L.name}`; $('track-art').innerHTML = this.art(m);
     const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : 'Race';
     if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${this.styles[G.style] ? ` in ${this.styles[G.style].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
     else $('track-facts').textContent = `${m.data.laps} laps. ${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` The record is ${clock(R.lap.t)} by ${R.lap.name}.` : R.lap ? ' That is the course record.' : ''}`;
@@ -261,7 +286,7 @@ export class Menus {
     const w = innerWidth, h = innerHeight, tall = w < h * 0.9, low = h < 480, S = this.screen; this.stage.resize(w, h, Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (w * h))));
     if (instant && !fresh && S !== 'results') { this.stage.view = this.view(S, tall, low); for (const q of this.stage.words) this.stage.write(q); return; }
     if (S === 'cars') this.stage.set({ theme: carTheme(this.style), text: this.style.name, style: this.race.pick, view: this.view(S, tall, low), instant: fresh, art: true });
-    if (S === 'tracks') this.stage.set({ theme: mapTheme(this.playable[this.track]), text: this.playable[this.track].name, view: this.view(S, tall, low), instant: fresh });
+    if (S === 'tracks') this.stage.set({ theme: mapTheme(this.playable[this.track]), text: '', view: this.view(S, tall, low), instant: fresh });
     if (S === 'cups') { const c = CUPS[this.shelf]; this.stage.set({ theme: cupTheme(c), text: c.name, cup: { id: c.id, locked: !isOpen(this.progress, c.id) }, view: this.view(S, tall, low), instant: fresh }); }
     if (S === 'results') this.stage.set({ ...this.board, view: this.view(S, tall, low), instant: instant || fresh, stay: stay || (instant && !fresh) });
   }
@@ -276,7 +301,7 @@ export class Menus {
       const units = Math.max(5.9 / (end - top), 6.4 / ((w / h) * wide)), y = (top + end) / 2 + 1.05 / units, size = 6.6 / (units * (w / h));
       return { y, size, split: false, ...(tall ? { x: 0.5, high: 0.16, base: 0.215 } : low ? { x: 0.765, tx: 0.31, words: 0.4, high: 0.3, base: 0.31 } : { x: 0.5, high: 0.36, base: 0.46 }) };
     }
-    if (S === 'tracks') return tall ? { x: 0.5, y: 0.5, size: 0.8, high: 0.15, base: 0.35 } : low ? { x: 0.27, y: 0.5, size: 0.5, split: true, words: 0.44, high: 0.27, base: 0.67 } : { x: 0.5, y: 0.5, size: 0.5, high: 0.3, base: 0.37 };
+    if (S === 'tracks') return { x: 0.5, y: 0.5, size: 0.5 }; // nothing on show but the colour: the pictures are the page's own
     if (low && !tall) return { x: 0.35, y: 0.56, size: 0.38, words: 0.58, high: 0.3, base: 0.42 }; // the stats go on the right
     return tall ? { x: 0.5, y: 0.385, size: 0.76, split: false, high: 0.13, base: 0.235 } : { x: 0.39, tx: 0.5, y: 0.515, size: 0.44, base: 0.385 };
   }
@@ -339,6 +364,9 @@ export class Menus {
     if (k === 'pause') { if (S === 'paused') this.resume(); return; }
     if (k === 'back') { this.chirp('back'); this.back(); return; }
     if (k === 'ok') { const f = document.activeElement; if (f?.matches?.('input')) return; const b = f?.closest?.('.screen button') || $(S).querySelector('.btn.main'); b?.click(); return; }
+    if (k === 'random') return this.act('random');
+    if (k === 'less' || k === 'more') { if (S === 'tracks') { const at = LEVELS.indexOf(levelOf(this.playable[this.track])) + (k === 'less' ? -1 : 1); if (LEVELS[at]) this.level(LEVELS[at].id); } return; }
+    if (S === 'tracks' && (k === 'up' || k === 'down')) return this.climb(k === 'up' ? -1 : 1);
     if ((S === 'cars' || S === 'tracks' || S === 'cups') && (k === 'left' || k === 'right')) return this.act(k === 'left' ? 'prev' : 'next');
     if ((k === 'left' || k === 'right') && this.nudge(document.activeElement, k === 'left' ? -1 : 1)) return;
     const list = [...$(S).querySelectorAll('button:not([tabindex="-1"]):not(:disabled), input')].filter((b) => b.offsetParent), i = list.indexOf(document.activeElement), n = list[(i + (k === 'up' || k === 'left' ? -1 : 1) + list.length) % list.length];
@@ -346,7 +374,7 @@ export class Menus {
   }
   gamepad() {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean), was = this.pads; if (!g) return;
-    const b = (i) => (g.buttons[i]?.value || 0) > 0.5, now = { left: b(14) || g.axes[0] < -0.6, right: b(15) || g.axes[0] > 0.6, up: b(12) || g.axes[1] < -0.6, down: b(13) || g.axes[1] > 0.6, ok: b(0), back: b(1), pause: b(9) }; this.pads = now;
+    const b = (i) => (g.buttons[i]?.value || 0) > 0.5, now = { left: b(14) || g.axes[0] < -0.6, right: b(15) || g.axes[0] > 0.6, up: b(12) || g.axes[1] < -0.6, down: b(13) || g.axes[1] > 0.6, ok: b(0), back: b(1), pause: b(9), random: b(3), less: b(4), more: b(5) }; this.pads = now;
     for (const k in now) if (now[k] && !was[k]) { document.body.classList.add('pad'); if (this.screen) this.press(k); else if (k === 'pause') this.stop(); }
   }
   update(dt) {

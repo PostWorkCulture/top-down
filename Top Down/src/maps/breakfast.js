@@ -25,7 +25,7 @@ export default {
     [164, 202, BENCH],
     [212, 190, BENCH + 0.4, { wild: false }], // up the ramp
     [252, 172, -35.4],
-    [272, 132, -35, { jump: true, spring: 1.75 }], // the toaster pops you back up
+    [272, 132, -35, { jump: true, spring: true }], // the toaster pops you back up
     [250, 44, 0.4],
     [246, 14, 0],
     [241, -12, 0],
@@ -77,8 +77,8 @@ export default {
     { kind: 'sausage', x: -45, z: 44, w: 25, d: 7, h: 6.5, turn: 0.55 }, { kind: 'sausage', x: -30, z: 80, w: 25, d: 7, h: 6.5, turn: 0.25 }, { kind: 'tomato', x: -63, z: 54, r: 5, h: 6 }, { kind: 'mushroom', x: -8, z: 62, r: 4.6, h: 6 },
   ],
   roofs: [
-    { kind: 'news', x: -129.5, z: 24, w: 34, d: 44, h: 15, turn: 0.07 },
-    { kind: 'loaf', x: -149.5, z: -95, w: 40, d: 38, h: 20, turn: 0.44 },
+    { kind: 'news', x: -129.5, z: 24, w: 34, d: 26, h: 15, turn: 0.07 },
+    { kind: 'loaf', x: -149.5, z: -95, w: 40, d: 30, h: 20, turn: 0.44 },
   ],
   routes: [
     { name: 'Rim run', from: 1.2, to: 13.39, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'cloth', look: 'ribbon', ai: 0.25,
@@ -99,7 +99,7 @@ export default {
     { route: 0, at: 0.42, kind: 'sugar', lat: -3.2 }, { route: 0, at: 0.62, kind: 'hoops', lat: 2.4, n: 3, gap: 4 }, { route: 1, at: 0.9, kind: 'sugar', lat: 3 },
   ],
   herds: [{ u: 6.2, kind: 'ant', n: 9, spread: 9 }, { u: 28.0, kind: 'ant', n: 8, spread: 6 }, { u: 39.3, kind: 'ant', n: 10, spread: 8 }],
-  hazards: [{ kind: 'press', look: 'pancake', u: 40.45, lat: -4.7, w: 4.6, l: 5, period: 4.2, fall: 0.6, down: 0.9, lift: 0.6, warn: 1.2 }], // somebody is making pancakes
+  hazards: [{ kind: 'tilt', push: 14, period: 17, lean: 3.4, floor: -3 }, { kind: 'press', look: 'pancake', u: 40.45, lat: -4.7, w: 4.6, l: 5, period: 4.2, fall: 0.6, down: 0.9, lift: 0.6, warn: 1.2 }], // somebody leans on the table, and somebody is making pancakes
   // An orange rolls across the top straight and off the back of the table
   boulder: { name: 'Orange', u: 18.0, side: -1, from: 40, to: 96, period: 11, r: 4.6, speed: 19 },
   // The cereal box stands by the right-hand straight until the last lap
@@ -112,6 +112,7 @@ export default {
     { kind: 'vase', x: -18, z: -128, r: 14, h: 62 }, { kind: 'sugarbowl', x: 22, z: -158, r: 13, h: 13 }, { kind: 'bottle', x: -66, z: -150, r: 13, h: 48 }, { kind: 'salt', x: -98, z: -140, r: 7, h: 19 }, { kind: 'pepper', x: -104, z: -160, r: 7, h: 19 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
+  calm: 0.6, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.35, side: 'both', n: 30, spread: 12 },
     { u: 13.4, side: -1, n: 20, spread: 9 },

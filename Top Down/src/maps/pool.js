@@ -53,7 +53,7 @@ export default {
     [-58, 455, SEAT],
     [10, 475, SEAT],
     [80, 452, SEAT + 0.4, { wild: false }], // back up
-    [116, 404, SEAT + 0.4, { jump: true, spring: 2.1 }], // a spring in the seat throws you back up
+    [116, 404, SEAT + 0.4, { jump: true, spring: true }], // a spring in the seat throws you back up
     [130, 326, 9],
     [131, 294, 5.4],
     [131, 256, 0.6],
@@ -69,7 +69,7 @@ export default {
     { kind: 'remote', x: 0, z: 430, w: 34, d: 10, h: 4, turn: 0.15 }, { kind: 'pillow', x: -126, z: 468, y: SEAT, w: 50, d: 13, h: 20, turn: -0.785, wall: true },
   ],
   roofs: [{ kind: 'triangle', x: -42, z: 6, r: 45, turn: -0.459, y: 10.6 }],
-  covers: [{ kind: 'pocket', u: [9.7, 10.75] }, { kind: 'pocket', u: [11.55, 12.35] }], // two short pipes, so you are never out of sight for long
+  covers: [{ kind: 'pocket', u: [9.7, 10.75], open: true }, { kind: 'pocket', u: [11.55, 12.35], open: true }], // two gutters with no lid, so you are never out of sight
   routes: [
     { name: 'Cue ball alley', from: 1.03, to: 6.95, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.18,
       points: [[124, -78, 0], [104, -120, 0], [60, -180, 0], [16, -236, 0], [-18, -272, 0]] },
@@ -95,6 +95,8 @@ export default {
     { route: 0, at: 0.1, kind: 'cubes', lat: 3.2 }, { route: 1, at: 0.44, kind: 'coins', lat: -2.6 }, { route: 1, at: 0.6, kind: 'cubes', lat: 2.6 },
   ],
   herds: [{ u: 6.2, kind: 'bunny', n: 8, spread: 8 }, { u: 13.6, kind: 'bunny', n: 9, spread: 9 }, { u: 32.6, kind: 'bunny', n: 8, spread: 8 }],
+  calm: 0.35, // how far the colours soften away from the road, see calm.js
+  hazards: [{ kind: 'tilt', push: 14, period: 17, lean: 3.4, floor: -4 }], // somebody leans on the table to take a shot
   crowds: [
     { u: 0.5, side: 1, n: 26, spread: 14 },
     { u: 3.2, side: 1, n: 24, spread: 12 },

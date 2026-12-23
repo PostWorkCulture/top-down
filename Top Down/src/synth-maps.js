@@ -114,6 +114,7 @@ const map = (maps, list) => Object.entries(list).map(([k, [make, n, loop]]) => [
 export const mapSounds = () => Object.fromEntries([
   ...map(['cake'], { munch: [munch, 2], popper: [popper, 1], whoopee: [whoopee, 3], blower: [blower, 2], flare: [flare, 2], blowout: [blowout, 1], birthday: [birthday, 1], squish: [squish, 2], cups: [cups, 2] }),
   ...map(['cake', 'lab'], { jelly: [jelly, 2] }),
-  ...map(['maze'], { tip: [tip, 3], marble: [marble, 4], sink: [sink, 1], spill: [spill, 1], roller: [roller, 1, true], peg: [peg, 2], fluff: [fluff, 1], topple: [topple, 1], tiles: [tiles, 3], skittle: [skittle, 2] }),
+  ...map(['maze'], { tip: [tip, 3], marble: [marble, 4], sink: [sink, 1], spill: [spill, 1], roller: [roller, 1, true], peg: [peg, 2], fluff: [fluff, 1], topple: [topple, 1], skittle: [skittle, 2] }),
+  ...map(['maze', 'chess'], { tiles: [tiles, 3] }),
   ...map(['lab'], { shrink: [shrink, 1], grow: [grow, 1], restore: [restore, 1], splat: [splat, 1], crumple: [crumple, 2], squeeze: [squeeze, 1], boilover: [boilover, 2], clank: [clank, 2], erupt: [erupt, 1], sheets: [sheets, 2], bubbling: [bubbling, 1, true], whirr: [whirr, 1, true], hum: [hum, 1, true] }),
 ]);

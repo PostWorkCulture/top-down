@@ -6,10 +6,11 @@ import { Play } from './play.js';
 import { handling } from './stats.js';
 import { blown, breach, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
+import { GRAVITY, takeOff } from './jump.js';
 
 export const TUNE = {
   maxSpeed: 42, engine: 36, straight: 9, rival: 0.4, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
-  gravity: 24,
+  gravity: GRAVITY,
   turn: 1.85, driftTurn: 0.8, grip: 8, driftGrip: 4.6,
   boostSpeed: 8, boostPush: 26,
 };
@@ -142,7 +143,7 @@ export function step(T, c, input, dt) {
       if (c.charge > 0.45 && !input.manual) c.boost = Math.max(c.boost, 0.35 + c.charge * 0.6);
       c.charge = 0;
     }
-  } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // thrown up in the air: the nose swings round to face the landing
+  } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road
   c.boost = Math.max(0, c.boost - dt);
   c.h = wrap(c.h + (c.yaw + c.twist) * dt);
   c.slip = c.air ? 0 : vl;
@@ -209,6 +210,7 @@ export function step(T, c, input, dt) {
   }
 
   // Height
+  if (c.air && !c.arc && !c.fell && gap && !off) { const J = T.jumpOf[i], along2 = c.vx * T.tx[i] + c.vz * T.tz[i]; if (J && i !== J.lip && T.next(J.lip, i > J.lip ? Math.min(8, i - J.lip) : 8) === i && Math.abs(c.y - T.y[J.lip]) < 3 && (J.spring || along2 > 13)) takeOff(T, c, J, along2, input.manual); } // off a bump just before the ramp: it is still a jump
   if (c.air) {
     if (c.sunk && c.y < T.y[i] - 11) return respawn(T, c);
     if (wild && off && c.y < T.y[i] - 1 && !c.fell) c.fell = 1;
@@ -225,7 +227,7 @@ export function step(T, c, input, dt) {
     } else if (c.y < T.deep || (gap && !off && c.y < Math.min(T.y[i], jumpEnd(T, i)) - 5)) return respawn(T, c);
   } else {
     const along2 = c.vx * T.tx[i] + c.vz * T.tz[i];
-    if (off && T.catches?.[i]) throwUp(T, c, T.catches[i], along2); else if (off) { c.air = true; c.vy = 0; c.fell = 1; } else if (gap) launch(T, c, i, along2, input.manual);
+    const J = off ? T.catches?.[i] : gap && T.jumpOf[i]; if (J && (J.spring || along2 > 13)) takeOff(T, c, J, along2, input.manual); else if (off) { c.air = true; c.vy = 0; c.fell = 1; } else if (gap) c.air = true;
     else {
       const free = c.y + (c.vy - TUNE.gravity * dt) * dt;
       if (free > ground + 0.05 && along2 > 16) c.air = true;
@@ -241,36 +243,15 @@ export function step(T, c, input, dt) {
     const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
     if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);
     else c.pitch += (Math.atan(T.slope[i]) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) - c.pitch) * Math.min(1, dt * 16);
-  } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(c.vy * 0.02, -0.35, 0.3)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 4)); // nose first over an edge
+  } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(Math.atan2(c.vy, Math.max(20, Math.hypot(c.vx, c.vz))) * 0.85, -0.42, 0.6)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 5)); // follows the flight, and goes nose first over an edge
 }
 
 function jumpEnd(T, i) { const J = T.jumpOf[i]; return J ? T.y[J.land] : 0; }
-
-// At a fair speed the arc is solved so a straight jump always lands cleanly.
-function launch(T, c, i, v, own) {
-  c.air = true;
-  const J = T.jumpOf[i];
-  if (J?.spring) return throwUp(T, c, J, v);
-  if (!J || v < 13) return;
-  const drop = T.y[T.next(J.land, 6)] - c.y, main = J.lip < T.n, most = main ? 21 : 17; let t = (J.len + 7) / v;
-  if (main && v > 20) { const up = (most + Math.sqrt(Math.max(0, most * most - 2 * TUNE.gravity * drop))) / TUNE.gravity; if (t > up) { c.vx *= t / up; c.vz *= t / up; t = up; } } // slower than that and the ramp gives you a push too. On a side road you are on your own
-  c.vy = clamp((drop + 0.5 * TUNE.gravity * t * t) / t, 1, most);
-  c.arc = [c.vx, c.vz]; if (own && !J.help) return; // computer drivers who take off crooked are nudged so they still come down on the road. So are you where the hole is a surprise (J.help)
-  const e = J.land, room = Math.max(1, T.limit[e] - 3), lat = (c.x + c.vx * t - T.x[e]) * T.nx[e] + (c.z + c.vz * t - T.z[e]) * T.nz[e], fix = (clamp(lat, -room, room) - lat) / t; c.vx += T.nx[e] * fix; c.vz += T.nz[e] * fix; c.arc = [c.vx, c.vz];
-}
 
 // Holes in the road (see Pit in hazards.js): once most of the car is over one it tips in, and there is no climbing out
 function pitted(T, c, i) {
   if (c.sunk) return true; const P = T.pits?.[i]; if (!P || c.invuln > 0.6 || c.y > T.y[i] + 0.3 || Math.hypot(c.x - P.x, c.z - P.z) > P.r - 0.9) return false;
   c.sunk = P; c.fell = 1; c.air = true; c.vy = -2; c.boost = 0; return true;
-}
-
-// Uphill jumps, which only exist in some layouts: a pad throws every car up and over,
-// however fast it arrives, and lines it up with the road.
-function throwUp(T, c, J, v) {
-  c.air = true;
-  const e = T.next(J.land, 6), room = T.limit[e] * 0.4, lat = clamp(c.lat, -room, room), t = Math.max(J.spring, (J.len + 7) / Math.max(v, 13));
-  c.vx = (T.x[e] + T.nx[e] * lat - c.x) / t; c.vz = (T.z[e] + T.nz[e] * lat - c.z) / t; c.vy = (T.y[e] - c.y) / t + (TUNE.gravity / 2) * t; c.sprung = c.vy; c.boost = 0; c.aim = Math.atan2(c.vz, c.vx); c.arc = [c.vx, c.vz];
 }
 
 export function respawn(T, c) {

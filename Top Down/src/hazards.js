@@ -277,14 +277,14 @@ class Pit {
 const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 class Tilt {
   constructor(T, D, play) {
-    this.T = T; this.play = play; this.D = D; this.tilt = T.tilt = { x: 0, z: 0, ax: 0, az: 0 }; this.marbles = [];
+    this.T = T; this.play = play; this.D = D; this.tilt = T.tilt = { x: 0, z: 0, ax: 0, az: 0, floor: D.floor ?? -1e9 }; this.marbles = []; this.turn = 0;
     for (const R of D.rolling || []) { const home = spot(T, R); if (home >= T.n) continue; for (let k = 0; k < (R.n || 1); k++) this.marbles.push({ R, r: R.r, home, last: !!R.last, k, id: this.marbles.length }); }
     for (const L of D.loose || []) for (let k = 0; k < L.n; k++) this.marbles.push({ L, r: L.r, home: -1, last: false, k, id: this.marbles.length });
     this.reset();
   }
   // Mostly from side to side, and never the same way twice running
   choose() { let k; do k = Math.random() < 0.72 ? (Math.random() * 2) | 0 : 2 + ((Math.random() * 2) | 0); while (k === this.way); return k; }
-  reset() { this.t = this.D.period - this.D.lean - 0.8; this.way = -1; this.next = this.choose(); this.lead = 0; this.f = 0; this.spilt = false; Object.assign(this.tilt, { x: 0, z: 0, ax: 0, az: 0 }); for (const q of this.marbles) this.home(q); }
+  reset() { this.t = this.D.period - this.D.lean - (this.D.rolling ? 0.8 : 5); this.turn = 0; this.way = -1; this.next = this.choose(); this.lead = 0; this.f = 0; this.spilt = false; Object.assign(this.tilt, { x: 0, z: 0, ax: 0, az: 0 }); for (const q of this.marbles) this.home(q); }
   home(q) {
     const { T } = this; Object.assign(q, { vx: 0, vz: 0, i: Math.max(0, q.home), hit: 0, on: !q.last, drop: 0, inside: !q.last, look: 'marble' });
     if (q.L) { const [x0, z0, x1, z1] = q.L.box, f = ((q.k + 0.5) / q.L.n), a = q.k * 2.4; q.x = (x0 + x1) / 2 + Math.cos(a) * Math.sqrt(f) * (x1 - x0) * 0.42; q.z = (z0 + z1) / 2 + Math.sin(a) * Math.sqrt(f) * (z1 - z0) * 0.42; if (this.clear(q)) this.clear(q); q.y = T.lay(q.x, q.z); if (q.y < -900) q.y = q.L.board ? -0.4 : -15; return; }
@@ -294,7 +294,7 @@ class Tilt {
   clear(q) { let hit = false; for (const S of this.T.solids) { if (!S.r) continue; const dx = q.x - S.x, dz = q.z - S.z, d = Math.hypot(dx, dz) || 1, m = S.r + q.r; if (d < m) { q.x = S.x + (dx / d) * m; q.z = S.z + (dz / d) * m; const v = (q.vx * dx + q.vz * dz) / d; if (v < 0) { q.vx -= (dx / d) * v * 1.7; q.vz -= (dz / d) * v * 1.7; } hit = true; } } if (q.L?.board) for (const G of this.T.map.ground) for (const H of G.holes || []) { const dx = q.x - H[0], dz = q.z - H[1], d = Math.hypot(dx, dz) || 1, m = H[2] + 0.6; if (d < m) { q.x = H[0] + (dx / d) * m; q.z = H[1] + (dz / d) * m; const v = (q.vx * dx + q.vz * dz) / d; if (v < 0) { q.vx -= (dx / d) * v * 1.6; q.vz -= (dz / d) * v * 1.6; } } } return hit; }
   update(dt, race) {
     const { T, D, play, tilt } = this, go = !(race.count > 0.6); if (go) this.t += dt; const rest = D.period - D.lean;
-    if (this.t >= D.period) { this.t -= D.period; this.way = -1; } if (this.way < 0 && this.t >= rest && this.t < D.period) { this.way = this.next; this.next = this.choose(); play.emit('lean', { x: race.player.x, y: race.player.y, z: race.player.z }, { way: this.way }); }
+    if (this.t >= D.period) { this.t -= D.period; this.way = -1; } if (this.way < 0 && this.t >= rest && this.t < D.period) { this.way = race.solo ? [0, 1, 2, 1, 0, 3][this.turn++ % 6] : this.next; this.next = this.choose(); play.emit('lean', { x: race.player.x, y: race.player.y, z: race.player.z }, { way: this.way }); }
     const on = this.way >= 0, s = this.t - rest, W = WAYS[Math.max(0, this.way)], ramp = (a, b) => (on ? ease(clamp((s - a) / 0.8, 0, 1)) * ease(clamp((D.lean + b - s) / 0.7, 0, 1)) : 0);
     // Marbles go first, then what you see, then the cars
     const early = ramp(0, 0), seen = ramp(0.25, 0), late = ramp(0.75, 0); tilt.x = W[0] * seen; tilt.z = W[1] * seen; tilt.ax = W[0] * late * D.push; tilt.az = W[1] * late * D.push; const mx = W[0] * early * 26, mz = W[1] * early * 26;

@@ -1,7 +1,7 @@
 // Draws the Music room: a stage at show time, with spotlights roaming, a road that is a keyboard, and a turntable to ride.
 import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, grid, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, tunnel, skin, vault, plank, under, along, poster, text, belt, surface, frameAt } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, tunnel, vault, plank, under, along, poster, text, belt, surface, frameAt } from '../stage-kit.js';
 import { BRASS, CHROME, BLACK, TOLEX, WOOD, IVORY, GOLD, RED, KINDS, SOLIDS, cymbal, crowd, crowdColors, quaver, props, breaks, bits } from './music-things.js';
 import { launcher, pad, stack, hoop } from '../launch.js';
 
@@ -16,7 +16,7 @@ export const look = {
 const TOP = -0.4, RUG = -24, FLOOR = -112;
 const walls = wallsOf((L) => {
   const lamp = (c) => [S(rod(0.78, L - 1.1, 0.78, 16).rotateZ(HALF), { c, r: 0.3, e: 0.85 }, 0, 1, 0), ...[-1, 1].map((s) => S(rod(1.02, 0.7, 1.02, 16).rotateZ(HALF), CHROME, s * (L / 2 - 0.42), 1, 0)), S(rbox(L - 0.4, 0.5, 1.7, 0.2, 1), BLACK, 0, 0.2, 0)];
-  return { straight: [lamp(0xe02a96), lamp(0xe02a96), lamp(0x18a8d8), lamp(0x18a8d8)], bend: [...range(4, (k) => S(rbox(L / 4 - 0.08, 1.5, 2.1, 0.3, 2), IVORY, (k - 1.5) * (L / 4), 0.76, 0)), ...range(3, (k) => S(rbox(L / 8, 0.9, 1.3, 0.24, 2), BLACK, (k - 1) * (L / 4), 1.85, 0.4))], air: [S(rod(0.42, L, 0.42, 12).rotateZ(HALF), CHROME, 0, 2, 0), S(rod(0.42, L, 0.42, 12).rotateZ(HALF), CHROME, 0, 0.6, 0), S(rod(0.3, 1.9, 0.3, 8), CHROME, 0, 1.3, 0, 0, 0, 0.6)] };
+  return { straight: [lamp(0x18a8d8)], bend: [...range(4, (k) => S(rbox(L / 4 - 0.08, 1.5, 2.1, 0.3, 2), IVORY, (k - 1.5) * (L / 4), 0.76, 0)), ...range(3, (k) => S(rbox(L / 8, 0.9, 1.3, 0.24, 2), BLACK, (k - 1) * (L / 4), 1.85, 0.4))], air: [S(rod(0.42, L, 0.42, 12).rotateZ(HALF), CHROME, 0, 2, 0), S(rod(0.42, L, 0.42, 12).rotateZ(HALF), CHROME, 0, 0.6, 0), S(rod(0.3, 1.9, 0.3, 8), CHROME, 0, 1.3, 0, 0, 0, 0.6)] };
 });
 
 const hue = 'vec3 hue(float t) { return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }';
@@ -42,7 +42,7 @@ export async function build(ctx) {
     vec2 q = abs(p - vec2(${(x0 + x1) / 2}., ${(z0 + z1) / 2}.)) - vec2(${(x1 - x0) / 2 - 7}., ${(z1 - z0) / 2 - 7}.); float box = max(q.x, q.y), led = line(box, .55); glow = mix(vec3(.1,.7,1.), vec3(1.,.1,.6), .5 + .5 * sin((p.x + p.y) * .04 + uTime * 1.6)) * led * 1.3;
     float tape = step(h(floor(p / 60.) + 3.), .5) * (line(max(abs(fract(p.x / 60.) - .5) * 60. - 2.6, abs(fract(p.y / 60.) - .5) * 60. - .4), .4)); col = mix(col, vec3(.7,.68,.2), tape * .6);`, { body: BLACK, thick: 18, edge: 2.4, env: 0.55 });
   const rg = map.ground[0].box, [rw, rd, rx, rz] = [(rg[2] - rg[0]) / 2, (rg[3] - rg[1]) / 2, (rg[0] + rg[2]) / 2, (rg[1] + rg[3]) / 2];
-  stage.sheet(rg, RUG - 0.02, `vec2 q = p - vec2(${rx.toFixed(1)}, ${rz.toFixed(1)}), e = vec2(${rw.toFixed(1)}, ${rd.toFixed(1)}) - abs(q); float d = min(e.x, e.y); vec4 a = n(p * .02), b = n(p * vec2(.9, .5)); vec3 red = vec3(.42,.035,.06), navy = vec3(.04,.055,.16), cream = vec3(.6,.5,.34), teal = vec3(.05,.3,.3), gold = vec3(.62,.36,.08);
+  stage.sheet(rg, RUG - 0.02, `vec2 q = p - vec2(${rx.toFixed(1)}, ${rz.toFixed(1)}), e = vec2(${rw.toFixed(1)}, ${rd.toFixed(1)}) - abs(q); float d = min(e.x, e.y); vec4 a = n(p * .02), b = n(p * vec2(.9, .5)); vec3 red = vec3(.2,.03,.055), navy = vec3(.12,.022,.05), cream = vec3(.3,.1,.09), teal = vec3(.15,.026,.06), gold = vec3(.34,.15,.06);
     col = red; vec2 m = abs(q) / vec2(30., 24.); float tile = abs(fract(q.x / 30.) - .5) + abs(fract(q.y / 24.) - .5); col = mix(col, navy, smoothstep(.2, .19, tile)); col = mix(col, gold, smoothstep(.03, .02, abs(tile - .26))); col = mix(col, cream, smoothstep(.09, .08, tile)); col = mix(col, teal, smoothstep(.03, .02, abs(tile - .42)));
     float med = length(q / vec2(62., 40.)) + .05 * sin(atan(q.y, q.x) * 12.); col = mix(col, navy, smoothstep(1., .99, med)); col = mix(col, gold, smoothstep(.03, .02, abs(med - .96))); col = mix(col, red, smoothstep(.72, .71, med)); col = mix(col, cream, smoothstep(.025, .018, abs(med - .7))); col = mix(col, teal, smoothstep(.4, .39, med + .06 * cos(atan(q.y, q.x) * 8.))); col = mix(col, gold, smoothstep(.16, .15, med));
     float bz = step(d, 17.); float w2 = abs(fract((e.x < e.y ? q.y : q.x) / 13.) - .5) * 13.; vec3 bd = mix(navy, cream, smoothstep(.3, 0., abs(abs(d - 9.) + w2 * .8 - 4.6) - .4)); bd = mix(bd, red, smoothstep(2.6, 2.4, abs(d - 9.) + w2 * .8)); bd = mix(bd, gold, smoothstep(.7, .5, abs(d - 16.)) + smoothstep(.7, .5, abs(d - 2.))); col = mix(col, bd, bz);
@@ -52,7 +52,7 @@ export async function build(ctx) {
   const lead = (pts, c) => S(tube(pts.map(([x, z]) => [x, RUG + 0.3, z]), 0.55, pts.length * 14, 8), { c, r: 0.5 }); stage.add([lead([[-72, 300], [-96, 312], [-108, 350], [-86, 372], [-60, 360], [-64, 338]], 0x18b6a4), lead([[34, 310], [20, 292], [50, 280], [90, 290], [110, 310]], 0xe23a7a), lead([[6, 414], [30, 420], [60, 392], [112, 402], [150, 380], [158, 330]], 0xf2a01e)]);
   // The hall in the dark, with everybody's glow sticks waving
   stage.floor(`c = vec3(.012,.008,.03); for (int i = 0; i < 2; i++) { float f = float(i); vec2 g = vP / (13. + f * 6.) + f * 7.3; vec2 id = floor(g); float r = h(id + f * 11.); vec2 o = vec2(h(id + 2.1), h(id + 5.7)) * .5 + .25 + vec2(sin(uTime * 2.6 + r * 30.) * .16, 0.); vec2 e = fract(g) - o; float d = length(vec2(e.x - e.y * .4, e.y * .55)); vec3 k = r < .33 ? vec3(.1,.9,1.) : r < .66 ? vec3(1.,.15,.7) : vec3(.6,1.,.15); c += k * (smoothstep(.1, .02, d) * .9 + smoothstep(.34, 0., d) * .08) * step(h(id + 9.), .62); }`, { y: FLOOR });
-  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(120); stage.litter([0xff5a96, 0x4ad8ff, 0xffd23c, 0xb48aff], 240, [0.3, 0.55], { geo: new THREE.BoxGeometry(1.4, 0.1, 0.9) });
+  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(120); stage.litter([0xb48aff], 90, [0.3, 0.55], { geo: new THREE.BoxGeometry(1.4, 0.1, 0.9) });
 
   /* ---------- Lights and the graphic equaliser ---------- */
   const spots = [...range(touch ? 44 : 66, (k, n = touch ? 43 : 65) => [x0 + 10 + (k / n) * (x1 - x0 - 20), z0 + 3.4, 0]), ...range(touch ? 40 : 62, (k, n = touch ? 39 : 61) => [x0 + 3.4, z0 + 12 + (k / n) * (z1 - z0 - 30), 1])], bars = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 1, 2.6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), spots.length), M = new THREE.Matrix4(), K = new THREE.Color(); spots.forEach((q, k) => { M.makeTranslation(...q); bars.setMatrixAt(k, M); bars.setColorAt(k, K.setHSL((0.5 + (k / spots.length) * 0.9) % 1, 0.95, 0.52).multiplyScalar(1.25)); }); bars.frustumCulled = false; stage.group.add(bars);
@@ -64,17 +64,14 @@ export async function build(ctx) {
   stack(stage, 21, 23, { high: 7, long: 19, looks: [TOLEX, { c: 0x2c2436, r: 0.7 }, { c: 0x4a1630, r: 0.6 }], layer: (w, h, d, look, k) => [S(rbox(w, h - 0.12, d - 0.2, 0.7, 2), look), ...[-1, 1].flatMap((s) => [S(rbox(0.3, h - 1.3, d - 2, 0.1, 1), { c: 0x17151d, r: 0.95 }, (s * w) / 2, 0, 0), ...[-1, 1].flatMap((q) => [S(ring(2.3, 0.3, 26, 6).rotateY(HALF), k % 2 ? { c: 0x4ad8ff, r: 0.3, e: 1.5 } : { c: 0xff3d8a, r: 0.3, e: 1.5 }, s * (w / 2 + 0.2), 0, q * d * 0.24), S(ball(1.5, 14, 9).scale(0.4, 1, 1), { c: 0x9a9eaa, r: 0.4 }, s * (w / 2 + 0.05), 0, q * d * 0.24)])])] });
 
   /* ---------- Through things ---------- */
-  const of = (k) => T.covers.find((C) => C.kind === k), tuba = of('tuba'), drum = of('bassdrum'), box = of('accordion'), pos = (s, lat, y) => along(T, s, lat, y);
+  const of = (k) => T.covers.find((C) => C.kind === k), tuba = of('tuba'), pos = (s, lat, y) => along(T, s, lat, y);
   // A mouth that widens like the bell of a horn: from sample s, dir -1 opens back towards you
   const flare = (s, dir, len, w, h, add, look) => { const V = (f, o) => vault(37, w + add * f ** 2.2 + o, h + add * f ** 2.2 * 0.8 + o, -0.5, 1), f = (o) => (r, c) => pos(s + dir * (r / 10) * len, ...V(r / 10, o)[c]); return [S(grid(11, 37, f(0.9), { flip: dir > 0 }), look), S(grid(11, 37, f(0), { flip: dir < 0 }), look), S(tube(V(1, 0.45).map(([a, b]) => pos(s + dir * len, a, b)), 0.95, 70, 10), look)]; };
   stage.covers({
     tuba: (C) => [...tunnel(T, C, { w: 13.2, h: 12, t: 1.3, sq: 1, look: BRASS, lining: 0x7a4a14, ribs: { n: 5, t: 0.7, look: CHROME, up: 0.1 } }), ...flare(C.from, -1, 13, 13.2, 12, 8, BRASS), ...flare(C.to, 1, 5, 13.2, 12, 2, BRASS)],
-    bassdrum: (C) => [...tunnel(T, C, { w: 13.2, h: 12.4, t: 3, sq: 1, look: { c: 0xb81848, r: 0.18, m: 0.25 }, lining: 0x8a6a4a, ends: { look: CHROME, t: 1.7, up: 0.5 } }), ...[4, 9, 14, 18, 22, 27, 32].flatMap((k) => { const V = vault(37, 16.9, 16.1, -0.5, 1)[k], L = C.to - C.from; return [0.2, 0.8].map((f) => { const [x, y, z] = pos(C.from + L * f, V[0], V[1]); return S(rbox(5, 2, 2, 0.6, 2), CHROME, x, y, z); }); })],
-    accordion: (C) => { const n = 11, L = C.to - C.from, out = [...tunnel(T, C, { w: 13.2, h: 11.8, t: 1, sq: 0.72, look: { c: 0x5a0a18, r: 0.6 }, lining: 0x3a1018 })]; for (let k = 0; k < n; k++) { const s = C.from + (L * (k + 0.5)) / n; out.push(S(tube(vault(27, 15, 13.6, -0.5, 0.72).map(([a, b]) => pos(s, a, b)), 1.6, 64, 8), { c: k % 2 ? 0xd8264e : 0xf0e6d4, r: 0.35 })); } for (const [s, d] of [[C.from, -1], [C.to, 1]]) out.push(...tunnel(T, { ...C, from: s + (d < 0 ? -3.4 : 0), to: s + (d < 0 ? 0 : 3.4) }, { w: 13.2, h: 11.8, t: 5, sq: 0.72, look: { c: 0xa81030, r: 0.12 }, lining: 0x5a0a18, ends: { look: GOLD, t: 0.5, up: -0.2 } })); return out; },
   });
   { // valves on the tuba, and its loops of pipe
     const f = frameAt(T, Math.round((tuba.from * 0.45 + tuba.to * 0.55)), 0, 12.6); stage.group.add(f); stage.add([...range(3, (k) => { const z = (k - 1) * 6.4; return [S(rod(2.3, 9, 2.3, 26), BRASS, 0, 4, z), S(rod(2.6, 1, 2.6, 26), CHROME, 0, 8.6, z), S(rod(0.7, 3, 0.7, 12), CHROME, 0, 10, z), S(rod(1.9, 0.9, 1.9, 22), IVORY, 0, 11.8, z), S(tube([[2, 5, z], [8, 5, z], [10, 3, z], [8, 1, z], [3, 1, z]], 0.95, 30, 10), BRASS)]; }).flat(), S(tube([[-2, 3, -6], [-9, 3, -8], [-12, 0, -2], [-12, 0, 8], [-8, 3, 11], [-2, 3, 7]], 1.3, 60, 12), BRASS)], { parent: f });
-    const tex = picture(1024, 512, (g, w, h) => { g.fillStyle = '#b81848'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff2dc'; text(g, 330, 'italic 800'); g.fillText('BOOM!', w / 2, h * 0.54); }); stage.show(skin(T, drum.from + 3, drum.to - 3, vault(37, 16.2, 15.4, -0.5, 1), [0.3, 0.7], tex, 0, 0.3)); void box;
   }
   { // the amplifier you drive up
     const i = T.u.findIndex((u) => u >= 28.2), f = frameAt(T, i, 0, -1.6); f.rotation.order = 'YXZ'; f.rotation.x = Math.atan(T.slope[i]); stage.group.add(f); const logo = picture(1024, 256, (g, w, h) => { g.fillStyle = '#1c1b22'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0bc48'; text(g, 210, 'italic 800'); g.fillText('LOUDER', w / 2, h * 0.55); });

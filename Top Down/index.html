@@ -117,11 +117,10 @@
 
   <section id="tracks" class="screen stage" aria-label="Choose a track">
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Choose a track</h2></header>
-    <div id="track-art"></div>
-    <button class="round arrow prev" data-do="prev" type="button" tabindex="-1" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button>
-    <button class="round arrow next" data-do="next" type="button" tabindex="-1" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button>
+    <div id="levels" role="group" aria-label="Difficulty"></div>
+    <div id="track-cards" role="group" aria-label="Tracks"></div>
     <footer>
-      <div class="facts"><p class="line" id="track-line"></p><p id="track-facts"></p></div>
+      <div class="facts"><div id="track-art" aria-hidden="true"></div><div><h3 id="track-title"></h3><p class="line" id="track-line"></p><p id="track-facts"></p></div></div>
       <div class="go"><button class="round dice" data-do="random" type="button" aria-label="Random track" title="Random track"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM6.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM6.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z"/></svg></button><button class="btn main" data-do="race" type="button">Race</button></div>
     </footer>
     <p class="sr" id="track-name" aria-live="polite"></p>

@@ -2,6 +2,7 @@
 // position, direction, surface, edges and an AI racing line. No rendering here.
 
 import { addRoutes } from './routes.js';
+import { kicker } from './jump.js';
 import { openGround, wildLimits, planWays, aprons } from './wild.js';
 
 export const EDGE_LIMIT = { wall: 9.4, tyres: 9.4, fence: 12, open: 14, drop: 9.4 };
@@ -35,6 +36,16 @@ function catmull(p0, p1, p2, p3, u) {
   return out;
 }
 
+// One piece of road from b to c. sa, sb: the way it has to be heading where it starts and ends, if that is fixed. It is at
+// both ends of a jump, so that every jump is dead straight.
+export function stretch(a, b, c, d, sa, sb) {
+  if (!sa && !sb) return (u) => catmull(a, b, c, d, u);
+  const [f0, fa, fb, f1] = [0, 1 / 3, 2 / 3, 1].map((u) => catmull(a, b, c, d, u)), L = Math.hypot(c[0] - b[0], c[1] - b[1]), aim = (m, s) => { if (!s) return m; const l = Math.max(Math.hypot(...m), L); return [s[0] * l, s[1] * l]; };
+  const m0 = aim([0, 1].map((k) => (-11 * f0[k] + 18 * fa[k] - 9 * fb[k] + 2 * f1[k]) / 2), sa), m1 = aim([0, 1].map((k) => (-2 * f0[k] + 9 * fa[k] - 18 * fb[k] + 11 * f1[k]) / 2), sb);
+  return (u) => { const u2 = u * u, u3 = u2 * u, h = 3 * u2 - 2 * u3; return [0, 1].map((k) => (1 - h) * b[k] + (u3 - 2 * u2 + u) * m0[k] + h * c[k] + (u3 - u2) * m1[k]); };
+}
+export const straight = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+
 function smoothLoop(src, radius, skip) {
   const n = src.length, out = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -58,7 +69,7 @@ export function buildTrack(map, shapeOnly = false) {
   const attrs = [];
   let cur = {};
   for (const p of pts) {
-    cur = { ...cur, jump: false, mark: null, spring: 0, ...(p[3] || {}) }; // spring: a jump that throws every car over, however slowly it arrives. Seconds in the air
+    cur = { ...cur, jump: false, mark: null, spring: false, pace: 0, ...(p[3] || {}) }; // spring: something throws every car over this jump, however slowly it arrives. pace: the speed it is built for, see jump.js
     attrs.push(cur);
   }
 
@@ -66,9 +77,9 @@ export function buildTrack(map, shapeOnly = false) {
   const dense = [];
   const SUB = 60;
   for (let i = 0; i < np; i++) {
-    const a = pts[(i - 1 + np) % np], b = pts[i], c = pts[(i + 1) % np], d = pts[(i + 2) % np];
+    const a = pts[(i - 1 + np) % np], b = pts[i], c = pts[(i + 1) % np], d = pts[(i + 2) % np], hop = (k) => attrs[(k + np) % np].jump && straight(pts[(k + np) % np], pts[(k + 1) % np]), way = stretch(a, b, c, d, hop(i) || hop(i - 1), hop(i) || hop(i + 1));
     for (let k = 0; k < SUB; k++) {
-      const [x, z] = catmull(a, b, c, d, k / SUB);
+      const [x, z] = way(k / SUB);
       dense.push({ x, z, u: i + k / SUB });
     }
   }
@@ -121,20 +132,21 @@ export function buildTrack(map, shapeOnly = false) {
   // The road meets open ground at the same height.
   for (let i = 0; i < n; i++) for (const d of [1, -1]) { const w = (i + d + n) % n; if (!T.wild[w] || T.wild[i] || T.gap[i]) continue; const up = T.y[w] - T.y[i]; for (let k = 0; k < 26; k++) { const q = (i - d * k + n) % n; if (T.gap[q] || T.wild[q]) break; const f = 1 - k / 26; T.y[q] += up * f * f * (3 - 2 * f); } }
 
-  // Jumps: a kicker before each gap and a down-ramp after it.
+  // Jumps: a ramp up to each gap, as steep as the flight over it (see jump.js), and a down-ramp after it.
   for (let i = 0; i < n; i++) {
     if (T.gap[i] && !T.gap[(i - 1 + n) % n]) {
       let e = i;
       while (T.gap[e % n]) e++;
-      T.jumps.push({ lip: (i - 1 + n) % n, land: e % n, len: e - i + 1, ...(attrs[Math.floor(T.u[i]) % np].spring && { spring: attrs[Math.floor(T.u[i]) % np].spring }) });
+      T.jumps.push({ lip: (i - 1 + n) % n, land: e % n, len: e - i + 1, pace: attrs[Math.floor(T.u[i]) % np].pace, ...(attrs[Math.floor(T.u[i]) % np].spring && { spring: true }) });
     }
   }
   const RAMP = 15; T.ramp = new Float32Array(n); // how much of the height is a ramp up to or down from a jump
   for (const J of T.jumps) {
-    const big = J.len > 28 ? 1 : 0.45;
+    const big = J.len > 28 ? 1 : 0.45, e = (J.land + 6) % n; let up = 0, size = 0; while (size < RAMP && !T.wild[(J.lip - size + n) % n]) size++; // straight off open ground there is hardly any ramp
+    if (size > 1) up = kicker(T.y[J.lip], T.y[e] + (T.wild[e] ? 0 : 0.72 * big), J.len * step + 6, size * step, J.pace || undefined);
     for (let k = 0; k < RAMP; k++) {
       const f = 1 - k / RAMP;
-      T.y[(J.lip - k + n) % n] += 2.6 * big * f * f; T.ramp[(J.lip - k + n) % n] += 2.6 * big * f * f;
+      if (k < size) { const g = 1 - k / size; T.y[(J.lip - k + n) % n] += up * g * g; T.ramp[(J.lip - k + n) % n] += up * g * g; }
       if (!T.wild[(J.land + k) % n]) { T.y[(J.land + k) % n] += 2.0 * big * f * f; T.ramp[(J.land + k) % n] += 2.0 * big * f * f; }
     }
   }
@@ -155,7 +167,7 @@ export function buildTrack(map, shapeOnly = false) {
   // Roofed stretches of the main road: { kind, u: [from, to] }. Nobody is knocked out through the walls.
   T.closed = new Uint8Array(n); T.covers = (map.covers || []).map((C) => { const from = sampleOf(T, C.u[0]), to = sampleOf(T, C.u[1]); for (let i = from; i <= to; i++) T.closed[i] = 1; return { ...C, from, to }; });
   T.spills = (map.spills || []).map((S, k) => ({ seed: k * 1.7 + 1, ...S }));
-  return addRoutes(T, map.routes || [], { catmull, sampleOf, dropBits });
+  return addRoutes(T, map.routes || [], { stretch, straight, sampleOf, dropBits });
 }
 
 export function buildRacingLine(T) {

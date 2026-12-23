@@ -1,9 +1,17 @@
-// The four cups you race for, as toy-sized models: a sippy cup, an egg cup, a tea cup and
-// a proper gold one. Each stands on y = 0 and is about 4.5 tall. Drawn by stage.js.
+// The five cups you race for, as toy-sized models: a paper cup, a sippy cup, an egg cup, a tea cup
+// and a proper gold one. Each stands on y = 0 and is about 4.5 tall. Drawn by stage.js.
 import * as THREE from 'three';
 import { shape, join, lathe, dense, curvy, ball, rod, ring, rbox, tube, kitMaterial, TAU, HALF } from '../shapes.js';
 
 const DARK = 0x151a3a;
+
+function paper() {
+  const stripe = (x, y, z) => (Math.sin(Math.atan2(x, z) * 9) > 0 ? 0xf2604c : 0xffffff), W = { c: 0xffffff, r: 0.6 };
+  return [
+    shape(new THREE.CylinderGeometry(1.72, 1.2, 3.1, 108, 20, true), { c: stripe, r: 0.65 }, 0, 1.6, 0), shape(rod(1.21, 0.1, 1.21, 48), W, 0, 0.06, 0), shape(ring(1.74, 0.11, 64), W, 0, 3.15, 0, HALF),
+    shape(rod(1.64, 0.06, 1.64, 56), { c: 0xffa53a, r: 0.12 }, 0, 2.72, 0), shape(tube([[-0.5, 1.2, 0.2], [-0.15, 3.4, 0.05], [0.12, 4.35, -0.05], [0.42, 4.68, -0.12], [1.15, 4.86, -0.3]], 0.17, 40, 14), { c: (x, y) => (Math.sin(y * 13 + x * 4) > 0.2 ? 0x2f7fd0 : 0xffffff), r: 0.4 }), // lemonade, and a bendy straw
+  ];
+}
 
 function sippy() {
   const YELLOW = { c: (x, y) => (y > 0.95 && y < 1.75 ? 0xffffff : 0xffcf33), r: 0.32 }, RED = { c: 0xf0453a, r: 0.3 }, star = [];
@@ -49,7 +57,7 @@ function gold() {
   ];
 }
 
-const KINDS = { sippy, egg, tea, gold }, SCALE = { egg: 0.84, tea: 1.04, gold: 0.98 }, made = {}; let kit = null, shut = null;
+const KINDS = { paper, sippy, egg, tea, gold }, SCALE = { egg: 0.84, tea: 1.04, gold: 0.98 }, made = {}; let kit = null, shut = null;
 // The model for a cup. Locked ones are only a dark shape.
 export function cupModel(id, noise, locked) {
   kit ||= kitMaterial(noise, { env: 0.9 }); shut ||= new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.55, envMapIntensity: 0.5 });

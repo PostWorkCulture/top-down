@@ -1,7 +1,7 @@
 // Draws Dad's garage: a scarred wooden bench under a warm lamp, machines that all keep one beat, and a cold concrete floor far below.
 import * as THREE from 'three';
 import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tube, pill, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, plank, under, tunnel, skin, vault, surface, poster, text, rand, land, falling, signal, frameAt } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, plank, under, tunnel, surface, poster, text, rand, land, falling, signal, frameAt } from '../stage-kit.js';
 import { STEEL, DARK, RED, YEL, PINE, OAK, tin, KINDS, SOLIDS, crowd, crowdColors, mouse, props, breaks, bits, claw, handle, blade, jaw } from './workbench-things.js';
 import { launcher, jumpAt } from '../launch.js';
 
@@ -63,7 +63,7 @@ export async function build(ctx) {
   });
   // Drawers left open on the toolbox, with the road running through the middle of it
   const box = T.covers.find((C) => C.kind === 'toolbox'), mid = (box.from + box.to) >> 1, F = frameAt(T, mid); stage.group.add(F);
-  stage.add([S(rbox(34, 1.4, 44, 0.6, 3), { c: 0xb02a20, r: 0.3 }, 0, 14.3, 0), S(tube([[0, 14, -13], [0, 21, -11], [0, 21, 11], [0, 14, 13]], 1.2, 30, 12), STEEL), ...[0, 1].flatMap((k) => { const y = 3.4 + k * 5.2, x = 21 + k * -3; return [S(rbox(13, 4.4, 40, 0.7, 2), { c: 0xd8352a, r: 0.28 }, x, y, 0), S(rbox(11.4, 0.5, 38, 0.2, 1), { c: 0x3a0f0c, r: 0.9 }, x, y + 2.1, 0), S(rbox(1, 1, 14, 0.4, 2), STEEL, x + 6.9, y, 0), ...range(5, (q) => S(rod(0.8, 9, 0.8, 8).rotateZ(HALF), q % 2 ? YEL : STEEL, x, y + 2.7, -15 + q * 7))]; })], { parent: F });
+  stage.add([...[0, 1].flatMap((k) => { const y = 3.4 + k * 5.2, x = 21 + k * -3; return [S(rbox(13, 4.4, 40, 0.7, 2), { c: 0xd8352a, r: 0.28 }, x, y, 0), S(rbox(11.4, 0.5, 38, 0.2, 1), { c: 0x3a0f0c, r: 0.9 }, x, y + 2.1, 0), S(rbox(1, 1, 14, 0.4, 2), STEEL, x + 6.9, y, 0), ...range(5, (q) => S(rod(0.8, 9, 0.8, 8).rotateZ(HALF), q % 2 ? YEL : STEEL, x, y + 2.7, -15 + q * 7))]; })], { parent: F });
   // A skateboard over the garage floor
   stage.add(put([S(rbox(board.w, 2.2, board.d, 1, 4), { c: (x, y) => (y > 0 ? 0x232428 : 0xe0a050), r: 0.9 }, 0, 13.6, 0), ...[-1, 1].flatMap((s) => [S(rbox(22, 2.2, board.d - 4, 1, 4), { c: 0x232428, r: 0.9 }, s * (board.w / 2 + 7), 16.4, 0, 0, 0, s * 0.3), ...range(4, (k) => S(rod(0.7, 0.4, 0.7, 8), STEEL, s * 34 + (k % 2 ? 3 : -3), 14.8, k < 2 ? 3 : -3))])], board.x, FLOOR, board.z, board.turn));
   const deck = picture(1024, 256, (g, w, h) => { g.fillStyle = '#232428'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff5a2a'; g.beginPath(); g.moveTo(0, h); g.lineTo(w * 0.36, 0); g.lineTo(w * 0.52, 0); g.lineTo(w * 0.16, h); g.fill(); g.fillStyle = '#ffd21e'; g.beginPath(); g.moveTo(w * 0.2, h); g.lineTo(w * 0.56, 0); g.lineTo(w * 0.62, 0); g.lineTo(w * 0.26, h); g.fill(); g.fillStyle = '#fff'; text(g, 170); g.fillText('Grip', w * 0.76, h * 0.55); }); stage.show(poster(deck, board.w - 8, board.d - 3, board.x, FLOOR + 14.78, board.z, -HALF, 0, 0, { roughness: 0.95 }));

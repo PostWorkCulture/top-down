@@ -1,20 +1,20 @@
 // Draws the sushi bar at night: neon in a wet black counter, conveyor belts with glowing arrows, and supper to drive through.
 import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
-import { Stage, StageParty, wallsOf, tunnel, skin, vault, plank, under, along, land, poster, text, rand, belt, slides, signal, frameAt } from '../stage-kit.js';
+import { Stage, StageParty, wallsOf, plank, under, land, poster, text, rand, belt, slides, signal, frameAt } from '../stage-kit.js';
 import { NORI, RICE, SALMON, TUNA, CUKE, LACQ, BLACK, GOLD, BAMBOO, CHINA, KINDS, SOLIDS, crowd, crowdColors, prawn, props, breaks, bits, plate, cleaver } from './sushi-things.js';
 import { launcher, flap, stack, jumpAt, voice } from '../launch.js';
 
 export const look = {
   background: 0x0d0a14, env: 0.5, sunDir: [-0.34, 0.9, 0.12], hemi: [0x7a86c8, 0x5a2a2a, 0.62], sun: [0xffd9a4, 2.7],
   // Paper lanterns overhead, and pink and blue neon from the far wall
-  shade: `vec2 g = w.xz / 118. + vec2(.5, .12); vec2 q = fract(g) - .5; float pool = smoothstep(.62, .05, length(q)); vec3 warm = mix(vec3(.62,.58,.74), vec3(1.2,1.06,.86), pool); float up = smoothstep(120., -330., w.z); warm += up * mix(vec3(.34,.02,.2), vec3(.0,.2,.34), smoothstep(-90., 110., w.x)); c *= warm;`,
+  shade: `vec2 g = w.xz / 118. + vec2(.5, .12); vec2 q = fract(g) - .5; float pool = smoothstep(.62, .05, length(q)); vec3 warm = mix(vec3(.62,.58,.74), vec3(1.2,1.06,.86), pool); float up = smoothstep(120., -330., w.z); warm += up * vec3(.1,.04,.08); c *= warm;`,
 };
 
 const DECK = -0.4, BOARD = -26, FLOOR = -112;
 const walls = wallsOf((L) => {
   const cane = (c) => [S(rod(0.95, L - 0.04, 0.95, 18).rotateZ(HALF), { c, r: 0.35 }, 0, 0.95, 0), ...[-0.3, 0.12, 0.44].map((k) => S(rod(1.04, 0.34, 1.04, 18).rotateZ(HALF), { c: 0xd8c27a, r: 0.5 }, k * L, 0.95, 0))];
-  return { straight: [cane(0x5a9a3a), cane(0x76ac48), cane(0x5a9a3a), cane(0x8ab456)], bend: range(4, (k) => (k % 2 ? [S(rbox(L / 4 - 0.1, 1.9, 1.8, 0.7, 2), { c: 0xe0dcd2, r: 0.4 }, (k - 1.5) * (L / 4), 0.95, 0), S(rbox(L / 4 - 0.06, 0.7, 1.86, 0.34, 1), { c: 0xff6a9c, r: 0.4 }, (k - 1.5) * (L / 4), 1.66, 0)] : [S(rbox(L / 4 - 0.1, 1.3, 1.8, 0.5, 2), RICE, (k - 1.5) * (L / 4), 0.65, 0), S(rbox(L / 4, 0.8, 1.95, 0.36, 1), SALMON, (k - 1.5) * (L / 4), 1.6, 0)])).flat(), air: [S(rod(0.6, L, 0.6, 14).rotateZ(HALF), LACQ, 0, 1.6, 0), S(rod(0.36, 1.9, 0.36, 10), GOLD, 0, 0.8, 0)] };
+  return { straight: [cane(0x5a9a3a), cane(0x76ac48), cane(0x5a9a3a), cane(0x8ab456)], bend: range(4, (k) => (k % 2 ? [S(rbox(L / 4 - 0.1, 1.9, 1.8, 0.7, 2), { c: 0xf2ede2, r: 0.4 }, (k - 1.5) * (L / 4), 0.95, 0)] : [S(rbox(L / 4 - 0.1, 1.3, 1.8, 0.5, 2), RICE, (k - 1.5) * (L / 4), 0.65, 0), S(rbox(L / 4, 0.8, 1.95, 0.36, 1), SALMON, (k - 1.5) * (L / 4), 1.6, 0)])).flat(), air: [S(rod(0.6, L, 0.6, 14).rotateZ(HALF), LACQ, 0, 1.6, 0), S(rod(0.36, 1.9, 0.36, 10), GOLD, 0, 0.8, 0)] };
 });
 
 export async function build(ctx) {
@@ -25,11 +25,11 @@ export async function build(ctx) {
   stage.sheet(map.table, DECK, `vec4 a = n(p * .0052), b = n(vec2(p.x * .06, p.y * .0052)), c = n(p * .09); float g = sin((b.r * 6. + p.x * .13 + a.g * 2.) * 3.); col = mix(vec3(.02,.007,.011), vec3(.06,.014,.016), g * .25 + .35 + b.g * .3); rough = .2 + c.r * .1; gH = g * .02 * show;
     float wet = smoothstep(.47, .58, soft(p * .0052 + .2).b); rough = mix(rough, .07, wet);
     // The signs on the far wall, smeared down the counter
-    vec2 r = vec2(p.x * .0085 + (soft(p * .011).r - .5) * .05, p.y * .0011); float s1 = smoothstep(.46, .66, soft(r).r), s2 = smoothstep(.48, .68, soft(r * 1.27 + .41).g), s3 = smoothstep(.54, .72, soft(r * .9 + .77).b); glow = (vec3(.5,.03,.2) * s1 + vec3(.02,.2,.4) * s2 + vec3(.42,.2,.04) * s3) * (.08 + wet * .3) * (.86 + .14 * c.b);
+    vec2 r = vec2(p.x * .0085 + (soft(p * .011).r - .5) * .05, p.y * .0011); float s1 = smoothstep(.46, .66, soft(r).r), s2 = smoothstep(.48, .68, soft(r * 1.27 + .41).g), s3 = smoothstep(.54, .72, soft(r * .9 + .77).b); glow = (vec3(.5,.03,.2) * s1 + vec3(.02,.2,.4) * s2 + vec3(.42,.2,.04) * s3) * (.025 + wet * .1) * (.86 + .14 * c.b);
     vec2 q = abs(p - vec2(${(x0 + x1) / 2}., ${(z0 + z1) / 2}.)) - vec2(${(x1 - x0) / 2 - 9}., ${(z1 - z0) / 2 - 9}.); float box = max(q.x, q.y), gold = line(box, .7) + line(box + 3.4, .22); col = mix(col, vec3(.85,.55,.14), clamp(gold, 0., 1.)); rough = mix(rough, .25, clamp(gold, 0., 1.));`, { body: BLACK, thick: 16, edge: 3, env: 0.7 });
   const bd = map.ground[1].box; stage.sheet(bd, BOARD - 0.02, `vec4 a = n(vec2(p.x * .0048, p.y * .06)), b = n(vec2(p.x * .02, p.y * .3)), c = n(p * .01); float w = 44., k = floor(p.y / w); float g = sin((a.r * 8. + p.y * .2 + k * 2.) * 3.2); col = mix(vec3(.46,.3,.15), vec3(.62,.44,.24), g * .25 + .4 + b.r * .3) * (.86 + h(k) * .16 + c.r * .12); rough = .6 + b.g * .15; gH = g * .05 * show; float gap = smoothstep(.97, 1., abs(fract(p.y / w) - .5) * 2.); col *= 1. - gap * .5; gH -= gap * .6;
     for (int i = 0; i < 26; i++) { float f = float(i); vec2 q = vec2(${bd[0]}., ${bd[1]}.) + vec2(h(f * 3.7), h(f * 9.1)) * vec2(${bd[2] - bd[0]}., ${bd[3] - bd[1]}.); float t = h(f * 5.3) * .7 - .35, l = 10. + h(f) * 26.; float d = seg(p, q, q + vec2(cos(t), sin(t)) * l); float m = smoothstep(.34, .06, d) * show; col *= 1. - m * .45; gH -= m * .8; }`, { body: BAMBOO, thick: 10, edge: 2.4, env: 0.35 });
-  stage.floor(`vec2 q = vP / 40., f = abs(fract(q) - .5); float id = h(floor(q)); c = mix(vec3(.02,.016,.03), vec3(.05,.035,.06), id) * (1. - smoothstep(.45, .5, max(f.x, f.y)) * .6); vec2 r = vec2(vP.x * .006, vP.y * .0014); c += vec3(.3,.02,.14) * smoothstep(.5, .85, n(r).r) + vec3(.01,.13,.24) * smoothstep(.5, .85, n(r * 1.4 + .3).g) + vec3(.24,.12,.03) * smoothstep(.6, .9, n(r + .6).b);`, { y: FLOOR });
+  stage.floor(`vec2 q = vP / 40., f = abs(fract(q) - .5); float id = h(floor(q)); c = mix(vec3(.02,.016,.03), vec3(.05,.035,.06), id) * (1. - smoothstep(.45, .5, max(f.x, f.y)) * .6); vec2 r = vec2(vP.x * .006, vP.y * .0014); c += vec3(.05,.045,.09) * smoothstep(.5, .85, n(r).r) + vec3(.01,.05,.09) * smoothstep(.5, .85, n(r * 1.4 + .3).g);`, { y: FLOOR });
   // Bar stools, and the posts under the board
   stage.add([...range(5, (k) => [x1 + 44, -230 + k * 116]), ...range(3, (k) => [x0 - 46, -230 + k * 116]), ...range(3, (k) => [120 + k * 70, z1 + 70])].flatMap(([x, z]) => [S(rod(24, 9, 24, 44), LACQ, x, -46, z), S(ring(24, 1.6, 48, 8).rotateX(HALF), GOLD, x, -49, z), S(rod(3, 64, 3, 16), GOLD, x, -80, z)])); stage.add([[bd[0] + 20, bd[1] + 20], [bd[2] - 20, bd[1] + 20], [bd[0] + 20, bd[3] - 20], [bd[2] - 20, bd[3] - 20]].map(([x, z]) => S(rbox(16, 80, 16, 2, 2), BLACK, x, BOARD - 48, z)));
   // Crushed ice, piled up
@@ -53,14 +53,8 @@ export async function build(ctx) {
   const dishes = (w, h, d, look) => [S(lathe([[0, h * 0.42], [w * 0.4, h * 0.42], [w * 0.55, h * 0.5], [w * 0.565, h * 0.42], [w * 0.4, -h * 0.5], [0, -h * 0.5]], 40), look), S(ring(w * 0.555, 0.22, 44, 6).rotateX(HALF), GOLD, 0, h * 0.46, 0)];
   stack(stage, 6, 10, { high: 2.8, long: 21, looks: [{ c: 0xd8323a, r: 0.2 }, { c: 0x2a62b8, r: 0.2 }, { c: 0xe0a02c, r: 0.2 }, { c: 0x2f9a6a, r: 0.2 }, { c: 0xd4d0c4, r: 0.2 }, { c: 0x2a2430, r: 0.2 }], layer: dishes });
 
-  /* ---------- Through things ---------- */
-  const of = (k) => T.covers.find((C) => C.kind === k), steam = of('steamers'), lamp = of('lantern');
-  stage.covers({
-    steamers: (C) => tunnel(T, C, { w: 13.2, h: 11.8, t: 1.6, sq: 0.86, look: BAMBOO, lining: 0x9a7a48, ribs: { n: 6, t: 0.9, look: { c: 0xb88a48, r: 0.6, g: 'wood' }, up: 0.2 }, ends: { look: { c: 0xa87a3c, r: 0.6 }, t: 1.4, up: 0.3 } }),
-    lantern: (C) => tunnel(T, C, { w: 13.2, h: 12, t: 1.2, sq: 1, look: { c: 0xe0301e, r: 0.9, g: 'paper', e: 0.75 }, lining: 0xffb060, ribs: { n: 9, t: 0.34, look: { c: 0x7a140c, r: 0.8 }, up: 0.1 }, ends: { look: BLACK, t: 1.7, up: 0.2 } }),
-  });
-  { const mid = Math.round((steam.from + steam.to) / 2), f = frameAt(T, mid, 0, 12); stage.group.add(f); stage.add([...[0, 9].flatMap((y) => [S(rod(15 - y * 0.12, 8, 15 - y * 0.12, 46), BAMBOO, 0, y + 5, 0), S(ring(15 - y * 0.12, 0.8, 48, 8).rotateX(HALF), { c: 0xb88a48, r: 0.6 }, 0, y + 8.4, 0), S(ring(15 - y * 0.12, 0.8, 48, 8).rotateX(HALF), { c: 0xb88a48, r: 0.6 }, 0, y + 1.6, 0)]), S(rod(13, 0.6, 13, 40), { c: 0xc89c5a, r: 0.8 }, 0, 16.4, 0), ...range(6, (k) => { const q = k ? 7.4 : 0, a = (k / 5) * TAU, x = Math.cos(a) * q, z = Math.sin(a) * q; return [S(ball(3.6, 24, 16).scale(1, 0.78, 1), { c: 0xe0dcd0, r: 0.6 }, x, 19, z), ...range(6, (j) => S(ball(0.7, 8, 6), { c: 0xd0cabc, r: 0.6 }, x + Math.cos(j * 1.05) * 1.1, 21.7, z + Math.sin(j * 1.05) * 1.1)), S(ball(0.5, 8, 6), TUNA, x, 22.1, z)]; }).flat()], { parent: f }); stage.puff = f.position; }
-  { const tex = picture(1024, 512, (g, w, h) => { g.fillStyle = '#e0301e'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a0c0a'; text(g, 330, 'italic 800'); g.fillText('OPEN', w / 2, h * 0.54); }); stage.show(skin(T, lamp.from + 4, lamp.to - 4, vault(31, 14.6, 13.4, -0.5, 1), [0.26, 0.74], tex, 1, 0.3, { emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 })); }
+  /* ---------- Beside the road ---------- */
+  { const f = new THREE.Group(); f.position.set(157, DECK - 1, -214); stage.group.add(f); stage.add([...[0, 9].flatMap((y) => [S(rod(15 - y * 0.12, 8, 15 - y * 0.12, 46), BAMBOO, 0, y + 5, 0), S(ring(15 - y * 0.12, 0.8, 48, 8).rotateX(HALF), { c: 0xb88a48, r: 0.6 }, 0, y + 8.4, 0), S(ring(15 - y * 0.12, 0.8, 48, 8).rotateX(HALF), { c: 0xb88a48, r: 0.6 }, 0, y + 1.6, 0)]), S(rod(13, 0.6, 13, 40), { c: 0xc89c5a, r: 0.8 }, 0, 16.4, 0), ...range(6, (k) => { const q = k ? 7.4 : 0, a = (k / 5) * TAU, x = Math.cos(a) * q, z = Math.sin(a) * q; return [S(ball(3.6, 24, 16).scale(1, 0.78, 1), { c: 0xe0dcd0, r: 0.6 }, x, 19, z), ...range(6, (j) => S(ball(0.7, 8, 6), { c: 0xd0cabc, r: 0.6 }, x + Math.cos(j * 1.05) * 1.1, 21.7, z + Math.sin(j * 1.05) * 1.1)), S(ball(0.5, 8, 6), TUNA, x, 22.1, z)]; }).flat()], { parent: f }); stage.puff = f.position; }
   // The menu you drive up
   { const a = Math.round(27.0 / map.points.length * T.n), i = T.u.findIndex((u) => u >= 27.2), f = frameAt(T, i, 0, -1.7); void a; f.rotation.order = 'YXZ'; f.rotation.x = Math.atan(T.slope[i]); stage.group.add(f); stage.add([S(rbox(40, 1.4, 96, 0.6, 3), LACQ, 0, 0, -4), S(rbox(36, 1.5, 91, 0.4, 2), { c: 0xe4d8bc, r: 0.8, g: 'paper' }, 0, 0.1, -4), ...range(11, (k) => [-1, 1].map((s) => [0, 1, 2].map((j) => S(rbox(0.5, 0.2, 4.4 + ((k + j) % 3), 0.08, 1), { c: j ? 0x2a1c18 : 0xb3202c, r: 0.8 }, s * (14.6 + j * 1.1), 0.95, -44 + k * 8)))).flat(2)], { parent: f }); }
   // Cloth hanging in the doorway back to the start

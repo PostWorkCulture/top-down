@@ -30,7 +30,7 @@ export default {
     [14, 26, 0],
     [-36, 44, 0, { wild: false }],
     [-90, 62, 0],
-    [-124, 104, 0, { jump: true, spring: 1.75 }], // the big drum bounces you up on to the speakers
+    [-124, 104, 0, { jump: true, spring: true }], // the big drum bounces you up on to the speakers
     [-118, 156, 14],
     [-76, 192, 14],
     [-46, 236, 15, { jump: true }], // off the top of them, down to the rug
@@ -49,7 +49,7 @@ export default {
     { kind: 'spindle', x: -76, z: -196, r: 3.4, h: 6 },
     { kind: 'pedal', x: -72, z: 318, w: 22, d: 30, h: 8, turn: 0.2, tone: 0 }, { kind: 'pedal', x: 34, z: 326, w: 22, d: 30, h: 8, turn: -0.25, tone: 1 }, { kind: 'pedal', x: 6, z: 402, w: 30, d: 22, h: 8, turn: 0.1, tone: 2 }, { kind: 'phones', x: 72, z: 330, r: 14, h: 10 }, { kind: 'mic', x: -58, z: 384, w: 52, d: 11, h: 11, turn: 0.35 },
   ],
-  covers: [{ kind: 'tuba', u: [4.45, 5.3] }, { kind: 'bassdrum', u: [7.15, 7.7] }],
+  covers: [{ kind: 'tuba', u: [4.45, 5.3] }],
   routes: [
     { name: 'Across the record', from: 6.5, to: 13.3, width: 4.6, surf: 'vinyl', edge: 'drop', drop: false, land: 'stage', look: 'none', ai: 0.25, points: [[-32, -252, 0], [-62, -224, 0], [-87, -192, 0], [-78, -156, 0], [-52, -128, 0]] },
     { name: 'Guitar neck', from: 18.35, to: 22.54, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'stage', look: 'neck', bridge: true, ai: 0.25, points: [[-71.3, 70.3, 3], [-69.2, 103.4, 7, { edge: 'drop' }], [-71, 142.9, 11], [-68.9, 163.2, 13.6]] },
@@ -74,6 +74,7 @@ export default {
     { kind: 'gramophone', x: -162, z: 196, r: 18, h: 36 }, { kind: 'bongos', x: -168, z: -104, r: 15, h: 16 }, { kind: 'crate', x: -166, z: -294, r: 14, h: 18 }, { kind: 'tonearm', x: 6, z: -196, r: 12, h: 12 }, { kind: 'micstand', x: 166, z: -286, r: 12, h: 36 }, { kind: 'amp', x: 166, z: 150, w: 38, d: 24, h: 30, turn: -0.12 },
     { kind: 'tambourine', x: -96, z: 398, y: RUG, r: 16, h: 6 }, { kind: 'score', x: 156, z: 416, y: RUG, w: 40, d: 26, h: 2, turn: 0.2 }, { kind: 'capo', x: -98, z: 286, y: RUG, r: 10, h: 6 },
   ],
+  calm: 0.6, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.5, side: -1, n: 24, spread: 11 },
     { u: 5.9, side: 1, n: 22, spread: 8 },

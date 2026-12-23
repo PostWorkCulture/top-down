@@ -37,7 +37,7 @@ export default {
     [-8, 316, PATCH],
     [-42, 352, PATCH],
     [-86, 340, PATCH + 0.3, { wild: false, surf: 'tarmac' }],
-    [-99, 296, PATCH + 0.3, { jump: true, spring: 1.95 }], // the toadstool bounces you back up over the hedge
+    [-99, 296, PATCH + 0.3, { jump: true, spring: true }], // the toadstool bounces you back up over the hedge
     [-97, 204, 0.4],
     [-96, 178, 0],
     [-96, 150, 0],
@@ -50,7 +50,7 @@ export default {
     { kind: 'stump', x: 52, z: -78, r: 9, h: 8 }, { kind: 'rock', x: -10, z: -112, r: 7, h: 7 }, { kind: 'rock', x: -26, z: -48, r: 6, h: 6 },
     { kind: 'cabbage', x: -38, z: 300, r: 10, h: 9 }, { kind: 'cabbage', x: 28, z: 306, r: 10, h: 9 }, { kind: 'cabbage', x: 18, z: 352, r: 9, h: 8 }, { kind: 'pumpkin', x: -58, z: 320, r: 10, h: 10 }, { kind: 'pumpkin', x: -24, z: 386, r: 12, h: 12 }, { kind: 'cabbage', x: -78, z: 382, r: 9, h: 8 },
   ],
-  covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [17.7, 18.5] }],
+  covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [17.7, 18.5], open: 4, hoops: 4 }],
   routes: [
     { name: 'Hosepipe', from: 7.4, to: 11.85, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', ai: 0.25, points: [[55, -248.6, 0], [85.4, -218.5, 0], [103.9, -178.7, 0]] },
     { name: 'Flowerpot jump', from: 16.62, to: 21.35, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', look: 'pot', bridge: true, ai: 0.25, points: [[117.4, 39.8, 1.4, { drop: 'right' }], [112.6, 76.3, 3, { jump: true }], [88, 113.7, 1.8, { drop: false }], [68, 134.2, 0.6]] },
@@ -74,6 +74,7 @@ export default {
     { kind: 'birdbath', x: -140, z: -178, r: 17, h: 24 }, { kind: 'lantern', x: 168, z: -20, r: 9, h: 28 }, { kind: 'pots', x: 164, z: 186, r: 18, h: 22 }, { kind: 'daisy', x: 96, z: 196, r: 6, h: 32 },
     { kind: 'canes', x: 74, z: 372, y: PATCH, r: 20, h: 40 }, { kind: 'carrots', x: 72, z: 268, y: PATCH, w: 44, d: 28, h: 7 }, { kind: 'scarecrow', x: -152, z: 372, y: PATCH, r: 14, h: 44 }, { kind: 'fork', x: -150, z: 286, y: PATCH, r: 7, h: 40 },
   ],
+  calm: 0.3, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.5, side: 1, n: 24, spread: 11 },
     { u: 6.6, side: -1, n: 22, spread: 9 },

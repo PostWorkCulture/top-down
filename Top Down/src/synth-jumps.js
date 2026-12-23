@@ -99,6 +99,19 @@ function gong() { // the chef is in a hurry
   const S = stereo(2.8); for (const [f, k, a] of [[98, 1.4, 0.9], [147, 1.7, 0.8], [231, 2, 0.7], [318, 2.3, 0.55], [446, 2.8, 0.42], [587, 3.4, 0.32], [812, 4.4, 0.24]]) place(S, slide(2.7, (t) => f * (1 - 0.018 * Math.exp(-t * 6)), (t) => a * Math.min(1, t * (f > 300 ? 14 : 200)) * Math.exp(-t * k)), 0, 0.7, rnd(-0.6, 0.6)); clash(S, 0.01, 0.22); return done(S, 0.3);
 }
 
+function lid(v) { // Picnic: the lid of a jam jar pops up under you
+  const S = stereo(1), m = v ? 1.06 : 0.97; place(S, rung([[690, 22, 1], [1480, 34, 0.7], [2960, 52, 0.4]], 0.3, 1, m), 0, 0.8); place(S, thud(0.09, 1500, 46), 0, 1.8); place(S, slide(0.22, (t) => 240 + 1500 * t, (t) => Math.min(1, t * 90) * Math.exp(-t * 16)), 0.01, 1); place(S, rung([[1240, 26, 0.8], [2610, 40, 0.4]], 0.25, 1, m), 0.09, 0.4, 0.25); tune(S, [79, 83, 86], 0.08, 0.06, 0.4); return done(S);
+}
+function plunger(v) { // Chess: you hit the button on top of the clock, and the other side starts to tick
+  const S = stereo(1.2); place(S, thud(0.06, 2400, 80), 0, 2); place(S, rung([[420, 24, 1], [980, 36, 0.6], [2200, 60, 0.4]], 0.25), 0, 0.9); place(S, rung([[1760, 5, 0.6], [3530, 8, 0.25]], 0.9), 0.05, 0.6); for (let k = 0; k < 5; k++) place(S, rung([[k % 2 ? 1900 : 2500, 90, 1], [5200, 150, 0.4]], 0.06), 0.22 + k * 0.16, 0.5, k % 2 ? 0.3 : -0.3); if (v) place(S, pluck(91), 0.1, 0.4); return done(S);
+}
+function poof(v) { // Bedtime: a fat pillow, sat on hard, and the feathers coming down
+  const S = stereo(1.1); place(S, thud(0.42, 360, 11), 0, 2.6); place(S, puff(0.5, 900, 8, 0.5), 0.01, 0.9); place(S, slide(0.6, (t) => 150 + (v ? 300 : 260) * Math.min(1, t * 2.4), (t) => 0.5 * Math.min(1, t * 30) * Math.min(1, (0.6 - t) * 8) * Math.exp(-t * 2)), 0.03, 0.7); for (let k = 0; k < 12; k++) place(S, shape(high(noise(secs(0.09)), 3600), (t) => Math.sin((Math.PI * t) / 0.09) ** 2), 0.2 + R() * 0.7, 0.12, rnd(-0.8, 0.8)); tune(S, [76, 79, 84], 0.1, 0.07, 0.3); return done(S, 0.12, 1.1);
+}
+function scoop(v) { // Sandpit: a plastic spade flicks up, and the sand goes with it
+  const S = stereo(1.1), m = v ? 1.05 : 0.96; place(S, rung([[310, 13, 1], [740, 22, 0.7], [1530, 38, 0.4]], 0.45, 1, m), 0, 0.9); place(S, thud(0.1, 1300, 40), 0, 1.7); spring(S, 0.01, 176, { rate: 13, len: 0.7, wob: 0.24, metal: 0, gain: 0.6, dies: 5 }); place(S, shape(high(noise(secs(0.9)), 2600), (t) => Math.min(1, t * 26) * Math.exp(-t * 5)), 0.02, 0.5); tune(S, [74, 78, 81, 86], 0.08, 0.055, 0.36); return done(S);
+}
+
 /* ---------- Heard as you get near ---------- */
 const mower = () => { // a small motor and its blades
   const S = loopy([[(n) => band(n, 1900, 0.6, true), 0.22], [(n) => low(n, 320, true), 0.7]], 0), beat = (t) => 0.55 + 0.45 * Math.sin(TAU * 23 * t); return level(S.map((d, s) => d.map((v, i) => { const t = i / RATE, p = TAU * 92 * t; return v * beat(t) * 1.4 + beat(t) * 0.5 * (Math.sin(p) + 0.7 * Math.sin(2 * p + s) + 0.5 * Math.sin(3 * p) + 0.3 * Math.sin(5 * p + s)); })));
@@ -112,4 +125,5 @@ export const jumpSounds = () => Object.fromEntries([
   ...on(['music'], { drumhead: [drumhead, 2], crackle: [crackle, 1, true] }), ...on(['garden'], { toadstool: [toadstool, 2], sprinkler: [sprinkler, 1], mower: [mower, 1, true] }), ...on(['sushi'], { chopsticks: [chopsticks, 2], chop: [chop, 2], gong: [gong, 1], rollers: [rollers, 1, true] }),
   ...on(['pinball'], { flipper: [flipper, 2], coil: [coil, 1] }), ...on(['xmas'], { jackbox: [jackbox, 2] }), ...on(['golf'], { volcano: [volcano, 2], spout: [spout, 2], sails: [sails, 1, true] }), ...on(['maze'], { seesaw: [seesaw, 2] }), ...on(['cake'], { mallow: [mallow, 2] }),
   ...on(['workbench'], { mousetrap: [mousetrap, 2], hammer: [hammer, 3], buzzsaw: [buzzsaw, 2], vice: [vice, 1] }), ...on(['breakfast'], { toaster: [toaster, 2], flop: [flop, 2] }), ...on(['desk'], { ruler: [ruler, 2], stapler: [stapler, 2] }), ...on(['island'], { geyser: [geyser, 1] }), ...on(['bath'], { squeak: [squeak, 2], board: [board, 2] }), ...on(['lab'], { acid: [acid, 2] }), ...on(['pool'], { armchair: [armchair, 2] }),
+  ...on(['picnic'], { lid: [lid, 2] }), ...on(['chess'], { plunger: [plunger, 2] }), ...on(['bed'], { poof: [poof, 2] }), ...on(['sandpit'], { scoop: [scoop, 2] }),
 ]);

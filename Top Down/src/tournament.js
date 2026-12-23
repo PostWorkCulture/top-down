@@ -1,4 +1,4 @@
-// The tournament: four cups of four races, getting harder as you go.
+// The tournament: five cups of four races, getting harder as you go.
 // Points add up over the cup, and the top three open the next one. Rules and saving only,
 // no drawing. Progress is kept in the browser.
 import { plain } from './layouts.js';
@@ -10,10 +10,12 @@ import { plain } from './layouts.js';
 // Four races a cup, no map twice in one cup, and every map in at least one. Rivals keep coming off Music room and Garden
 // backwards, and Crazy golf by its short cuts, so those are left out of the cups that would need it.
 export const CUPS = [
+  { id: 'paper', name: 'Paper Cup', grade: 'Warm-up', line: 'Four gentle tracks to find your feet on.', level: { pace: 0.86, slot: 1, lead: 4, rivals: { lag: 0.12, chase: 0, eager: 6 } },
+    races: [{ map: 'picnic', laps: 3, shut: [0, 1] }, { map: 'chess', laps: 3, shut: [0, 1] }, { map: 'bed', laps: 3, shut: [0, 1] }, { map: 'sandpit', laps: 3, shut: [0, 1] }] },
   { id: 'sippy', name: 'Sippy Cup', grade: 'Easy', line: 'Main roads only, against friendly rivals.', level: { pace: 0.9, slot: 2, lead: 3, rivals: { lag: 0.1, chase: 0, eager: 4 } },
-    races: [{ map: 'breakfast', laps: 2, shut: [0, 1] }, { map: 'cake', laps: 3, shut: [0, 1] }, { map: 'xmas', laps: 3, shut: [0, 1] }, { map: 'music', laps: 3, shut: [0, 1] }] },
+    races: [{ map: 'sushi', laps: 3, shut: [0, 1] }, { map: 'garden', laps: 3, shut: [0, 1] }, { map: 'xmas', laps: 3, shut: [0, 1] }, { map: 'music', laps: 3, shut: [0, 1] }] },
   { id: 'egg', name: 'Egg Cup', grade: 'Medium', line: 'The short cuts are the main road now.', level: { pace: 0.94, slot: 4, lead: 5, rivals: { lag: 0.08, chase: 0.04, eager: 2 } },
-    races: [{ map: 'maze', laps: 3, via: [0, 1] }, { map: 'sushi', laps: 3, via: [0, 1] }, { map: 'garden', laps: 3, via: [0, 1] }, { map: 'lab', laps: 3, via: [0, 1] }] },
+    races: [{ map: 'breakfast', laps: 2, via: [0, 1] }, { map: 'cake', laps: 3, via: [0, 1] }, { map: 'maze', laps: 3, via: [0, 1] }, { map: 'lab', laps: 3, via: [0, 1] }] },
   { id: 'tea', name: 'Tea Cup', grade: 'Hard', line: 'Every track runs backwards.', level: { pace: 1.02, slot: 6, lead: 2, rivals: { lag: 0.07, chase: 0.06, eager: 1 } },
     races: [{ map: 'pool', laps: 3, reverse: true }, { map: 'workbench', laps: 3, reverse: true, more: -0.02 }, { map: 'golf', laps: 4, reverse: true, more: -0.02 }, { map: 'island', laps: 2, reverse: true, more: 0.03 }] },
   { id: 'gold', name: 'Gold Cup', grade: 'Expert', line: 'Backwards down the short cuts, from the back of the grid.', level: { pace: 1.07, slot: 8, lead: 1, rivals: { lag: 0.02, chase: 0.09, eager: 0.5 } },
@@ -45,7 +47,7 @@ export function load(store = globalThis.localStorage) {
 }
 export function save(S, store = globalThis.localStorage) { try { store?.setItem(KEY, JSON.stringify(S)); } catch { /* private browsing: lasts until the page closes */ } }
 
-export const isOpen = (S, id) => { const i = CUPS.findIndex((c) => c.id === id); return i === 0 || S.best[id] > 0 || S.best[CUPS[i - 1].id] <= PASS; };
+export const isOpen = (S, id) => { const i = CUPS.findIndex((c) => c.id === id); return i === 0 || S.best[id] > 0 || S.runs[id]?.length > 0 || S.best[CUPS[i - 1].id] <= PASS; };
 // The cup to show first: one you are part-way through, else the first you have not passed.
 export const current = (S) => CUPS.find((c) => S.runs[c.id]) || CUPS.find((c) => isOpen(S, c.id) && !(S.best[c.id] <= PASS)) || CUPS.at(-1);
 

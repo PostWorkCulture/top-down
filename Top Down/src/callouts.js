@@ -55,14 +55,14 @@ export class Caller {
     const { t, race, cool } = this, p = race.player, close = near(c); if (v < 9) return;
     this.smashes = this.smashes.filter((s) => t - s.t < 1.3); if (!this.smashes.some((s) => s.c === c)) this.smashes.push({ c, t });
     const heap = this.smashes.filter((s) => Math.hypot(s.c.x - c.x, s.c.z - c.z) < 20);
-    if (heap.length > 2 && close && race.time > 4 && wait(cool, 'heap', 14, t)) { cool.big = t; this.call({ kind: 'crash', text: 'Pile-up!', more: `${heap.length} cars`, rank: 3, mood: 'crash', tune: 'crashed', voice: 'pileup' }); }
+    if (heap.length > 2 && close && race.time > 4 && wait(cool, 'heap', 20, t)) { cool.big = t; this.call({ kind: 'crash', text: 'Pile-up!', more: `${heap.length} cars`, rank: 3, mood: 'crash', tune: 'crashed', voice: 'pileup' }); }
     if (t - (this.struck[c.id] ?? -9) < 0.7) return; // a pickup, train or rock did it, and that has its own words
     this.popped = this.popped.filter((w) => t - w.t < 0.8);
     if (close && !this.popped.some((w) => Math.hypot(w.x - c.x, w.z - c.z) < 12)) { this.popped.push({ x: c.x, z: c.z, t }); this.out.word({ x: c.x, y: c.y, z: c.z, text: crunch(v), kind: 'crash', size: Math.min(1.5, 0.7 + v * 0.03) }); }
     if (v < BIG) return; const other = c.by >= 0 && race.cars[c.by];
     if (wait(cool, `feed${Math.min(c.id, other ? other.id : 99)}`, 1.5, t)) this.out.feed(other ? { by: other.id, how: 'crash', car: c.id } : { by: c.id, how: 'crash' });
-    if (c === p) { if (wait(cool, 'big', 6, t)) this.call({ kind: 'crash', text: 'Big crash!', more: other ? `with ${other.name}` : '', rank: 2, mood: 'crash', tune: 'crashed', voice: `crash-${1 + ((Math.random() * 3) | 0)}` }); }
-    else if (close && v > BIG + 3 && other !== p && wait(cool, 'big', 9, t)) this.call({ kind: 'crash', text: `Big crash for ${c.name}`, rank: 1, mood: 'crash', tune: 'crashed', voice: `crash ${c.name}` });
+    if (c === p) { if (wait(cool, 'big', race.T.map.calmTalk ? 22 : 10, t)) this.call({ kind: 'crash', text: 'Big crash!', more: other ? `with ${other.name}` : '', rank: 2, mood: 'crash', tune: 'crashed', voice: `crash-${1 + ((Math.random() * 3) | 0)}` }); }
+    else if (close && v > BIG + 3 && other !== p && wait(cool, 'big', race.T.map.calmTalk ? 34 : 16, t)) this.call({ kind: 'crash', text: `Big crash for ${c.name}`, rank: 1, mood: 'crash', tune: 'crashed', voice: `crash ${c.name}` });
   }
 
   event(e, near, all) {
@@ -81,7 +81,7 @@ export class Caller {
         if (by === me) this.call({ kind: 'got', rank: 3, mood: 'good', tune: 'got', text: flip ? `Flipped ${c.name}!` : `${c.name}: gone!`, more: how || '', voice: `${flip ? 'flip' : 'off'} ${c.name}` });
         else if (e.car === me) { this.grudge[by] = this.t; this.call({ kind: 'ouch', rank: 3, mood: 'bad', tune: 'ouch', text: flip ? `${this.name(by)} flipped you` : `${this.name(by)} got you`, more: how || '', voice: flip ? `flipped by ${this.name(by)}` : `through ${e.kind}` }); }
       } else if (e.car === me && !flip) this.call({ kind: 'ouch', rank: 2, mood: 'bad', tune: 'ouch', text: 'Off you go!', more: how || '', voice: `through ${e.kind}` });
-      if (e.car !== me && by !== me && !told && near(c) && wait(this.cool, 'roll', 15, this.t)) { this.cool.big = this.t; this.call({ kind: 'crash', rank: 1, mood: 'crash', text: flip ? `${c.name} rolls it!` : `${c.name} is off!`, more: how || '', voice: flip ? `roll-${1 + ((Math.random() * 2) | 0)}` : 'off' }); }
+      if (e.car !== me && by !== me && !told && near(c) && wait(this.cool, 'roll', this.race.T.map.calmTalk ? 34 : 15, this.t)) { this.cool.big = this.t; this.call({ kind: 'crash', rank: 1, mood: 'crash', text: flip ? `${c.name} rolls it!` : `${c.name} is off!`, more: how || '', voice: flip ? `roll-${1 + ((Math.random() * 2) | 0)}` : 'off' }); }
     }
     if (e.type === 'boom') { this.struck[e.car] = this.t; if (e.car === p.id) { this.cool.big = this.t; this.call({ kind: 'ouch', rank: 3, mood: 'bad', tune: 'ouch', text: 'In pieces!', voice: 'pieces' }); } } // missed the way back onto the road
     if (e.type === 'train' || e.type === 'rock' || e.type === 'squash') { this.struck[e.car] = this.t; const c = race.cars[e.car]; if (near(c)) this.out.word({ x: c.x, y: c.y, z: c.z, text: e.type === 'squash' ? 'Splat!' : 'Bang!', kind: 'crash', size: 1.3 }); this.out.feed({ how: e.type, car: e.car }); }

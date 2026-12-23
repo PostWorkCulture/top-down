@@ -32,7 +32,7 @@ export class TableTop {
 
 /* ---------- Cloth and floor ---------- */
 // Gingham cloth: the top, and a skirt hanging over the edge in soft folds.
-export function tableCloth([x0, z0, x1, z1], noise, { red = [0.4, 0.02, 0.024], white = [0.72, 0.68, 0.6], check = 9 } = {}) {
+export function tableCloth([x0, z0, x1, z1], noise, { red = [0.36, 0.085, 0.075], white = [0.6, 0.54, 0.46], check = 9 } = {}) {
   const R = 9, pos = [], nor = [], uv = [], idx = [], ring = [], DROP = 52;
   for (const [cx, cz, a0] of [[x1 - R, z1 - R, 0], [x0 + R, z1 - R, 90], [x0 + R, z0 + R, 180], [x1 - R, z0 + R, 270]]) for (let k = 0; k <= 8; k++) { const a = ((a0 + (k * 90) / 8) * Math.PI) / 180; ring.push([cx + Math.cos(a) * R, cz + Math.sin(a) * R, Math.cos(a), Math.sin(a)]); }
   // Even steps round the edge
@@ -251,7 +251,7 @@ function knife(T, B, kit) {
 
 // Walls: chocolate fingers and shortbread on the straights, candy sticks round the bends.
 function biscuitWalls(T, kit, group) {
-  const lists = { choc: [], short: [], candy: [], crayon: [] }, LEN = 7.1, R = 0.98, WAX = [0xe0202a, 0xffb21c, 0x2c8f5a, 0x2c6fb0, 0xe86a96].map(C); let count = 0;
+  const lists = { choc: [], short: [], candy: [], crayon: [] }, LEN = 7.1, R = 0.98, WAX = [0xe0202a, 0xe0202a, 0x2c6fb0, 0x2c6fb0, 0x2c6fb0].map(C); let count = 0;
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && T.edge[i] !== 'drop' && !(T.cut[i] & bit) && !(T.drop[i] & bit), true)) {
     const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
     for (let k = 0; k < len; k++) {
