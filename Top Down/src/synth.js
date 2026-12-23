@@ -145,25 +145,17 @@ export const grind = () => { // bodywork dragged along a wall
 };
 
 /* ---------- Crashes ---------- */
-// size 0 a knock, 1 a crash, 2 a wreck. A blow and the crumpling after it strike a
-// set of ringing panels; big ones throw glass and send a hubcap rolling.
+// size 0 a nudge, 1 a knock, 2 a proper crash. Soft on purpose: weight and a dull
+// give in the bodywork, like a padded thud. Nothing here rings, or it turns clanky.
 export function crash(size = 1) {
-  const len = [0.55, 1.25, 2.9][size], n = secs(len), exc = new Float32Array(n), hits = [3, 16, 34][size], spread = [0.03, 0.13, 0.27][size];
-  const strike = (at, amp, w) => { const i0 = Math.round(at * RATE), m = Math.round(w * RATE); for (let i = 0; i < m && i0 + i < n; i++) exc[i0 + i] += N() * amp * (1 - i / m) ** 2; };
-  strike(0, 1, 0.006); for (let k = 0; k < hits; k++) { const u = R() ** 1.6; strike(u * spread, rnd(0.2, 0.75) * (1 - u * 0.6), rnd(0.001, 0.005)); }
-  const a = rnd(0.85, 1.2), modes = Array.from({ length: 12 + size * 9 }, () => { const m = 1 + Math.floor(R() * 5), q = 1 + Math.floor(R() * 5), f = 74 * a * (m * m + 1.62 * q * q) * rnd(0.96, 1.04) + 90; return [f, 11 + f / (size ? 190 : 110), 1.5 / (1 + f / 1500), rnd(-0.85, 0.85)]; });
-  const S = ring(exc, modes); level(S, size === 2 ? 1.5 : 1.25);
-  const body = shape(low(noise(n), 520), (t) => Math.exp(-t * (30 - size * 9))), crush = shape(band(exc, 1700, 0.5), () => 1); level(body, 1); level(crush, 1);
-  place(S, body, 0, 0.8 + size * 0.25); place(S, crush, 0, 1); place(S, sub(0.5, 165, 66 - size * 9, 24, 13 - size * 2), 0, 0.42 + size * 0.22);
-  for (const d of S) drive(d, 1.15 + size * 0.2);
-  if (size) { // glass and trim
-    for (let k = 0; k < [0, 26, 110][size]; k++) place(S, ping(rnd(2700, 9200), rnd(70, 320), 0.02 + R() ** 3 * 0.2), 0.03 + R() ** 1.8 * (size === 2 ? 1.3 : 0.5), 1, rnd(-1, 1));
-    for (let k = 0; k < size * 3; k++) place(S, ping(rnd(500, 1600), rnd(18, 50), rnd(0.03, 0.1)), rnd(0.15, 0.45 * size), 1, rnd(-0.9, 0.9));
-  }
-  if (size === 2) { // the hubcap: slower wobbles, then faster and flatter until it stops
-    let t = rnd(0.75, 0.95), gap = 0.17; const f = rnd(880, 1120), pan = rnd(-0.7, 0.7); while (t < len - 0.25 && gap > 0.012) { const g = Math.min(1, gap * 7) * 0.09; for (const [m, d, q] of [[1, 17, 1], [2.32, 26, 0.7], [3.87, 40, 0.45]]) place(S, ping(f * m, d, g * q), t, 1, pan); t += gap; gap *= 0.91; }
-  }
-  return tail(level(S), 0.08);
+  const len = [0.32, 0.55, 1][size], a = rnd(0.9, 1.12), S = two(() => blank(len));
+  const pad = (at, amp, f, k, pan) => place(S, shape(low(band(noise(secs(0.3)), f, 0.6), f * 2.4), (t) => Math.min(1, t * 420) * Math.exp(-t * k)), at, amp, pan); // muffled bump
+  place(S, sub(len, [160, 146, 128][size] * a, [84, 68, 50][size], 30, [28, 20, 12][size]), 0, 0.36);
+  pad(0, 1.7, 470 * a, [40, 28, 19][size], -0.2); pad(rnd(0.008, 0.016), 1.4, 700 * a, [46, 32, 23][size], 0.25); // the two sides meet a hair apart
+  for (let k = 0; k < 4 + size * 2; k++) place(S, ping(rnd(190, 720) * a, rnd(50, 84) - size * 8, rnd(0.08, 0.2)), rnd(0, 0.02), 1, rnd(-0.6, 0.6)); // panels, too damped to ring
+  for (let k = 0; k < [0, 5, 14][size]; k++) { const u = R() ** 1.4; pad(0.03 + u * [0, 0.12, 0.4][size], rnd(0.4, 1) * (1 - u * 0.7), rnd(480, 1250), rnd(45, 90), rnd(-0.7, 0.7)); } // crumpling
+  if (size) place(S, shape(band(noise(secs(len)), 850, 0.6), (t) => Math.min(1, t * 60) * Math.exp(-t * [0, 15, 8][size])), 0.01, 0.4, rnd(-0.3, 0.3)); // paint on paint
+  return tail(level(S.map((d) => low(d, [2200, 2500, 2800][size]))), 0.1);
 }
 export const fender = () => crash(0);
 export const wreck = () => crash(2);

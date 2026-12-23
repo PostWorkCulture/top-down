@@ -163,10 +163,11 @@ export class Sound {
   }
   // A crash of any weight. v is the speed of the hit; mine is false for other people's, where k and pan say how near and which side.
   hit(v, k = 1, pan = 0, mine = true) {
-    if (!this.ready(mine ? 'hit' : 'hit2', v > 16 ? 0.05 : 0.09)) return; const rate = 0.9 + Math.random() * 0.22, far = mine ? 0 : clamp(1 - k, 0, 0.8);
-    if (v < 8) this.play(this.b.fender, (0.16 + v * 0.045) * k, rate * 1.05, pan, 0.12, far);
-    else if (v < 17) this.play(this.b.crash, (0.3 + v * 0.026) * k, rate, pan, 0.2, far);
-    else { this.play(this.b.wreck, Math.min(0.95, 0.5 + v * 0.016) * k, rate, pan, 0.32, far); if (mine) this.dip(0.45, 0.35); if (this.near > 0.25) this.play(this.b.gasp, 0.5 * this.near, 1, 0, 0.4); }
+    const kind = mine ? 'hit' : 'hit2', last = this.at[kind] ?? -9, hard = this.hard?.[kind] ?? 0, now = this.x?.currentTime ?? 0; if (now - last < 0.3 && v < hard * 1.3) return; // two cars leaning on each other are one hit, not ten
+    if (!this.ready(kind, 0.05)) return; (this.hard ??= {})[kind] = v; const rate = 0.92 + Math.random() * 0.18, far = mine ? 0 : clamp(1 - k, 0, 0.8);
+    if (v < 8) this.play(this.b.fender, (0.14 + v * 0.045) * k, rate, pan, 0.06, far);
+    else if (v < 17) this.play(this.b.crash, (0.34 + v * 0.024) * k, rate, pan, 0.1, far);
+    else { this.play(this.b.wreck, Math.min(0.95, 0.5 + v * 0.016) * k, rate, pan, 0.16, far); if (mine) this.dip(0.3, 0.3); if (this.near > 0.25) this.play(this.b.gasp, 0.5 * this.near, 1, 0, 0.4); }
   }
   // v is how hard you came down: a hop is under 10, a big jump 20 to 45. A heavy one is deeper, rattles, and people beside the road enjoy it
   land(v) {
