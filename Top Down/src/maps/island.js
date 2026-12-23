@@ -160,6 +160,7 @@ export default {
   toys: [{ u: 37, lat: 4, kind: 'ball' }, { u: 39.8, lat: -3.5, kind: 'ball' }, { u: 39.24, lat: 9.2, kind: 'ball' }, { u: 38.79, lat: 14, kind: 'ring' }, { u: 38.22, lat: 17.8, kind: 'ring' }],
   barn: { route: 0, at: 0.605, length: 14 },
   // Spectators: side is 'out' (outside of the bend), 'both', -1 (left) or 1 (right)
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.45, side: 1, n: 24, spread: 13 }, { u: 2, side: 'both', n: 24, spread: 10 }, { u: 3.75, side: 'both', n: 14, spread: 7 }, { u: 5.3, side: 'both', n: 16, spread: 10 },
     { u: 11, n: 24 }, { u: 19, n: 24 }, { u: 24.9, n: 22 }, { u: 41.6, side: -1, n: 24, spread: 9 },

@@ -1,0 +1,72 @@
+// Time trials: you alone against the clock. Your best lap of each track is kept, movements
+// and all, so you can race it as a ghost. Pure logic: ghost-view.js draws it.
+const store = globalThis.localStorage, keyOf = (id) => `drift-trial-${id}`;
+const RATE = 20, LONGEST = 20 * 300; // moments kept a second, and the most for one lap
+const SCALE = [50, 50, 50, 5000, 5000, 5000, 5000, 1000, 1, 1], W = SCALE.length; // x y z, heading pitch roll whirl, steering, how far round, flags
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const pose = (T, c) => [c.x, c.y, c.z, wrap(c.h), c.pitch, wrap(c.roll || 0), wrap(c.whirl || 0), c.steer, T.prog(c.i), (c.boost > 0 ? 1 : 0) | (c.air ? 2 : 0) | (c.boom > 0 ? 4 : 0) | (Math.round(c.size * 20) << 3)];
+function between(a, b, k) {
+  if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 12) return k < 0.5 ? a : b; // put back on the road: no sliding across the map
+  return a.map((v, n) => (n > 7 ? (k < 0.5 ? v : b[n]) : n > 2 && n < 7 ? v + wrap(b[n] - v) * k : v + (b[n] - v) * k));
+}
+const pack = (tape) => { const q = new Int16Array(tape.length * W); tape.forEach((p, i) => p.forEach((v, n) => { q[i * W + n] = clamp(Math.round(v * SCALE[n]), -32768, 32767); })); const b = new Uint8Array(q.buffer); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+const unpack = (s) => { const q = new Int16Array(Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0)).buffer), out = []; for (let i = 0; i < q.length; i += W) out.push(SCALE.map((k, n) => q[i + n] / k)); return out; };
+
+// Changes when the road does, so nobody races a ghost that drives through the new scenery.
+const markOf = (T) => { let s = 0; for (let i = 0; i < T.n; i += 8) s += T.x[i] + T.z[i] * 3 + T.y[i] * 7; return `${T.n}/${Math.round(s)}`; };
+
+// The time to beat on a track: { t, style }, or null
+export function loadTrial(id) { try { const S = JSON.parse(store?.getItem(keyOf(id))); return S && S.t > 0 && Number.isFinite(S.t) && typeof S.data === 'string' ? S : null; } catch { return null; } }
+
+export class Trial {
+  constructor(T, id) {
+    this.T = T; this.id = id; this.mark = markOf(T); this.best = null; const S = loadTrial(id);
+    if (S && S.mark === this.mark) try { this.keep(S.t, S.style, unpack(S.data)); } catch { /* unreadable: start again */ }
+    else if (S) try { store?.removeItem(keyOf(id)); } catch { /* private browsing */ }
+    this.reset();
+  }
+  reset() { this.tape = []; this.was = null; this.clock = 0; this.done = 0; this.last = null; }
+  keep(t, style, tape) {
+    const { n } = this.T, when = new Float32Array(n + 1).fill(NaN); let far = -1, at = 0; // when: how long the ghost took to get to each point
+    tape.forEach((p, i) => { const to = p[8], s = Math.min(t, i / RATE); if (to <= far || to - far > n / 2) return; for (let k = far + 1; k <= to; k++) when[k] = at + ((s - at) * (k - far)) / (to - far); far = to; at = s; });
+    for (let k = far + 1; k <= n; k++) when[k] = at + ((t - at) * (k - far)) / (n - far);
+    this.best = { t, style, tape, when };
+  }
+
+  // Call after every step of the race.
+  step(race) {
+    const c = race.player; if (c.done > this.done) { this.done = c.done; this.lap(c, race.time); }
+    if (c.lap < 0) { this.tape = []; this.was = null; return; }
+    if (c.lapTime < this.clock) { this.tape = []; this.was = null; } this.clock = c.lapTime;
+    const now = pose(this.T, c), { was } = this;
+    while (this.tape.length / RATE <= c.lapTime && this.tape.length < LONGEST) { const t = this.tape.length / RATE; this.tape.push(was && c.lapTime > was.t ? between(was.p, now, (t - was.t) / (c.lapTime - was.t)) : now); }
+    this.was = { t: c.lapTime, p: now };
+  }
+  lap(c, time) {
+    const t = c.lastLap, old = this.best, beat = !old || t < old.t; this.last = { t, beat, by: old ? t - old.t : null, at: time };
+    if (beat && this.tape.length < LONGEST) {
+      this.keep(t, c.style, [...this.tape, pose(this.T, c)]);
+      try { store?.setItem(keyOf(this.id), JSON.stringify({ t, style: c.style, mark: this.mark, data: pack(this.best.tape) })); } catch { /* full or private: it lasts until the page closes */ }
+    }
+    this.tape = []; this.was = null; this.clock = 0;
+  }
+  // Just over the line: the lap you have done stays up for a moment.
+  get fresh() { return this.last; }
+  justDone(race) { return this.last && race.time - this.last.at < 2.6 ? this.last : null; }
+
+  // Seconds behind the ghost, less than nothing when you are ahead. null when there is no telling.
+  gap(c) { if (!this.best || c.lap < 0) return null; const t = this.best.when[this.T.prog(c.i)]; return Number.isFinite(t) ? c.lapTime - t : null; }
+  // The same for the label under the clock (see callouts-view.js)
+  label(race) {
+    const L = this.justDone(race), g = L ? L.by : race.player.lapTime > 1 ? this.gap(race.player) : null; if (g === null) return null;
+    return { show: Math.abs(g), digits: L ? 2 : 1, leading: g <= 0, trend: g <= 0 ? 1 : -1, other: { id: 'ghost', name: 'your ghost', color: 0xbfe3ff } };
+  }
+  // Puts a car where the ghost was at this point of its lap. False when there is nothing to show.
+  pose(t, car) {
+    const B = this.best; if (!B || t < 0 || t > B.t + 0.5) return false;
+    const f = Math.min(t, B.t) * RATE, i = Math.min(B.tape.length - 1, Math.floor(f)), a = B.tape[i], b = B.tape[Math.min(B.tape.length - 1, i + 1)], p = between(a, b, Math.min(1, f - i)), far = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[4], roll: p[5], whirl: p[6], steer: p[7], yaw: far > 12 ? 0 : wrap(b[3] - a[3]) * RATE, speed: far > 12 ? 0 : ((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * RATE, boost: p[9] & 1, air: !!(p[9] & 2), boom: p[9] & 4 ? 1 : 0, size: (p[9] >> 3) / 20 || 1, fade: 1 - Math.max(0, t - B.t) * 2 });
+    return true;
+  }
+}

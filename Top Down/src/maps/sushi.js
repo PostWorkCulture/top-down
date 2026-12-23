@@ -80,6 +80,7 @@ export default {
     { kind: 'menu', x: 144, z: 206, w: 34, d: 20, h: 32, turn: -0.3 }, { kind: 'ginger', x: 40, z: -210, r: 17, h: 10 }, { kind: 'bonsai', x: 74, z: -182, r: 13, h: 28 }, { kind: 'cups', x: -8, z: -208, r: 13, h: 18 }, { kind: 'lamp', x: -144, z: -292, r: 9, h: 30 }, { kind: 'lamp', x: 152, z: -284, r: 9, h: 30 },
     { kind: 'towels', x: 98, z: 224, w: 40, d: 24, h: 8, turn: 0.15 }, { kind: 'grater', x: 70, z: 420, y: BOARD, w: 24, d: 34, h: 5, turn: 0.3 }, { kind: 'bowl', x: -164, z: 412, y: BOARD, r: 20, h: 14 },
   ],
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.4, side: 1, n: 24, spread: 13 },
     { u: 2.2, side: 1, n: 22, spread: 9 },

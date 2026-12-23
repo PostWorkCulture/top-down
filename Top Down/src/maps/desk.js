@@ -75,6 +75,7 @@ export default {
     { kind: 'penpot', x: 154, z: 100, r: 14, h: 44 }, { kind: 'stand', x: -157, z: -311, r: 17, h: 44 }, { kind: 'books', x: 34, z: 92, w: 70, d: 52, h: 24 }, { kind: 'calculator', x: 40, z: 184, w: 40, d: 60, h: 6, turn: 0.2 }, { kind: 'apple', x: 78, z: 246, r: 12, h: 26 }, { kind: 'glue', x: -146, z: 72, w: 26, d: 50, h: 12, turn: 0.35 }, { kind: 'penknife', x: -20, z: 136, w: 14, d: 66, h: 6, turn: -0.2 },
     { kind: 'paints', x: 24, z: -206, w: 74, d: 34, h: 6, turn: 0.1 }, { kind: 'scissors', x: 44, z: -118, w: 46, d: 70, h: 5 }, { kind: 'waterpot', x: 72, z: -56, r: 9, h: 20 }, { kind: 'compass', x: 154, z: -120, w: 20, d: 60, h: 10 }, { kind: 'bookend', x: -132, z: -72, w: 60, d: 50, h: 30 },
   ],
+  arrows: { darkAbove: -14 }, // the hints across open ground, see hints.js
   crowds: [
     { u: 0.4, side: 1, n: 24, spread: 13 },
     { u: 4.5, side: 'both', n: 26, spread: 9 },

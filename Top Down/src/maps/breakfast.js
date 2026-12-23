@@ -111,6 +111,7 @@ export default {
     { kind: 'fork', x: 26, z: 72, w: 7, d: 46, h: 1 }, { kind: 'knife', x: 37, z: 72, w: 6, d: 46, h: 1 }, { kind: 'teapot', x: -186, z: 20, r: 27, h: 32 },
     { kind: 'vase', x: -18, z: -128, r: 14, h: 62 }, { kind: 'sugarbowl', x: 22, z: -158, r: 13, h: 13 }, { kind: 'bottle', x: -66, z: -150, r: 13, h: 48 }, { kind: 'salt', x: -98, z: -140, r: 7, h: 19 }, { kind: 'pepper', x: -104, z: -160, r: 7, h: 19 },
   ],
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.35, side: 'both', n: 30, spread: 12 },
     { u: 13.4, side: -1, n: 20, spread: 9 },

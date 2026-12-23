@@ -371,21 +371,23 @@ export class Race {
     this.level = level; // how good the others are and where you start: see tournament.js
     this.T = T; this.laps = laps || T.map.laps; this.autopilot = autopilot;
     this.cars = DRIVERS.map((_, id) => makeCar(id));
-    this.routes = routes;
+    this.routes = routes; this.all = this.cars; this.solo = false;
     this.pick = 0; // which car the player drives
     this.turn = 0; // which of their two cars those drivers bring, one bit each
     this.play = play ? new Play(T, { crowd }) : null;
     this.reset();
   }
   human(c) { return c.id === 0 && !this.autopilot && !c.finished; }
+  // A time trial: nobody else on the track, and laps for as long as you like. Reset afterwards.
+  alone(on) { if (on === this.solo) return; this.solo = on; this.cars = on ? [this.all[0]] : this.all; if (on) { this.full = this.laps; this.laps = Infinity; } else this.laps = this.full; }
   reset() {
-    this.play?.reset();
+    this.play?.reset(); if (this.solo && this.play) for (const b of this.play.gear.boxes) if (b.only !== 'turbo') b.t = Infinity; // nothing to fire at, and every lap has to be the same
     // The player starts mid-pack, unless the level says otherwise.
-    const L = this.level, grid = [1, 2, 3, 4, 5, 6, 7, 8]; grid.splice(L.slot ?? 5, 0, 0);
+    const L = this.level, grid = this.solo ? [] : [1, 2, 3, 4, 5, 6, 7, 8]; grid.splice(L.slot ?? 5, 0, 0);
     this.time = 0; this.count = 3.6; this.over = false;
     grid.forEach((id, slot) => {
       const c = this.cars[id] = Object.assign(this.cars[id], makeCar(id), id ? L.rivals : null); if (id && L.pace) c.skill = SKILL[((id - L.lead + 8) % 8) + 1] * L.pace;
-      place(this.T, c, -5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3, slot % 2 ? 3.6 : -3.6);
+      place(this.T, c, -5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3, this.solo ? 0 : slot % 2 ? 3.6 : -3.6);
       c.lap = -1; c.crossed = false; // crossing the line starts lap 0
     });
     this.dress();

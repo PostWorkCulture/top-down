@@ -89,6 +89,7 @@ export default {
     { kind: 'shampoo', x: 124, z: -330, y: -0.4, r: 9, h: 31 }, { kind: 'candle', x: -122, z: -326, y: -0.4, r: 9, h: 18 }, { kind: 'dish', x: -72, z: -336, y: -0.4, r: 10, h: 8 }, { kind: 'cup', x: 68, z: -336, y: -0.4, r: 8, h: 28 },
     { kind: 'basket', x: 218, z: -120, y: FLOOR, r: 46, h: 78 }, { kind: 'plant', x: 224, z: 210, y: FLOOR, r: 30, h: 84 }, { kind: 'scales', x: -222, z: 120, y: FLOOR, w: 84, d: 84, h: 10, turn: 0.2 }, { kind: 'boat', x: 172, z: 456, y: FLOOR, r: 27, h: 29, turn: 0.6 }, { kind: 'loorolls', x: -126, z: 420, y: FLOOR, r: 28, h: 44 }, { kind: 'stool', x: -236, z: -150, y: FLOOR, r: 40, h: 54 },
   ],
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.5, side: 'both', n: 28, spread: 13 },
     { u: 5.6, side: 1, n: 26, spread: 11 },

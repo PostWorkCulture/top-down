@@ -78,6 +78,7 @@ export default {
     { kind: 'volcano', x: -110, z: 124, r: 20, h: 26 }, { kind: 'microscope', x: -72, z: -34, r: 24, h: 46 }, { kind: 'shrinker', x: -88, z: 34, r: 14, h: 26 }, { kind: 'centrifuge', x: 48, z: -64, r: 22, h: 12 }, { kind: 'flasks', x: 48, z: -200, r: 18, h: 30 }, { kind: 'bottles', x: -168, z: -212, r: 15, h: 26 },
     { kind: 'burner', x: 140, z: 26, r: 24, h: 40 }, { kind: 'goggles', x: 124, z: -34, w: 34, d: 20, h: 12 }, { kind: 'bucket', x: 78, z: 124, y: LOW, r: 24, h: 26 }, { kind: 'stool', x: 262, z: 176, y: LOW, r: 24, h: 40 }, { kind: 'extinguisher', x: -20, z: 292, y: LOW, r: 13, h: 38 }, { kind: 'crate', x: 176, z: 280, y: LOW, w: 56, d: 36, h: 18 }, { kind: 'robotarm', x: -176, z: 250, y: LOW, r: 14, h: 22 },
   ],
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.4, side: -1, n: 24, spread: 11 },
     { u: 4.7, side: -1, n: 24, spread: 10 },

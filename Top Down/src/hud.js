@@ -21,8 +21,8 @@ export class Hud {
     let open = ''; for (const Y of T.ways) for (let k = 0; k < Y.len; k += 4) { const i = (Y.from + k) % T.n; open += `${k ? 'L' : 'M'}${T.x[i].toFixed(0)} ${T.z[i].toFixed(0)}`; } // no road here
     const svg = $('minimap'), s = Math.max(x1 - x0, z1 - z0) / 640; svg.style.setProperty('--s', s);
     svg.setAttribute('viewBox', `${x0 - 26 * s} ${z0 - 26 * s} ${x1 - x0 + 52 * s} ${z1 - z0 + 52 * s}`);
-    svg.innerHTML = `<path class="under" d="${d}Z"/><path class="over" d="${d}Z"/><path class="open" d="${open}"/>${sides}` + [...cars].reverse().map((c) => `<circle id="dot${c.id}" class="${c.id ? '' : 'me'}" r="${(c.id ? 13 : 22) * s}" fill="${hex(c.color)}"/>`).join('');
-    this.dots = cars.map((c) => svg.querySelector(`#dot${c.id}`));
+    svg.innerHTML = `<path class="under" d="${d}Z"/><path class="over" d="${d}Z"/><path class="open" d="${open}"/>${sides}<circle class="ghost" r="${17 * s}"/>` + [...cars].reverse().map((c) => `<circle id="dot${c.id}" class="${c.id ? '' : 'me'}" r="${(c.id ? 13 : 22) * s}" fill="${hex(c.color)}"/>`).join('');
+    this.dots = cars.map((c) => svg.querySelector(`#dot${c.id}`)); this.spirit = svg.querySelector('.ghost');
   }
 
   // Digits get equal widths, so the clock does not wobble.
@@ -45,12 +45,13 @@ export class Hud {
         el.firstElementChild.textContent = place + 1; el.lastElementChild.textContent = ORD[place].slice(1);
         el.className = ''; if (was !== null && race.count <= 0) { void el.offsetWidth; el.className = up ? 'up' : 'down'; }
       }
-      this.set('lap', p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
-      this.tick(clock(p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt);
+      const trial = race.trial, L = trial?.justDone(race); if (L !== this.told) { this.told = L; $('time').classList.toggle('best', !!L?.beat); }
+      this.set('lap', trial ? (trial.best ? `Best ${clock(trial.best.t)}` : 'No best lap yet') : p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
+      this.tick(clock(L ? L.t : p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt);
       if (race.time > 6) $('keys').classList.remove('show');
     }
     // Redrawing the map is slow for a browser, so 15 times a second is plenty.
-    const now = performance.now(); if (now - (this.mapAt || 0) < 66) return; this.mapAt = now;
+    const now = performance.now(); if (now - (this.mapAt || 0) < 66) return; this.mapAt = now; const G = race.trial && this.ghost?.root.visible ? this.ghost.car : null; this.spirit.style.display = G ? 'inline' : 'none'; if (G) { this.spirit.setAttribute('cx', G.x.toFixed(0)); this.spirit.setAttribute('cy', G.z.toFixed(0)); }
     race.cars.forEach((c, i) => { if (this.dots[i].col !== c.color) { this.dots[i].col = c.color; this.dots[i].setAttribute('fill', hex(c.color)); } this.dots[i].setAttribute('cx', c.x.toFixed(0)); this.dots[i].setAttribute('cy', c.z.toFixed(0)); });
   }
 

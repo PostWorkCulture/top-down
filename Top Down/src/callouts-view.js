@@ -37,7 +37,7 @@ export class Callouts {
   // Every frame: keep the gap up to date.
   update(dt) {
     this.jolt = Math.max(0, this.jolt - dt * 2.8);
-    const G = this.caller.gap, key = G ? `${G.show.toFixed(1)}|${G.other.id}|${G.leading}|${G.trend}` : ''; if (key === this.shown) return; this.shown = key; if (!G) { this.gapEl.className = ''; return; }
-    const [dot, num, label] = this.gapEl.children; dot.style.background = hex(G.other.color); num.textContent = `${G.show.toFixed(1)}s`; label.textContent = `${G.leading ? 'ahead of' : 'behind'} ${G.other.name}`; this.gapEl.className = `show ${G.trend > 0 ? 'good' : G.trend < 0 ? 'bad' : ''}`;
+    const G = this.race.trial ? this.race.trial.label(this.race) : this.caller.gap, key = G ? `${G.show.toFixed(G.digits || 1)}|${G.other.id}|${G.leading}|${G.trend}` : ''; if (key === this.shown) return; this.shown = key; if (!G) { this.gapEl.className = ''; return; }
+    const [dot, num, label] = this.gapEl.children; dot.style.background = hex(G.other.color); num.textContent = `${G.show.toFixed(G.digits || 1)}s`; label.textContent = `${G.leading ? 'ahead of' : 'behind'} ${G.other.name}`; this.gapEl.className = `show ${G.trend > 0 ? 'good' : G.trend < 0 ? 'bad' : ''}`;
   }
 }

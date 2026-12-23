@@ -77,6 +77,7 @@ export default {
     { kind: 'nutcracker', x: -140, z: 30, r: 11, h: 44 }, { kind: 'teddy', x: 78, z: 44, r: 15, h: 34 }, { kind: 'ginger', x: -62, z: 40, w: 38, d: 30, h: 32, turn: 0.2 }, { kind: 'candle', x: 154, z: -166, r: 9, h: 30 }, { kind: 'candle', x: -246, z: 40, r: 9, h: 34 }, { kind: 'cookies', x: 28, z: -106, r: 14, h: 6 },
     { kind: 'horse', x: 56, z: 278, y: RUG, w: 56, d: 26, h: 46, turn: 0.4 }, { kind: 'logs', x: -266, z: 292, y: RUG, r: 20, h: 26 }, { kind: 'mug', x: -34, z: 268, y: RUG, r: 11, h: 18 }, { kind: 'bigball', x: 176, z: 262, y: RUG, r: 13, h: 26 },
   ],
+  arrows: { darkAbove: -8 }, // the hints across open ground, see hints.js
   crowds: [
     { u: 0.5, side: 1, n: 24, spread: 11 },
     { u: 5.4, side: 1, n: 22, spread: 9 },

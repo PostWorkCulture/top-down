@@ -85,6 +85,7 @@ export default {
   things: [
     { kind: 'sofa', x: -252, z: 236, y: LOW, w: 92, d: 190, h: 60 }, { kind: 'cushion', x: -218, z: 110, y: LOW, r: 16, h: 14 }, { kind: 'tower', x: 37, z: 44, r: 16, h: 23 }, { kind: 'jar', x: 206, z: 212, y: LOW, r: 17, h: 34 }, { kind: 'books', x: 214, z: 60, y: LOW, w: 46, d: 60, h: 22 }, { kind: 'mug', x: 212, z: -40, y: LOW, r: 15, h: 26 }, { kind: 'cards', x: 70, z: 292, y: LOW, w: 60, d: 40, h: 8 }, { kind: 'robot', x: 214, z: -140, y: LOW, r: 14, h: 34 }, { kind: 'plane', x: -40, z: 300, y: LOW, w: 50, d: 30, h: 12 }, { kind: 'blocks', x: -224, z: 40, y: LOW, w: 40, d: 40, h: 26 }, { kind: 'yarn', x: -222, z: -60, y: LOW, r: 18, h: 30 },
   ],
+  arrows: { darkAbove: -8 }, // the hints across open ground, see hints.js
   crowds: [
     { u: 0.4, side: -1, n: 24, spread: 11 },
     { u: 4.7, side: -1, n: 22, spread: 9 },

@@ -288,4 +288,6 @@ Some maps race badly under some cups' rules, with the pack coming off about 25 t
 - Pickups stay more than 20 steps from any gap, and turbo arrows don't lead into one.
 - A side road needs one open edge on every map, but not on both sides of a tight bend. That is what made Bathtub's and Workbench's so unfair.
 
+**Showing the way across open ground:** `src/hints.js` lays faint arrows along the cleanest line through every stretch with no road. They work themselves out for a new map. They show in single races and in the Easy and Medium cups, never in the Hard and Expert ones. On pale ground such as snow or sand, put `arrows: 'dark'` in the map file, or `arrows: { darkAbove: y }` where only the higher ground is pale. `test/hints.mjs` checks them.
+
 **For whoever builds more:** where a side road leaves the main road is touchy. Moving it by 0.3 of a control point can make rivals miss it completely, and one run isn't enough to tell. Run each side road about 25 times after any change.

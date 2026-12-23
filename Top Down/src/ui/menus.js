@@ -10,6 +10,7 @@ import { order } from '../layouts.js';
 import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, paint, ORD, hex, clock } from './theme.js';
 import { STATS, RATINGS } from '../stats.js';
+import { loadTrial } from '../trial.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +29,7 @@ export class Menus {
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
     this.playable = o.maps.filter((m) => m.data); this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
-    this.mode = o.cup ? 'cup' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
+    this.mode = o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise);
     $('car-row').replaceChildren(...o.styles.map((S, i) => {
       const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => this.choose(i - this.race.pick); return b;
@@ -92,13 +93,14 @@ export class Menus {
     if (what === 'back') this.back();
     if (what === 'resume') this.resume();
     if (what === 'solo') { this.mode = 'race'; this.show('cars'); }
+    if (what === 'trial') { this.mode = 'trial'; this.show('cars'); }
     if (what === 'tour') { this.mode = 'cup'; this.shelf = CUPS.indexOf(current(this.progress)); this.show(this.progress.runs[CUPS[this.shelf].id] ? 'cups' : 'cars'); } // part-way through a cup? Straight back to it
     if (what === 'cup') this.enter();
     if (what === 'fresh') { const b = $('cup-fresh'); if (b.dataset.sure) this.enter(true); else { b.dataset.sure = 1; b.textContent = 'Lose this run?'; } }
     if (what === 'again' && this.cup) return this.onward();
     if (what === 'restart' || what === 'again') { paint(mapTheme(this.map)); this.begin(); }
     if (what === 'quit' || what === 'home') { if (S === 'results') this.seal(); this.dress(); this.home(); }
-    if (what === 'race') { const m = this.playable[this.track]; if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; document.body.dataset.screen = 'loading'; setTimeout(() => this.pickMap(m.id), 260); } }
+    if (what === 'race') { const m = this.playable[this.track]; sessionStorage.setItem('drift-mode', this.mode); if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; document.body.dataset.screen = 'loading'; setTimeout(() => this.pickMap(m.id), 260); } }
     if (what === 'reset') this.defaults();
     if (what === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
   }
@@ -113,7 +115,8 @@ export class Menus {
     const t = carTheme(this.style); paint(t); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t));
   }
   fill(name) {
-    if (name === 'paused') { const { race } = this, p = race.player; paint(carTheme(this.style)); $('paused-info').textContent = `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}. ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
+    if (name === 'paused') { const { race } = this, p = race.player; paint(carTheme(this.style)); const solo = race.trial, B = solo?.best; for (const [what, a, b] of [['restart', 'Restart race', 'Start again'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = solo ? b : a;
+      $('paused-info').textContent = solo ? `Time trial. ${B ? `Your best lap is ${clock(B.t)}.` : 'Finish a lap to set a time.'}` : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}. ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
     if (name === 'settings') { this.undo = null; this.switches(); }
     if (name === 'cars') this.car();
     if (name === 'tracks') this.map_();
@@ -179,7 +182,9 @@ export class Menus {
     const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap; paint(t);
     $('tracks').classList.toggle('single', this.playable.length < 2);
     $('track-line').textContent = t.line; $('track-name').textContent = m.name; $('track-art').innerHTML = this.art(m);
-    $('track-facts').textContent = `${m.data.laps} laps. ${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` The record is ${clock(R.lap.t)} by ${R.lap.name}.` : R.lap ? ' That is the course record.' : ''}`;
+    const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : 'Race';
+    if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${this.styles[G.style] ? ` in ${this.styles[G.style].name}` : ''}. Beat it.` : 'Set a fast lap, then race your own ghost.';
+    else $('track-facts').textContent = `${m.data.laps} laps. ${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` The record is ${clock(R.lap.t)} by ${R.lap.name}.` : R.lap ? ' That is the course record.' : ''}`;
   }
   // The track lying flat, like a toy set, drawn from the map itself.
   art(m) {

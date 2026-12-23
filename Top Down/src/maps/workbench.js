@@ -84,6 +84,7 @@ export default {
     { kind: 'plane', x: 138, z: -20, w: 26, d: 74, h: 20 }, { kind: 'tinstack', x: 138, z: 92, r: 15, h: 40 }, { kind: 'lamp', x: 150, z: -96, r: 16, h: 14 }, { kind: 'box', x: 128, z: 160, w: 56, d: 32, h: 20 },
     { kind: 'boots', x: -330, z: 130, y: FLOOR, r: 24, h: 50 }, { kind: 'bucket', x: -152, z: 252, y: FLOOR, r: 15, h: 26 }, { kind: 'cone', x: -318, z: 372, y: FLOOR, r: 18, h: 40 },
   ],
+  arrows: { darkAbove: -19 }, // the hints across open ground, see hints.js
   crowds: [
     { u: 0.5, side: -1, n: 24, spread: 13 },
     { u: 4.6, side: -1, n: 22, spread: 10 },

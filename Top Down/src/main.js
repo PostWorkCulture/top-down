@@ -13,6 +13,7 @@ import { makeNoiseTexture } from './noise.js';
 import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
 import { Particles, Skids, carEffects, bakeMarks } from './fx.js';
+import { Hints, hinted } from './hints.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
@@ -28,6 +29,8 @@ import { layoutView } from './layouts-view.js';
 import { load as loadCups, taking, arrived, go as takeCup } from './tournament.js';
 import { Breaks } from './breaks.js';
 import { Shatter } from './shatter.js';
+import { Trial } from './trial.js';
+import { GhostView } from './ghost-view.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -98,7 +101,8 @@ async function boot() {
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
   const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
   scene.add(fx.mesh, skids.mesh, old.mesh, layoutView(T, uniforms).root);
-  const sound = new Sound(), hud = new Hud(T, race.cars);
+  const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
+  const sound = new Sound(), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
 
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
@@ -150,13 +154,18 @@ async function boot() {
   if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
   function setState(s) { state = s; document.body.dataset.state = s; }
   function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
+  // A time trial takes everybody else off the track.
+  function alone(on) {
+    race.alone(on); race.trial = on ? trial : null; trial.reset(); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
+    if (on) for (const c of race.all) if (c !== race.player) { c.boom = 1; fleet.update(c.id, c, 0); }
+  }
   function begin() {
-    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); race.reset(); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.();
     snapCamera(); hud.start(race); calls.reset(); ui.show(null);
   }
   // Back to the title, with the computer driving
-  function home() { paused = false; ui.live = 0; race.autopilot = true; race.reset(); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
+  function home() { paused = false; ui.live = 0; race.autopilot = true; alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') setPaused(true); });
 
   // Options apply at once, whether changed from the menu or mid-race.
@@ -275,7 +284,8 @@ async function boot() {
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
-        if (c.newLap) {
+        if (c.newLap && race.trial) { const L = trial.last, best = L?.beat && L.by !== null; sound.sting(best ? 'best' : 'lap', 0.5); if (best) sound.speak('best', 0.4); }
+        else if (c.newLap) {
           const before = best;
           if (c.lastLap > 0 && c.lastLap < best && !race.autopilot) { best = c.lastLap; record = true; localStorage.setItem(bestKey, best); }
           if (c.lap < race.laps) { const last = c.lap === race.laps - 1, pb = c.lastLap < before; sound.sting(last ? 'final' : pb ? 'best' : 'lap', 0.5); if (last || pb) sound.speak(last ? 'final' : 'best', last ? 0.9 : 0.4); }
@@ -327,13 +337,13 @@ async function boot() {
       const input = controls.read();
       // Whole frames are split evenly rather than ticking at a fixed rate, so the
       // cars move the same amount every frame on any screen.
-      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) race.update(dt / n, input);
+      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) { race.update(dt / n, input); if (race.trial && race.human(race.player)) trial.step(race); }
       throttle = race.human(race.player) ? input.throttle : 1;
       if (state === 'menu' && race.cars.every((c) => c.finished)) { race.reset(); race.count = 0; }
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt);
       land.update(dt, { focus, fx, wake, race, play, camera, sound });
-      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); calls.update(dt); playView.update(dt, focus); things.update(dt, race, focus);
+      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial, race.player); calls.update(dt); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); grade.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;

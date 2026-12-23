@@ -111,7 +111,7 @@ export class Caller {
 
   // The gap to the leader, or back to second place when that is you
   timing() {
-    const { race, t } = this, p = race.player; if (race.time < 4 || p.finished) { if (race.time < 4) this.gap = null; return; }
+    const { race, t } = this, p = race.player; if (race.solo) { this.gap = null; return; } if (race.time < 4 || p.finished) { if (race.time < 4) this.gap = null; return; }
     const leading = race.order[0] === p, other = leading ? race.order[1] : race.order[0], now = leading ? this.gaps.between(race, p, other) : this.gaps.between(race, other, p); if (now === null || !other) return;
     const G = this.gap; if (!G || G.other !== other) { this.gap = { other, leading, secs: now, show: now, trend: 0, past: now, pastT: t }; }
     else { G.secs = now; if (t - G.pastT > 1.5) { const d = now - G.past; G.trend = Math.abs(d) < 0.12 ? 0 : Math.sign(leading ? d : -d); G.past = now; G.pastT = t; } if (wait(this.cool, 'show', 0.2, t)) G.show = now; } // trend: 1 is good news

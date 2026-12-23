@@ -213,7 +213,7 @@ class Flood {
   constructor(T, D, play) { this.T = T; this.D = D; this.play = play; this.reset(); const inside = (c) => c.x > D.box[0] && c.z > D.box[1] && c.x < D.box[2] && c.z < D.box[3]; T.skin = (c, i) => (i < T.n && (T.wild[i] || T.apron[i] >= 0 || T.y[i] < T.sea.y - 1) && c.y < T.sea.y && inside(c) && T.sea.y > D.floor + 0.1 ? D.surf[this.lap] : null); }
   reset() { this.lap = 0; this.y = this.D.levels[0]; this.T.sea.y = this.y; }
   update(dt, race) {
-    const { D } = this, L = race.order?.[0], lap = clamp(L ? Math.max(0, L.lap) : 0, 0, D.levels.length - 1), k = race.laps > D.levels.length ? lap : Math.max(0, lap + D.levels.length - race.laps); // fewer laps: still ends with the last one
+    const { D } = this, L = race.order?.[0], lap = clamp(L && !race.solo ? Math.max(0, L.lap) : 0, 0, D.levels.length - 1), k = race.laps > D.levels.length ? lap : Math.max(0, lap + D.levels.length - race.laps); // fewer laps: still ends with the last one
     if (k !== this.lap) { this.lap = k; this.play.emit('tide', { x: L.x, y: this.y, z: L.z }, { lap: k }); } this.y += clamp(D.levels[k] - this.y, -dt * 1.3, dt * 1.3); this.T.sea.y = this.y;
   }
 }
@@ -233,7 +233,7 @@ class Gift {
   // Never the same thing twice running, and it starts somewhere new every race
   wrap() { this.first = (this.first + 1 + Math.floor(Math.random() * (SORTS.length - 1))) % SORTS.length; this.inside = this.D.what || SORTS[this.first]; this.state = 'up'; this.next = Math.max(this.D.lap, this.done + 1); }
   update(dt, race) {
-    if (this.off) return; const { T, D } = this, L = race.order?.[0]; this.gone += dt; this.f = Math.min(1, this.f + dt * 2.2);
+    if (this.off) return; if (race.solo && !this.D.what) { this.state = 'off'; return; } /* no surprises in a time trial */ const { T, D } = this, L = race.order?.[0]; this.gone += dt; this.f = Math.min(1, this.f + dt * 2.2);
     if (this.state === 'up') { for (const c of race.cars) { const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 20 || Math.abs(dz) > 20 || Math.abs(c.y - this.y) > 5 || c.out || this.f < 0.6) continue; if (Math.abs(dx * T.tx[this.i] + dz * T.tz[this.i]) < D.l + 1.3 && Math.abs(dx * T.nx[this.i] + dz * T.nz[this.i]) < WIDE) { this.burst(c, race); break; } } }
     // Wrapped again for the next lap, once the leader is half a lap away and nobody is about
     else if (L && !L.finished) { const next = Math.max(D.lap, this.done + 1), to = next * T.n + this.i - (L.lap * T.n + T.prog(L.i)); if (next < race.laps && to < T.n * 0.55 && to > 45 && !race.cars.some((c) => Math.abs(c.x - this.x) < 80 && Math.abs(c.z - this.z) < 80)) { this.wrap(); this.f = 0; this.items = []; } }

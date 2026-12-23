@@ -61,7 +61,7 @@ kbd + kbd { margin-left: .25em; } kbd.wide { padding: 0 .9em; }
 .side h2 { font-size: 4rem; }
 .side nav { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; } .side nav .main { grid-column: 1 / -1; }
 .page header { display: flex; align-items: center; gap: 1rem; } .page > * { flex: none; }
-#title { gap: 3.2rem; padding-bottom: 12vh; } #title .btn.main { font-size: 1.9rem; padding-inline: 1.1em; grid-column: auto; } #go-full { position: absolute; right: var(--r); top: var(--t); }
+#title { gap: 3.2rem; padding-bottom: 12vh; } #title .btn.main { font-size: 1.9rem; padding-inline: 1.1em; grid-column: auto; } #title .btn.wide { grid-column: 1 / -1; } #go-full { position: absolute; right: var(--r); top: var(--t); }
 #paused-info { font-size: 1.25rem; margin-top: -1.1rem; }
 #title-car { position: fixed; pointer-events: none; width: min(46vw, 42rem); left: min(35vw, 40rem); bottom: 2vh; opacity: 0; transform: translate(-30vw, -16vh) scale(.8); filter: drop-shadow(0 1.2rem .6rem rgb(21 26 58 / .25)); transition: opacity .15s, transform 0s .2s; }
 [data-screen='title'] #title-car { opacity: 1; transform: none; transition: opacity .12s, transform .75s cubic-bezier(.1, .9, .25, 1.04); }
@@ -144,6 +144,10 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 #minimap .under { stroke: var(--ink); stroke-width: calc(35px * var(--s)); } #minimap .over { stroke: var(--white); stroke-width: calc(19px * var(--s)); } #minimap .open { stroke: var(--ink); stroke-width: calc(24px * var(--s)); stroke-dasharray: calc(12px * var(--s)) calc(20px * var(--s)); stroke-linecap: butt; } #minimap .side { stroke: var(--white); opacity: .6; stroke-width: calc(8px * var(--s)); stroke-dasharray: calc(9px * var(--s)) calc(9px * var(--s)); stroke-linecap: butt; }
 #minimap circle { stroke: var(--ink); stroke-width: calc(5px * var(--s)); } #minimap .me { stroke-width: calc(8px * var(--s)); }
 
+/* Time trial: the clock on its own, your best under it, and your ghost on the map */
+#minimap .ghost { display: none; fill: #bfe3ff; } .trial #minimap circle:not(.me, .ghost) { display: none; }
+.trial #place, .trial #keys span:last-child { display: none; } .trial #plate { margin-left: 0; padding: .5rem 1.5rem .6rem; border-radius: 1.7rem; } .trial #time { order: -1; font-size: 2.1rem; line-height: 1.1; color: var(--white); } .trial #lap { font-size: 1.1rem; color: #c3c9ee; } .trial #time.best { color: #ffd84a; } .trial #gap { top: calc(var(--t) + 5.4rem); }
+
 /* Turbo and pickup, riding with the car */
 #rig { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; transition: opacity .3s; will-change: transform; } #rig.quiet { opacity: 0; }
 #held { position: absolute; left: 97px; top: 12px; width: 40px; height: 40px; border-radius: 50%; border: 3.5px solid var(--ink); background: var(--white); display: grid; place-items: center; transform: scale(0); transition: transform .12s; }
@@ -192,7 +196,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   .side { justify-content: flex-end; align-items: center; padding: 0 1.5rem calc(var(--b) + 3vh); text-align: center; } .side nav { width: min(22rem, 100%); }
   .page { padding: var(--t) 1.2rem var(--b); justify-content: flex-start; } .page header, .how, #kinds, #options { width: min(30rem, 100%) !important; }
   #title { padding-bottom: calc(var(--b) + 5vh); gap: 2.4rem; } .logo { font-size: min(24vw, 9.5rem); transform-origin: 50%; } .side h2 { font-size: 3.2rem; } #settings h2, #help h2 { font-size: 1.9rem; }
-  #title .btn.main { grid-column: 1 / -1; font-size: 1.9rem; } #title-car { left: 14vw; width: 72vw; bottom: 56vh; } #cups .facts { text-wrap: balance; } .how, #options, #kinds { text-align: left; } .btn.opt { grid-template-columns: 1fr 6.4rem 3.1rem; font-size: 1.05rem; } #reset-options { font-size: 1rem; min-width: 9.8rem; padding-inline: .8em; }
+  #title .btn.main { font-size: 1.4rem; padding-inline: .5em; } #title .btn.wide { font-size: 1.9rem; } #title-car { left: 14vw; width: 72vw; bottom: 56vh; } #cups .facts { text-wrap: balance; } .how, #options, #kinds { text-align: left; } .btn.opt { grid-template-columns: 1fr 6.4rem 3.1rem; font-size: 1.05rem; } #reset-options { font-size: 1rem; min-width: 9.8rem; padding-inline: .8em; }
   .stage footer { grid-template-columns: 1fr; justify-items: center; text-align: center; } #cars .row { max-width: 100%; } .arrow { top: 56%; width: 3.2rem; height: 3.2rem; }
   #cars .arrow { top: 40%; } #car-stats { left: var(--l); right: var(--r); top: auto; bottom: calc(var(--b) + 12.3rem); max-width: 26rem; margin: auto; gap: .6rem; padding: 1rem 1.4rem; font-size: 1.15rem; } #car-stats div { grid-template-columns: 4.8rem 1fr; } #car-stats dd { height: 1.05rem; } #car-stats i { flex: 1; width: auto; }
   .line { font-size: 1.25rem; } #track-art { width: 86vw; height: 34vh; top: 56%; } #tracks .arrow { top: auto; bottom: calc(var(--b) + .7rem); } .stage .go { justify-self: center; }

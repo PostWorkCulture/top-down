@@ -81,6 +81,7 @@ export default {
     { kind: 'jug', x: 140, z: -6, r: 13, h: 32 }, { kind: 'plates', x: -168, z: 68, r: 19, h: 11 }, { kind: 'gifts', x: -168, z: -206, w: 40, d: 34, h: 24, seed: 3 }, { kind: 'icecream', x: 142, z: 66, r: 16, h: 16 }, { kind: 'bottle', x: 198, z: -196, r: 9, h: 40 }, { kind: 'partyhat', x: 140, z: -68, r: 9, h: 21 }, { kind: 'card', x: 26, z: -233, w: 34, d: 4, h: 26 }, { kind: 'cups', x: -178, z: 8, r: 9, h: 18 },
     { kind: 'crisps', x: -112, z: 176, y: LOW, r: 26, h: 12 }, { kind: 'bigjelly', x: -106, z: 262, y: LOW, r: 22, h: 22 }, { kind: 'sandwiches', x: 92, z: 290, y: LOW, r: 20, h: 13 }, { kind: 'partyhat', x: 104, z: 184, y: LOW, r: 10, h: 24 },
   ],
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.4, side: 1, n: 24, spread: 11 },
     { u: 4.3, side: 1, n: 22, spread: 9 },

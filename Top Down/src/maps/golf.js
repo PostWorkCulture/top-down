@@ -76,6 +76,7 @@ export default {
     { kind: 'huts', x: 146, z: 152, w: 44, d: 40, h: 24 }, { kind: 'scores', x: 72, z: 164, w: 26, d: 6, h: 22 },
     { kind: 'parasol', x: -238, z: 138, y: SAND, r: 18, h: 34 }, { kind: 'parasol', x: -226, z: 226, y: SAND, r: 18, h: 34 }, { kind: 'boat', x: -168, z: 290, y: SAND, w: 26, d: 50, h: 16, turn: 0.5 }, { kind: 'towel', x: -236, z: 40, y: SAND, w: 22, d: 40, h: 1, turn: 0.2 }, { kind: 'towel', x: -20, z: 300, y: SAND, w: 40, d: 22, h: 1, turn: 0.1 },
   ],
+  arrows: 'dark', // the hints across open ground, see hints.js
   crowds: [
     { u: 0.4, side: -1, n: 26, spread: 13 },
     { u: 1.9, side: 1, n: 22, spread: 9 },
