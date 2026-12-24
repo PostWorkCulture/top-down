@@ -52,7 +52,7 @@ How to write it:
 
 The bigger the thing, the lower the name. A whole wall of `lamp` is too much; a firefly can be `flame`.
 
-The engine also keeps a ceiling. However a glow was set, anything over `flame` is eased down, and nothing gets past `flash`.
+The engine also keeps a ceiling. However a glow was set, anything over `flame` is eased down, and nothing gets past `flash`. The same ceiling holds for a glint, the sun mirrored in polished brass or chrome: it still reads as a glint and still has its halo, but it is never brighter than a flash.
 
 ## A thing's own light is kept apart from the light that falls on it
 
@@ -77,6 +77,19 @@ The soft halo round bright things is set once, in `HALO` in `light.js`, for ever
 
 - Only light spreads. A `sign` has no halo, a `lamp` has one, a `flame` has a full one.
 - A lit surface has to be far brighter than white paper before it spreads, so white paint in the sun stays crisp and only the sun glinting off metal gets a halo.
+- The halo is worked out on a picture 1080 lines tall, whatever size the game is drawn at. So it is the same width on every screen and at every Graphics setting.
+
+## Detail, sharpness and the lens
+
+The rules for how much is drawn are in `Top Down/src/detail.js`, and its test is `Top Down/test/detail.mjs`.
+
+- **Auto** draws at the screen's own size with every effect, and never bigger. If frames start to arrive late it gives up a little sharpness first, a few percent at a time, and takes it back as soon as there is room. Effects are only given up after that. "Late" is judged against the screen's own rate, measured when the game loads.
+- **Ultra** draws up to four times the screen's dots and shrinks the result, which cleans up edges and fine lines. It steps down until frames arrive on time, never below the screen's own size, and remembers the size it settled on for each track. At the biggest sizes shadows are drawn twice as fine.
+- **High, Medium and Low** are fixed.
+
+The lens blur is in `Top Down/src/lens.js`. The race stays sharp, with the player's car always in focus, and things much nearer or farther soften like a photo of a model. It is on at the two best levels of detail, and Settings has a slider for it, down to off.
+
+Show frame rate in Settings also shows the level of detail and the size being drawn.
 
 ## When you add something that glows
 

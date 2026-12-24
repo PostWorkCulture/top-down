@@ -20,7 +20,7 @@ Then open http://localhost:5189.
 - `Top Down/test`: the tests
 - `Top Down/tools`: the measuring command
 - `MAPS.md` and `MAPS-NEXT.md`: how each track was planned
-- `LIGHT.md`: the rules for light and glow, which every track follows
+- `LIGHT.md`: the rules for light and glow, which every track follows, and for detail, sharpness and the lens blur
 
 ## Put a change online
 

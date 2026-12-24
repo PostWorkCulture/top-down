@@ -19,6 +19,8 @@ import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
+import { LensPass } from './lens.js';
+import { Detail, TIERS, MOST } from './detail.js';
 import { ownLight, halo } from './light.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
@@ -48,15 +50,7 @@ const QUALITY = {
   high: { grassStep: 0.92, grassScale: 1.0, blades: 7, trees: 11000, shadow: 2048, particles: 1900, cell: 1.8, noise: 512, crowd: 1 },
   low: { grassStep: 1.7, grassScale: 1.25, blades: 6, trees: 6000, shadow: 1024, particles: 800, cell: 2.8, noise: 256, crowd: 0.6 },
 }[tier];
-// Detail settings, best first. The game picks one at the start by timing itself
-// and moves between them if the frame rate asks for it.
-const LEVELS = [
-  { pixels: 3.6e6, ao: true, bloom: true, grass: 1, samples: 4, shadowGap: 11 },
-  { pixels: 2.1e6, ao: true, bloom: true, grass: 0.7, samples: 4, shadowGap: 14 },
-  { pixels: 1.5e6, ao: false, bloom: true, grass: 0.5, samples: 2, shadowGap: 22 },
-  { pixels: 1.0e6, ao: false, bloom: false, grass: 0.36, samples: 2, shadowGap: 32 },
-  { pixels: 0.6e6, ao: false, bloom: false, grass: 0.25, samples: 0, shadowGap: 45 },
-];
+
 
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
@@ -64,7 +58,7 @@ const playable = MAPS.filter((m) => m.data), cup = taking(loadCups()), CUP = pla
 const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || byLevel(playable)[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
 $('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
 
-const FIXED = { high: 0, medium: 2, low: 4 }; // detail level for each graphics setting
+
 const buzz = (ms) => { if (settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); };
 const next = () => new Promise((r) => setTimeout(r));
 
@@ -78,7 +72,10 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = L0.exposure ?? 1; // one measured exposure for each track: see light.js
   renderer.shadowMap.autoUpdate = false;
-  let dpr = 1, level = 0;
+  // How much is drawn: which effects are on and how many pixels. detail.js decides; apply() further down does it.
+  // Ultra remembers, for each track, how much bigger than the screen it could draw and still be on time.
+  const sharp = (() => { try { return JSON.parse(localStorage.getItem('drift-sharp')) || {}; } catch { return {}; } })();
+  const detail = new Detail({ touch, mode: params.has('level') ? +params.get('level') : settings.graphics, kept: +sharp[MAP.id] || 0 }); let dpr = 1, E = detail.effects;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(L0.background);
   const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(); scene.environment = pm.fromScene(room, 0.04).texture; pm.dispose(); room.dispose(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false;
@@ -88,7 +85,8 @@ async function boot() {
   const uniforms = { uTime: { value: 0 }, uSun: { value: sunDir }, uWake: { value: null }, uWakeBox: { value: new THREE.Vector4() } };
   scene.add(new THREE.HemisphereLight(...L0.hemi));
   const sun = new THREE.DirectionalLight(...L0.sun);
-  sun.castShadow = true; sun.shadow.mapSize.set(QUALITY.shadow, QUALITY.shadow); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); // apply() sets how fine
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
   await next();
@@ -118,6 +116,7 @@ async function boot() {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
   const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry });
   composer.addPass(world);
+  const lens = new LensPass(camera, world.rt.depthTexture); composer.addPass(lens);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); halo(bloom); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
@@ -131,19 +130,24 @@ async function boot() {
   });
   composer.addPass(grade);
 
+  // The picture is drawn with as many pixels as detail.js says and stretched or shrunk to fit: fewer than the screen
+  // has when frames run slow, more on Ultra. A phone counts no more than 1.75 to a point.
+  let drawn = 0;
   function resize() {
-    const w = innerWidth, h = innerHeight;
-    dpr = Math.min(devicePixelRatio, 1.75, Math.sqrt(LEVELS[level].pixels / Math.max(1, w * h)));
-    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+    const w = innerWidth, h = innerHeight, own = Math.min(MOST, Math.max(1, w * h) * (touch ? Math.min(devicePixelRatio, 1.75) : devicePixelRatio) ** 2);
+    detail.screen(own); dpr = Math.sqrt(detail.pixels / Math.max(1, w * h));
+    if (drawn !== (drawn = `${w} ${h} ${dpr}`)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h); }
     camera.aspect = w / h; camera.updateProjectionMatrix();
     fx.uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
-  function setLevel(n) {
-    level = Math.max(0, Math.min(LEVELS.length - 1, n)); const L = LEVELS[level];
-    world.ao = L.ao; bloom.enabled = L.bloom; world.samples = L.samples; resize();
-    scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * L.grass)); });
+  let grass = 0;
+  function apply() {
+    E = detail.effects; world.ao = E.ao; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; resize();
+    const fine = Math.min(renderer.capabilities.maxTextureSize, QUALITY.shadow * (E.fine ? 2 : 1)); if (sun.shadow.mapSize.x !== fine) { sun.shadow.mapSize.set(fine, fine); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
+    if (grass !== E.grass) { grass = E.grass; scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * grass)); }); }
   }
-  addEventListener('resize', resize); setLevel(0);
+  const setLevel = (n) => { detail.set(n); apply(); }; // for testing: one tier, held still
+  addEventListener('resize', resize); apply();
 
   /* ---------- Input ---------- */
   let state = 'menu', paused = false;
@@ -161,7 +165,7 @@ async function boot() {
   /* ---------- Flow ---------- */
   const bestKey = `drift-best-${COURSE}`;
   let side = -1, best = loadRecords(COURSE, parseFloat(localStorage.getItem(bestKey))).you.lap, startBest = best, record = false, lastCount = 9, shake = 0, doneAt = 0;
-  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus });
+  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus }); lens.focus = focus; lens.car = race.player;
   if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
   function setState(s) { state = s; document.body.dataset.state = s; }
   function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
@@ -173,7 +177,7 @@ async function boot() {
   function begin() {
     sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
-    snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch);
+    snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
   }
   // Back to the title, with the computer driving
   function home() { paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
@@ -185,7 +189,8 @@ async function boot() {
     if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts' || key === 'music') { volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
     if (key === 'help') setHelp(value / 100); if (key === 'autogo') document.body.classList.toggle('autogo', value);
     if (key === 'fps') $('fps').hidden = !value;
-    if (key === 'graphics' && !params.has('level')) { if (value === 'auto') { failed.clear(); settle = 2; good = 0; } else setLevel(FIXED[value]); }
+    if (key === 'graphics' && !params.has('level')) { detail.set(value); apply(); }
+    if (key === 'blur') apply();
   });
   volumes(); document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
@@ -330,23 +335,21 @@ async function boot() {
     if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen === 'reel' ? 'last' : ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
     return map.id === 'music' ? 'none' : paused ? 'paused' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
   };
-  let last = performance.now(), gradeT = 0, gaps = [], settle = 0, good = 0, shadowAt = 0, throttle = 0; const failed = new Set();
+  let last = performance.now(), gradeT = 0, gaps = [], span = 0, shadowAt = 0, throttle = 0;
   const stats = { fps: 0, frame: 0 }; let gpu = '';
   function frame(now) {
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const hidden = ui.covers && state === 'done'; if (hidden) playOut(race); advance(paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); ui.update(dt);
     draw(); score.play(mood()); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
-    if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw); if (gaps.length >= 45) judge(); } else gaps.length = 0;
+    if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
     requestAnimationFrame(frame);
   }
-  // Looks at the last 45 frames and moves the detail level if needed.
+  // Tells detail.js how the last half second went, and draws more or less if it says so.
   function judge() {
-    const n = gaps.length, fps = n / gaps.reduce((a, b) => a + b, 0), quick = gaps.sort((a, b) => a - b)[Math.floor(n * 0.1)]; gaps = [];
-    stats.fps = fps; if (!$('fps').hidden) $('fps').textContent = `${Math.round(fps)} fps, detail ${LEVELS.length - level} of ${LEVELS.length}, ${gpu}`;
-    if (params.has('level') || settings.graphics !== 'auto' || paused) return;
-    if (settle > 0) { settle--; return; }
-    // On fast screens 60 still looks slow, so ask for more there.
-    if (level < LEVELS.length - 1 && (fps < 56 || (quick < 0.0095 && fps < 112 && level < 2))) { failed.add(level); setLevel(level + 1); settle = 2; good = 0; } else if (level > 0 && !failed.has(level - 1) && fps > 58 && ++good > 14) { setLevel(level - 1); settle = 2; good = 0; }
+    const fps = gaps.length / span, moved = !paused && detail.judge(gaps); gaps = []; span = 0;
+    stats.fps = fps; if (moved) apply();
+    const holds = detail.holding; if (holds && holds !== sharp[MAP.id]) { sharp[MAP.id] = holds; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing: it finds out again next time */ } }
+    if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${TIERS.length - detail.tier} of ${TIERS.length}, ${c.width} x ${c.height}, ${gpu}`; }
   }
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
     const dt = secs * PACE;
@@ -368,12 +371,12 @@ async function boot() {
     sound.update(race, on, focus, secs, throttle, crowd, Math.min(1, sea), things.near);
   }
   function draw() {
-    const now = performance.now(); if (now - shadowAt >= LEVELS[level].shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
+    const now = performance.now(); if (now - shadowAt >= E.shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
     if (ui.covers) { ui.render(); return; }
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, get level() { return level; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.
@@ -386,8 +389,13 @@ async function boot() {
   gpu = (full.match(/ANGLE \([^,]*, ([^(,]*(?:\((?:TM|R)\)[^(,]*)*)/)?.[1] || full || 'unknown graphics').trim();
   $('gpu-tip').hidden = touch || !/Radeon\(TM\) (Vega \d+ )?Graphics|Intel|SwiftShader|Basic Render/i.test(full);
   const time = () => { let t = 0; for (let k = 0; k < 4; k++) { if (k === 1) t = performance.now(); renderer.shadowMap.needsUpdate = true; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / 3; };
-  for (const t = performance.now(); performance.now() - t < 350;) time(); // laptop graphics need a moment to wake up
-  if (params.has('level')) setLevel(+params.get('level')); else if (settings.graphics !== 'auto') setLevel(FIXED[settings.graphics]); else for (let n = 0; n < LEVELS.length; n++) { setLevel(n); const ms = time(); (stats.bench ||= []).push(+ms.toFixed(1)); if (ms < (touch ? 20 : 7.8)) break; }
+  // Laptop graphics need a moment to wake up, and a browser that has only just opened needs longer: keep drawing until two timings in a row agree.
+  for (let t = performance.now(), was = 0, ms = time(); performance.now() - t < 2500 && (performance.now() - t < 350 || Math.abs(ms - was) > 0.08 * ms);) { was = ms; ms = time(); }
+  // The screen's own pace: with everything loaded and nothing being drawn, frames arrive on the screen's beat. A quarter of a second of them.
+  if (!document.hidden) detail.known = await new Promise((done) => { const g = []; let was = 0; const end = setTimeout(() => done(0), 600), beat = (t) => { if (was) g.push(t - was); was = t; if (g.length < 20) requestAnimationFrame(beat); else { clearTimeout(end); g.sort((a, b) => a - b); const hz = 1000 / g[10]; done(hz > 24 && hz < 500 ? hz : 0); } }; requestAnimationFrame(beat); });
+  // Timed this way a frame takes longer than it will in the race (the shadows are redrawn every time, and the card is
+  // made to finish before the next). So a frame may take a little more than the screen's beat, within limits.
+  stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 20 : Math.max(7.8, Math.min(14, 1250 / (detail.known || 160)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
   draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare();
   if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
   window.__game.ready = true; requestAnimationFrame((t) => { last = t; frame(t); });

@@ -29,6 +29,9 @@ export const BRIGHT = { sun: [110, 150], lamp: [85, 120], night: [70, 100] }, GL
 // else that reads alpha as cover, like the car pictures in the menus, must clamp it to 1 first.
 // It is also where the ceiling is kept: however a glow was set, anything over `flame` is eased down and nothing ever
 // gets past `flash`. The colour keeps its hue.
+// The same ceiling holds for all a surface sends out, its glow and the light it throws back together. That is what
+// keeps a glint in hand: the sun mirrored in polished brass or chrome still reads as a glint and still has its halo,
+// but it is never brighter than a flash.
 const max3 = (v) => `max(${v}.r, max(${v}.g, ${v}.b))`, f = (n) => n.toFixed(3);
 const ease = (v) => `${f(GLOW.flame)} + ${f(GLOW.flash - GLOW.flame)} * (1. - exp((${f(GLOW.flame)} - ${v}) / ${f(GLOW.flash - GLOW.flame)}))`;
 export const OWN_LIGHT = `
@@ -38,6 +41,8 @@ export const OWN_LIGHT = `
     #ifdef OPAQUE
     gl_FragColor.a = 1. + clamp(ownMax / max(${max3('gl_FragColor')}, 1e-4), 0., 1.);
     #endif
+    float allMax = ${max3('gl_FragColor')};
+    if (allMax > ${f(GLOW.flame)}) gl_FragColor.rgb *= (${ease('allMax')}) / allMax;
   }
 #else
   { float ownMax = ${max3('gl_FragColor')}; // unlit: whatever is brighter than white paper is light
@@ -65,15 +70,21 @@ export function lit(c, strength, out = new THREE.Color()) {
 // `lamp`, so a sign has no halo and a lamp has one, while a lit surface has to be far brighter, so white paint in
 // the sun stays crisp and only the sun glinting off metal gets there. Nothing spreads as if it were stronger than
 // `cap`, which stops one tiny glint from throwing a halo the size of a car.
-export const HALO = { strength: 0.15, radius: 0.45, own: 1.1, surface: 2.3, cap: 4.5 };
+// The halo is worked out on a picture `lines` tall however big the game is drawn, so it is the same width on every
+// screen and at every detail setting, and costs the same.
+export const HALO = { strength: 0.15, radius: 0.45, own: 1.1, surface: 2.3, cap: 4.5, lines: 1080 };
 export function halo(bloom) {
   Object.assign(bloom, { strength: HALO.strength, radius: HALO.radius, threshold: HALO.surface });
-  const m = bloom.materialHighPassFilter; m.uniforms.uOwn = { value: HALO.own }; m.uniforms.uCap = { value: HALO.cap };
+  const m = bloom.materialHighPassFilter; m.uniforms.uOwn = { value: HALO.own }; m.uniforms.uCap = { value: HALO.cap }; m.uniforms.uStep = { value: new THREE.Vector2() };
+  const setSize = bloom.setSize; bloom.setSize = (w, h) => { const by = Math.min(1, HALO.lines / h), W = Math.round(w * by), H = Math.round(h * by); setSize.call(bloom, W, H); m.uniforms.uStep.value.set(0.5 / W, 0.5 / H); };
   // v: how bright the place is. own: how much of that is its own light. Each part spreads once it passes its own mark.
-  m.fragmentShader = `uniform sampler2D tDiffuse; uniform float luminosityThreshold, uOwn, uCap; varying vec2 vUv;
+  // Four readings a quarter of a step apart: the same as one when the game is drawn at the halo's size, and nothing
+  // small and bright is skipped over when it is drawn bigger.
+  m.fragmentShader = `uniform sampler2D tDiffuse; uniform float luminosityThreshold, uOwn, uCap; uniform vec2 uStep; varying vec2 vUv;
     float past(float mark, float x) { return x * smoothstep(mark, mark * 1.6, x); }
     void main() {
-      vec4 t = clamp(texture2D(tDiffuse, vUv), 0., 65504.); float v = max(t.r, max(t.g, t.b)), own = v * clamp(t.a, 0., 1.);
+      vec4 t = (clamp(texture2D(tDiffuse, vUv + uStep), 0., 65504.) + clamp(texture2D(tDiffuse, vUv - uStep), 0., 65504.) + clamp(texture2D(tDiffuse, vUv + uStep * vec2(1., -1.)), 0., 65504.) + clamp(texture2D(tDiffuse, vUv + uStep * vec2(-1., 1.)), 0., 65504.)) * .25;
+      float v = max(t.r, max(t.g, t.b)), own = v * clamp(t.a, 0., 1.);
       float k = (past(uOwn, own) + past(luminosityThreshold, v - own)) / max(v, 1e-4);
       gl_FragColor = vec4(t.rgb * min(1., uCap / max(v, 1e-4)) * k, k);
     }`;

@@ -12,7 +12,8 @@ export const OPTIONS = [
   { key: 'help', group: 'Driving', label: 'Steering help', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
   { key: 'autogo', group: 'Driving', label: 'Automatic go', type: 'toggle', start: false },
   { key: 'shake', group: 'Screen', label: 'Camera shake', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
-  { key: 'graphics', group: 'Screen', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'auto' },
+  { key: 'graphics', group: 'Screen', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'auto' }, // what each one draws: detail.js
+  { key: 'blur', group: 'Screen', label: 'Lens blur', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
   { key: 'fps', group: 'Screen', label: 'Show frame rate', type: 'toggle', start: false },
   { key: 'vibrate', group: 'Driving', label: 'Vibration', type: 'toggle', touchOnly: true, start: true },
 ];
