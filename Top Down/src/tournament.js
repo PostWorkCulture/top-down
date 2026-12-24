@@ -51,7 +51,7 @@ export const isOpen = (S, id) => { const i = CUPS.findIndex((c) => c.id === id);
 // The cup to show first: one you are part-way through, else the first you have not passed.
 export const current = (S) => CUPS.find((c) => S.runs[c.id]) || CUPS.find((c) => isOpen(S, c.id) && !(S.best[c.id] <= PASS)) || CUPS.at(-1);
 
-// Points so far, best first: { id, points, gain, was }. gain: from the latest race. was: place before it.
+// Points so far, best first: { id, points, at, gain, was }. at: finish in each race, 0 is first. gain: from the latest race. was: place before it.
 export function standings(run) {
   const rank = (orders) => {
     const P = Array.from({ length: DRIVERS }, (_, id) => ({ id, points: 0, at: orders.map((o) => o.indexOf(id)) })); for (const p of P) p.points = p.at.reduce((s, k) => s + POINTS[k], 0);
@@ -59,8 +59,16 @@ export function standings(run) {
     return P.sort((a, b) => { if (a.points !== b.points) return b.points - a.points; const x = [...a.at].sort((p, q) => p - q), y = [...b.at].sort((p, q) => p - q); for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] - y[k]; return (a.at.at(-1) ?? a.id) - (b.at.at(-1) ?? b.id); });
   };
   const now = rank(run), old = run.length > 1 ? rank(run.slice(0, -1)).map((p) => p.id) : null, last = run.at(-1);
-  return now.map(({ id, points }, k) => ({ id, points, gain: last ? POINTS[last.indexOf(id)] : 0, was: old ? old.indexOf(id) : k }));
+  return now.map(({ id, points, at }, k) => ({ id, points, at, gain: last ? POINTS[last.indexOf(id)] : 0, was: old ? old.indexOf(id) : k }));
 }
+
+// How far you are from the ones who matter, in a sentence. name: gives a driver's name. full: starts a sentence
+export function story(table, name, full = true) {
+  const k = table.findIndex((p) => p.id === 0), me = table[k], pts = (n) => `${n} ${n === 1 ? 'point' : 'points'}`, by = me.points - table[k ? 0 : 1].points, who = name(table[k ? 0 : 1].id), cap = (s) => (full ? s[0].toUpperCase() + s.slice(1) : s);
+  const off = k >= PASS ? table[PASS - 1].points - me.points : 0; return `${cap(!by ? `level on points with ${who}` : `${pts(Math.abs(by))} ${by > 0 ? 'clear of' : 'behind'} ${who}`)}${k >= PASS ? `, and ${off ? pts(off) : 'level'} ${off ? 'off' : 'with'} the top three` : ''}.`;
+}
+// Where you are in a cup so far, for the loading and pause screens
+export const overall = (run) => { if (!run?.length) return ''; const k = standings(run).findIndex((p) => p.id === 0); return ` You are ${['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'][k]} overall.`; };
 
 // Adds a finished race. Returns the table and, after the last race, how the cup ended.
 export function finish(S, id, order) {

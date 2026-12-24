@@ -59,6 +59,11 @@ export const CUPS = {
   gold: { flood: '#5b22b5', type: '#ffcb3d', on: WHITE, shade: '#441788' },
 };
 export const cupTheme = (cup) => CUPS[cup?.id] || PLAIN;
+// The same cup at night, for the prize giving: fireworks need a dark sky.
+export function nightTheme(cup) {
+  const t = cupTheme(cup), rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), a = rgb(t.shade), b = rgb(INK), mix = (k, d) => `#${a.map((v, i) => Math.round((v * k + b[i] * (1 - k)) * d).toString(16).padStart(2, '0')).join('')}`;
+  return { flood: mix(0.07, 0.95), shade: mix(0.04, 0.6), type: t.on === INK ? t.flood : t.type, on: WHITE, key: WHITE, cup: t.flood, ink: t.on };
+}
 export const mapTheme = (map) => MAPS[map?.id] || PLAIN;
 
 export const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];

@@ -133,7 +133,7 @@
     <footer>
       <div class="facts"><p class="line" id="cup-line"></p><p id="cup-facts"></p></div>
       <ol id="cup-races"></ol>
-      <div class="go"><button id="cup-fresh" class="btn" data-do="fresh" type="button">Start again</button><button id="cup-go" class="btn main" data-do="cup" type="button">Start</button></div>
+      <div class="go"><button id="cup-board" class="btn" data-do="standings" type="button">Leaderboard</button><button id="cup-fresh" class="btn" data-do="fresh" type="button">Start again</button><button id="cup-go" class="btn main" data-do="cup" type="button">Start</button></div>
     </footer>
     <p class="sr" id="cup-name" aria-live="polite"></p>
   </section>
@@ -151,6 +151,24 @@
       <button id="result-car" class="btn" data-go="cars" type="button">Change car</button>
       <button id="result-home" class="round" data-do="home" type="button" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M4.5 11.500 12 5l7.500 6.500M7 10v8.500h10V10"/></svg></button>
     </nav>
+  </section>
+
+  <section id="board" class="screen stage" aria-label="Leaderboard">
+    <header id="board-top"><h2 id="board-title"></h2><p id="board-say" role="status"></p></header>
+    <div id="board-table"><table><thead id="board-head"></thead><tbody id="board-rows"></tbody></table></div>
+    <p id="board-cut"></p>
+    <nav id="board-nav"><button id="board-main" class="btn main" data-do="again" type="button">Next race</button><button class="round" data-do="home" type="button" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M4.5 11.500 12 5l7.500 6.500M7 10v8.500h10V10"/></svg></button></nav>
+  </section>
+
+  <section id="reel" class="screen stage" aria-label="Highlights">
+    <div id="reel-frame"><canvas id="reel-film" width="16" height="9"></canvas></div>
+    <p id="reel-words"><b id="reel-text"></b><span id="reel-more"></span></p>
+    <button class="btn main" data-do="skip" type="button">Skip</button>
+  </section>
+
+  <section id="podium" class="screen stage" aria-label="Prize giving">
+    <footer id="podium-foot"><div><h2 id="podium-title"></h2><p id="podium-say"></p></div>
+      <nav><button id="podium-main" class="btn main" data-do="again" type="button">Next cup</button><button class="btn" data-go="board" type="button">Leaderboard</button><button id="podium-film" class="btn" data-do="reel" type="button">Highlights</button><button class="round" data-do="home" type="button" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M4.5 11.500 12 5l7.500 6.500M7 10v8.500h10V10"/></svg></button></nav></footer>
   </section>
 
   <section id="records" class="screen side page" aria-label="Trophies and records">

@@ -30,9 +30,10 @@ import { settings, change, onChange } from './settings.js';
 import { loadRecords, playOut } from './records.js';
 import { rivals, lapsOn } from './rules.js';
 import { clearAll } from './progress.js';
+import { drop as dropFilm } from './reel.js';
 import { layout } from './layouts.js';
 import { layoutView } from './layouts-view.js';
-import { load as loadCups, taking, arrived, go as takeCup } from './tournament.js';
+import { load as loadCups, taking, arrived, overall, go as takeCup } from './tournament.js';
 import { Breaks } from './breaks.js';
 import { Shatter } from './shatter.js';
 import { Trial, GOES } from './trial.js';
@@ -60,7 +61,7 @@ const LEVELS = [
 // A tournament race says which map it needs, and lays the track out its own way.
 const playable = MAPS.filter((m) => m.data), cup = taking(loadCups()), CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
 const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || byLevel(playable)[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
-$('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}. ${MAP.wait}` : MAP.wait;
+$('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
 
 const FIXED = { high: 0, medium: 2, low: 4 }; // detail level for each graphics setting
 const buzz = (ms) => { if (settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); };
@@ -170,7 +171,7 @@ async function boot() {
   function begin() {
     sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
-    snapCamera(); hud.start(race); calls.reset(); ui.show(null);
+    snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch);
   }
   // Back to the title, with the computer driving
   function home() { paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
@@ -192,7 +193,7 @@ async function boot() {
     pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); },
     // Another map means loading the page again. It goes straight into the race.
     pickMap(id) { keepFull(); localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (params.has('map')) location.search = ''; else location.reload(); },
-    wipe() { keepFull(); clearAll(); location.reload(); },
+    wipe() { keepFull(); clearAll(); dropFilm().finally(() => location.reload()); },
     pickCup(id) { keepFull(); takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
   });
   $('pause').onclick = () => { if (state === 'race') setPaused(true); }; // pausing the celebration would lose the results
@@ -280,7 +281,7 @@ async function boot() {
 
   const wrecked = (c) => c.flipT > 0 || c.out > 0 || c.firm > 6.2; // rolling, off the course, or just landed from a roll
   function events(dt, secs) {
-    const p = race.player; if (state === 'race') calls.events(secs, play.events);
+    const p = race.player; if (state === 'race') { calls.events(secs, play.events); if (CUP) ui.prizes.spot(secs, play.events); }
     race.cars.forEach((c, i) => {
       fleet.update(i, c, dt);
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
@@ -316,7 +317,7 @@ async function boot() {
         if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go!', 'go'); sound.sting('go'); }
       }
       if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
-        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish!' : race.trial ? 'Beat it!' : 'You won!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); }
+        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish!' : race.trial ? 'Beat it!' : 'You won!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
       const hunted = race.human(p) && play.gear.hunting(p); hud.hunted = hunted; // audio.js plays the rocket coming
     }
   }
@@ -324,7 +325,7 @@ async function boot() {
   /* ---------- Loop ---------- */
   // Which music suits the moment. The Music room plays its own tune while you drive, so there it stays quiet.
   const mood = () => {
-    if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
+    if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen === 'reel' ? 'last' : ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
     return map.id === 'music' ? 'none' : paused ? 'paused' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
   };
   let last = performance.now(), gradeT = 0, gaps = [], settle = 0, good = 0, shadowAt = 0, throttle = 0; const failed = new Set();
@@ -332,7 +333,7 @@ async function boot() {
   function frame(now) {
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const hidden = ui.covers && state === 'done'; if (hidden) playOut(race); advance(paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); ui.update(dt);
-    draw(); score.play(mood());
+    draw(); score.play(mood()); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
     if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw); if (gaps.length >= 45) judge(); } else gaps.length = 0;
     requestAnimationFrame(frame);
   }

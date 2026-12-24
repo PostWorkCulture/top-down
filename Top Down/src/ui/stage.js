@@ -21,7 +21,7 @@ export class Stage {
     sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 26 });
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.34 })); this.floor.receiveShadow = true;
-    this.scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe6ff, 0x8a8478, 1.05), this.floor);
+    this.sky = new THREE.HemisphereLight(0xcfe6ff, 0x8a8478, 1.05); this.show = null; this.scene.add(sun, sun.target, this.sky, this.floor);
     this.now = parked(); this.old = parked(); this.fleet = new Fleet([this.now, this.old], envMap); this.scene.add(this.fleet.root);
 
     this.rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
@@ -55,7 +55,7 @@ export class Stage {
   // Changes the colour, lettering and car. `view` places the car: x and y across the
   // screen, size as a share of the width. cup: { id, locked }, shown instead of a car.
   // stay: only the lettering changes, whatever is on show stays where it is.   art: with the car's picture behind it.
-  set({ theme, text, style = null, cup = null, view, instant = false, party = false, stay = false, art = false }) {
+  set({ theme, text, style = null, cup = null, show = null, view, instant = false, party = false, stay = false, art = false }) {
     if (view) this.view = view;
     const u = this.u, now = this.cur || { theme, text: '' }, col = (v, c) => { const k = new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace); v.set(k.r, k.g, k.b); };
     this.words.reverse(); Object.assign(this.words[1], { text, theme, art: style !== null && art ? theme.art : null }); this.write(this.words[1]);
@@ -63,7 +63,8 @@ export class Stage {
     col(u.uFlood.value[0], now.theme.flood); col(u.uFlood.value[1], theme.flood); col(u.uShade.value, theme.shade);
     this.floor.material.color.setStyle(theme.shade).multiplyScalar(0.12);
     this.wipe = instant ? WIPE : 0; u.uWipe.value = instant ? 1 : 0; this.cur = { theme, text }; this.party = party ? 1 : 0; if (stay) return;
-    if (this.gone) this.scene.remove(this.gone); this.gone = instant ? null : this.cup; if (this.gone) { this.goneT = 0; this.goneX = this.gone.position.x; } else if (this.cup) this.scene.remove(this.cup);
+    if (this.show !== show) { if (this.show) { this.scene.remove(this.show.group); this.show.stop(); } this.show = show; if (show) this.scene.add(show.group); const s = show ? 14 : 7; Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, far: show ? 44 : 26 }); this.sun.shadow.camera.updateProjectionMatrix(); this.sun.position.set(3, 10, 4.5).multiplyScalar(show ? 2 : 1); this.sun.intensity = show ? 2.2 : 2.7; this.sky.intensity = show ? 0.8 : 1.05; this.sky.color.setHex(0xcfe6ff); }
+    if (this.gone) this.scene.remove(this.gone); this.gone = instant || show ? null : this.cup; if (this.gone) { this.goneT = 0; this.goneX = this.gone.position.x; } else if (this.cup) this.scene.remove(this.cup);
     this.cup = cup ? cupModel(cup.id, this.noise, cup.locked) : null; if (this.cup) { if (this.gone === this.cup) this.gone = null; this.scene.add(this.cup); this.cup.position.set(-16, 0, 0); }
     // The last car drives off as the next one arrives.
     if (this.home && !this.leaving && !instant) { const o = this.fleet.models[0]; Object.assign(this.old, this.now); this.outT = 0; this.outX = this.now.x; this.fleet.models[0] = this.fleet.models[1]; this.fleet.models[1] = o; }
@@ -109,13 +110,14 @@ export class Stage {
     // Cups slide in like glasses along a bar, leaning into it, then turn slowly on the spot.
     if (this.cup) { const q = this.cup, k = Math.min(1, this.t / IN), x = -16 * (1 - ease(k)), v = dt > 0 ? (x - q.position.x) / dt : 0; q.position.x = x; q.rotation.set(0, (this.turnT = (this.turnT || 0) + dt * (k < 1 ? 1.6 : this.party ? 1.1 : 0.42)), Math.min(0.16, v * 0.006) * (1 - k)); }
     if (this.gone) { this.goneT += dt; const k = this.goneT / OUT; this.gone.position.x = this.goneX + 19 * k * k; this.gone.rotation.z = -0.12 * Math.min(1, k * 2); if (k > 1.4) { this.scene.remove(this.gone); this.gone = null; } }
+    if (this.show) { this.show.update(dt); const k = this.show.flash; this.sky.intensity = 0.8 + 1.5 * k; this.sky.color.setHex(0xcfe6ff); if (k > 0.01) this.sky.color.lerp(this.show.glow, 0.75 * Math.min(1, k * 1.6)); } // every burst lights up the podium
     if (F.glow) F.glow.visible = F.models.some((M) => M.root === F.glow.parent && STYLES[M.style]?.glow); // only under the car it belongs to
   }
 
   render() {
     const { r, cam, view: v, w, h } = this, a = w / h, tan = Math.tan((cam.fov * Math.PI) / 360);
     const tall = Math.max(6.6 / v.size / a, 6.2), D = tall / (2 * tan); // the car is about 6.6 across
-    cam.aspect = a; cam.position.set(0.62, 0.4, 0.68).normalize().multiplyScalar(D); cam.position.y += 1.1; cam.near = D - 25 > 1 ? D - 25 : 1; cam.far = D + 60; cam.lookAt(0, 1.1, 0);
+    const eye = v.look || 1.1; cam.aspect = a; cam.position.set(...(v.dir || [0.62, 0.4, 0.68])).normalize().multiplyScalar(D); cam.position.y += eye; cam.near = D - 25 > 1 ? D - 25 : 1; cam.far = D + 60; cam.lookAt(0, eye, 0); this.show?.size((h * this.dpr) / (2 * tan));
     cam.setViewOffset(w, h, (0.5 - v.x) * w, (0.5 - v.y) * h, w, h);
     const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(), auto = r.autoClear;
     r.shadowMap.needsUpdate = true; r.autoClear = true; r.setClearColor(0, 0); r.setRenderTarget(this.rt); r.render(this.scene, cam);
