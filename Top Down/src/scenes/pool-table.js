@@ -26,7 +26,7 @@ function edge(map) {
 }
 
 /* ---------- Cloth ---------- */
-// Green baize, brushed one way, with old chalk marks. The road's way down to the corner pocket is cut out of it.
+// Green baize, brushed one way. The road's way down to the corner pocket is cut out of it.
 export function baize(T, map, noise) {
   const [x0, z0, x1, z1] = map.table, slot = []; for (let i = 0; i < T.n; i += 9) if (T.path[i] < 0 && T.y[i] < -0.35 && T.z[i] < -250 && T.x[i] > -205 && T.x[i] < -60) slot.push(new THREE.Vector2(T.x[i], T.z[i])); while (slot.length < 10) slot.push(slot[slot.length - 1].clone()); slot.length = 10;
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-HALF).translate((x0 + x1) / 2, CLOTH, (z0 + z1) / 2), m = new THREE.MeshStandardMaterial({ roughness: 0.96, envMapIntensity: 0.18 });
@@ -46,8 +46,6 @@ export function baize(T, map, noise) {
         vec4 a = texture2D(uNoise, p * .0055), b = texture2D(uNoise, p * .034), c1 = texture2D(uNoise, p * vec2(1.1, .3)), c2 = texture2D(uNoise, p * vec2(.3, 1.1)), nap = texture2D(uNoise, p * vec2(.012, .11));
         vec3 col = mix(vec3(.004,.092,.044), vec3(.012,.178,.086), smoothstep(.25, .75, a.r * .45 + b.r * .3 + nap.r * .25));
         col *= mix(1., .78 + (c1.g + c2.g) * .24, show);
-        // Where people have been: chalk dust, and lighter tracks rolled by the balls
-        float dust = smoothstep(.6, .92, texture2D(uNoise, p * .011 + .37).r * .7 + b.b * .35); col = mix(col, vec3(.06,.2,.32), dust * .3);
         // The line, the D and the spots
         float ink = max(mark(p.x - 150., .42), mark(length(p - vec2(150., 0.)) - 52., .42) * step(150., p.x)); for (int i = 0; i < 4; i++) ink = max(ink, smoothstep(1.5, 1.2, length(p - vec2(-240. + float(i) * 130., 0.))));
         col = mix(col, vec3(.72,.78,.66), ink * (.35 + b.r * .5));

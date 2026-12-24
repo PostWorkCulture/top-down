@@ -112,7 +112,7 @@ export class Balls {
     const nx = dx / d, nz = dz / d; c.x += nx * (r - d); c.z += nz * (r - d); const rel = (b.vx - c.vx) * nx + (b.vz - c.vz) * nz; if (rel <= 0) return;
     const own = b.vx * nx + b.vz * nz, j = (rel * 1.45) / (solid ? 1 : 1 + 1 / MASS); c.vx += nx * j; c.vz += nz * j; if (!solid) { b.vx -= (nx * j) / MASS; b.vz -= (nz * j) / MASS; }
     c.hit = Math.max(c.hit, rel * 0.6); // slide off round it, so nobody is left pushing
-    const s = Math.sign(Math.cos(c.h) * -nz + Math.sin(c.h) * nx) || 1; c.vx += -nz * s * 5; c.vz += nx * s * 5;
+    const s = Math.sign(Math.cos(c.h) * -nz + Math.sin(c.h) * nx) || 1; const slip = Math.min(5, rel * 0.4) * s; c.vx += -nz * slip; c.vz += nx * slip;
     if (own > 13 && b.by !== c.id) { spinOut(c, own > 26 ? 0.9 : 0.6, 1); this.play.emit('boing', b, { car: c.id, by: b.by, v: own, kind: 'ball' }); } else if (rel > 4) this.play.emit('clack', b, { car: c.id, v: rel });
     b.by = c.id; b.byT = this.time;
   }

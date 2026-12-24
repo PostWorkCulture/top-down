@@ -79,7 +79,7 @@ export default {
     [458, -268, 14.4],
     [470, -234, 14.2],
     [454, -200, 14],
-    [416, -178, 14, { mark: 'paint' }],
+    [416, -178, 14],
     [376, -154, 14],
     [334, -132, 14, { bridge: true }],
     [294, -110, 14, { jump: true }], // over the road below
@@ -140,12 +140,13 @@ export default {
       points: [[172, -39, 2], [162, -29, 2.2], [158, -16, 2.6, { jump: true, edge: 'drop' }], [158, 0, 2.3, { edge: 'fence' }], [163, 15, 2.1], [175, 30, 2]] },
   ],
   // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
-  lumps: [[8.38, 6, 16, 1], [20.33, 3, 16, 1], [46.57, 3, 20, 1.5], [49.9, 5, 20, 1.6], [58.08, 3, 16, 1], [70.22, 5, 16, 1], [81.32, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
-  rises: [[1.13, 3.82, 6], [52.88, 56.85, 8], [72.08, 75.88, 8]], // long hills: from, to, how high
+  heights: [[0.31, 0], [1.47, 4.9], [1.6, 4.9], [2.78, 0], [3.94, 0], [4.78, 2.1], [10.45, 2.1], [11.79, 0], [17.61, 0], [19.37, 4.2], [19.56, 4.2], [21.61, 0], [30.98, 0], [33.14, 7], [33.32, 7], [35.38, 0], [48.62, 0], [50.04, 2.8], [52.64, 2.8], [54.39, 5.6], [56.8, 5.6], [58.43, 0.7], [61.99, 0.7], [62.43, 0], [72.64, 0], [74.18, 2.8], [74.69, 2.8], [76.5, 13.3], [78.36, 13.3], [80.2, 6.3], [80.8, 6.3], [82.84, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[4.96, ['double', 'table', 'double'], 1.1], [50.26, ['table'], 1], [54.61, ['double'], 1], [58.63, ['table', 'double'], 0.9], [70.42, ['table'], 1.1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  moundLook: { c: [0x9a7248, 0x7c5834], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 5.6, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.4, lat: 4 }, { u: 71.6, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
+  pickups: [{ u: 10.45, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
-  boosts: [{ u: 6.6, lat: -5 }, { u: 27.6, lat: 5 }, { u: 41.2, lat: 5 }, { u: 61, lat: -5 }],
+  boosts: [{ u: 21, lat: -5 }, { u: 30.5, lat: 5 }, { u: 43.25, lat: 5 }, { u: 78.75, lat: -5 }],
   // Things that break: lat is how far right of the middle
   smash: [
     { u: 4.07, kind: 'barndoors', lat: 0 }, { u: 13.01, kind: 'snowman', lat: 17 }, { u: 22.9, kind: 'hay', lat: 9.4, n: 2, gap: 4 }, { u: 36.63, kind: 'castle', lat: 17 }, { u: 39.7, kind: 'parasol', lat: -23.4, n: 2, gap: 7 }, { u: 41.9, kind: 'stall', lat: 8.1, n: 2, gap: 8 }, { u: 49.4, kind: 'crates', lat: 8.2, n: 2, gap: 4.5 }, { u: 56, kind: 'barrel', lat: -8.2, n: 2, gap: 2.6 }, { u: 74.7, kind: 'cone', lat: 8, n: 2, gap: 3 },

@@ -35,7 +35,7 @@ export class Terrain {
       const o = gz * nx + gx, x = this.x0 + gx * cell, z = this.z0 + gz * cell;
       const cx = Math.floor(x / HC), cz = Math.floor(z / HC);
       let dg = 99, ig = -1, db = 99, ib = -1, dj = 99, ij = -1, low = Infinity, lowD = 99, lowI = -1, dr = 99;
-      let off0 = 99, layY = 0, open = null; for (const { F, a, b, c, d } of fields) if (x > a && x < b && z > c && z < d) { const [q, y] = fieldAt(F, x, z); if (q - F.r < off0) { off0 = q - F.r; layY = y; open = F; } } // off0: how far outside open country, negative inside
+      let off0 = 99, layY = 0, open = null; for (const { F, a, b, c, d } of fields) if (x > a && x < b && z > c && z < d) { const [q, y] = fieldAt(F, x, z); if (q - F.r < off0) { off0 = q - F.r; layY = y + T.moundAt(x, z); open = F; } } // off0: how far outside open country, negative inside
       let ws = 0, wh = 0, wSnow = 0, wSand = 0;
       for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
         const list = hash.get((cx + a) * 1000 + cz + b);

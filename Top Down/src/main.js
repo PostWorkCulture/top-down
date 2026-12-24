@@ -12,8 +12,9 @@ import { PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture } from './noise.js';
 import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
-import { Particles, Skids, carEffects, bakeMarks } from './fx.js';
+import { Particles, Skids, carEffects } from './fx.js';
 import { Hints, hinted, paintTrail } from './hints.js';
+import { moundMesh } from './mounds.js';
 import { startFull, keepFull, toggleFull } from './fullscreen.js';
 import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
@@ -36,7 +37,7 @@ import { clearAll } from './progress.js';
 import { drop as dropFilm } from './reel.js';
 import { layout } from './layouts.js';
 import { layoutView } from './layouts-view.js';
-import { load as loadCups, taking, arrived, overall, go as takeCup } from './tournament.js';
+import { ON as CUPS_ON, load as loadCups, taking, arrived, overall, go as takeCup } from './tournament.js';
 import { Breaks } from './breaks.js';
 import { Shatter } from './shatter.js';
 import { Trial, GOES } from './trial.js';
@@ -54,7 +55,7 @@ const QUALITY = {
 
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
-const playable = MAPS.filter((m) => m.data), cup = taking(loadCups()), CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+const playable = MAPS.filter((m) => m.data), cup = CUPS_ON ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
 const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || byLevel(playable)[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
 $('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
 
@@ -104,12 +105,11 @@ async function boot() {
   const fleet = new Fleet(race.cars, room.make(scene, L0, base, MAP.id)); scene.add(fleet.root); // the cars mirror the track's own room (room.js)
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
   wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
-  const old = new Skids(tier === 'low' ? 12000 : 26000); bakeMarks(new Race(T, { autopilot: true, play: false }), old);
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
   const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
-  scene.add(fx.mesh, skids.mesh, old.mesh, layoutView(T, uniforms).root);
+  scene.add(fx.mesh, skids.mesh, layoutView(T, uniforms).root);
   const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
-  { const trail = paintTrail(T, noise); if (trail) scene.add(trail); }
+  { const trail = paintTrail(T, noise), mounds = moundMesh(T, land.models.mat); if (trail) scene.add(trail); if (mounds) scene.add(mounds); }
   const sound = new Sound(), score = new Score(sound), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
 
   /* ---------- Post-processing ---------- */
@@ -175,7 +175,7 @@ async function boot() {
     if (on) for (const c of race.all) if (c !== race.player) { c.boom = 1; fleet.update(c.id, c, 0); }
   }
   function begin() {
-    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); skids.clear(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
     snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
   }

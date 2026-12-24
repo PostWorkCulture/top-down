@@ -12,7 +12,7 @@ import { loadPlaces, placed, beaten, finishOf, topOf, anything } from '../progre
 import { cupPictures } from './cups.js';
 import { JOBS, chosen, bind, resetKeys, changed, keyName, keyOf } from '../keys.js';
 import { order } from '../layouts.js';
-import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, overall, finish as finishRace, nextCup, waiting } from '../tournament.js';
+import { ON as CUPS_ON, CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, overall, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, clock } from './theme.js';
 import { STATS, RATINGS } from '../stats.js';
 import { LEVELS, levelOf, byLevel } from '../maps/index.js';
@@ -43,7 +43,8 @@ export class Menus {
     $('car-row').replaceChildren(...o.styles.map((S, i) => {
       const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => this.choose(i - this.race.pick); return b;
     }));
-    $('levels').replaceChildren(...LEVELS.map((L) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = L.name; b.dataset.level = L.id; b.onclick = () => this.level(L.id); return b; }));
+    if (CUPS_ON) { document.querySelector('[data-do=tour]').hidden = false; document.querySelector('[data-do=trial]').classList.remove('wide'); } $('shelf').hidden = !CUPS_ON;
+    this.deal();
     $('cup-row').replaceChildren(...CUPS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cup'; b.tabIndex = -1; b.append(new Image(), document.createElement('span')); b.firstChild.alt = ''; b.firstChild.draggable = false; b.onclick = () => this.reach(i - this.shelf); return b; }));
     $('car-stats').innerHTML = STATS.map(([, label]) => `<div><dt>${label}</dt><dd>${'<i></i>'.repeat(5)}<span class="sr"></span></dd></div>`).join('');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do]'); if (b && this.screen) { this.sound.start(); if (b.dataset.go) this.go(b.dataset.go); else this.act(b.dataset.do); } });
@@ -213,39 +214,39 @@ export class Menus {
     [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === this.race.pick)); $('car-row').children[this.race.pick].scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   choose(d) { if (!d || this.screen !== 'cars') return; this.pickCar(d); this.dress(); this.car(); this.look(); this.chirp(); }
-  // Rolls the dice for a car, or for a track of the difficulty on show. Never the one already showing, and none comes up twice until all have been up.
+  // Rolls the dice for a car or a track. Never the one already showing, and none comes up twice until all have been up.
   random() {
-    const S = this.screen, car = S === 'cars', L = car ? null : levelOf(this.playable[this.track]), all = car ? [...this.styles.keys()] : [...this.playable.keys()].filter((i) => levelOf(this.playable[i]) === L), at = car ? this.race.pick : this.track, name = car ? S : L.id; if ((!car && S !== 'tracks') || all.length < 2) return;
-    let bag = (this.bags[name] || []).filter((i) => i !== at); if (!bag.length) bag = all.filter((i) => i !== at);
-    const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[name] = bag; if (car) this.choose(i - at); else this.seek(i - at);
+    const S = this.screen, car = S === 'cars', all = [...(car ? this.styles : this.playable).keys()], at = car ? this.race.pick : this.track; if ((!car && S !== 'tracks') || all.length < 2) return;
+    let bag = (this.bags[S] || []).filter((i) => i !== at); if (!bag.length) bag = all.filter((i) => i !== at);
+    const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[S] = bag; if (car) this.choose(i - at); else this.seek(i - at);
     if (!calm) $(S).querySelector('.dice svg').animate([{ transform: 'none' }, { transform: 'translateY(-45%) rotate(230deg) scale(1.12)', offset: 0.45 }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' });
   }
-  // Steps through the tracks. After the last easy one come the medium ones, and so on.
+  // Steps through the tracks, easy ones first
   seek(d) { const n = this.playable.length; if (n < 2) return; this.track = (this.track + d + n) % n; this.map_(); this.look(); this.chirp(); }
   pick(m) { const d = this.playable.indexOf(m) - this.track; if (d) this.seek(d); this.focus(); }
-  // Easy, Medium or Hard. Goes back to the track you last had there.
+  // Jumps to Easy, Medium or Hard, for the shoulder buttons. Goes back to the track you last had there.
   level(id) { const L = this.playable.filter((m) => levelOf(m).id === id), m = this.left[id] || L[0]; if (m) this.pick(m); }
-  // Up or down a row of pictures. Past the last row is the next difficulty.
+  // Up or down a row of pictures
   climb(d) {
-    const all = [...$('track-cards').children], at = all.find((b) => b.classList.contains('on')); if (!at) return this.seek(d);
+    const all = this.cards, at = all.find((b) => b.classList.contains('on')); if (!at) return this.seek(d);
     const beyond = all.filter((b) => (b.offsetTop - at.offsetTop) * d > 4), row = beyond.length && Math[d > 0 ? 'min' : 'max'](...beyond.map((b) => b.offsetTop)), off = (b) => Math.abs(b.offsetLeft - at.offsetLeft);
     if (beyond.length) { const to = beyond.filter((b) => Math.abs(b.offsetTop - row) < 4).reduce((a, b) => (off(b) < off(a) ? b : a)); this.seek(all.indexOf(to) - all.indexOf(at)); } else this.seek(d > 0 ? all.length - all.indexOf(at) : -1 - all.indexOf(at));
   }
-  // The pictures for one difficulty.
-  deal(L) {
-    if (this.dealt === L.id) return; this.dealt = L.id; const maps = this.playable.filter((m) => levelOf(m) === L);
-    $('track-cards').style.setProperty('--cols', maps.length > 6 ? 4 : 3); $('track-cards').scrollTop = 0;
-    $('track-cards').replaceChildren(...maps.map((m) => {
-      const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'pick'; b.tabIndex = -1; b.dataset.map = m.id; s.textContent = m.name; const tag = document.createElement('em');
-      if (PICTURES[m.id]) { const im = new Image(); im.src = PICTURES[m.id]; im.alt = ''; im.draggable = false; b.append(im); } else { b.style.background = mapTheme(m).flood; b.innerHTML = this.art(m); }
-      b.append(s, tag); b.onclick = () => this.pick(m); b.ondblclick = () => { this.pick(m); this.act('race'); }; return b;
-    }));
-    if (!this.fetched) { this.fetched = true; setTimeout(() => { for (const m of this.playable) if (PICTURES[m.id]) new Image().src = PICTURES[m.id]; }, 600); } // the other two difficulties, ready for when they are asked for
+  get cards() { return [...$('track-cards').querySelectorAll('.pick')]; }
+  // Every track on one page: a row for each difficulty, a picture for each track.
+  deal() {
+    const rows = LEVELS.map((L) => [L, this.playable.filter((m) => levelOf(m) === L)]).filter(([, maps]) => maps.length); $('track-cards').style.setProperty('--cols', Math.max(...rows.map(([, maps]) => maps.length))); $('track-cards').style.setProperty('--rows', rows.length);
+    $('track-cards').replaceChildren(...rows.map(([L, maps]) => { const g = document.createElement('div'), h = document.createElement('h3'); g.className = 'grade'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', L.name); h.textContent = L.name; g.append(h, ...maps.map((m) => this.card(m))); return g; }));
+  }
+  card(m) {
+    const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'pick'; b.tabIndex = -1; b.dataset.map = m.id; s.textContent = m.name; const tag = document.createElement('em');
+    if (PICTURES[m.id]) { const im = new Image(); im.src = PICTURES[m.id]; im.alt = ''; im.draggable = false; b.append(im); } else { b.style.background = mapTheme(m).flood; b.innerHTML = this.art(m); }
+    b.append(s, tag); b.onclick = () => this.pick(m); b.ondblclick = () => { this.pick(m); this.act('race'); }; return b;
   }
   // How you have done, in the corner of each picture: your best finish, or your time in a time trial
   tags() {
     const S = loadPlaces(), solo = this.mode === 'trial';
-    for (const b of $('track-cards').children) {
+    for (const b of this.cards) {
       const m = this.playable.find((q) => q.id === b.dataset.map), G = solo && loadTrial(m.best || m.id), p = solo ? 0 : finishOf(S, m.id, rules.rivals), el = b.querySelector('em');
       el.textContent = G ? clock(G.t) : p ? ORD[p - 1] : ''; el.classList.toggle('gold', solo ? !!G && !!S.beaten[m.id] : p === 1);
     }
@@ -253,9 +254,8 @@ export class Menus {
   // Rivals and laps, on the way into a race
   rule(what) { if (this.screen !== 'tracks' || this.mode !== 'race') return; if (what === 'rivals') nextRivals(); else nextLaps(this.playable[this.track].data.laps); this.map_(); const el = $(`rule-${what}`).querySelector('span'); if (!calm) el.animate([{ transform: 'translateY(.5em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180 }); }
   map_() {
-    const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap, L = levelOf(m); paint(t); this.left[L.id] = m; this.deal(L);
-    for (const b of $('levels').children) { const on = b.dataset.level === L.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-    for (const b of $('track-cards').children) { const on = b.dataset.map === m.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest' }); }
+    const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap, L = levelOf(m); paint(t); this.left[L.id] = m;
+    for (const b of this.cards) { const on = b.dataset.map === m.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest' }); }
     $('track-line').textContent = t.line; $('track-title').textContent = m.name; $('track-name').textContent = `${m.name}, ${L.name}`; $('track-art').innerHTML = this.art(m);
     this.tags(); const laps = lapsOn(m.data.laps); $('rule-rivals').lastElementChild.textContent = rivals().name; $('rule-laps').lastElementChild.textContent = laps; $('tracks').classList.toggle('solo', this.mode === 'trial');
     const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : 'Race';
@@ -345,8 +345,8 @@ export class Menus {
   /* ---------- Trophies and records ---------- */
   trophies() {
     const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, solo = all.filter((m) => S.beaten[m.id]).length;
-    this.photos ||= cupPictures(this.renderer, this.env, this.noise); $('shelf').innerHTML = CUPS.map((c) => { const [word, shut] = this.standing(c), best = this.progress.best[c.id]; return `<li class="${best && best <= PASS ? '' : 'shut'}"><img src="${this.photos[c.id]}" alt=""><b>${c.name}</b><span>${best ? ORD[best - 1] : shut ? 'Locked' : word.startsWith('Race') ? word : 'Not won yet'}</span></li>`; }).join('');
-    this.said = `Won: ${cups} of ${CUPS.length} cups and ${won} of ${all.length} tracks. Time trials beaten: ${solo} of ${all.length}.`; $('tally').textContent = this.said;
+    if (CUPS_ON) { this.photos ||= cupPictures(this.renderer, this.env, this.noise); $('shelf').innerHTML = CUPS.map((c) => { const [word, shut] = this.standing(c), best = this.progress.best[c.id]; return `<li class="${best && best <= PASS ? '' : 'shut'}"><img src="${this.photos[c.id]}" alt=""><b>${c.name}</b><span>${best ? ORD[best - 1] : shut ? 'Locked' : word.startsWith('Race') ? word : 'Not won yet'}</span></li>`; }).join(''); }
+    this.said = `Won: ${CUPS_ON ? `${cups} of ${CUPS.length} cups and ` : ''}${won} of ${all.length} tracks. Time trials beaten: ${solo} of ${all.length}.`; $('tally').textContent = this.said;
     $('time-rows').innerHTML = LEVELS.map((L) => `<tr class="grade"><th colspan="4" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => levelOf(m) === L).map((m) => {
       const id = m.best || m.id, top = topOf(S, m.id), lap = loadRecords(id, parseFloat(localStorage.getItem(`drift-best-${id}`))).you.lap, G = loadTrial(id), gold = (on, text) => (on ? `<em class="gold">${text}</em>` : text);
       return `<tr><th scope="row">${m.name}</th><td>${top ? `${gold(top.place === 1, ORD[top.place - 1])}<small>${top.who.name}</small>` : '-'}</td><td>${Number.isFinite(lap) ? clock(lap) : '-'}</td><td>${G ? gold(S.beaten[m.id], clock(G.t)) : '-'}</td></tr>`; }).join('')}`).join('');
@@ -355,7 +355,7 @@ export class Menus {
   // The first press says what will go, the second does it.
   clear() {
     const w = $('wipe'); clearTimeout(this.calmed); if (w.dataset.sure) { w.disabled = true; w.textContent = 'Cleared'; setTimeout(() => this.wipe(), 350); return; }
-    w.dataset.sure = 1; w.textContent = 'Press again to clear'; $('tally').textContent = 'This clears every cup, place, lap time and ghost for good. Settings stay as they are.';
+    w.dataset.sure = 1; w.textContent = 'Press again to clear'; $('tally').textContent = 'This clears every place, lap time and ghost for good. Settings stay as they are.';
     this.calmed = setTimeout(() => { if (this.screen === 'records' && w.dataset.sure) { delete w.dataset.sure; w.textContent = 'Clear all progress'; $('tally').textContent = this.said; } }, 5000);
   }
 

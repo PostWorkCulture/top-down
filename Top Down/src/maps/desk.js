@@ -62,10 +62,12 @@ export default {
     { kind: 'mover', way: 'loop', look: 'globe', last: true, r: 10, tall: 16, speed: 27, path: [[-24, -300], [-84, -296], [-140, -240], [-118, -196], [-88, -190], [-104, -236], [-60, -276], [-20, -262]] },
   ],
   spills: [{ surf: 'ink', x: -112, z: -224, rx: 15, rz: 11, seed: 2.6 }],
-  lumps: [[0.9, 3, 20, 1.5], [14.65, 2, 16, 1], [21.75, 2, 16, 1], [31.05, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
-  rises: [[19.35, 21.64, 4.5]], // long hills: from, to, how high
+  heights: [[4.17, 0], [5.31, 8], [5.4, 8], [6.39, 0], [7.62, 0], [8.38, 3.2], [8.71, 3.2], [9.81, 0], [14.25, 0], [15.61, 4.8], [19.06, 4.8], [21.06, 16], [21.23, 16], [23.3, 8], [23.98, 8], [24, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[0.76, ['table'], 0.9], [29.63, ['double'], 1.25]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[1.7, 375.2, 0.74, 'table', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0xc89a66, 0x9c7244], g: 'none', r: 0.7 }, // what the jumps are made of (see mounds.js)
   wide: [[0.5, 2.2, 4.5], [29.75, 31.6, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 1.6, lat: -4 }, { u: 12.4, lat: 5 }, { u: 22.2, lat: 4 }, { u: 27.3, lat: -5 }, { route: 0, at: 0.8 }, { route: 1, at: 0.78 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
+  pickups: [{ u: 2.39, lat: -4 }, { u: 12.4, lat: 5 }, { u: 22.2, lat: 4 }, { u: 27.3, lat: -5 }, { route: 0, at: 0.8 }, { route: 1, at: 0.78 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 5.2, lat: -5 }, { u: 32.3, lat: 5 }, { route: 1, at: 0.3, lat: 2.3 }],
   smash: [
     { u: 4.6, kind: 'crayons', lat: 8, n: 2, gap: 4 }, { u: 13.8, kind: 'rubbers', lat: 17, n: 2, gap: 6 }, { u: 22.7, kind: 'rubbers', lat: 8, n: 2, gap: 6 }, { u: 32.7, kind: 'shavings', lat: -8, n: 2, gap: 4 },

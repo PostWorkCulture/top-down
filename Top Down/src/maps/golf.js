@@ -59,9 +59,12 @@ export default {
     { kind: 'mover', way: 'chase', look: 'giant', from: 0, speed: 46, sway: 2, r: 7, tall: 12 }, // the last lap: the giant ball rolls off its stand
   ],
   spills: [],
-  lumps: [[4.29, 3, 20, 1.6], [21.6, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  heights: [[0.3, 0], [1.62, 10.5], [1.72, 10.5], [2.61, 4.9], [4.03, 4.9], [4.85, 0.7], [6.22, 0.7], [6.5, 0], [13.66, 0], [14.49, 2.8], [15, 2.8], [15.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[4.98, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-158.9, 201.5, 0.74, 'table', 0.8], [-184.1, 112.2, 1.5, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0xdcc088, 0xb0905a], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[4.55, 6.3, 3.2]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 2.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 13.2, lat: -4 }, { u: 18.3, lat: -6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.82 }, { route: 0, at: 0.26 }, { route: 1, at: 0.6 }],
+  pickups: [{ u: 2.2, lat: 4 }, { u: 6.27, lat: -4 }, { u: 13.2, lat: -4 }, { u: 18.3, lat: -6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.82 }, { route: 0, at: 0.26 }, { route: 1, at: 0.6 }],
   boosts: [{ u: 1.35, lat: 5 }, { u: 9.6, lat: -5 }, { route: 0, at: 0.62, lat: 2.3 }],
   smash: [
     { u: 5.2, kind: 'gnome', lat: 11, n: 2, gap: 6 }, { u: 9.9, kind: 'gnome', lat: 8, n: 2, gap: 6 }, { u: 16.8, kind: 'icecream', lat: -17, n: 2, gap: 5 }, { u: 22.2, kind: 'golfballs', lat: 8, n: 2, gap: 5 },

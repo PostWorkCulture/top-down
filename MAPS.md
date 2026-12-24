@@ -2,7 +2,9 @@
 
 ![Layouts for all ten maps](map-layouts.png)
 
-Black is the main road, orange is a risky side road, red is the start line. All ten are now built. These are the first sketches: every map was reshaped while it was being built, so the pictures here are out of date. The starting points for these layouts are in `map-layouts.mjs`, in the same format as the island map.
+**Where things stand (24 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. Island circuit is the basis for everything from here: the other eleven are being reviewed against it, and anything new is built slowly, one track at a time. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
+
+Black is the main road, orange is a risky side road, red is the start line. These are the first sketches: every map was reshaped while it was being built, so the pictures here are out of date. The starting points for these layouts are in `map-layouts.mjs`, in the same format as the island map.
 
 ## What makes every map great
 
@@ -20,14 +22,15 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 12. **Everything reacts.** Things to smash and things that scatter.
 13. **Race up the screen.** The start straight and most of the fast parts run up, where you can see furthest. Get back down with shorter, twistier or slower parts, or with drops and jumps.
 14. **No pop-ups over the race.** Words on the screen are only for the countdown and the finish.
-15. **Plain jumps.** Every lap has at least three, all over or off something that belongs on that map. A jump is a ramp and a gap: you leave along the ramp at the speed you came, and gravity does the rest. Nothing throws, flicks or fires a car. To get up on to something high, the road climbs first and the jump is level or down. The landing is in view before you leave the ground. The four warm-up tracks need only one.
+15. **Plain jumps.** Every lap has at least three, all over or off something that belongs on that map. A jump is a ramp and a gap: you leave along the ramp at the speed you came, and gravity does the rest. Nothing throws, flicks or fires a car. To get up on to something high, the road climbs first and the jump is level or down. The landing is in view before you leave the ground. Picnic blanket, the gentlest, needs only one.
 16. **You always know where to go.** Nobody should ever stop and wonder. Open ground has one clear way across, marked with faint arrows, and nothing on it that looks like road but isn't.
 17. **Let it tilt.** On flat table tops the whole table can lean now and then, view and all. It is worth more than a tunnel.
 18. **Keep the way clear.** The middle of the road stays empty, and open ground has a wide lane with nothing on it. A map gets one signature hazard on the main road, and at most five pairs of things to knock over a lap, at the edges. Animals keep to the edges too. The risky side roads can hold more. `test/clear.mjs` checks this.
 19. **Room to overtake.** At least once a lap the road opens out to about one and a half times its width for a second or two. In a map file: `wide: [[from, to, how much wider each side]]`.
 20. **Quiet surroundings.** The road is what you look at. Beside it go a few big landmarks and plain ground: no scattered bits, no floating dust, small crowds behind the wall only. The road's edge is one plain piece on the straights, with stripes only where it bends. Patterns fade away from the road (`calm.js`).
-21. **Never flat for long.** Two to seven rows of small bumps a lap, each with an orange stripe on top, and a long hill or two. Every row has a speed that suits it: hold it and each landing sets you up for the next one and you gain a little, go flat out and you land badly and lose speed. In a map file: `lumps: [[where, how many, how far apart, how high]]` and `rises: [[from, to, how high]]`. Keep bumps off hills, belts and the run-up to a jump.
-22. **Too fast has a price.** Fly over the barrier and come down off the road, hit something solid too fast, or drive head on into a wall at speed, and the car blows up and is put back. Soft things (cushions, slippers, the sleeping dog) only stop you, and a shield saves you. The limits are in `HIT` in `src/crash.js`.
+21. **Never flat for long.** The road climbs and drops all the way round, at least 40 up a lap in three climbs or more, and there are BMX jumps: big, well apart, one to three in a row, with an orange lip. Each row has a speed that suits it. Hold it and you land smoothly on the far ramp and keep going, go flat out and you land flat and lose speed. In a map file: `heights: [[where, how high]]`, `bmx: [[where, [which ones], how big]]`, `mounds: [[x, z, which way they face, kind, how big]]` for the same jumps on open ground, and `moundLook` for their colours. The kinds are in `src/bmx.js`. Keep all of it off belts, fords, side road forks and the run-up to a big jump. `test/bumps.mjs` checks it.
+22. **A clean track at the start.** No tyre marks, scrapes, stains or dirt on the road until a car has made them.
+23. **Too fast has a price.** Fly over the barrier and come down off the road, hit something solid too fast, or drive head on into a wall at speed, and the car blows up and is put back. Soft things (cushions, slippers, the sleeping dog) only stop you, and a shield saves you. The limits are in `HIT` in `src/crash.js`.
 
 ## The maps, in build order
 
@@ -150,18 +153,6 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Hazards:** a robot mower on a fixed loop with its own light.
 - **Last lap:** the sprinklers come on and the wet road reflects everything.
 
-### 10. Pinball (built)
-*The grand finale. Everything bounces.*
-- **Big idea:** you are the ball. The plunger fires the whole grid off the line, and bumpers fling you about.
-- **Race through:** a clown's mouth and under the open scoreboard. Somebody shoves the table now and then and it tilts. Rows of drop targets stand along the road to knock over.
-- **Big jumps:** over the top deck, down through three wire loops, down the drain, and up a ramp back to the plunger lane.
-- **Leave the road:** the middle of the table is all bumpers and no lanes. Then you drop down the drain between the flippers into the machine's insides, round springs, lamps and wires, and climb back up to the plunger lane.
-- **Look:** black glass, chrome and neon, with lights that chase the leader and a scoreboard that never stops.
-- **Surfaces:** just one. The bumpers are enough.
-- **Side roads:** *Wire ramp*, up on a rail above the table. *Flipper gap*, a hop past a flipper.
-- **Last lap:** multiball. Three steel balls drop in and every light flashes.
-- The first sketch lay the table sideways. It was turned upright for rule 13, so the plunger fires you up the screen.
-
 ### Island circuit (built)
 - **Race through:** the ribs of a bridge, a shipwreck, a barn whose doors you smash, and a tunnel through the red rocks, one of the few real tunnels.
 - **Big jumps:** over a steaming pool past the red rocks, and three long ones that come back down.
@@ -169,28 +160,6 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Leave the road:** a snowfield with pines, snowmen and a slippery frozen pond, and the beach at low tide, with rock stacks, tide pools and sandcastles round the wreck.
 - **Side roads:** *Barn jump*, off a ramp and through a barn. *Broken pier*, over the gap where the planks are missing.
 - **Last lap:** a tree comes down across the right-hand side of the second climb. Keep left.
-
-### 12. Under the Christmas tree (built)
-*Christmas Eve, and you can't wait until morning.*
-- **Big idea:** wrapped presents stand right across the road, and you smash through the paper. One on lap 1, two on lap 2, three on lap 3. Bouncy balls, a jack-in-the-box, wind-up robots or sweets tumble out, never the same thing twice running, and the paper tells you which.
-- **Race through:** a big open present, under the tree's lowest bough, and a cracker that goes bang.
-- **Big jumps:** a hop on to a road over a pile of presents, a ski jump drops you into the snow, and off a brick chimney on to the hearth rug.
-- **Leave the road:** a cotton-wool snow village with lit houses, then off the table on to the hearth rug, between the slippers and round the sleeping dog.
-- **Side roads:** *Train line*, across the toy railway with the train steaming through. *Ribbon run*, up a loose ribbon with no rail.
-- **Hazards:** the toy train, and the dog's tail sweeping the rug.
-- **Last lap:** a string of baubles snaps and three of them roll across the road.
-- **Start and finish:** three big baubles for lights, then crackers, snowfall and the whole tree lighting up.
-- **Changed from the plan:** the whole tree is there after all, because there was room for it where it hides no road. The mirror pond was left out: the snow already gives that stretch its own feel.
-
-### 13. Birthday cake (built)
-*Get round it before they finish it.*
-- **Big idea:** somebody is eating the track. Two slices of road are lifted out on lap 2 and another on the last lap, and you jump the gaps they leave.
-- **Race through:** the cake box.
-- **Big jumps:** over a row of candle-lit cupcakes, a hop up at the sponge, and off the top of the cake down to the children's table, the longest jump on any map.
-- **Leave the road:** the icing on top, in and out of the candles. Then a party popper fires you off the cake on to the children's table, between cups, a party hat and jellies that bounce you.
-- **Side roads:** *Candle row*, along a wafer past candles that flare up. *Jam layer*, straight through the middle of the cake.
-- **Hazards:** the candles, and a party blower that shoots out across the road.
-- **Last lap:** the candles are blown out, the lights dim, and the last slice goes.
 
 ### 14. Marble maze (built)
 *Hold on, it's tipping again.*
@@ -202,78 +171,42 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Hazards:** a few holes that swallow you and put you back, and the marbles.
 - **Last lap:** the tin tips over and more marbles pour across the road.
 
-### 15. Science lab (built)
-*Do not touch the rays. Touch the rays.*
-- **Big idea:** a violet ray makes you tiny for about six seconds and a green one makes you huge. Tiny cars turn quicker and pull away faster, but a huge car squashes them flat for a second. Huge cars also flatten the paper cups and the sponge on the floor. A shield saves you from being squashed.
-- **Race through:** an open coil of glowing tube.
-- **Big jumps:** over a pool of spilt acid, a hop on to a road over a rack of test tubes, and off the bench to the lab floor.
-- **Leave the road:** a giant Petri dish with wobbling jelly blobs, then off the end of the bench on to the lab floor, round the mop puddle, the cups and a wet-floor sign.
-- **Side roads:** *Pipette*, through a gate that shrinks everybody. *Test-tube rack*, along the top of the rack with no rail on the right.
-- **Hazards:** a centrifuge arm that sweeps the road, two flasks that boil over on a steady beat, frost (slippery) and slime (slow).
-- **Last lap:** the volcano goes off and patches of foam spread over the road, always with a way round.
-- **Changed from the plan:** the flask was taken out, because it was a tunnel you couldn't see into.
+### Picnic blanket (built)
+*The gentlest one.* A wide plain road, soft colours, easy jumps, one short stretch with no road, and two side roads with a kerb along nearly all of them. Over a jam sandwich, round the top of the blanket, down past the hamper and across the grass. Side roads: *Breadstick bridge* and *Tablecloth hem*.
 
-### 16 to 19. The warm-up tracks (built)
-*Four gentle ones to play first.* Wide plain roads, soft colours, one or two easy jumps, one short stretch with no road, and two side roads with a kerb along nearly all of them.
-- **Picnic blanket.** Over a jam sandwich, round the top of the blanket, down past the hamper and across the grass. Side roads: *Breadstick bridge* and *Tablecloth hem*.
-- **Chess board.** Down past the queens, up between the kings, a hop off the chess clock and across the bare squares. Side roads: *Domino run* and *Back rank*.
-- **Bedtime.** Up on to the bolster, a hop along the top, off the far side and cross the turned-back sheet, while the mattress sinks slowly to one side and then the other. Side roads: *Ribbon* and *Bedside*.
-- **Sandpit.** A figure of eight in toy track: under the big jump, round the sandcastle, over your own road and across the raked sand. Side roads: *Spade bridge* and *Lolly stick lane*.
-
-**All nineteen maps are built.** Spare ideas are at the end of `MAPS-NEXT.md`.
+Spare ideas are at the end of `MAPS-NEXT.md`.
 
 ## Easy, medium and hard
 
-The track menu shows one group at a time, with a picture of each track.
+The track menu shows every track on one page, a row for each group, with a picture of each track. Island circuit comes first.
 
 | Group | Tracks |
 |---|---|
-| Easy | Picnic blanket, Chess board, Bedtime, Sandpit, Garden at night, Sushi bar |
-| Medium | Island circuit, Music room, Under the Christmas tree, Crazy golf, Birthday cake, Breakfast table |
-| Hard | Pool table, School desk, Science lab, Pinball, Bathtub, Workbench, Marble maze |
+| Easy | Island circuit, Picnic blanket, Garden at night, Sushi bar |
+| Medium | Breakfast table, Music room, Crazy golf, School desk |
+| Hard | Pool table, Bathtub, Workbench, Marble maze |
 
 The groups are `LEVELS` in `src/maps/index.js`. A new map goes in exactly one of them and needs a picture: `src/ui/tracks/<id>.webp`, 600 by 375, under 90 KB, taken in the game with the camera a little further back than in a race. `test/levels.mjs` checks both.
-
-## Why this order
-
-Each map adds one new thing that later maps use again, so they get cheaper to build.
-
-| Map | New thing it adds | Used again by |
-|---|---|---|
-| Breakfast table | Table tops, open edges, stretches with no road, landmarks you drive inside | every map after it |
-| Pool table | Heavy rolling balls, bouncy walls | School desk, Crazy golf, Pinball |
-| Bathtub | Track that changes each lap | Workbench, Sushi bar, Garden |
-| Workbench | Machines on a timer | Crazy golf, Music room, Pinball |
-| School desk | Launch ramps, coloured tyre tracks | Pinball |
-| Crazy golf | Nothing new, mostly reuse | |
-| Sushi bar | Moving ground | Music room |
-| Music room | Track that plays notes, moving lights | Pinball |
-| Garden at night | Night lighting | Pinball |
-| Pinball | Bumpers | |
-| Under the Christmas tree | Presents you burst through, a sweeping tail | |
-| Birthday cake | Road that is taken away during the race | |
-| Marble maze | Ground that leans, holes in the road | |
-| Science lab | Cars that change size, things that spread over the road | |
 
 ## A map is finished when
 
 - a first-time player finishes the race and can say what the map's big idea was
 - all nine cars finish, and an average player isn't put back on track unfairly
-- there are at least three big jumps, all plain ones (rule 15), at least two rows of bumps and somewhere to climb. There is no tunnel, or one short one with a good reason, and two stretches with no road that rivals cross in different ways
+- there are at least three big jumps, all plain ones (rule 15), at least two sets of BMX jumps, and it never stays flat for long. There is no tunnel, or one short one with a good reason, and two stretches with no road that rivals cross in different ways
 - every machine has a sound of its own (`src/synth-jumps.js`)
-- both side roads pass the risk and reward test, every jump passes `test/jumps.mjs` and the bumps pass `test/bumps.mjs`
+- both side roads pass the risk and reward test, every jump passes `test/jumps.mjs` and the hills and BMX jumps pass `test/bumps.mjs`
 - it is in one difficulty group and has its picture (`test/levels.mjs`)
 - the car is never hidden for more than about 1.3 seconds, and every hazard can be seen in time to react
 - it holds the island's frame rate, on a real phone as well as the PC
 - the last-lap event happens every race
-- it is in at least one tournament cup (`CUPS` in `src/tournament.js`). Each cup has four races, so a new map takes another one's place. It needs two routes in the map file and about 50 units of plain road after the start line. `test/tournament.mjs` checks all of it
+- while the tournament is off, it needs no place in a cup. If it comes back, every map goes in at least one (`CUPS` in `src/tournament.js`), with two routes in the map file and about 50 units of plain road after the start line. `test/tournament.mjs` still checks the cups, so they can be switched on again
 - you play it and want another go
 
 ## What has been checked so far
 
-**All nineteen maps** are built. Every test passes on all of them. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
+Every test passes on all twelve maps. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
 
-**The jumps (24 December 2026):** twenty jumps used to throw every car up in the air, off a toaster, a mousetrap, a whale and so on. They felt like being flung, not like jumping, so all of them were taken out. Every jump is now a plain ramp and gap, up to 12 high and under three seconds, and your own speed decides how far you go. Where the landing is higher, the road climbs to it first. Rows of bumps, hills and explosions came in at the same time.
+**The jumps (24 December 2026):** twenty jumps used to throw every car up in the air, off a toaster, a mousetrap, a whale and so on. They felt like being flung, not like jumping, so all of them were taken out. Every jump is now a plain ramp and gap, up to 12 high and under three seconds, and your own speed decides how far you go. Where the landing is higher, the road climbs to it first. Rows of small bumps came in at the same time and felt awkward, so they were replaced by the BMX jumps and hills of rule 21.
 
 **Things to know:** rivals roll over about 9 to 12 times a race on the newer maps, against a limit of 14 (20 on the bouncy ones). A car once jumped about in the Garden, in one test race out of more than 500. The likeliest cause, the robot mower brushing past a rock, was removed, and `test/squeeze.mjs` now stops any machine from passing that close to something solid.
 
@@ -291,27 +224,10 @@ Each map adds one new thing that later maps use again, so they get cheaper to bu
 | Sushi bar | 45% | 32% | 23% |
 | Music room | 41% | 29% | 30% |
 | Garden at night | 45% | 29% | 26% |
-| Pinball | 40% | 35% | 25% |
-| Under the Christmas tree | 43% | 33% | 24% |
-| Birthday cake | 42% | 23% | 35% |
 | Marble maze | 43% | 35% | 22% |
-| Science lab | 48% | 26% | 26% |
 | Picnic blanket | 37% | 26% | 37% |
-| Chess board | 48% | 39% | 12% |
-| Bedtime | 32% | 28% | 40% |
-| Sandpit | 40% | 36% | 24% |
 
-The Pool table (37, 32, 31) is the least any map may have. Bedtime has less, but it is a slow warm-up track.
-
-**The cups:** four races each, about 6 to 10 minutes of racing. Finish in the top three to open the next one.
-
-| Cup | Races |
-|---|---|
-| Paper (warm-up, slow rivals) | Picnic blanket, Chess board, Bedtime, Sandpit |
-| Tin (easy, main roads only) | Sushi bar, Garden at night, Under the Christmas tree, Music room |
-| Egg (medium, down the short cuts) | Breakfast table, Birthday cake, Marble maze, Science lab |
-| Tea (hard, laid out a new way) | Pool table, Workbench, Crazy golf, Island circuit |
-| Gold (expert, down the short cuts, from the back) | Breakfast table, Bathtub, School desk, Pinball |
+The Pool table (37, 32, 31) is the least any map may have.
 
 No race runs backwards any more: a drop off a table has no natural way back up. `test/tournament.mjs` checks that.
 
@@ -325,6 +241,6 @@ No race runs backwards any more: a drop off a table has no natural way back up. 
 
 **Keeping colours calm:** `src/calm.js` makes everything away from the road a little softer, darker and flatter, so the road and the cars stand out. `calm: 0` to `1` in a map file sets how much (0.5 if left out). Kerbs use two colours at most.
 
-**Tilting:** `{ kind: 'tilt', push, period, lean, floor }` in `hazards` leans the whole table and the view with it. `push` is how hard cars slide, `period` the seconds between leans. Breakfast table, Pool table, School desk, Pinball, Bedtime and Marble maze have it.
+**Tilting:** `{ kind: 'tilt', push, period, lean, floor }` in `hazards` leans the whole table and the view with it. `push` is how hard cars slide, `period` the seconds between leans. Breakfast table, Pool table, School desk and Marble maze have it.
 
 **For whoever builds more:** where a side road leaves the main road is touchy. Moving it by 0.3 of a control point can make rivals miss it completely, and one run isn't enough to tell. Run each side road about 25 times after any change.

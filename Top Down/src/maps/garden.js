@@ -59,10 +59,13 @@ export default {
     { kind: 'mover', way: 'loop', look: 'mower', path: [[70, -112], [30, -96], [14, -62], [36, -30], [70, -56], [84, -86]], speed: 10, r: 4.6, tall: 6, soft: true },
     { kind: 'last', name: 'sprinklers', skin: { tarmac: 'wet', lawn: 'wet' } }, // the last lap: the sprinklers come on
   ],
-  lumps: [[5.37, 6, 16, 0.8], [19.06, 3, 16, 0.8], [28.23, 2, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  heights: [[0.25, 0], [0.54, 0.5], [2, 0.5], [2.35, 0], [5.14, 0], [6.39, 10], [6.5, 10], [8.07, 1], [8.17, 1], [9.26, 8], [9.36, 8], [10.83, 0], [18.6, 0], [19.79, 4], [20.13, 4], [21.44, 8], [22, 8], [22.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[0.66, ['double'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[91.2, -156.1, 2.82, 'table', 0.8], [-12.7, 324.9, 2.41, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0xa0744e, 0x6e4c34], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[0.5, 2.25, 4.5], [8.1, 9.85, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 6.2, lat: -4 }, { u: 10.2, lat: -4 }, { u: 14.2, lat: 6 }, { u: 19.2, lat: 4 }, { u: 25.4, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.36 }, { route: 1, at: 0.16 }],
-  boosts: [{ u: 1.6, lat: -5 }, { u: 8.9, lat: 5 }],
+  boosts: [{ u: 2.05, lat: -5 }, { u: 8.9, lat: 5 }],
   smash: [
     { u: 6.7, kind: 'toadstool', lat: 8, n: 2, gap: 5 }, { u: 14.8, kind: 'toadstool', lat: -17, n: 2, gap: 6 }, { u: 19.8, kind: 'plantpots', lat: -8, n: 2, gap: 5 }, { u: 29.6, kind: 'daisies', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.58, kind: 'toadstool', lat: 2.6 }, { route: 1, at: 0.6, kind: 'plantpots', lat: -2.6 },

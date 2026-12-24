@@ -7,6 +7,7 @@ import { handling } from './stats.js';
 import { HIT, blown, breach, burst, rerun, shielded, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, takeOff } from './jump.js';
+import { hop, SMOOTH, HARD } from './bmx.js';
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
 // hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
@@ -217,10 +218,10 @@ export function step(T, c, input, dt) {
     else if (c.y <= ground) {
       if (c.y < ground - 2.2) return respawn(T, c);
       if (wild && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
-      if (!wild) { // down the back of a bump keeps you going, into the front of the next one costs you
-        const go = c.vx * T.tx[i] + c.vz * T.tz[i], thump = T.slope[i] * go - c.vy; if (T.lump[i] && c.airT > 0.28) { if (thump < 11) { c.flow++; c.vx += T.tx[i] * 3; c.vz += T.tz[i] * 3; } else { const k = 1 - clamp((thump - 9) * 0.045, 0, 0.45); c.vx *= k; c.vz *= k; c.flow = 0; } }
+      let hard = -c.vy; if (c.airT > 0.28 && (wild ? T.moundAt(c.x, c.z) > 0.1 : T.lump[i])) { // on a BMX jump: smoothly down the far ramp keeps you going, flat beyond it costs you
+        const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH && go < -3) { c.flow++; c.vx += T.tx[i] * 5; c.vz += T.tz[i] * 5; c.boost = Math.max(c.boost, 0.5); } else if (hard > HARD) { const k = 1 - clamp((hard - HARD + 2) * 0.075, 0, 0.35); c.vx *= k; c.vz *= k; c.flow = 0; }
       }
-      c.airT = 0; c.landed = Math.max(c.landed, -c.vy); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
       if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
       // Landed on the table: skid, perhaps off the edge, then get put back.
@@ -230,10 +231,11 @@ export function step(T, c, input, dt) {
   } else {
     const along2 = c.vx * T.tx[i] + c.vz * T.tz[i];
     const J = !off && gap && T.jumpOf[i]; if (J && along2 > 13) takeOff(T, c, J, along2, input.manual); else if (off) { c.air = true; c.vy = 0; c.fell = 1; } else if (gap) c.air = true;
+    else if (T.pop[i] && !wild && along2 > 16) { c.y = Math.max(c.y, ground); hop(T, c, i, along2, input.manual); }
     else {
-      const free = c.y + (c.vy - TUNE.gravity * dt) * dt;
-      if (free > ground + 0.05 && along2 > 16) c.air = true;
-      else if (!wild && along2 > 16 && along2 * along2 * T.bow[i] > TUNE.gravity * 1.1) { c.air = true; c.y = Math.max(c.y, ground); c.vy = clamp(T.slope[i] * along2, -14, 14); c.aim = Math.atan2(c.vz, c.vx); } // over a crest, the way the road was pointing
+      const free = c.y + (c.vy - TUNE.gravity * dt) * dt, held = wild ? c.vy < 2 && T.moundAt(c.x, c.z) > 0 : T.lump[i] || (T.lift[i] > 0 && along2 * along2 * T.bow[i] < TUNE.gravity * 2.4); // held: a BMX jump only lets go of you at its lip, not as you roll over its far edge, and the springs keep the wheels down over the top of a hill
+      if (free > ground + 0.05 && along2 > 16 && !held) c.air = true;
+      else if (!wild && !held && along2 > 16 && along2 * along2 * T.bow[i] > TUNE.gravity * 1.1) { c.air = true; c.y = Math.max(c.y, ground); c.vy = clamp(T.slope[i] * along2, -14, 14); c.aim = Math.atan2(c.vz, c.vx); } // over a crest, the way the road was pointing
       else {
         c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(T.slope[i] * along2, -12, 12); c.y = ground;
         if (wild) { const gx = T.lay(c.x + 1, c.z) - T.lay(c.x - 1, c.z), gz = T.lay(c.x, c.z + 1) - T.lay(c.x, c.z - 1); if (Math.abs(gx) < 4 && Math.abs(gz) < 4) { c.vx -= gx * 7 * dt; c.vz -= gz * 7 * dt; } } // the sides of a bowl roll you back in

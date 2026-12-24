@@ -70,10 +70,12 @@ export default {
     { kind: 'lost', name: 'plank', span: [17.4, 18.9], side: -1, keep: 2.6 }, // the last lap: half the bridge is sawn off
   ],
   spills: [{ surf: 'ink', look: 'oil', x: -262, z: 306, rx: 15, rz: 11, seed: 2.2 }],
-  lumps: [[3.38, 3, 20, 1.6], [6.96, 2, 16, 1], [31.68, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
-  rises: [[16, 18.55, 8]], // long hills: from, to, how high
+  heights: [[4.71, 0], [5.44, 3.2], [5.77, 3.2], [6.78, 6.4], [6.89, 6.4], [8.21, 0], [15.84, 0], [16.79, 5.6], [16.89, 5.6], [17.89, 0], [17.99, 0], [19.41, 2.4], [19.98, 2.4], [20, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[3.45, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[87.5, -145.1, 2.52, 'table', 1.1], [34.2, -16.8, 0.87, 'double', 0.8], [-228.9, 295.6, 0.65, 'table', 0.95]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0x86725a, 0x5a4a3a], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[3.5, 5.1, 4.5], [30.15, 31.75, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 4.5, lat: -4 }, { u: 13.3, lat: -5 }, { u: 25.4, lat: 5 }, { u: 32.2, lat: 4 }, { route: 0, at: 0.82 }, { route: 1, at: 0.8 }, { route: 0, at: 0.32 }, { route: 1, at: 0.3 }],
+  pickups: [{ u: 4.76, lat: -4 }, { u: 13.3, lat: -5 }, { u: 25.4, lat: 5 }, { u: 32.2, lat: 4 }, { route: 0, at: 0.82 }, { route: 1, at: 0.8 }, { route: 0, at: 0.32 }, { route: 1, at: 0.3 }],
   boosts: [{ u: 0.9, lat: -5 }, { u: 17.6, lat: 5 }, { u: 31.2, lat: -5 }],
   smash: [
     { u: 5.05, kind: 'corks', lat: 8, n: 2, gap: 3 }, { u: 14.4, kind: 'tins', lat: -17, n: 2, gap: 6 }, { u: 22.4, kind: 'tins', lat: -17, n: 2, gap: 6 }, { u: 31.7, kind: 'screws', lat: 8, n: 2, gap: 4 },

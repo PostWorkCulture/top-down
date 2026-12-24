@@ -125,7 +125,7 @@ export class Loft {
   }
 }
 
-const ORANGE = C(0xff8a14), CREAM = C(0xe9e1cd), INK = C(0x0c0d12), WOOD = C(0x9a6232), WOOD2 = C(0x7d4c25);
+const ORANGE = C(0xff8a14), CREAM = C(0xe9e1cd), INK = C(0x0c0d12);
 
 // A dark woven runner with cream stitching.
 function runnerMaterial(noise, P) {
@@ -144,7 +144,7 @@ function runnerMaterial(noise, P) {
         vec4 a = texture2D(uNoise, vWp.xz * .02), b = texture2D(uNoise, vWp.xz * .11), t1 = texture2D(uNoise, vR * vec2(.05, .8)), t2 = texture2D(uNoise, vR * vec2(.8, .05));
         float weave = (t1.g + t2.g) * .5, rib = sin(vR.x * 5.2) * .5 + .5;
         vec3 cloth_ = mix(${v(P.dark)}, ${v(P.light)}, smoothstep(.25, .75, mix(.5, weave, .4 + show * .6) * .7 + a.r * .35));
-        cloth_ *= mix(.82, 1.12, smoothstep(1.5, 6.5, al + (b.r - .5) * 4.)) * mix(1., .88 + rib * .2, show); // worn darker down the middle
+        cloth_ *= mix(1., .88 + rib * .2, show);
         gH = weave * .1 * show + rib * .03 * show;
         // Stitching and hem
         float st = ${P.chalk ? 'line(al, 9.1, .3) * smoothstep(.2, .5, b.r + weave * .35)' : 'line(al, 8.75, .17) * dash(vR.x, 2.7, .66)'}, hem = ${P.chalk ? '0.' : 'line(al, 9.55, .2)'}, mid = line(L, 0., .2) * dash(vR.x, 11., .42) * .5;
@@ -174,19 +174,37 @@ function drape(T, D, from, dir, top, paint) {
   patch(top, -1, 9, 10, 0.09, [0, 0, 0]); patch(paint, 7.6, 8.2, 1, 0.13, CREAM.toArray());
 }
 
+// The sides of the road, with a thin line every few units of height so you can see how high it stands
+function sideMaterial(P) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.3 }), line = P.stitch.map((v) => (v * 0.3).toFixed(3));
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHigh; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHigh = position.y; vUp = abs(normal.y);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHigh; varying float vUp;').replace('#include <color_fragment>', `#include <color_fragment>
+      float hq = vHigh / 3.5, hw = fwidth(hq), hl = smoothstep(hw + .035, hw * .3 + .02, abs(fract(hq + .5) - .5)) * step(.5, hq) * (1. - smoothstep(.12, .3, hw)) * (1. - step(.5, vUp));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${line}), hl * .55);`);
+  };
+  m.customProgramCacheKey = () => `side${line}`; return m;
+}
+
+// How high the main road is at a place beside where a side road leaves or joins it, or null if it isn't under the main road there
+export function mainAt(T, B, x, z) {
+  const n = T.n; let best = 3, y = null; for (const [c, dir] of [[B.from, 1], [B.to, -1]]) for (let k = -6; k < 75; k++) { const j = (c + dir * k + n) % n, dx = x - T.x[j], dz = z - T.z[j], along = dx * T.tx[j] + dz * T.tz[j]; if (Math.abs(along) < best && Math.abs(dx * T.nx[j] + dz * T.nz[j]) < 12.5 && !T.gap[j]) { best = Math.abs(along); y = T.y[j] + T.slope[j] * along; } }
+  return y;
+}
+
 // walls: draws whatever stands along the edges
 export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls) {
   const group = new THREE.Group(), top = new Loft(T), paint = new Loft(T), sides = new Loft(T), n = T.n, bitOf = (s) => (s > 0 ? 2 : 1);
   const solid = (i) => !T.gap[i] && !T.wild[i], foot = (o) => (i) => footOf(T, i, typeof o === 'function' ? o(i) : o); // no road on open ground
   // Half-width each side: room for the biscuits, or a bare edge where you can fall off.
   const wide = [1, 2].map((bit) => { const raw = Array.from({ length: n }, (_, i) => (T.drop[i] & bit ? 9.85 : 12.6)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -5; k <= 5; k++) s += raw[(i + k + n) % n]; out[i] = s / 11 + T.wide[i]; } return out; });
-  const wL = (i) => -wide[0][i], wR = (i) => wide[1][i], K = new THREE.Color(), wood = (i, k, e) => (e ? WOOD : WOOD2);
+  const wL = (i) => -wide[0][i], wR = (i) => wide[1][i], K = new THREE.Color(), side = new THREE.Color(...palette.light.map((v) => v * 1.5 + 0.014)), low = side.clone().multiplyScalar(0.7), wood = (i, k, e) => (e ? low : side); // its sides are the colour of the road, darker towards the foot
   for (const [s, len] of runs(T, solid)) {
     const L = len === n ? n : len - 1;
     const tone = (i) => K.setRGB(T.cut[i] & 1 ? 1 : 0, T.cut[i] & 2 ? 1 : 0, 0), inL = (i) => -7 - T.wide[i], inR = (i) => 7 + T.wide[i];
     if (!T.wide.some(Boolean)) top.add(s, L, [wL, 0], [wR, 0], tone); else for (const [a, b] of [[wL, inL], [inL, inR], [inR, wR]]) top.add(s, L, [a, 0], [b, 0], tone);
     sides.add(s, L, [wR, 0], [wR, foot(wR), true], wood); sides.add(s, L, [wL, foot(wL), true], [wL, 0], wood);
-    if (len < n) { if (!T.wild[(s - 1 + n) % n]) sides.cap(s, 12.4, WOOD2); if (!T.wild[(s + L + 1) % n]) sides.cap((s + L) % n, 12.4, WOOD2); }
+    if (len < n) { if (!T.wild[(s - 1 + n) % n]) sides.cap(s, 12.4, low); if (!T.wild[(s + L + 1) % n]) sides.cap((s + L) % n, 12.4, low); }
   }
   // Underneath, where the road hangs in the air
   for (const [s, len] of runs(T, (i) => solid(i) && T.y[i] < -0.8)) sides.add(s, len - 1, [wR, foot(wR), true], [wL, foot(wL), true], wood);
@@ -194,8 +212,7 @@ export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls)
   for (let i = 0; i < n; i++) for (const dir of [1, -1]) { const D = T.dishAt(T.x[i], T.z[i]); if (D && T.wild[i] && !T.wild[(i - dir + n) % n] && !T.gap[(i - dir + n) % n]) drape(T, D, i, dir, top, paint); }
   // Side roads made of the same cloth. They sit a touch lower, and tuck in under the main road where they meet.
   const tuck = (B, o) => (i) => {
-    const w = o(i), x = T.x[i] + T.nx[i] * w, z = T.z[i] + T.nz[i] * w; let h = -0.05;
-    for (const [c, dir] of [[B.from, 1], [B.to, -1]]) for (let k = -6; k < 75; k++) { const j = (c + dir * k + n) % n, dx = x - T.x[j], dz = z - T.z[j], along = dx * T.tx[j] + dz * T.tz[j]; if (Math.abs(along) < 0.8 && Math.abs(dx * T.nx[j] + dz * T.nz[j]) < 12.5) h = Math.min(h, T.y[j] + T.slope[j] * along - T.y[i] - 0.22); }
+    const w = o(i), m = mainAt(T, B, T.x[i] + T.nx[i] * w, T.z[i] + T.nz[i] * w); let h = -0.05; if (m !== null) h = Math.min(h, m - T.y[i] - 0.24);
     return h;
   };
   const steel = [];
@@ -203,7 +220,7 @@ export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls)
     const R = T.map.routes[B.id]; if (R.look === 'knife') { steel.push(B); continue; } if (R.look && R.look !== 'ribbon') continue; // a scene draws the others itself
     for (const [s, len] of runs(T, (i) => solid(i) && T.path[i] === B.id, true)) {
       const half = (bit) => (i) => (bit === 1 ? -1 : 1) * (T.drop[i] & bit || T.cut[i] & bit ? 4.95 : 7.6);
-      const a = tuck(B, half(1)), b = tuck(B, half(2)); top.add(s, len - 1, [half(1), a], [half(2), b], () => K.setRGB(0, 0, 1)); sides.add(s, len - 1, [half(2), b], [half(2), CLOTH, true], wood); sides.add(s, len - 1, [half(1), CLOTH, true], [half(1), a], wood);
+      const a = tuck(B, half(1)), b = tuck(B, half(2)), at = [half(1), () => -3, () => 0, () => 3, half(2)]; for (let q = 0; q < 4; q++) top.add(s, len - 1, [at[q], tuck(B, at[q])], [at[q + 1], tuck(B, at[q + 1])], () => K.setRGB(0, 0, 1)); sides.add(s, len - 1, [half(2), b], [half(2), CLOTH, true], wood); sides.add(s, len - 1, [half(1), CLOTH, true], [half(1), a], wood);
     }
   }
   // Orange means danger: dashes along open edges and bars at every jump.
@@ -213,13 +230,12 @@ export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls)
     const o = a < n ? [9.05, 9.8] : [4.05, 4.92], h = a < n ? 0.04 : -0.01; if (s > 0) paint.add(a, len - 1, [o[0], h], [o[1], h], dashes); else paint.add(a, len - 1, [-o[1], h], [-o[0], h], dashes);
   }
   for (const J of T.jumps) { if (J.lip >= n && T.map.routes[T.path[J.lip]].look === 'none') continue; const w = J.lip < n ? 7.4 : 4.2; for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) if (!T.wild[at]) for (const [a, b] of [[0, 3], [6, 9]]) { const st = dir < 0 ? at - b : at + a; paint.add(J.lip < n ? (st + n) % n : st, b - a, [-w, 0.045], [w, 0.045], () => ORANGE); } }
-  for (const L of T.lumps || []) for (let q = 0; q < L.count; q++) paint.add((L.from + Math.round((L.apart * (q + 0.5)) / T.step) - 1 + n) % n, 2, [-7.4, 0.05], [7.4, 0.05], () => ORANGE); // a stripe along the top of every bump
   // Start line
   for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) paint.add(1 + r, 1, [-9.2 + c * 1.15, 0.045], [-8.05 + c * 1.15, 0.045], () => ((r + c) % 2 ? CREAM : INK));
   for (let k = 0; k < 9; k++) { const i = n - 5 - Math.floor(k / 2) * 7 - (k % 2) * 3 + 3, m = k % 2 ? 3.6 : -3.6; paint.add(i, 1, [m - 1.7, 0.045], [m + 1.7, 0.045], () => CREAM); }
 
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  group.add(top.mesh(runnerMaterial(noise, palette)), sides.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMapIntensity: 0.3 })), paint.mesh(flat, false));
+  group.add(top.mesh(runnerMaterial(noise, palette)), sides.mesh(sideMaterial(palette)), paint.mesh(flat, false));
   for (const B of steel) group.add(...knife(T, B, kit));
   for (const m of T.marks) if (m.kind === 'arrow') group.add(decal(T, m.at, 9, 6, arrowTexture()));
   walls(T, kit, group);

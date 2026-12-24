@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Which room a track has. A look may say so itself with `room`; otherwise it goes by the track and its mood.
-const KINDS = ['sky', 'window', 'lamps', 'string', 'moon'], OUTSIDE = { island: 'sky', golf: 'sky', picnic: 'sky', sandpit: 'sky', garden: 'moon', xmas: 'string' };
+const KINDS = ['sky', 'window', 'lamps', 'string', 'moon'], OUTSIDE = { island: 'sky', golf: 'sky', picnic: 'sky', garden: 'moon' };
 export const roomOf = (id, look) => look.room || OUTSIDE[id] || (look.mood === 'lamp' ? 'lamps' : look.mood === 'night' ? 'moon' : 'window');
 
 const SHELL = `

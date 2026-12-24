@@ -77,10 +77,13 @@ export default {
     { kind: 'ripple', look: 'drip', x: 0, z: -218, r: 330, speed: 46, period: 9, up: 3.4, push: 5, floor: TUB },
   ],
   toys: [{ u: 16.75, lat: -16, kind: 'duck', r: 4.2 }],
-  lumps: [[4.3, 4, 16, 1], [7.55, 5, 16, 1], [31.83, 5, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  heights: [[1.9, 0], [2.83, 9.6], [5.4, 9.6], [6.4, 5.6], [8.31, 5.6], [9.43, 0], [10.81, 0], [11.42, 3.2], [11.7, 3.2], [12.47, 6.4], [12.99, 6.4], [13.01, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[0.69, ['table'], 1.1], [4.3, ['double'], 0.9], [29.89, ['table', 'double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[3.4, 381.1, 0.54, 'table', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0xc88496, 0x985a6e], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[29.8, 32.25, 3]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 4.4, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 31.3, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
-  boosts: [{ u: 1, lat: 5 }, { u: 30.6, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],
+  pickups: [{ u: 5.47, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 33.16, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
+  boosts: [{ u: 1.95, lat: 5 }, { u: 33.16, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],
   smash: [
     { u: 5.3, kind: 'suds', lat: 8, n: 2, gap: 5 }, { u: 11.7, kind: 'pearls', lat: -8, n: 2, gap: 4 }, { u: 28.2, kind: 'soaps', lat: 17, n: 2, gap: 5 }, { u: 32.6, kind: 'suds', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.4, kind: 'pearls', lat: 2.6, n: 2, gap: 4 }, { route: 1, at: 0.6, kind: 'suds', lat: -2 },

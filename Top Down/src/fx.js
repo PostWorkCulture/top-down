@@ -94,7 +94,7 @@ export class Particles {
   }
 }
 
-// Tyre marks: a ring buffer of quads, oldest overwritten first.
+// Tyre marks: a ring buffer of quads, oldest overwritten first. A track has none until somebody makes them.
 export class Skids {
   constructor(max = 5000) {
     this.max = max; this.i = 0; this.last = new Map();
@@ -107,6 +107,10 @@ export class Skids {
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
+  }
+  // A clean track, for the start of a race
+  clear() {
+    this.last.clear(); this.i = 0; this.p.fill(0); this.c.fill(0); for (const k of ['position', 'color']) { const A = this.g.attributes[k]; A.clearUpdateRanges(); A.needsUpdate = true; }
   }
   mark(key, x, y, z, rgb, alpha) {
     const L = this.last.get(key);
@@ -123,24 +127,6 @@ export class Skids {
     this.i = (i + 1) % this.max;
     this.last.set(key, { x, y, z, a: alpha, e: n });
   }
-}
-
-// Marks left by earlier races: a few simulated laps, laid down before you start.
-export function bakeMarks(race, skids) {
-  const all = race.cars; let n = 0;
-  const rut = { dirt: [[0.035, 0.016, 0.007], 0.42], snow: [[0.4, 0.5, 0.66], 0.34], sand: [[0.38, 0.24, 0.11], 0.3] };
-  for (const [wander, wobble] of [[1, 0], [3.4, 2], [3.4, 4.4], [2.4, 5.6]]) {
-    race.cars = all; race.reset(); const c = race.player; race.cars = [c]; race.count = 0; c.wander = wander; c.wobble = wobble; c.skill = 1.02 - wander * 0.012; skids.last.clear(); n = 0;
-    while (c.lap < 1 && n++ < 16000) {
-      race.update(1 / 90, {});
-      const cs = Math.cos(c.h), sn = Math.sin(c.h), tar = c.surf === 'tarmac', slide = Math.abs(c.slip), R = rut[c.surf];
-      const pure = race.T.surf[race.T.next(c.i, 11)] === c.surf && race.T.surf[race.T.next(c.i, -11)] === c.surf;
-      const a = c.air || (race.T.map.clean && race.T.wild[c.i]) ? 0 : tar ? Math.min(0.6, Math.max(0, slide - 2.5) / 20) : R && pure ? R[1] : 0;
-      for (const [f, s] of [[-1.28, -0.84], [-1.28, 0.84]]) skids.mark(`b${s}`, c.x + cs * f - sn * s, c.y + 0.045, c.z + sn * f + cs * s, tar ? [0, 0, 0] : R ? R[0] : [0, 0, 0], a);
-    }
-  }
-  for (const k of ['position', 'color']) skids.g.attributes[k].clearUpdateRanges();
-  skids.mesh.renderOrder = 1.5;
 }
 
 const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.45], lawn: [[0.02, 0.06, 0.01], 0.35], mud: [[0.03, 0.017, 0.008], 0.6], wasabi: [[0.1, 0.24, 0.03], 0.5], chalk: [[0.03, 0.09, 0.22], 0.3], tarmac: [[0, 0, 0], 0.55], dirt: [[0.05, 0.025, 0.01], 0.5], snow: [[0.36, 0.44, 0.56], 0.55], sand: [[0.36, 0.24, 0.12], 0.4] };

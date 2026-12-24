@@ -13,6 +13,7 @@
 //                                                 kick: speed a bumper throws you away with
 // The road ends wherever it runs into a dish or a field, and between points marked { wild: true }.
 import { CLOTH } from './track.js';
+import { moundsOf, moundAt } from './bmx.js';
 
 // A sofa or a sleeping dog stops you but does not blow you up
 const SOFT = new Set(['pillow', 'back', 'arm', 'bolster', 'skirt', 'slipper', 'dog', 'lettuce', 'hat', 'bag']);
@@ -32,13 +33,13 @@ export function fieldAt(F, x, z) {
 const inBox = (b, x, z) => x > b[0] && z > b[1] && x < b[2] && z < b[3], onTop = (S, x, z) => inBox(S.box, x, z) && !(S.round && Math.hypot(x - S.round[0], z - S.round[1]) > S.round[2]) && !S.holes?.some((H) => Math.hypot(x - H[0], z - H[1]) < H[2]);
 
 export function openGround(T, map) {
-  const G = map.ground || [], fields = (T.fields = G.filter((q) => q.field)), dishes = G.filter((q) => q.dish), tops = G.filter((q) => q.box), pools = G.filter((q) => q.pool), { table } = map;
+  const G = map.ground || [], fields = (T.fields = G.filter((q) => q.field)), dishes = G.filter((q) => q.dish), tops = G.filter((q) => q.box), pools = G.filter((q) => q.pool), mounds = (T.mounds = moundsOf(map.mounds)), { table } = map; T.moundAt = (x, z) => (mounds.length ? moundAt(mounds, x, z) : 0);
   T.sea = { y: -999 }; // water that rises and falls (see Flood in hazards.js). Cars float up with it on ground marked `tide`
   T.deep = map.fall ?? -1.5; // how far down a falling car goes before it is put back
   T.dishAt = (x, z) => dishes.find((D) => Math.hypot(x - D.x, z - D.z) < D.r) || null;
   T.fieldAt = (x, z) => fields.find((F) => fieldAt(F, x, z)[0] < F.r) || null;
   // Height of the open ground at a point, -Infinity where there is none.
-  T.lay = (x, z) => { const D = T.dishAt(x, z); if (D) return dishY(D, Math.hypot(x - D.x, z - D.z)); let y = table && inBox(table, x, z) ? CLOTH : -Infinity; for (const F of fields) { const [d, h] = fieldAt(F, x, z); if (d < F.r + 14) y = Math.max(y, h); } for (const S of tops) if (onTop(S, x, z)) y = Math.max(y, S.tide ? Math.max(S.y, T.sea.y - 0.9) : S.y); return y; };
+  T.lay = (x, z) => { const D = T.dishAt(x, z); if (D) return dishY(D, Math.hypot(x - D.x, z - D.z)) + T.moundAt(x, z); let y = table && inBox(table, x, z) ? CLOTH : -Infinity; for (const F of fields) { const [d, h] = fieldAt(F, x, z); if (d < F.r + 14) y = Math.max(y, h); } for (const S of tops) if (onTop(S, x, z)) y = Math.max(y, S.tide ? Math.max(S.y, T.sea.y - 0.9) : S.y); return mounds.length ? y + moundAt(mounds, x, z) : y; };
   // What a falling car meets next: { y, pool } or null.
   T.under = (x, z, y) => {
     for (const P of pools) if (y < P.y + 0.5 && y > P.y - 6 && Math.hypot(x - P.x, z - P.z) < P.r) return P;

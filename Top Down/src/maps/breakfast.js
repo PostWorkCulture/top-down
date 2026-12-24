@@ -86,11 +86,13 @@ export default {
     { name: 'Knife bridge', from: 22.4, to: 31.4, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
       points: [[-19, -21.6, 6], [-41, -14, 7.4, { jump: true }], [-75, -2.4, 7], [-98, 3, 5], [-118, -8, 2]] },
   ],
-  lumps: [[15.08, 3, 16, 1], [18.19, 2, 16, 1], [29.3, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
-  rises: [[33.4, 36.4, 5]], // long hills: from, to, how high
+  heights: [[0.26, 0], [2.27, 7.7], [3, 7.7], [3.02, 0], [15.21, 0], [16.48, 3.5], [18.36, 3.5], [19.7, 0], [27.4, 0], [29.68, 9.1], [29.82, 9.1], [31.79, 0], [34.34, 0], [36.2, 4.9], [36.37, 4.9], [37.64, 9.1], [39.19, 9.1], [40.26, 2.8], [40.37, 2.8], [41.18, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[16.62, ['table'], 1], [32.03, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[43, 192.6, 0.24, 'table', 0.8], [127, 206.4, -0.09, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0xd8a860, 0xb88444], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[16, 18.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 14.6, lat: -4 }, { u: 24.6, lat: -4 }, { u: 39.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
-  boosts: [{ u: 14.2, lat: 5 }, { u: 17.6, lat: 5 }, { u: 40, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],
+  boosts: [{ u: 14.2, lat: 5 }, { u: 19.53, lat: 5 }, { u: 40.07, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],
   spills: [
     { surf: 'milk', x: -17, z: -2, rx: 11, rz: 9, seed: 1.2 },
   ],

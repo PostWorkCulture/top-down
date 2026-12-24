@@ -65,15 +65,12 @@ export function buildRoad(T, noise, terrain) {
   const stripe = (_, k) => (Math.floor(k / 3) % 2 ? RED : WHITE);
   const grad = (lo, hi) => (_, k, e) => (e ? hi : lo);
   const LOW = C(0x222328), HIGH = C(0x5d5f67), FOOT = C(0x3f4147);
-  // How far each bit of tarmac is from dirt, snow or sand, for grime carried onto the road.
-  const near = Array.from({ length: T.n }, () => [0, 'dirt']);
-  for (let i = 0; i < T.n; i++) if (T.surf[i] !== 'tarmac') for (let d = -46; d <= 46; d++) { const j = (i + d + T.n) % T.n, a = 1 - Math.abs(d) / 47; if (a > near[j][0]) near[j] = [a, T.surf[i]]; }
-  const GRIME = { dirt: C(0x5a3820), snow: C(0xcfdbe8), sand: C(0xc49a62), water: C(0x9a7a50) };
+  const PLAIN = C(0x000000), plain = () => PLAIN;
 
   for (const [s, len] of runs(T, tar)) {
     const L = len - 1;
     const lipEnd = T.gap[(s + len) % T.n], lipStart = T.gap[(s - 1 + T.n) % T.n];
-    road.add(s, L, -7.6, 0, 7.6, 0, (i) => GRIME[near[i][1]].clone().multiplyScalar(near[i][0]));
+    road.add(s, L, -7.6, 0, 7.6, 0, plain);
     for (const side of [-1, 1]) {
       const S = (a, l, o1, h1, o2, h2, c) => (side > 0 ? trim.add(a, l, o1, h1, o2, h2, c) : trim.add(a, l, -o2, h2, -o1, h1, (i, k, e) => c(i, k, 1 - e)));
       S(s, L, 7.3, 0.03, 7.65, 0.035, flat(LINE));
@@ -81,7 +78,7 @@ export function buildRoad(T, noise, terrain) {
         const LL = Math.min(l, L - ((a - s + T.n) % T.n));
         // Kerbs stop short of the jump ramps, walls carry on.
         const ka = lipStart ? 12 : 0, atStart = a === s, kb = lipEnd && ((a - s + T.n) % T.n) + LL >= L ? 14 : 0, k0 = a + (atStart ? ka : 0), kl = LL - (atStart ? ka : 0) - kb;
-        if (side > 0) road.add(k0, kl, 7.6, 0, 8.4, 0.01, (i) => GRIME[near[i % T.n][1]].clone().multiplyScalar(near[i % T.n][0])); else road.add(k0, kl, -8.4, 0.01, -7.6, 0, (i) => GRIME[near[i % T.n][1]].clone().multiplyScalar(near[i % T.n][0]));
+        if (side > 0) road.add(k0, kl, 7.6, 0, 8.4, 0.01, plain); else road.add(k0, kl, -8.4, 0.01, -7.6, 0, plain);
         S(k0, kl, 8.4, 0.02, 8.55, 0.03, flat(SEAM));
         S(k0, kl, 8.55, 0.04, 9.75, 0.26, stripe);
         if (atStart && ka) S(a, ka, 7.65, 0.01, 9.75, 0.01, flat(SEAM));
@@ -106,7 +103,6 @@ export function buildRoad(T, noise, terrain) {
     // Underside of bridges
     for (const [a, l] of runs(T, (i) => tar(i) && T.bridge[i]).filter(([q]) => (q - s + T.n) % T.n < len))
       trim.add(a, Math.min(l, L - ((a - s + T.n) % T.n)), 11.05, -3.2, -11.05, -3.2, flat(DARK));
-  for (const L of T.lumps || []) for (let q = 0; q < L.count; q++) paint.add((L.from + Math.round((L.apart * (q + 0.5)) / T.step) - 1 + T.n) % T.n, 2, -7.2, 0.05, 7.2, 0.05, flat(ORANGE)); // a stripe along the top of every bump
     // Orange take-off and landing bars, plus the ramp face
     for (const [on, at, dir] of [[lipEnd, s + L, -1], [lipStart, s, 1]]) if (on) {
       for (const [a, b] of [[0, 3], [6, 9]]) {
@@ -135,19 +131,14 @@ export function buildRoad(T, noise, terrain) {
       .replace('#include <color_fragment>', `
         float grain = texture2D(uNoise, vWp.xz * .55).g, blot = texture2D(uNoise, vWp.xz * .021).r, mid = texture2D(uNoise, vWp.xz * .09).r;
         vec3 col = mix(vec3(.0105,.0108,.0125), vec3(.026,.0265,.029), smoothstep(.3,.7, blot * .6 + mid * .4)) * (.62 + grain * .76);
-        // Rubbered-in line down the middle, dusty towards the edges
-        col *= mix(.72, 1.16, smoothstep(1.5, 7., abs(vR.y) + (mid - .5) * 4.));
+        // A little dust along the edges
         col += vec3(.02,.018,.015) * smoothstep(5.4, 7.6, abs(vR.y) + (mid - .5) * 3.);
         float cr = texture2D(uNoise, vWp.xz * .024).b; col *= mix(.4, 1., smoothstep(.0, .035, cr));
-        // Dirt, snow and sand dragged on by tyres
-        float amt = max(vColor.r, max(vColor.g, vColor.b)); vec3 dustC = vColor.rgb / max(amt, 1e-3);
-        float streak = texture2D(uNoise, vec2(vR.x * .012, vR.y * .16)).r * .6 + mid * .45;
-        float dusty = smoothstep(.62, 1.05, streak + pow(amt, 1.6) * .75); col = mix(col, dustC * .34 * (.7 + grain * .5), dusty * .85);
-        diffuseColor.rgb = col; gR = mix(.7 + grain * .16, .95, dusty);`)
+        diffuseColor.rgb = col; gR = .7 + grain * .16;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;');
   };
   const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.4 });
-  trimMat.onBeforeCompile = (sh) => { // scuffs so the kerbs look driven on
+  trimMat.onBeforeCompile = (sh) => { // a little unevenness, so the kerbs look like concrete
     sh.uniforms.uNoise = { value: noise };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying vec3 vWp;')
@@ -160,7 +151,7 @@ export function buildRoad(T, noise, terrain) {
     mesh.receiveShadow = true; mesh.castShadow = cast; group.add(mesh);
   }
 
-  for (const m of T.marks) group.add(m.kind === 'arrow' ? decal(T, m.at, 9, 6, arrowTexture()) : decal(T, m.at, 56, 13.6, graffitiTexture()));
+  for (const m of T.marks) group.add(decal(T, m.at, 9, 6, arrowTexture()));
   return group;
 }
 
@@ -185,25 +176,5 @@ export function arrowTexture() {
     g.fill();
     g.globalCompositeOperation = 'destination-out';
     const r = rng(4); for (let i = 0; i < 260; i++) { g.globalAlpha = r() * 0.6; g.fillRect(r() * 256, r() * 384, r() * 12, r() * 5); }
-  });
-}
-function graffitiTexture() {
-  return canvas(512, 2048, (g) => {
-    const tag = (txt, x, y, size, rot, col, outline) => {
-      g.save(); g.translate(x, y); g.rotate(rot); g.font = `italic 700 ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center';
-      if (outline) { g.lineWidth = size * 0.2; g.strokeStyle = outline; g.lineJoin = 'round'; g.strokeText(txt, 0, 0); }
-      g.fillStyle = col; g.fillText(txt, 0, 0); g.restore();
-    };
-    tag('SEND IT', 260, 240, 150, -0.12, '#ffa62b', '#141416');
-    tag('full noise', 170, 470, 84, 0.2, '#dcdad4'); tag('NO BRAKES', 300, 700, 104, -0.2, '#dcdad4');
-    tag('SIDEWAYS', 240, 1130, 132, 0.1, '#ff4a3a', '#141416'); tag('mind the gap', 290, 1330, 78, -0.1, '#dcdad4');
-    tag('LATE BRAKERS CLUB', 256, 1640, 66, 0.06, '#5fd9c9', '#141416'); tag('JUMP!', 256, 1900, 170, -0.06, '#ffa62b', '#141416');
-    g.lineWidth = 11; g.lineCap = 'round';
-    g.fillStyle = '#ffce3a'; g.beginPath(); g.arc(370, 910, 74, 0, 7); g.fill();
-    g.strokeStyle = '#1a1a1c'; g.beginPath(); g.arc(370, 918, 42, 0.3, 2.8); g.stroke();
-    g.beginPath(); g.moveTo(346, 880); g.lineTo(346, 896); g.moveTo(394, 880); g.lineTo(394, 896); g.stroke();
-    g.strokeStyle = '#dcdad4'; g.beginPath(); // star
-    for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 0.8; g.lineTo(120 + Math.cos(a) * 66, 900 + Math.sin(a) * 66); } g.stroke();
-    g.beginPath(); g.moveTo(90, 1470); g.bezierCurveTo(160, 1400, 200, 1540, 270, 1470); g.bezierCurveTo(330, 1410, 360, 1530, 430, 1450); g.stroke();
   });
 }

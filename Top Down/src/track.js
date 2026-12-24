@@ -3,6 +3,7 @@
 
 import { addRoutes } from './routes.js';
 import { kicker, reach } from './jump.js';
+import { lay } from './bmx.js';
 const HOP = 30; // how wide a gap normally is
 import { openGround, wildLimits, planWays, aprons } from './wild.js';
 
@@ -130,7 +131,8 @@ export function buildTrack(map, shapeOnly = false) {
     T.tx[i] = dx / l; T.tz[i] = dz / l;
     T.nx[i] = -T.tz[i]; T.nz[i] = T.tx[i];
   }
-  climbs(T, rawY); (map.rises || []).forEach(([u0, u1, high]) => { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n; for (let k = 0; k <= len; k++) { const i = (a + k) % n; if (T.wild[i] || T.gap[i]) continue; rawY[i] += high * Math.sin((Math.PI * k) / len) ** 2; T.fill[i] = 1; } }); // long hills: [from, to, how high]
+  lift(T, map.heights); for (let i = 0; i < n; i++) if (T.lift[i]) { rawY[i] += T.lift[i]; T.fill[i] = 1; }
+  climbs(T, rawY);
   T.y = smoothLoop(rawY, 16, T.gap.map((g, i) => g + (T.wild[i] ? 2 : 0)));
   for (let i = 0; i < n; i++) if (T.wild[i]) T.y[i] = rawY[i];
   // The road meets open ground at the same height.
@@ -154,8 +156,8 @@ export function buildTrack(map, shapeOnly = false) {
       if (!T.wild[(J.land + k) % n]) { T.y[(J.land + k) % n] += 2.0 * big * f * f; T.ramp[(J.land + k) % n] += 2.0 * big * f * f; }
     }
   }
-  // Rows of bumps: [where, how many, how far apart, how high]. Take them at the right pace and each one drops you down the back of the next
-  T.lump = new Uint8Array(n); T.lumps = (map.lumps || []).map(([u0, count, apart = 22, high = 1.4]) => { const from = sampleOf(T, u0), len = Math.round((count * apart) / step); for (let k = 0; k <= len; k++) { const i = (from + k) % n; T.y[i] += (high * (1 - Math.cos((Math.PI * 2 * k * step) / apart))) / 2; T.lump[i] = T.fill[i] = 1; } return { from, len, count, apart, high, pace: lumpPace(apart, high) }; });
+  // Rows of BMX jumps: [where, which ones, size] (see bmx.js)
+  T.lump = new Uint8Array(n); T.pop = new Float32Array(n); T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     if (T.gap[b] && !T.gap[i]) T.slope[i] = (T.y[i] - T.y[a]) / step;
@@ -165,14 +167,15 @@ export function buildTrack(map, shapeOnly = false) {
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     T.k[i] = dh / (2 * step);
   }
+  for (const R of T.bmx) for (const J of R.jumps) { const a = J.lip, b = (a + 1) % n, s = (T.y[a] - T.y[(a - 3 + n) % n]) / (3 * step); T.slope[a] = T.pop[a] = T.pop[b] = s; T.slope[b] = (T.y[(a + 2) % n] - T.y[b]) / step; }
   // How sharply the road falls away: over a crest a car leaves the ground once speed² times this beats gravity
   T.bow = new Float32Array(n); for (let i = 0; i < n; i++) { let ok = true; for (let k = -3; k <= 3; k++) { const q = (i + k + n) % n; if (T.gap[q] || T.wild[q]) ok = false; } if (ok) T.bow[i] = (T.slope[(i - 2 + n) % n] - T.slope[(i + 2) % n]) / (4 * step); }
   T.limit = smoothLoop(T.edge.map((e) => EDGE_LIMIT[e]), 8); wildLimits(T);
   // Wider stretches for overtaking, in a map file: wide: [[from, to, how much wider each side]]. The road eases out and back in.
   T.wide = new Float32Array(n); for (const [u0, u1, extra = 4] of map.wide || []) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n; const ease = Math.min(26, len / 3); for (let k = 0; k <= len; k++) { const f = Math.min(1, k / ease, (len - k) / ease), i = (a + k) % n; T.wide[i] = extra * f * f * (3 - 2 * f); T.limit[i] += T.wide[i]; } }
 
-  // How fast computer drivers dare to go: the right pace over bumps, and no further off a jump than the road runs straight
-  T.cap = new Float32Array(n).fill(56); for (const L of T.lumps) for (let k = -4; k < L.len + 12; k++) { const i = (L.from + k + n) % n; let bend = 0; for (let q = 0; q < 34; q++) bend = Math.max(bend, Math.abs(T.k[(i + q) % n])); T.cap[i] = Math.min(T.cap[i], bend > 0.012 ? L.pace * 0.88 : L.pace); }
+  // How fast computer drivers dare to go: the right pace off every lip, and no further off a jump than the road runs straight
+  T.cap = new Float32Array(n).fill(56); for (const R of T.bmx) for (const J of R.jumps) for (let k = 0; k < 8; k++) { const i = (J.lip - k + n) % n; T.cap[i] = Math.min(T.cap[i], R.pace * 1.04); }
   for (const J of T.jumps) { J.most = fastest(T, J); for (let k = 0; k < 4; k++) { const i = (J.lip - k + n) % n; T.cap[i] = Math.min(T.cap[i], Math.max(38, J.most * 0.96)); } }
 
   attrs.forEach((a, i) => a.mark && T.marks.push({ kind: a.mark, at: sampleOf(T, i) }));
@@ -216,8 +219,12 @@ export function buildRacingLine(T) {
   T.speed = v;
 }
 
-// Taken at this speed, a car leaves one bump and comes down on the far side of the next
-export const lumpPace = (apart, high) => Math.sqrt((1.45 * apart * 12 * apart) / (Math.PI * high));
+// How the road rises and falls round the lap, on top of the heights of its points: heights: [[where, how high], ...] in the
+// order you come to them. It goes smoothly from each to the next, and is level between two that are the same. Open ground stays put.
+function lift(T, list) {
+  const { n } = T, out = (T.lift = new Float32Array(n)); if (!list?.length) return; const at = list.map(([u, h]) => [sampleOf(T, u), h]);
+  for (let q = 0; q < at.length - 1; q++) { const [a, h0] = at[q], [b, h1] = at[q + 1], len = b - a; for (let k = 0; k <= len; k++) { const f = len ? k / len : 1, i = a + k; if (!T.wild[i]) out[i] = h0 + (h1 - h0) * f * f * (3 - 2 * f); } }
+}
 
 // Where a jump goes up, the road climbs to that height first, as gently as there is room for
 function climbs(T, y) {

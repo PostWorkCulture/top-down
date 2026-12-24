@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { rng } from './noise.js';
 import { scatter } from './nature.js';
 import { runs } from './road.js';
-import { TableTop, tableRoad, spills, dustMotes } from './table.js';
+import { TableTop, tableRoad, spills, dustMotes, mainAt } from './table.js';
 import { TableParty } from './table-party.js';
 import { along, arch, vault } from './arches.js';
 import { kitMaterial, shape as S, join, put, picture, range, rbox, ball, rod, ring, tube, TAU, HALF } from './shapes.js';
@@ -175,7 +175,7 @@ export function plank(T, B, outline, { c = 0xffffff, r = 0.6, m = 0, g = 'none',
   let k = from; while (k <= to) {
     while (k <= to && T.gap[B.start + k]) k++; let q = k; while (q + 1 <= to && !T.gap[B.start + q + 1]) q++; if (q <= k) { k++; continue; } const rows = q - k + 1, a = k;
     for (let s = 0; s < outline.length - 1; s++) {
-      const at = (row, col) => { const [o, h] = outline[s + col], i = B.start + a + row; return [T.x[i] + T.nx[i] * o, T.y[i] + h - sink[a + row], T.z[i] + T.nz[i] * o]; }, geo = new THREE.BufferGeometry(), p = [], n = [], col = [], sf = [], idx = [], K = new THREE.Color(), [A, D] = [outline[s], outline[s + 1]];
+      const at = (row, col) => { const [o, h] = outline[s + col], i = B.start + a + row, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, m = mainAt(T, B, x, z), y = T.y[i] + h - sink[a + row]; return [x, m === null ? y : Math.min(y, m + h - 0.24), z]; }, geo = new THREE.BufferGeometry(), p = [], n = [], col = [], sf = [], idx = [], K = new THREE.Color(), [A, D] = [outline[s], outline[s + 1]];
       for (let row = 0; row < rows; row++) { const i = B.start + a + row, ux = (D[0] - A[0]) * T.nx[i], uy = D[1] - A[1], uz = (D[0] - A[0]) * T.nz[i], tx = T.tx[i], ty = T.slope[i], tz = T.tz[i]; let nx = uy * tz - uz * ty, ny = uz * tx - ux * tz, nz = ux * ty - uy * tx; const l = Math.hypot(nx, ny, nz) || 1; for (const w of [0, 1]) { p.push(...at(row, w)); n.push(nx / l, ny / l, nz / l); K.set(typeof c === 'function' ? c(a + row, s, outline[s + w][0]) : c); K.toArray(col, col.length); sf.push(e, m, { none: 0, wood: 1, steel: 7, polish: 10, glaze: 3, paper: 6, sugar: 9 }[g] || 0, r); } if (row < rows - 1) { const b = row * 2; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('aSurf', new THREE.Float32BufferAttribute(sf, 4)); geo.setIndex(idx); parts.push(geo);
     }
@@ -212,7 +212,7 @@ export function signal(stage, H, lat, { zone = true, h = 5.4, w = H.D.w, l = H.D
 }
 // The ground of a field (see wild.js) as a surface of its own, wherever it stands above the table
 export function land(stage, [x0, z0, x1, z1], step, code, o = {}, floor = -0.38) {
-  const { T } = stage, C = Math.round((x1 - x0) / step), R = Math.round((z1 - z0) / step), p = new Float32Array((C + 1) * (R + 1) * 3), up = [], idx = []; for (let r = 0, k = 0; r <= R; r++) for (let c = 0; c <= C; c++, k++) { const x = x0 + ((x1 - x0) * c) / C, z = z0 + ((z1 - z0) * r) / R, y = T.lay(x, z); up.push(y > floor); p.set([x, y > -900 ? y + 0.03 : floor, z], k * 3); }
+  const { T } = stage, C = Math.round((x1 - x0) / step), R = Math.round((z1 - z0) / step), p = new Float32Array((C + 1) * (R + 1) * 3), up = [], idx = []; for (let r = 0, k = 0; r <= R; r++) for (let c = 0; c <= C; c++, k++) { const x = x0 + ((x1 - x0) * c) / C, z = z0 + ((z1 - z0) * r) / R, m = T.moundAt(x, z), y = T.lay(x, z) - (m > 0 ? m + 0.25 : 0); /* flat under a BMX jump, which draws its own surface */ up.push(y > floor); p.set([x, y > -900 ? y + 0.03 : floor, z], k * 3); }
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + 1, d = a + C + 1, e = d + 1; if (up[a] || up[b] || up[d] || up[e]) idx.push(a, d, b, b, d, e); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, surface(stage.noise, stage.uniforms, code, o)); m.receiveShadow = true; stage.group.add(m); return m;
 }

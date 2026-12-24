@@ -8,6 +8,20 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 const KEYS = ['x', 'z', 'y', 'tx', 'tz', 'nx', 'nz', 'k', 'slope', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'drop', 'wild', 'limit', 'line', 'speed'];
 const ZONE = 75; // how far from a junction a car may swap between the two roads
 
+// The points of a side road, lifted along with the main road. While the two run side by side they climb together; once they
+// are apart the side road makes its own even way to the height it comes back in at. Both ends of a jump go up by the same
+function raised(T, points, a, b) {
+  const n = T.n, all = [[T.x[a], T.z[a]], ...points, [T.x[b], T.z[b]]], far = [0]; for (let i = 1; i < all.length; i++) far.push(far[i - 1] + Math.hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1]));
+  const beside = (from, dir) => { // how far along the side road the two part, and the lift there
+    const L = far.at(-1), out = [[0, T.lift[from]]];
+    for (let s = 3; s < L * 0.45; s += 3) { const w = dir > 0 ? s : L - s; let k = 1; while (far[k] < w) k++; const g = (w - far[k - 1]) / (far[k] - far[k - 1] || 1), x = all[k - 1][0] + (all[k][0] - all[k - 1][0]) * g, z = all[k - 1][1] + (all[k][1] - all[k - 1][1]) * g; let d = 1e9, at = from; for (let q = -6; q < s / T.step + 30; q++) { const i = (from + dir * q + n) % n, e = Math.hypot(T.x[i] - x, T.z[i] - z); if (e < d) { d = e; at = i; } } if (d > 15) break; out.push([s, T.lift[at]]); }
+    return out;
+  }, A = beside(a, 1), B = beside(b, -1), L = far.at(-1); let s0 = A.at(-1)[0], s1 = L - B.at(-1)[0]; const ya = A.at(-1)[1], yb = B.at(-1)[1], near = (Q, s) => Q.reduce((p, q) => (Math.abs(q[0] - s) < Math.abs(p[0] - s) ? q : p))[1];
+  points.forEach((p, i) => { if (!p[3]?.jump) return; const foot = far[i], down = far[Math.min(i + 2, far.length - 1)]; if (foot + down < L) s0 = Math.min(s1 - 1, Math.max(s0, down)); else s1 = Math.max(s0 + 1, Math.min(s1, foot)); }); // the climb waits until any jump is over
+  const h = points.map((_, i) => { const s = far[i + 1]; return s <= s0 ? near(A, s) : s >= s1 ? near(B, L - s) : ya + (yb - ya) * smooth(s0, s1, s); }); points.forEach((p, i) => { if (p[3]?.jump && i + 1 < h.length) { h[i] = h[i + 1] = (h[i] + h[i + 1]) / 2; if (i) h[i - 1] = h[i]; } }); // and so does the foot of its ramp
+  return points.map((p, i) => [p[0], p[1], p[2] + h[i], p[3]]);
+}
+
 export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
   const n = T.n;
   T.total = n; T.branches = []; T.path = new Int16Array(n).fill(-1); T.inset = T.wide.map((w) => -w);
@@ -16,7 +30,7 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
 
   specs.forEach((R, id) => {
     const a = sampleOf(T, R.from), b = sampleOf(T, R.to), M = (i, o = 0) => { i = (i + n) % n; return [T.x[i] + T.nx[i] * o, T.z[i] + T.nz[i] * o, T.y[i]]; }; // lead: how far to one side of the main road it starts
-    const ctrl = [M(a - 14, R.lead), M(a, R.lead), ...R.points, M(b), M(b + 14)], opts = []; let cur = { surf: 'dirt', edge: 'fence', land: 'grass', bridge: false, ...R };
+    const ctrl = [M(a - 14, R.lead), M(a, R.lead), ...raised(T, R.points, a, b), M(b), M(b + 14)], opts = []; let cur = { surf: 'dirt', edge: 'fence', land: 'grass', bridge: false, ...R };
     for (const p of ctrl) { cur = { ...cur, jump: false, gap: 0, ...(p[3] || {}) }; opts.push(cur); }
     const dense = [];
     const hop = (s) => opts[s]?.jump && straight(ctrl[s], ctrl[s + 1]);
@@ -60,7 +74,7 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
     for (let i = len - 2; i >= 0; i--) S.speed[i] = Math.min(S.speed[i], Math.sqrt(S.speed[i + 1] ** 2 + 48));
 
     for (const k of KEYS) T[k] = ArrayBuffer.isView(T[k]) ? T[k].constructor.from([...T[k], ...S[k]]) : [...T[k], ...S[k]];
-    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...new Array(len).fill(0)]); T.bow = Float32Array.from([...T.bow, ...new Array(len).fill(0)]); T.lump = Uint8Array.from([...T.lump, ...new Array(len).fill(0)]); T.fill = Uint8Array.from([...T.fill, ...new Array(len).fill(0)]); T.cap = Float32Array.from([...T.cap, ...new Array(len).fill(56)]);
+    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...new Array(len).fill(0)]); T.bow = Float32Array.from([...T.bow, ...new Array(len).fill(0)]); T.lump = Uint8Array.from([...T.lump, ...new Array(len).fill(0)]); T.pop = Float32Array.from([...T.pop, ...new Array(len).fill(0)]); T.lift = Float32Array.from([...T.lift, ...new Array(len).fill(0)]); T.fill = Uint8Array.from([...T.fill, ...new Array(len).fill(0)]); T.cap = Float32Array.from([...T.cap, ...new Array(len).fill(56)]);
     T.jumpOf.push(...new Array(len).fill(null)); for (const J of jumps) { const x = T.x[J.land] - T.x[J.lip], z = T.z[J.land] - T.z[J.lip], l = Math.hypot(x, z) || 1; let far = l; for (let q = J.land; q < start + len; q++) { if (Math.abs((T.x[q] - T.x[J.lip]) * z - (T.z[q] - T.z[J.lip]) * x) / l > T.limit[q] * 0.6) break; far = ((T.x[q] - T.x[J.lip]) * x + (T.z[q] - T.z[J.lip]) * z) / l; } let v = 30; while (v < 56 && reach(v, T.slope[J.lip], T.y[J.lip] - T.y[Math.min(J.land + 6, start + len - 1)]) < far) v += 0.5; for (let i = J.lip; i >= start; i--) T.speed[i] = Math.min(T.speed[i], (T.cap[i] = Math.min(T.cap[i], Math.sqrt((v * 0.94) ** 2 + 48 * (J.lip - i))))); T.jumps.push(J); for (let i = J.lip; i <= J.land; i++) T.jumpOf[i] = J; }
     T.branches.push({ id, side: sideOf(T, a, start, len), retry: !!R.retry, name: R.name, start, len, from: a, to: b, span: (b - a + n) % n, ai: R.ai ?? 0.25 }); T.total += len;
   });

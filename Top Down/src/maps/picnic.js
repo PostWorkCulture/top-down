@@ -40,8 +40,10 @@ export default {
     { kind: 'mover', way: 'swing', look: 'ladybird', u: 18.2, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4 },
     { kind: 'last', name: 'sunset' },
   ],
-  lumps: [[4.6, 2, 16, 0.8], [5.75, 6, 16, 0.8], [12.24, 3, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
-  rises: [[9.29, 11.66, 8], [17.33, 18.92, 6]], // long hills: from, to, how high
+  heights: [[0.22, 0], [1.78, 10], [3.13, 10], [3.95, 4], [4.23, 4], [5.19, 10], [6.48, 10], [7.73, 0], [7.82, 0], [9.09, 10], [9.19, 10], [10.42, 1], [10.51, 1], [11.57, 6.5], [11.66, 6.5], [12.55, 9.5], [12.64, 9.5], [13.8, 0], [17.17, 0], [18.07, 8], [18.32, 8], [19.4, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[5.3, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-139.7, 198, 0.66, 'table', 0.8], [-136.2, 115.6, 2.02, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0x5a78a0, 0x3a5478], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[5.1, 7.1, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.4, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3 }, { route: 1, at: 0.32 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 4.2, lat: -5 }],
