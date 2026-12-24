@@ -14,7 +14,7 @@ import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
 import { Particles, Skids, carEffects, bakeMarks } from './fx.js';
 import { Hints, hinted, paintTrail } from './hints.js';
-import { startFull, keepFull } from './fullscreen.js';
+import { startFull, keepFull, toggleFull } from './fullscreen.js';
 import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
@@ -204,6 +204,7 @@ async function boot() {
     pickCup(id) { keepFull(); takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
   });
   $('pause').onclick = () => { if (state === 'race') setPaused(true); }; // pausing the celebration would lose the results
+  $('full').onclick = () => { if (state === 'race' && !paused) toggleFull(); };
 
   const subject = () => race.player;
   // Looks further ahead when driving down the screen, where there is least room to see.

@@ -163,7 +163,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 @keyframes up { 0% { transform: scale(1.35) rotate(-10deg); } } @keyframes down { 25% { transform: translate(.4rem, .3rem) rotate(6deg); } 60% { transform: translate(-.3rem, 0) rotate(-4deg); } }
 #plate { background: var(--ink); color: var(--white); margin-left: -1.6rem; padding: .5rem 1.4rem .55rem 2.3rem; border-radius: 0 9em 9em 0; font: 400 1.35rem/1.2 var(--show); display: grid; }
 #time { display: flex; color: #c3c9ee; font-size: 1.1rem; } #time i { font-style: normal; } #time .n { width: .64em; text-align: center; }
-#pause { position: fixed; right: var(--r); top: var(--t); pointer-events: auto; } [data-state='done'] :is(#pause, #rig) { opacity: 0; visibility: hidden; }
+#pause { position: fixed; right: var(--r); top: var(--t); pointer-events: auto; } [data-state='done'] :is(#pause, #full, #rig) { opacity: 0; visibility: hidden; }
 #minimap { position: absolute; right: var(--r); bottom: var(--b); width: clamp(110px, 25vmin, 270px); overflow: visible; }
 #minimap path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 #minimap .under { stroke: var(--ink); stroke-width: calc(35px * var(--s)); } #minimap .over { stroke: var(--white); stroke-width: calc(19px * var(--s)); } #minimap .open { stroke: var(--ink); stroke-width: calc(24px * var(--s)); stroke-dasharray: calc(12px * var(--s)) calc(20px * var(--s)); stroke-linecap: butt; } #minimap .side { stroke: var(--white); opacity: .6; stroke-width: calc(8px * var(--s)); stroke-dasharray: calc(9px * var(--s)) calc(9px * var(--s)); stroke-linecap: butt; }
@@ -211,18 +211,19 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 #pedal-brake { right: calc(max(22px, env(safe-area-inset-right)) + 118px); bottom: max(20px, env(safe-area-inset-bottom)); width: 78px; height: 78px; background: var(--stop); }
 #pads span { position: relative; display: grid; place-items: center; } #pads svg { width: 42px; }
 #pad-use { right: calc(max(22px, env(safe-area-inset-right)) + 82px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 104px); width: 92px; height: 92px; background: var(--item); scale: 0; transition: scale .12s, transform .08s !important; } body[data-item]:not([data-item='']) #pad-use { scale: var(--hs, 1); transition: scale .35s var(--spring), transform .08s !important; }
+#full { position: fixed; right: var(--r); top: calc(var(--t) + 3.7rem); display: none; } .touch.windowed #full { display: grid; pointer-events: auto; } @media (min-height: 481px) { .touch.windowed #minimap { top: calc(var(--t) + 7.7rem); } }
 .touch #minimap { bottom: auto; top: calc(var(--t) + 4rem); width: clamp(84px, 20vmin, 140px); }
 
 .touch .btn:not(.opt) { min-height: 2.9rem; } .touch .btn.opt { min-height: 2.2rem; }
 
 /* ---------- Customise HUD: --hx --hy moved by, --hs size, --ho how solid. Set in ui/layout.js ---------- */
-#standing, #gap, #minimap, #pause, #stick, #pads button { translate: var(--hx, 0) var(--hy, 0); } #standing, #gap, #minimap, #pause, #stick, #pads button:not(#pad-use) { scale: var(--hs, 1); } #standing, #minimap, #pause, #stick, #pads button, #hud #gap.show { opacity: var(--ho, 1); }
+#standing, #gap, #minimap, #pause, #full, #stick, #pads button { translate: var(--hx, 0) var(--hy, 0); } #standing, #gap, #minimap, #pause, #full, #stick, #pads button:not(#pad-use) { scale: var(--hs, 1); } #standing, #minimap, #pause, #full, #stick, #pads button, #hud #gap.show { opacity: var(--ho, 1); }
 #standing, #gap { transform-origin: 0 0; } #stick.on { translate: none; }
 #layout { display: grid; place-items: center; pointer-events: none; } #layout .card { --on: var(--white); --key: var(--white); --key-on: var(--ink); --well: rgb(255 255 255 / .24); pointer-events: auto; width: min(23rem, 88vw); display: grid; gap: .5rem; padding: 1rem; border-radius: 1.8rem; background: var(--ink); color: var(--white); text-align: center; transition: opacity .15s; }
 #layout .who { display: grid; grid-template-columns: auto 1fr auto; align-items: center; } #layout h2 { font-size: 1.35rem; line-height: 1.1; } #layout .round { width: 2.7rem; height: 2.7rem; } #layout p { font-size: 1rem; line-height: 1.25; opacity: .8; } #layout .opt { grid-template-columns: 7.6rem 1fr 3.2rem; } #layout nav { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .2rem; } #layout nav .btn { font-size: 1.3rem; }
 .dragging #layout .card { opacity: .1; } .note { font-size: 1rem; line-height: 1.3; padding: .2rem .75rem .4rem; opacity: .85; }
 #layout .card { touch-action: none; cursor: move; } @media (max-aspect-ratio: 9/10) { #layout { place-items: start center; padding-top: max(9.2rem, 22.8vh); } } [data-screen='layout'] :is(#rig, #keys) { display: none; } [data-screen='layout'] #stick-zone { pointer-events: none !important; }
-[data-screen='layout'] :is(#standing, #gap, #minimap, #pause, #stick, #pads button) { pointer-events: auto !important; touch-action: none; cursor: move; outline: .16rem dashed rgb(255 255 255 / .85); outline-offset: .22rem; } [data-screen='layout'] .picked { outline: .3rem solid #ffd84a !important; } [data-screen='layout'] :is(#standing, #minimap) { border-radius: 1rem; }
+[data-screen='layout'] :is(#standing, #gap, #minimap, #pause, #full, #stick, #pads button) { pointer-events: auto !important; touch-action: none; cursor: move; outline: .16rem dashed rgb(255 255 255 / .85); outline-offset: .22rem; } [data-screen='layout'] .picked { outline: .3rem solid #ffd84a !important; } [data-screen='layout'] :is(#standing, #minimap) { border-radius: 1rem; }
 
 /* How to play in two columns when there is the width: the controls, then the pickups */
 @media (min-width: 900px) and (min-height: 481px) and (min-aspect-ratio: 9 / 10) { #help { display: grid; grid-template: auto auto / auto auto; gap: 1.8rem 4.5rem; align-content: center; justify-content: start; } #help header { grid-column: 1 / -1; } .how { align-content: start; } .lead { max-width: 27rem; } #kinds { align-content: start; gap: .8rem; } }
@@ -311,7 +312,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   #result-table td, #result-table th { padding-block: 0; vertical-align: middle; padding-right: .7rem; } #result-table tr > :first-child { padding-left: .7rem; } #result-records tr > * { padding-block: .22rem; } #result-records tr:first-child > * { border-top-width: .1rem; padding-top: .3rem; } #result-records small { display: none; } #result-records .new { padding-block: 0; }
 
   /* In the race */
-  .touch #minimap { top: var(--t); right: calc(var(--r) + 3.8rem); width: 80px; }
+  .touch #minimap { top: var(--t); right: calc(var(--r) + 3.8rem); width: 80px; } #full { top: calc(var(--t) + 3.2rem); }
   #place { width: 4.6rem; height: 4.6rem; line-height: 3.9rem; } #place b { font-size: 2.4rem; }
 }
 /* Under about 340 high there is no room to stack the buttons, so they close up into a square */

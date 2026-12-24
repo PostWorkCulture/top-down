@@ -6,7 +6,7 @@ import { ICONS } from './icons.js';
 const KEY = 'drift-hud', store = globalThis.localStorage, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SIZE = [0.5, 2], CLEAR = [0, 0.9]; // smallest and biggest, and how see-through
 export const ITEMS = [
-  { id: 'standing', name: 'Place and lap time', corner: true }, { id: 'gap', name: 'Gap to the next car', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'pause', name: 'Pause' },
+  { id: 'standing', name: 'Place and lap time', corner: true }, { id: 'gap', name: 'Gap to the next car', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'pause', name: 'Pause' }, { id: 'full', name: 'Full screen' },
   { id: 'stick', name: 'Steering' }, { id: 'pedal-go', name: 'Go' }, { id: 'pedal-brake', name: 'Brake' }, { id: 'pad-use', name: 'Pickup' },
 ]; // corner: grows from its top left, as its words change length
 

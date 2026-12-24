@@ -37,4 +37,9 @@ M.keepFull(); away(); M = await load(); tap(); assert(full(), 'changing track is
 away(); tap(); assert(!full(), 'swiped away, it stays away'); M = await load(); tap(); assert(!full(), 'for the whole visit');
 store.clear(); M = await load(); tap(); assert(full()); page.fire('fullscreenchange'); M.toggleFull(); page.fire('fullscreenchange'); tap(); assert(!full(), 'switched off'); store.clear(); M = await load(); tap(); assert(!full(), 'and still off next time');
 M.toggleFull(); assert(full()); store.clear(); M = await load(); tap(); assert(full(), 'switched on again, it is automatic again');
+// The button for it: one tap goes in, even after swiping out or a change of track, and never straight back out
+const button = { closest: (q) => (q.includes('#full') ? {} : null) }, press = () => { page.fire('pointerup', { type: 'pointerup', pointerType: 'touch', target: button }); M.toggleFull(); page.fire('fullscreenchange'); page.fire('click', { type: 'click', target: button }); };
+store.clear(); M = await load(); tap(); page.fire('fullscreenchange'); away(); tap(); assert(!full(), 'swiped out, so a tap leaves it alone'); press(); assert(full(), 'the button should go back'); assert.equal(page.asked, 2, 'and ask once');
+M.keepFull(); M = await load(); press(); assert(full(), 'also just after a change of track'); assert.equal(page.asked, 1);
+
 console.log('Full screen OK');
