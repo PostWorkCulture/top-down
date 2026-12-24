@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Room } from './room.js';
 import { MAPS, byLevel } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { PACE, Race, setHelp } from './sim.js';
@@ -78,7 +78,7 @@ async function boot() {
   const detail = new Detail({ touch, mode: params.has('level') ? +params.get('level') : settings.graphics, kept: +sharp[MAP.id] || 0 }); let dpr = 1, E = detail.effects;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(L0.background);
-  const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(); scene.environment = pm.fromScene(room, 0.04).texture; pm.dispose(); room.dispose(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false;
+  const room = new Room(renderer); scene.environment = room.studio(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false; // the plain studio, which all but the cars take their soft light from
   ownLight(); // the rules for glow (light.js) start here: after the room that things reflect, whose lamps are far brighter than anything on a track
   const camera = new THREE.PerspectiveCamera(35, 1, 8, 420);
   const sunDir = new THREE.Vector3(...L0.sunDir).normalize();
@@ -101,7 +101,7 @@ async function boot() {
   race.count = 0;
   const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = STYLES[pick] ? pick : 0;
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 8); }; mix(); race.dress(); // which cars the others bring: new every race, but the same all through a cup
-  const fleet = new Fleet(race.cars, scene.environment); scene.add(fleet.root);
+  const fleet = new Fleet(race.cars, room.make(scene, L0, base, MAP.id)); scene.add(fleet.root); // the cars mirror the track's own room (room.js)
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
   wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
   const old = new Skids(tier === 'low' ? 12000 : 26000); bakeMarks(new Race(T, { autopilot: true, play: false }), old);
@@ -376,7 +376,7 @@ async function boot() {
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.

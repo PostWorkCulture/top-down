@@ -91,6 +91,16 @@ The lens blur is in `Top Down/src/lens.js`. The race stays sharp, with the playe
 
 Show frame rate in Settings also shows the level of detail and the size being drawn.
 
+## What the cars mirror
+
+Paint, glass and chrome on the cars mirror the track's own room, made in `Top Down/src/room.js` when a track loads. Everything else on a track still takes its soft light from one plain studio, the same on every track, so none of this changes how bright a track is.
+
+- There are five rooms. An open sky with the sun and a few clouds (island, golf, picnic, sandpit). A room by day with three tall windows on the side the light comes from (the other daylight tracks). A dark room with three lamps overhead (the `lamp` mood). A string of small coloured lights (xmas). The moon and a few lanterns (garden). A look can pick one itself with `room: 'sky'`, `'window'`, `'lamps'`, `'string'` or `'moon'`.
+- The room's colours come from the look: `hemi`, `sun`, `background` and `sunDir`. Most of the colour is taken out, so a car stays the colour it was painted.
+- Below the horizon the cars mirror the table: a small soft picture of the track, taken from straight above as it loads.
+- The room is turned up or down until it gives a car's roof the same light the studio did. Cars are as bright as before, and only what they mirror has changed.
+- The ceiling above still holds: a window or lamp mirrored in chrome is never brighter than `flash`.
+
 ## When you add something that glows
 
 1. Pick its name from the table.

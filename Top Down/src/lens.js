@@ -7,7 +7,7 @@ import * as THREE from 'three';
 // so a wall or a tree standing in the sharp part stays sharp all the way up. Your own car is always inside the sharp
 // part: when the camera looks far ahead of it, the sharp part widens to take it in, and with it the road between the
 // car and where it is heading. `by` (0 to 1) is the Lens blur setting. `car`: anything with x, y and z to keep sharp.
-export const LENS = { sharp: 0.17, full: 0.42, most: 0.0058 }; // out of focus by this much (a share of the distance) and still sharp, fully soft, and the widest blur as a share of the picture's height
+export const LENS = { sharp: 0.23, full: 0.52, most: 0.0058 }; // out of focus by this much (a share of the distance) and still sharp, fully soft, and the widest blur as a share of the picture's height
 export class LensPass extends Pass {
   constructor(camera, depth, focus = new THREE.Vector3()) { // focus: the place the camera is looking at
     super(); this.camera = camera; this.focus = focus; this.car = null; this.by = 1; this.wide = 0; this.then = 0; this.at = new THREE.Vector3();
