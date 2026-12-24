@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, tunnel, vault, plank, under, along, text, frameAt, slides, rolls } from '../stage-kit.js';
 import { CHROME, STEEL, BLACK, RED, YELLOW, IVORY, CYAN, PINK, COPPER, GOLD, RUBBER, BOARD, glow, starShape, KINDS, SOLIDS, bumperCap, crowd, crowdColors, spring, props, breaks, bits, plungerRod, steelBall } from './pinball-things.js';
-import { launcher, pad, stack, hoop } from '../launch.js';
+import { stack, hoop } from '../launch.js';
 import { GLOW } from '../light.js';
 
 export const look = { background: 0x0a0618, exposure: 1.2, mood: 'lamp', env: 0.62, sunDir: [-0.34, 0.9, 0.22], hemi: [0xb0a4ff, 0x40205a, 1.0], sun: [0xfff0e0, 2.7] };
@@ -59,10 +59,6 @@ export async function build(ctx) {
 
   /* ---------- Big air ---------- */
   [0.2, 0.42, 0.64, 0.86].forEach((f, k) => hoop(stage, 7, { r: 12.6, y: 9, f, tubeR: 0.9, look: CHROME, extra: (R) => [S(ring(R + 1.3, 0.34, 56, 7), glow([0xff3a9a, 0x20c8ff, 0xffc21e, 0x3adf7a][k], GLOW.lamp), 0, 0, 0.5)] }));
-  launcher(stage, 3, (f) => { const L = [-1, 1].map((s) => { const g = new THREE.Group(); f.add(g); g.position.set(s * 10.4, 0.25, 6.5); const paddle = (a, b, c) => slab([[0, -a], [-s * 9.6, -b], [-s * 10.4, 0], [-s * 9.6, b], [0, a], [s * 2.6, a * 0.7], [s * 3.4, 0], [s * 2.6, -a * 0.7]], c, 0.15, 2).rotateX(-HALF); stage.add([S(paddle(3.7, 1.9, 0.5), { c: 0xe0202e, r: 0.3 }, 0, 0.1, 0), S(paddle(2.9, 1.2, 0.7), { c: 0xffc21e, r: 0.2, e: GLOW.inner }, 0, 0.2, 0), S(rod(1.7, 0.9, 1.7, 26), CHROME, s * 0.4, 0.5, 0)], { parent: g }); return [g, s]; }); return (k) => { for (const [g, s] of L) { g.rotation.y = s * (0.42 - k * 1.05); g.position.y = 0.25 + Math.max(0, k) * 1.6; } }; },
-    (e, { sound, near, pan, burst, race, shake, mine }) => { burst('spark', { ...e, y: e.y + 1 }, 14, 13, 7); score.add(5000); score.word('TOP DECK', 1.4); if (race) { sound.one('flipper', 0.8 * near, pan, 1); if (mine) shake(0.8); } });
-  launcher(stage, 28, pad(stage, { rise: 9, tilt: 0.2, coils: 1, w: 16, d: 10, at: 7, coil: { ...COPPER }, top: () => [S(rbox(17.6, 1, 9, 0.4, 2), CHROME, 0, 0.05, 0), S(rbox(15, 0.3, 6.4, 0.12, 1), RED, 0, 0.62, 0), S(slab(starShape(2.7, 1.2), 0.2, 0.05, 1).rotateX(-HALF), YELLOW, 0, 0.8, 0)] }),
-    (e, { sound, near, pan, burst, race, shake, mine }) => { burst('spark', { ...e, y: e.y + 1 }, 18, 15, 6); score.add(10000); score.word('LAUNCH', 1.4); if (race) { sound.one('coil', 0.85 * near, pan, 1); if (mine) shake(1); } });
   stack(stage, 4, 7, { high: 40, long: 24, looks: [CHROME], layer: (w, h, d, look, k) => [S(rbox(w, 0.7, d, 0.2, 1), { c: 0x2a1458, r: 0.15 }, 0, h / 2 - 0.35, 0), ...[-1, 1].flatMap((s) => [S(rod(1.7, h, 1.7, 22), CHROME, s * (w / 2 - 2.6), 0, 0), S(ring(2.2, 0.42, 26, 7).rotateX(HALF), glow([0xff3a9a, 0x20c8ff, 0xffc21e][k % 3], GLOW.lamp), s * (w / 2 - 2.6), h * 0.12, 0), S(ring(2.2, 0.42, 26, 7).rotateX(HALF), glow([0xff3a9a, 0x20c8ff, 0xffc21e][k % 3], GLOW.lamp), s * (w / 2 - 2.6), -h * 0.2, 0), S(rbox(0.4, 0.5, d, 0.1, 1), glow([0xff3a9a, 0x20c8ff, 0xffc21e][k % 3], GLOW.lamp), s * (w / 2 + 0.1), h / 2 - 0.4, 0)])] });
 
   /* ---------- Through things ---------- */

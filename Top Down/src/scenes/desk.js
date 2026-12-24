@@ -49,8 +49,6 @@ export async function build(ctx) {
   /* ---------- Rulers ---------- */
   const marks = (a, b) => (k, s, lat) => (Math.abs(lat) > 3 && s !== 0 && k % 6 < 1 ? b : a), OUT = [[-4.95, -0.9], [-4.95, 0], [-3.3, 0], [3.3, 0], [4.95, 0], [4.95, -0.9], [-4.95, -0.9]], [edge, glue] = T.branches;
   stage.add([...plank(T, edge, OUT, { c: marks(0xf2c878, 0x4a2f16), r: 0.45, g: 'wood' }), ...plank(T, glue, OUT, { c: marks(0x5fd0a8, 0x0f4f3a), r: 0.18 }), ...[...under(T, edge, 34, 52), ...under(T, glue, 34, 46)].filter((q) => q.y > 1.6 && stage.top.road(q.x, q.z, 8) > 0).flatMap((q, k) => [S(rbox(9, q.y + 0.2, 8, 0.8, 3), { c: WAX[k % 7], r: 0.6 }, q.x, (q.y - 1.3) / 2 - 0.2, q.z, 0, q.turn)])]);
-  // Under each big jump, a ruler that twangs
-  const springs = T.jumps.filter((J) => J.spring && J.lip < T.n).map((J) => { const b = (J.lip - 30 + T.n) % T.n, f = frameAt(T, b, 0, -0.55), len = Math.hypot(T.x[J.lip] - T.x[b], T.z[J.lip] - T.z[b]) + 7, tilt = Math.atan2(T.y[J.lip] - T.y[b], len - 7), arm = new THREE.Group(); f.add(arm); stage.group.add(f); f.rotation.y = -Math.atan2(T.tz[b], T.tx[b]) - HALF + 0; stage.add([S(rbox(29.4, 0.9, len, 0.3, 2), { c: 0xf2c878, r: 0.45, g: 'wood' }, 0, 0, -len / 2), ...range(Math.floor(len / 1.6), (k) => [-1, 1].map((s) => S(rbox(k % 5 ? 1 : 1.8, 0.1, 0.24, 0.04, 1), { c: 0x3a2412, r: 0.8 }, s * (14.7 - (k % 5 ? 0.5 : 0.9)), 0.46, -1 - k * 1.6))).flat()], { parent: arm }); arm.rotation.x = tilt; return { J, arm, tilt, t: 9 }; });
 
   /* ---------- Machines ---------- */
   let t = 0; const globe = picture(1024, 512, (g, w, h) => { g.fillStyle = '#2f86d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#6cc04a'; for (const [x, y, a, b, r] of [[210, 170, 90, 70, 0.4], [270, 330, 50, 96, 0.2], [530, 190, 62, 50, 0], [560, 320, 66, 92, -0.2], [740, 170, 150, 74, 0.1], [860, 370, 62, 40, 0.1], [60, 130, 40, 34, 0]]) { g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); g.beginPath(); g.ellipse(x + a * 0.6, y - b * 0.4, a * 0.5, b * 0.6, r + 0.6, 0, TAU); g.fill(); } g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 30); g.fillRect(0, h - 34, w, 34); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (let k = 1; k < 12; k++) { g.beginPath(); g.moveTo((k * w) / 12, 0); g.lineTo((k * w) / 12, h); g.stroke(); } for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(0, (k * h) / 6); g.lineTo(w, (k * h) / 6); g.stroke(); } });
@@ -61,11 +59,10 @@ export async function build(ctx) {
     globe: (H) => { const roll = rolls(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(H.r, 48, 32), world); m.castShadow = true; return m; })(H, stage); return (dt) => { still.visible = !H.on; roll(dt); }; },
   };
   void surface; void lathe; void ring; void ball; void slab; void crayon; void YEL; void RED; void BLUE;
-  for (const q of springs) (stage.launchers ??= []).push({ x: T.x[q.J.lip], z: T.z[q.J.lip], update() {}, fire(e, { sound, near, pan, race, mine, shake }) { if (race) { sound.one('ruler', 0.85 * near, pan, 1); if (mine) shake(0.6); } } });
   return stage.scene({
     party, machines, models: { post: 0xe0b27a, props, breaks, bits, herds: { frog: [frog, 0.6] }, crowd, crowdColors },
-    happen(e, { sound, race, k }) { if (e.type === 'boing' && e.kind === 'spring') for (const q of springs) if (Math.hypot(T.x[q.J.lip] - e.x, T.z[q.J.lip] - e.z) < 40) q.t = 0; if (e.type === 'lastlap' && race) for (let n = 0; n < 9; n++) setTimeout(() => sound.one('ding', 0.16, 0, 1.9 + (n % 2) * 0.12), n * 95); void k; },
-    update(dt) { t += dt; for (const q of springs) { q.t += dt; q.arm.rotation.x = q.tilt + Math.sin(q.t * 52) * Math.exp(-q.t * 4.5) * 0.07; } },
+    happen(e, { sound, race, k }) { if (e.type === 'lastlap' && race) for (let n = 0; n < 9; n++) setTimeout(() => sound.one('ding', 0.16, 0, 1.9 + (n % 2) * 0.12), n * 95); void k; },
+    update(dt) { t += dt; },
   });
 }
 

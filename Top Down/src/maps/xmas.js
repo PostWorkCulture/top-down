@@ -1,4 +1,4 @@
-// Under the Christmas tree. x = east, z = south (towards the camera). The low table is y = 0 and the hearth rug is a step down.
+﻿// Under the Christmas tree. x = east, z = south (towards the camera). The low table is y = 0 and the hearth rug is a step down.
 // Up the right through a big open present, over the top, down past the tree and under its lowest bough, up the middle, loose
 // through a cotton-wool snow village, down through a stocking, off the table on to the hearth rug, round the sleeping dog, and
 // back up through a giant cracker. Wrapped presents stand right across the road: one on the first lap, two on the second,
@@ -20,7 +20,7 @@ export default {
     [2, -192, 0],
     [-13, -136, 0],
     [14, -76, 0],
-    [-16, -27, 0, { jump: true, spring: true }], // the jack-in-the-box throws you up on to the presents
+    [-16, -27, 0, { jump: true }], // a hop on to the presents
     [-77, -15, 14],
     [-111, -58, 14],
     [-104, -122, 14.6, { jump: true }], // down into the snow
@@ -64,6 +64,8 @@ export default {
     ...[[2.55, 0], [3.4, 2.6]].map(([u, at]) => ({ kind: 'mover', way: 'cross', look: 'bauble', last: true, u, at, side: 1, from: 34, to: 34, period: 6.5, speed: 15, r: 2.7, soft: true })),
     { kind: 'last', name: 'string' }, // the last lap: a string of baubles snaps
   ],
+  lumps: [[11.36, 2, 16, 0.7], [26.7, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[17.34, 18.66, 4.5]], // long hills: from, to, how high
   wide: [[17.5, 19.2, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.6, lat: 5 }, { u: 7.4, lat: -4 }, { u: 12.3, lat: 5 }, { u: 16.1, lat: -5 }, { u: 22.4, lat: 14 }, { route: 0, at: 0.8 }, { route: 1, at: 0.72 }, { route: 0, at: 0.28 }, { route: 1, at: 0.3 }],
   boosts: [{ u: 0.7, lat: -5 }, { u: 17.9, lat: -5 }],

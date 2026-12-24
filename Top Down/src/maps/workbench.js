@@ -37,9 +37,9 @@ export default {
     [-262, 246, FLOOR],
     [-244, 296, FLOOR],
     [-202, 330, FLOOR],
-    [-150, 338, FLOOR],
-    [-118, 316, FLOOR + 0.4, { wild: false, surf: 'tarmac' }],
-    [-112, 272, FLOOR + 0.4, { jump: true, spring: true }], // the mousetrap snaps you back up on to the bench
+    [-150, 338, FLOOR + 0.4, { wild: false, surf: 'tarmac' }], // back on the road, and a long climb to the bench
+    [-118, 316, FLOOR + 0.4],
+    [-112, 272, FLOOR + 0.4, { jump: true }], // up the long ramp and over the edge of the bench
     [-112, 184, 0.6],
     [-112, 158, 0],
     [-112, 118, 0],
@@ -70,6 +70,8 @@ export default {
     { kind: 'lost', name: 'plank', span: [17.4, 18.9], side: -1, keep: 2.6 }, // the last lap: half the bridge is sawn off
   ],
   spills: [{ surf: 'ink', look: 'oil', x: -262, z: 306, rx: 15, rz: 11, seed: 2.2 }],
+  lumps: [[3.38, 3, 20, 1.6], [6.96, 2, 16, 1], [31.68, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[16, 18.55, 8]], // long hills: from, to, how high
   wide: [[3.5, 5.1, 4.5], [30.15, 31.75, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.5, lat: -4 }, { u: 13.3, lat: -5 }, { u: 25.4, lat: 5 }, { u: 32.2, lat: 4 }, { route: 0, at: 0.82 }, { route: 1, at: 0.8 }, { route: 0, at: 0.32 }, { route: 1, at: 0.3 }],
   boosts: [{ u: 0.9, lat: -5 }, { u: 17.6, lat: 5 }, { u: 31.2, lat: -5 }],

@@ -6,7 +6,7 @@ import { scatter } from '../nature.js';
 import { spot } from '../track.js';
 import { firBranch } from '../foliage.js';
 import { RED, GREEN, GOLD, CREAM, SNOW, FLUFF, GINGER, ICING, OAK, INKY, SATIN, CHOC, HUES, PAPER, KINDS, SOLIDS, INNER, crowd, crowdColors, mouse, props, breaks, twist, candyRod, bow, starShape, paperMat, paperBox, ribbons, bauble, dog, tail, glow } from './xmas-things.js';
-import { launcher, pad, stack } from '../launch.js';
+import { stack } from '../launch.js';
 
 const BOX = [-340, -290, 540, 680], FIRE = [-263, 146]; // the light map covers this much ground: west, north, width, depth
 export const look = {
@@ -92,11 +92,6 @@ export async function build(ctx) {
   for (let z = z0 + 20, k = 0; z < ext[3] - 8; z += 9, k++) { if (stage.top.road(x1 - 4, z) < 5) continue; bough(x1 - 3, 1.4, z, (r() - 0.5) * 0.5, 12, 0.02, 0.85 + r() * 0.3); bulb(x1 - 5, 2.8, z + 3, k); }
 
   /* ---------- Big air ---------- */
-  launcher(stage, 10, (f) => { // a lid across the road, and a jack each side
-    const lid = pad(stage, { rise: 5, tilt: 0.3, coils: 2, coil: GOLD, w: 18, d: 8.6, at: 6, top: (w, d) => [S(rbox(w, 0.7, d, 0.25, 2), { c: 0x7a22b8, r: 0.35 }, 0, 0.1, 0), S(rbox(w + 0.5, 0.9, 0.9, 0.2, 1), GOLD, 0, 0.1, -d / 2), S(rbox(w + 0.5, 0.9, 0.9, 0.2, 1), GOLD, 0, 0.1, d / 2), ...[-1, 0, 1].map((s) => S(slab(starShape(2.2, 0.95), 0.2, 0.05, 1).rotateX(-HALF), GOLD, s * 5.6, 0.55, 0))] })(f);
-    const jacks = [-1, 1].map((s) => { const g = new THREE.Group(), coil = new THREE.Group(), head = new THREE.Group(); f.add(g); g.add(coil, head); g.position.set(s * 17, -0.3, 6); g.scale.setScalar(1.7); coil.position.y = head.position.y = 3.2; stage.add(INNER.jackBox(), { parent: g }); stage.add([INNER.jackSpring()].flat(), { parent: coil }); stage.add([INNER.jackHead()].flat(), { parent: head }); return [coil, head, s]; });
-    const draw = (k, t, dt) => { lid(k, t, dt); for (const [coil, head, s] of jacks) { const h = 1.1 + Math.max(-0.12, k) * 8.5; coil.scale.y = h; head.position.y = 3.2 + h; head.rotation.set(Math.sin(t * 2.1 + s) * 0.1 - k * 0.3, 0, Math.sin(t * 1.7 + s) * 0.14); } }; draw.always = true; return draw;
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('star1', { ...e, y: e.y + 2 }, 14, 12, 8); burst('paper1', { ...e, y: e.y + 2 }, 12, 13, 7); if (race) { sound.one('jackbox', 0.85 * near, pan, 1); if (mine) shake(0.8); } });
   stack(stage, 11, 13, { high: 7, long: 22, looks: [{ c: 0x1668d8, r: 0.4 }, { c: 0xc4141f, r: 0.35 }, { c: 0x12804a, r: 0.4 }, { c: 0x7a22b8, r: 0.4 }], layer: (w, h, d, look, k) => { const tie = [GOLD, CREAM, { c: 0xff7a1e, r: 0.3 }][k % 3]; return [S(rbox(w, h - 0.1, d - 0.3, 0.35, 1), look), S(rbox(w + 0.3, h, 1.7, 0.1, 1), tie), S(rbox(w + 0.5, h * 0.16, d, 0.1, 1), look, 0, h * 0.4, 0), ...[-1, 1].map((s) => S(slab(starShape(1.5, 0.66), 0.2, 0.05, 1).rotateY(HALF), tie, s * (w / 2 + 0.2), -0.4, d * 0.27)), ...[-1, 1].map((s) => S(slab(starShape(1.5, 0.66), 0.2, 0.05, 1).rotateY(HALF), tie, s * (w / 2 + 0.2), -0.4, -d * 0.27))]; } });
   stack(stage, 17.3, 20, { high: 4.4, long: 17, looks: [GINGER], layer: (w, h, d, look, k) => [S(rbox(w, h - 0.1, d, 0.6, 2), look), ...[-1, 1].flatMap((s) => [S(rbox(0.5, 0.8, d, 0.25, 2), ICING, s * (w / 2 + 0.05), h * 0.36, 0), ...range(5, (j) => S(ball(0.62, 9, 7).scale(0.6, 1.5, 0.9), ICING, s * (w / 2 + 0.05), h * 0.2, (j - 2) * d * 0.2)), S(ball(0.9, 12, 8).scale(0.5, 1, 1), { c: HUES[k % 5], r: 0.2 }, s * (w / 2 + 0.1), -h * 0.2, 0)])] });
 

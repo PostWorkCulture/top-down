@@ -10,7 +10,7 @@ import { buildRoad } from '../road.js';
 import { buildNature, buildWaterfall } from '../nature.js';
 import { keepClear } from '../things-view.js';
 import { Finish, finishClear } from '../finish.js';
-import { launcher, jumpAt, jet, lite } from '../launch.js';
+import { jumpAt, lite } from '../launch.js';
 import { shape as S, ball, rod, range } from '../shapes.js';
 import { GLOW } from '../light.js';
 
@@ -35,8 +35,6 @@ export async function build({ T, map, noise, uniforms, quality }) {
   // The geyser: a hot blue pool in the way, and columns of water that go off when a car crosses the grating
   const stage = lite({ T, group: course, kit, seed: 9 }), GJ = jumpAt(T, 45), mid = T.next(GJ.lip, Math.round(GJ.len * 0.36)), gx = T.x[mid], gz = T.z[mid], gy = H(gx, gz) + 0.35;
   stage.add([S(rod(15.5, 0.3, 15.5, 44).scale(1, 1, 1.25), { c: 0x2fb8c8, r: 0.05, e: GLOW.indicator }), S(rod(9.5, 0.32, 9.5, 40).scale(1, 1, 1.25), { c: 0x0f6f9c, r: 0.05, e: GLOW.inner }, 0, 0.03, 0), ...range(22, (k) => { const a = (k / 22) * Math.PI * 2, q = 1 + ((k * 7) % 5) * 0.12; return S(ball(2.1 * q, 10, 7).scale(1.4, 0.62, 1), { c: k % 3 ? 0xd9b27a : 0xc48f58, r: 0.95 }, Math.cos(a) * 16.2, 0.1, Math.sin(a) * 20, 0, -a); })]).position.set(gx, gy, gz);
-  launcher(stage, 45, jet(stage, { look: { c: 0xd8f4ff, r: 0.15, e: GLOW.indicator }, base: { c: 0xb98a5a, r: 0.95 }, high: 27, idle: 0.06 }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('snow', { ...e, y: e.y + 2 }, 18, 9, 16); if (race) { sound.one('geyser', 0.9 * near, pan, 1); if (mine) shake(0.9); } });
-  out.flings = stage.flings; out.happen = stage.happen;
   let fall = null; const finish = out.finish = new Finish(T, { noise, uniforms, quality }); out.parts.push(finish.root);
   out.dress = (play) => {
     const nature = buildNature(T, terrain, noise, uniforms, quality, [...play.groups.flatMap((g) => g.people), ...keepClear(T), ...finishClear(T), ...G.keepOff(T)]);

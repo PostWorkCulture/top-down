@@ -1,10 +1,10 @@
 // Birthday cake. x = east, z = south (towards the camera). The table is y = 0 and the children's table is a step down.
 // Up the right through the cake box, over the top, down through a swiss roll, up on to the bottom layer of the cake and round
-// it, up a ramp on to the icing among the candles, and a party popper fires you off the top on to the children's table.
+// it, up a ramp on to the icing among the candles, and off the top on to the children's table.
 // Somebody is eating the cake: two slices of the road are lifted out on the second lap and another on the last (see Slice in
 // hazards.js). Same format as pool.js.
 const LOW = -14.5, TIER = 12, TOP = 28, BEAT = 2.4;
-const CANDLES = [[-27, -51], [-55, -67], [-28, -28], [-58, -17], [-15, 2], [-43, 19]];
+const CANDLES = [[-21, -55], [-58, -72], [-20, -33], [-66, -14], [-7, -3], [-53, 25]];
 export default {
   id: 'cake',
   name: 'Birthday cake',
@@ -19,7 +19,7 @@ export default {
     [92, -207, 0, { jump: true }], // over the cupcakes, candles lit
     [40, -213, 0, { mark: 'arrow' }],
     [-40, -206, 0],
-    [-126, -158, 0, { jump: true, spring: true }], // a marshmallow throws you up
+    [-126, -158, 0, { jump: true }], // a hop at the edge of the sponge
     [-154, -90, TIER],
     [-146, -20, TIER],
     [-114, 38, TIER],
@@ -32,7 +32,7 @@ export default {
     [-14, -86, TOP + 1, { surf: 'icing' }],
     [-46, -46, TOP],
     [-34, 0, TOP],
-    [-18, 34, TOP + 1.6, { jump: true, spring: true, pace: 40, surf: 'tarmac' }], // the party popper
+    [-18, 34, TOP + 1.6, { jump: true, gap: 68, surf: 'tarmac' }], // straight off the top of the cake
     [-8, 136, LOW, { wild: 44 }], // the children's table
     [6, 188, LOW],
     [44, 232, LOW],
@@ -68,6 +68,8 @@ export default {
     { kind: 'press', look: 'blower', u: 3.4, lat: 5.2, w: 4.6, l: 1.5, period: 3.4, fall: 0.22, down: 0.55, lift: 0.5 },
     { kind: 'last', name: 'blow' }, // the last lap: somebody blows out the candles
   ],
+  lumps: [[6.76, 3, 16, 1], [9.27, 6, 16, 1], [15.25, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[3.1, 4.1, 4.5]], // long hills: from, to, how high
   wide: [[9.5, 10.85, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.75, lat: -5 }, { u: 6.9, lat: 4 }, { u: 10.45, lat: 4 }, { u: 15.7, lat: 4 }, { u: 23.1, lat: -15 }, { route: 0, at: 0.8 }, { route: 1, at: 0.84 }, { route: 0, at: 0.24 }, { route: 1, at: 0.25 }],
   boosts: [{ u: 0.7, lat: -5 }, { u: 13.35, lat: 5 }],

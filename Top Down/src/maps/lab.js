@@ -16,7 +16,7 @@ export default {
     [-148, -122, 0],
     [-106, -176, 0, { mark: 'arrow' }],
     [-44, -190, 0, { surf: 'frost' }],
-    [2, -156, 0, { surf: 'tarmac', jump: true, spring: true }], // over the acid
+    [2, -156, 0, { surf: 'tarmac', jump: true }], // over the acid
     [6, -99, 0],
     [-22, -48, 0, { surf: 'slime' }],
     [-16, 10, 0],
@@ -28,7 +28,7 @@ export default {
     [168, -198, 0],
     [212, -158, 0], // the Petri dish
     [219, -95, 0],
-    [216, -64, 0, { jump: true, spring: true }], // the jelly bounces you up on to the rack
+    [216, -64, 0, { jump: true }], // the jelly bounces you up on to the rack
     [206, 2, 14],
     [206, 66, 15, { jump: true }], // off the end of the bench
     [198, 122, -15, { wild: 46 }],
@@ -64,6 +64,8 @@ export default {
     { kind: 'press', look: 'boil', u: 27.6, lat: 5, w: 4, l: 6, period: 4.4, phase: 2.2, warn: 1.3 },
     { kind: 'ooze', name: 'erupt', u: 0.4, secs: 3.5, surf: 'foam', at: [{ u: 2.75, lat: -4, rx: 15, rz: 5 }, { u: 11.9, lat: 4, rx: 14, rz: 5 }, { u: 27.35, lat: -3, rx: 17, rz: 6 }] },
   ],
+  lumps: [[1.77, 6, 16, 1], [11.64, 5, 20, 1.6]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[4.71, 6.21, 4.5], [9.37, 11.52, 6]], // long hills: from, to, how high
   wide: [[1, 3, 3.4], [25.6, 27, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.75, lat: -5 }, { u: 12.6, lat: 5 }, { u: 20.35, lat: 5 }, { u: 24.0, lat: -13 }, { u: 27.3, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.3 }, { route: 1, at: 0.28 }],
   boosts: [{ u: 0.7, lat: 5 }, { u: 25.6, lat: 5 }],

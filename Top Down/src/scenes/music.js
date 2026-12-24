@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, grid, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, tunnel, vault, plank, under, along, poster, text, belt, surface, frameAt } from '../stage-kit.js';
 import { BRASS, CHROME, BLACK, TOLEX, WOOD, IVORY, GOLD, RED, KINDS, SOLIDS, cymbal, crowd, crowdColors, quaver, props, breaks, bits } from './music-things.js';
-import { launcher, pad, stack, hoop } from '../launch.js';
+import { stack, hoop } from '../launch.js';
 import { GLOW } from '../light.js';
 
 export const look = {
@@ -61,7 +61,6 @@ export async function build(ctx) {
 
   /* ---------- Big air ---------- */
   hoop(stage, 3, { r: 13.4, y: 6.5, tubeR: 1.2, look: { c: 0xe0a13a, r: 0.3, m: 0.6 }, extra: (R) => range(14, (k) => { const a = (k / 14) * TAU; return S(rod(1.7, 0.5, 1.7, 18).rotateX(HALF).rotateZ(a), CHROME, Math.cos(a) * R, Math.sin(a) * R, k % 2 ? 0.9 : -0.9); }) });
-  launcher(stage, 20, pad(stage, { rise: 6, tilt: 0.3, coils: 2, at: 6.6, top: () => [S(rod(9.6, 2, 9.6, 48), { c: 0xb81848, r: 0.2, m: 0.25 }, 0, -0.5, 0), S(rod(9, 0.3, 9, 48), { c: 0xe4dfd2, r: 0.6 }, 0, 0.6, 0), S(ring(9.5, 0.45, 48, 8).rotateX(HALF), CHROME, 0, 0.55, 0), S(ring(4.4, 0.16, 36, 6).rotateX(HALF), { c: 0xff3d8a, r: 0.4, e: GLOW.lamp }, 0, 0.78, 0)] }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('note', { ...e, y: e.y + 2 }, 16, 12, 9); if (race) { sound.one('drumhead', 0.85 * near, pan, 1); if (mine) shake(0.8); } });
   stack(stage, 21, 23, { high: 7, long: 19, looks: [TOLEX, { c: 0x2c2436, r: 0.7 }, { c: 0x4a1630, r: 0.6 }], layer: (w, h, d, look, k) => [S(rbox(w, h - 0.12, d - 0.2, 0.7, 2), look), ...[-1, 1].flatMap((s) => [S(rbox(0.3, h - 1.3, d - 2, 0.1, 1), { c: 0x17151d, r: 0.95 }, (s * w) / 2, 0, 0), ...[-1, 1].flatMap((q) => [S(ring(2.3, 0.3, 26, 6).rotateY(HALF), k % 2 ? { c: 0x4ad8ff, r: 0.3, e: GLOW.lamp } : { c: 0xff3d8a, r: 0.3, e: GLOW.lamp }, s * (w / 2 + 0.2), 0, q * d * 0.24), S(ball(1.5, 14, 9).scale(0.4, 1, 1), { c: 0x9a9eaa, r: 0.4 }, s * (w / 2 + 0.05), 0, q * d * 0.24)])])] });
 
   /* ---------- Through things ---------- */

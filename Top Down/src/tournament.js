@@ -7,8 +7,8 @@ import { plain } from './layouts.js';
 //   pace: their speed   slot: your place on the grid, 0 is the front   lead: who is quickest
 //   rivals: values given to each of their cars, see makeCar
 // races: the map, the laps and how the track is laid out, see layouts.js. more: extra pace for this race, or less if it is below 0, for a track that is hard to stay on.
-// Four races a cup, no map twice in one cup, and every map in at least one. Rivals keep coming off Music room and Garden
-// backwards, and Crazy golf by its short cuts, so those are left out of the cups that would need it.
+// Four races a cup, no map twice in one cup, and every map in at least one. Rivals keep coming off
+// Crazy golf by its short cuts, so it is left out of the cups that would need it. Nothing runs backwards: a drop off a table has no natural way back up.
 export const CUPS = [
   { id: 'paper', name: 'Paper Cup', grade: 'Warm-up', line: 'Four gentle tracks to find your feet on.', level: { pace: 0.86, slot: 1, lead: 4, rivals: { lag: 0.12, chase: 0, eager: 6 } },
     races: [{ map: 'picnic', laps: 3, shut: [0, 1] }, { map: 'chess', laps: 3, shut: [0, 1] }, { map: 'bed', laps: 3, shut: [0, 1] }, { map: 'sandpit', laps: 3, shut: [0, 1] }] },
@@ -16,10 +16,10 @@ export const CUPS = [
     races: [{ map: 'sushi', laps: 3, shut: [0, 1] }, { map: 'garden', laps: 3, shut: [0, 1] }, { map: 'xmas', laps: 3, shut: [0, 1] }, { map: 'music', laps: 3, shut: [0, 1] }] },
   { id: 'egg', name: 'Egg Cup', grade: 'Medium', line: 'The short cuts are the main road now.', level: { pace: 0.94, slot: 4, lead: 5, rivals: { lag: 0.08, chase: 0.04, eager: 2 } },
     races: [{ map: 'breakfast', laps: 2, via: [0, 1] }, { map: 'cake', laps: 3, via: [0, 1] }, { map: 'maze', laps: 3, via: [0, 1] }, { map: 'lab', laps: 3, via: [0, 1] }] },
-  { id: 'tea', name: 'Tea Cup', grade: 'Hard', line: 'Every track runs backwards.', level: { pace: 1.02, slot: 6, lead: 2, rivals: { lag: 0.07, chase: 0.06, eager: 1 } },
-    races: [{ map: 'pool', laps: 3, reverse: true }, { map: 'workbench', laps: 3, reverse: true, more: -0.02 }, { map: 'golf', laps: 4, reverse: true, more: -0.02 }, { map: 'island', laps: 2, reverse: true, more: 0.03 }] },
-  { id: 'gold', name: 'Gold Cup', grade: 'Expert', line: 'Backwards down the short cuts, from the back of the grid.', level: { pace: 1.07, slot: 8, lead: 1, rivals: { lag: 0.02, chase: 0.09, eager: 0.5 } },
-    races: [{ map: 'breakfast', laps: 4, reverse: true, via: [0, 1] }, { map: 'bath', laps: 3, reverse: true, via: [0, 1], more: -0.07 }, { map: 'desk', laps: 3, reverse: true, via: [0, 1], more: -0.05 }, { map: 'pinball', laps: 3, reverse: true, via: [0, 1] }] },
+  { id: 'tea', name: 'Tea Cup', grade: 'Hard', line: 'Tracks you know, laid out a new way.', level: { pace: 1.02, slot: 6, lead: 2, rivals: { lag: 0.07, chase: 0.06, eager: 1 } },
+    races: [{ map: 'pool', laps: 3, via: [0] }, { map: 'workbench', laps: 3, shut: [1], more: -0.02 }, { map: 'golf', laps: 4, shut: [0], more: -0.02 }, { map: 'island', laps: 2, via: [0], more: 0.03 }] },
+  { id: 'gold', name: 'Gold Cup', grade: 'Expert', line: 'Down the short cuts, from the back of the grid.', level: { pace: 1.07, slot: 8, lead: 1, rivals: { lag: 0.02, chase: 0.09, eager: 0.5 } },
+    races: [{ map: 'breakfast', laps: 4, via: [0, 1] }, { map: 'bath', laps: 3, via: [0, 1], more: -0.07 }, { map: 'desk', laps: 3, via: [0, 1], more: -0.05 }, { map: 'pinball', laps: 3, via: [0, 1] }] },
 ];
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1, 0], PASS = 3; // PASS: finish this high to open the next cup
 const DRIVERS = POINTS.length, KEY = 'drift-cups', GO = 'drift-cup-go';
@@ -30,9 +30,9 @@ export { after as nextCup };
 
 // Everything a race needs to know about its place in a cup.
 export function event(id, n) {
-  const cup = cupOf(id), R = cup?.races[n]; if (!R) return null; const { map, laps, reverse, via, shut, more = 0 } = R;
-  const code = `${reverse ? 'r' : ''}${via ? `v${via.join('')}` : ''}${shut ? `s${shut.join('')}` : ''}-${laps}`; // layouts keep their own records
-  return { cup, n, map, laps, spec: { reverse, via, shut }, level: { ...cup.level, pace: cup.level.pace + more }, record: plain(R) ? '' : `~${code}`, last: n === cup.races.length - 1 };
+  const cup = cupOf(id), R = cup?.races[n]; if (!R) return null; const { map, laps, via, shut, more = 0 } = R;
+  const code = `${via ? `v${via.join('')}` : ''}${shut ? `s${shut.join('')}` : ''}-${laps}`; // layouts keep their own records
+  return { cup, n, map, laps, spec: { via, shut }, level: { ...cup.level, pace: cup.level.pace + more }, record: plain(R) ? '' : `~${code}`, last: n === cup.races.length - 1 };
 }
 
 /* ---------- Progress ---------- */

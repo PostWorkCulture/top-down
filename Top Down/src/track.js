@@ -2,7 +2,8 @@
 // position, direction, surface, edges and an AI racing line. No rendering here.
 
 import { addRoutes } from './routes.js';
-import { kicker } from './jump.js';
+import { kicker, reach } from './jump.js';
+const HOP = 30; // how wide a gap normally is
 import { openGround, wildLimits, planWays, aprons } from './wild.js';
 
 export const EDGE_LIMIT = { wall: 9.4, tyres: 9.4, fence: 12, open: 14, drop: 9.4 };
@@ -69,7 +70,7 @@ export function buildTrack(map, shapeOnly = false) {
   const attrs = [];
   let cur = {};
   for (const p of pts) {
-    cur = { ...cur, jump: false, mark: null, spring: false, pace: 0, ...(p[3] || {}) }; // spring: something throws every car over this jump, however slowly it arrives. pace: the speed it is built for, see jump.js
+    cur = { ...cur, jump: false, mark: null, gap: 0, ...(p[3] || {}) }; // gap: how much of the straight between two points is missing, on a jump. Normally 30, or all of it if it goes down a long way
     attrs.push(cur);
   }
 
@@ -102,7 +103,7 @@ export function buildTrack(map, shapeOnly = false) {
   };
   openGround(T, map);
   let j = 0;
-  const rawY = new Float32Array(n);
+  const rawY = new Float32Array(n); T.fill = new Uint8Array(n); // fill: road that is built up from the ground, on a hill or a climb
   for (let i = 0; i < n; i++) {
     const s = i * step;
     while (cum[j + 1] < s) j++;
@@ -114,8 +115,10 @@ export function buildTrack(map, shapeOnly = false) {
     T.u[i] = u;
     const ci = Math.floor(u) % np, at = attrs[ci];
     const y0 = pts[ci][2], y1 = pts[(ci + 1) % np][2];
-    T.gap[i] = at.jump ? 1 : 0;
-    rawY[i] = y0 + (y1 - y0) * (u - Math.floor(u));
+    rawY[i] = y0 + (y1 - y0) * (u - Math.floor(u)); T.gap[i] = 0;
+    if (at.jump) { // the gap sits in the middle, with road up to it on both sides. If it goes up, the road climbs all the way before it
+      const p = pts[ci], q = pts[(ci + 1) % np], L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = Math.hypot(T.x[i] - p[0], T.z[i] - p[1]), g = Math.min(L, at.gap || (y0 - y1 > 6 ? L : HOP)), a0 = (L - g) / 2;
+      T.gap[i] = d >= a0 && d <= a0 + g ? 1 : 0; rawY[i] = T.gap[i] ? y0 + ((y1 - y0) * (d - a0)) / g : d < a0 ? y0 : y1; }
     T.surf[i] = at.surf; T.edge[i] = at.edge; T.land[i] = at.land;
     T.bridge[i] = at.bridge ? 1 : 0; T.drop[i] = dropBits(at);
     if (!at.jump && (at.wild || T.dishAt(T.x[i], T.z[i]))) { T.wild[i] = at.wild > 1 ? at.wild : 1; T.drop[i] = 0; const y = T.lay(T.x[i], T.z[i]); if (y > -Infinity) rawY[i] = y; }
@@ -127,6 +130,7 @@ export function buildTrack(map, shapeOnly = false) {
     T.tx[i] = dx / l; T.tz[i] = dz / l;
     T.nx[i] = -T.tz[i]; T.nz[i] = T.tx[i];
   }
+  climbs(T, rawY); (map.rises || []).forEach(([u0, u1, high]) => { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n; for (let k = 0; k <= len; k++) { const i = (a + k) % n; if (T.wild[i] || T.gap[i]) continue; rawY[i] += high * Math.sin((Math.PI * k) / len) ** 2; T.fill[i] = 1; } }); // long hills: [from, to, how high]
   T.y = smoothLoop(rawY, 16, T.gap.map((g, i) => g + (T.wild[i] ? 2 : 0)));
   for (let i = 0; i < n; i++) if (T.wild[i]) T.y[i] = rawY[i];
   // The road meets open ground at the same height.
@@ -137,19 +141,21 @@ export function buildTrack(map, shapeOnly = false) {
     if (T.gap[i] && !T.gap[(i - 1 + n) % n]) {
       let e = i;
       while (T.gap[e % n]) e++;
-      T.jumps.push({ lip: (i - 1 + n) % n, land: e % n, len: e - i + 1, pace: attrs[Math.floor(T.u[i]) % np].pace, ...(attrs[Math.floor(T.u[i]) % np].spring && { spring: true }) });
+      T.jumps.push({ lip: (i - 1 + n) % n, land: e % n, len: e - i + 1 });
     }
   }
   const RAMP = 15; T.ramp = new Float32Array(n); // how much of the height is a ramp up to or down from a jump
   for (const J of T.jumps) {
     const big = J.len > 28 ? 1 : 0.45, e = (J.land + 6) % n; let up = 0, size = 0; while (size < RAMP && !T.wild[(J.lip - size + n) % n]) size++; // straight off open ground there is hardly any ramp
-    if (size > 1) up = kicker(T.y[J.lip], T.y[e] + (T.wild[e] ? 0 : 0.72 * big), J.len * step + 6, size * step, J.pace || undefined);
+    if (size > 5) up = kicker(T.y[J.lip], T.y[e] + (T.wild[e] ? 0 : 0.72 * big), Math.min(T.wild[J.land] ? 30 : 999, J.len * step + 3), size * step, (T.y[J.lip] - T.y[(J.lip - 3 + n) % n]) / (3 * step));
     for (let k = 0; k < RAMP; k++) {
       const f = 1 - k / RAMP;
       if (k < size) { const g = 1 - k / size; T.y[(J.lip - k + n) % n] += up * g * g; T.ramp[(J.lip - k + n) % n] += up * g * g; }
       if (!T.wild[(J.land + k) % n]) { T.y[(J.land + k) % n] += 2.0 * big * f * f; T.ramp[(J.land + k) % n] += 2.0 * big * f * f; }
     }
   }
+  // Rows of bumps: [where, how many, how far apart, how high]. Take them at the right pace and each one drops you down the back of the next
+  T.lump = new Uint8Array(n); T.lumps = (map.lumps || []).map(([u0, count, apart = 22, high = 1.4]) => { const from = sampleOf(T, u0), len = Math.round((count * apart) / step); for (let k = 0; k <= len; k++) { const i = (from + k) % n; T.y[i] += (high * (1 - Math.cos((Math.PI * 2 * k * step) / apart))) / 2; T.lump[i] = T.fill[i] = 1; } return { from, len, count, apart, high, pace: lumpPace(apart, high) }; });
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     if (T.gap[b] && !T.gap[i]) T.slope[i] = (T.y[i] - T.y[a]) / step;
@@ -159,9 +165,15 @@ export function buildTrack(map, shapeOnly = false) {
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     T.k[i] = dh / (2 * step);
   }
+  // How sharply the road falls away: over a crest a car leaves the ground once speed² times this beats gravity
+  T.bow = new Float32Array(n); for (let i = 0; i < n; i++) { let ok = true; for (let k = -3; k <= 3; k++) { const q = (i + k + n) % n; if (T.gap[q] || T.wild[q]) ok = false; } if (ok) T.bow[i] = (T.slope[(i - 2 + n) % n] - T.slope[(i + 2) % n]) / (4 * step); }
   T.limit = smoothLoop(T.edge.map((e) => EDGE_LIMIT[e]), 8); wildLimits(T);
   // Wider stretches for overtaking, in a map file: wide: [[from, to, how much wider each side]]. The road eases out and back in.
   T.wide = new Float32Array(n); for (const [u0, u1, extra = 4] of map.wide || []) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n; const ease = Math.min(26, len / 3); for (let k = 0; k <= len; k++) { const f = Math.min(1, k / ease, (len - k) / ease), i = (a + k) % n; T.wide[i] = extra * f * f * (3 - 2 * f); T.limit[i] += T.wide[i]; } }
+
+  // How fast computer drivers dare to go: the right pace over bumps, and no further off a jump than the road runs straight
+  T.cap = new Float32Array(n).fill(56); for (const L of T.lumps) for (let k = -4; k < L.len + 12; k++) { const i = (L.from + k + n) % n; let bend = 0; for (let q = 0; q < 34; q++) bend = Math.max(bend, Math.abs(T.k[(i + q) % n])); T.cap[i] = Math.min(T.cap[i], bend > 0.012 ? L.pace * 0.88 : L.pace); }
+  for (const J of T.jumps) { J.most = fastest(T, J); for (let k = 0; k < 4; k++) { const i = (J.lip - k + n) % n; T.cap[i] = Math.min(T.cap[i], Math.max(38, J.most * 0.96)); } }
 
   attrs.forEach((a, i) => a.mark && T.marks.push({ kind: a.mark, at: sampleOf(T, i) }));
   aprons(T); if (shapeOnly) { T.line = new Float32Array(n); T.speed = new Float32Array(n).fill(40); T.ways = []; } else { buildRacingLine(T); planWays(T); }
@@ -193,7 +205,7 @@ export function buildRacingLine(T) {
     let dh = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
     dh = Math.abs(Math.atan2(Math.sin(dh), Math.cos(dh)));
     const k = dh / Math.max(1, Math.hypot(c[0] - a[0], c[1] - a[1]) / 2);
-    v[i] = Math.min(56, Math.sqrt(62 / Math.max(k, 1e-3)));
+    v[i] = Math.min(T.cap ? T.cap[i] : 56, Math.sqrt(62 / Math.max(k, 1e-3)));
   }
   for (let pass = 0; pass < 2; pass++) {
     for (let i = n - 1; i >= 0; i--) {
@@ -202,6 +214,24 @@ export function buildRacingLine(T) {
     }
   }
   T.speed = v;
+}
+
+// Taken at this speed, a car leaves one bump and comes down on the far side of the next
+export const lumpPace = (apart, high) => Math.sqrt((1.45 * apart * 12 * apart) / (Math.PI * high));
+
+// Where a jump goes up, the road climbs to that height first, as gently as there is room for
+function climbs(T, y) {
+  const { n } = T; for (let i = 0; i < n; i++) { if (!T.gap[i] || T.gap[(i - 1 + n) % n]) continue;
+    let e = i; while (T.gap[e % n]) e++; const lip = (i - 1 + n) % n, up = y[e % n] - y[lip]; if (up < 0.8) continue;
+    const want = Math.max(46, up / 0.27); let R = 0; while (R < want && !T.wild[(lip - R + n) % n] && !T.gap[(lip - R + n) % n]) R++;
+    const q = 0.35; for (let k = 0; k < R; k++) { const f = 1 - k / R, j = (lip - k + n) % n; y[j] += up * (f < q ? (f * f) / (2 * q) : f - q / 2) / (1 - q / 2); T.fill[j] = 1; } for (let j = i; j < e; j++) y[j % n] = y[e % n]; if (up / R > 0.36) (T.steep ||= []).push([T.u[lip], up, R]); }
+}
+
+// The fastest a car can take a jump and still come down on the road
+export function fastest(T, J) {
+  const { n } = T, x = T.x[J.land] - T.x[J.lip], z = T.z[J.land] - T.z[J.lip], len = Math.hypot(x, z) || 1, dx = x / len, dz = z / len; let far = 0;
+  for (let k = 0; k < 130; k++) { const q = (J.land + k) % n; if (T.gap[q] || Math.abs((T.x[q] - T.x[J.lip]) * -dz + (T.z[q] - T.z[J.lip]) * dx) > T.limit[q] * 0.8) break; far = (T.x[q] - T.x[J.lip]) * dx + (T.z[q] - T.z[J.lip]) * dz; }
+  let v = 30; while (v < 75 && reach(v, T.slope[J.lip], T.y[J.lip] - T.y[(J.land + 6) % n]) < far) v += 0.5; return v;
 }
 
 // Closest sample near a known index. A local search keeps the upper and lower

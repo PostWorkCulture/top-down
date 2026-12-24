@@ -14,12 +14,12 @@ export default {
     [30, 128, 0, { surf: 'tarmac', edge: 'wall', land: 'turf', bridge: false, drop: false }],
     [30, 74, 0],
     [31, 14, 0],
-    [56, -46, 0, { jump: true, spring: true }], // the volcano fires you up on to the cliff
+    [56, -46, 0, { jump: true }], // the volcano fires you up on to the cliff
     [112, -91, 14],
     [134, -150, 14],
     [113, -212, 14],
     [62, -256, 14, { mark: 'arrow' }],
-    [6, -262, 14.6, { jump: true }], // off the cliff
+    [6, -262, 14.6, { jump: true, gap: 36 }], // off the cliff
     [-49, -260, 0],
     [-91, -219, 0],
     [-100, -164, 0.3, { wild: 46, surf: 'sand' }], // the big bunker
@@ -34,7 +34,7 @@ export default {
     [-112, 240, SAND],
     [-62, 262, SAND + 0.3, { wild: false, surf: 'tarmac' }],
     [-10, 268, SAND + 0.3],
-    [27, 236, SAND + 0.3, { jump: true, spring: true }], // the whale spouts you back up on to the terrace
+    [27, 236, SAND + 0.3, { jump: true }], // the whale spouts you back up on to the terrace
     [31, 162, 0.4],
   ],
   ground: [
@@ -51,7 +51,7 @@ export default {
   covers: [{ kind: 'shark', u: [13.3, 13.5] }],
   routes: [
     { name: 'Windmill', from: 1.84, to: 7.05, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'turf', bridge: true, ai: 0.25, points: [[37, -40, 2.6], [37, -81, 6], [46, -121, 9], [55, -156, 11, { edge: 'drop' }], [76, -213, 13.6]] },
-    { name: 'Water hop', from: 7.5, to: 13.8, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'turf', ai: 0.25, points: [[-5.1, -240, 11], [-17.2, -208.2, 3, { jump: true, spring: true }], [-60.5, -161.9, 1.4], [-45.5, -89.5, 0.6]] },
+    { name: 'Water hop', from: 7.5, to: 13.8, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'turf', ai: 0.25, points: [[-5.1, -240, 11], [-17.2, -208.2, 3, { jump: true }], [-60.5, -161.9, 1.4], [-45.5, -89.5, 0.6]] },
   ],
   hazards: [
     { kind: 'mover', way: 'sweep', look: 'sails', route: 0, at: 0.44, from: -12, to: 12, period: 2.4, secs: 1.75, lift: 3.4, r: 2.6, tall: 7 },
@@ -59,6 +59,7 @@ export default {
     { kind: 'mover', way: 'chase', look: 'giant', from: 0, speed: 46, sway: 2, r: 7, tall: 12 }, // the last lap: the giant ball rolls off its stand
   ],
   spills: [],
+  lumps: [[4.29, 3, 20, 1.6], [21.6, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
   wide: [[4.55, 6.3, 3.2]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 13.2, lat: -4 }, { u: 18.3, lat: -6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.82 }, { route: 0, at: 0.26 }, { route: 1, at: 0.6 }],
   boosts: [{ u: 1.35, lat: 5 }, { u: 9.6, lat: -5 }, { route: 0, at: 0.62, lat: 2.3 }],

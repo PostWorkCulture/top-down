@@ -64,7 +64,7 @@ export default {
     [512, -82, 4], // then through the red rocks
     [511, -128, 5.6],
     [516, -174, 7.2],
-    [512, -230, 7.8, { jump: true, spring: true }], // a geyser blows you up the cliff
+    [512, -230, 7.8, { jump: true }], // a geyser blows you up the cliff
     [509, -303, 15],
     [509, -334, 15.1],
     [511, -362, 15.2],
@@ -113,8 +113,8 @@ export default {
   // Each open stretch has a way through the middle and a way round either side.
   solids: [
     // Snowfield: an igloo you can drive through, and pines
-    { kind: 'igloo', x: 89, z: -413.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -392.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', x: 62, z: -377, r: 1.5, h: 13, y: 16.793911354564976 }, { kind: 'pine', x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
-    { kind: 'pine', x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', x: 102, z: -424, r: 1.5, h: 11, y: 17.534281796626146 }, { kind: 'pine', x: 69, z: -384, r: 1.5, h: 12, y: 16.299252179641492 }, { kind: 'pine', x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
+    { kind: 'igloo', x: 89, z: -415.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -390.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
+    { kind: 'pine', x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
     // Beach: the wreck lies across the way, broken open at both ends
     { kind: 'hull', x: 490, z: 40.4, w: 23, d: 2.6, h: 12, turn: 0.42, y: 0.45719063748451844 }, { kind: 'hull', x: 469, z: 44.6, w: 22, d: 2.6, h: 12, turn: -0.02, y: 0.3723612553410462 }, { kind: 'hull', x: 496, z: 56.4, w: 23, d: 2.6, h: 11, turn: 0.42, y: -0.13479811292449312 }, { kind: 'hull', x: 473, z: 63.4, w: 26, d: 2.6, h: 11, turn: 0.12, y: 0.6940730872770279 }, { kind: 'stack', x: 523, z: 70, r: 4.4, h: 10, y: -0.3004030610222037 },
     { kind: 'stack', x: 506, z: 8, r: 3.6, h: 9, y: 1.6362667755946672 }, { kind: 'stack', x: 412, z: 65, r: 3, h: 6, y: 1.2350825237385434 }, { kind: 'stack', x: 471, z: 19, r: 4.6, h: 12, y: 0.8123732203127145 }, { kind: 'stack', x: 441, z: 66, r: 3.6, h: 8, y: 0.9411923413170197 }, { kind: 'boat', x: 438, z: 28, w: 13, d: 5, h: 3.4, turn: 0.5, y: 1.0792215211961456 },
@@ -140,6 +140,8 @@ export default {
       points: [[172, -39, 2], [162, -29, 2.2], [158, -16, 2.6, { jump: true, edge: 'drop' }], [158, 0, 2.3, { edge: 'fence' }], [163, 15, 2.1], [175, 30, 2]] },
   ],
   // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
+  lumps: [[8.38, 6, 16, 1], [20.33, 3, 16, 1], [46.57, 3, 20, 1.5], [49.9, 5, 20, 1.6], [58.08, 3, 16, 1], [70.22, 5, 16, 1], [81.32, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[1.13, 3.82, 6], [52.88, 56.85, 8], [72.08, 75.88, 8]], // long hills: from, to, how high
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 5.6, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.4, lat: 4 }, { u: 71.6, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them

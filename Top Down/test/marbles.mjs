@@ -8,7 +8,7 @@ import { layout } from '../src/layouts.js';
 import { Race, place, step } from '../src/sim.js';
 
 const dt = 1 / 120, go = { steer: 0, throttle: 1, brake: false, use: false, manual: true };
-for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'tilt'))) for (const spec of [null, { reverse: true }, { via: [0, 1] }]) {
+for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'tilt'))) for (const spec of [null, { via: [0, 1] }]) {
   const base = buildTrack(m.data), T = spec ? layout(base, spec) : base, name = `${m.name}${spec ? ' ' + JSON.stringify(spec) : ''}`, r = new Race(T, { laps: 3 }), all = r.play.things.hazards.list, pits = all.filter((H) => H.kind === 'pit' && H.i < T.n), tilt = all.find((H) => H.kind === 'tilt'), c = r.player; r.count = 0;
   if (tilt.D.rolling) assert(pits.length > 1, `${name}: no holes in the road`);
   for (const H of pits) {

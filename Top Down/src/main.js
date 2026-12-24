@@ -264,7 +264,7 @@ async function boot() {
       if (e.type === 'moo') sound.one('moo', 0.5 * k, pan);
       if (e.type === 'clack') { sound.clack(e.v, state === 'race' ? (mine ? 1 : Math.max(0, 1 - d / 95)) : 0, pan, e.soft); if (e.v > 25) burst('spark', e, 6, 7, 2); if (e.big) { burst('chalk', e, 16, 12, 2); if (state === 'race') shake = Math.max(shake, 0.9 - d / 90); } if (mine) { shake = Math.max(shake, Math.min(1, e.v * 0.03)); buzz(40); } }
       if (e.type === 'potted') { sound.one('clunk', 0.6 * (state === 'race' ? 1 - d / 95 : 0), pan, 0.7); burst('chalk', e, 10, 6, 1); }
-      const own = (e.type === 'boing' && land.flings?.(e)) || sound.event(e, e.car === undefined ? Math.max(0, 1 - d / 85) : k, pan, state === 'race');
+      const own = sound.event(e, e.car === undefined ? Math.max(0, 1 - d / 85) : k, pan, state === 'race');
       if (e.type === 'lastlap' && state === 'race' && !own) sound.one('whoosh', 0.5, Math.max(-0.4, Math.min(0.4, pan)), 0.6);
       if (e.type === 'loose' && state === 'race' && !own) sound.one('whoosh', 0.4, pan, 0.6);
       if (e.type === 'boing' && e.kind === 'cushion') sound.one('thump', Math.min(0.5, e.v * 0.025) * k, pan, 0.8 + Math.random() * 0.15);

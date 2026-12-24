@@ -8,7 +8,7 @@ export default {
   points: [
     [122, 150, 0, { surf: 'tarmac', edge: 'wall', land: 'cloth', bridge: false, drop: false }],
     [122, 84, 0],
-    [122, 24, 1.4, { jump: true, spring: true }], // over the jam sandwich
+    [122, 24, 1.4, { jump: true }], // over the jam sandwich
     [122, -32, 1],
     [120, -104, 0],
     [96, -168, 0, { mark: 'arrow' }],
@@ -40,6 +40,8 @@ export default {
     { kind: 'mover', way: 'swing', look: 'ladybird', u: 18.2, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4 },
     { kind: 'last', name: 'sunset' },
   ],
+  lumps: [[4.6, 2, 16, 0.8], [5.75, 6, 16, 0.8], [12.24, 3, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[9.29, 11.66, 8], [17.33, 18.92, 6]], // long hills: from, to, how high
   wide: [[5.1, 7.1, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.4, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3 }, { route: 1, at: 0.32 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 4.2, lat: -5 }],

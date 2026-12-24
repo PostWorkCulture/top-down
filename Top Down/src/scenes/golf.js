@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, pill, lathe, curvy, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, tunnel, vault, poster, text, along, land, frameAt, rolls } from '../stage-kit.js';
 import { WHITE, PINK, TEAL, YEL, RED, BLUE, WOOD, STEEL, GOLF, KINDS, SOLIDS, crowd, crowdColors, crab, props, breaks, bits, toys, putter } from './golf-things.js';
-import { launcher, jet, stack, voice } from '../launch.js';
+import { stack } from '../launch.js';
 
 export const look = {
   background: 0x8fd4ee, exposure: 0.83, env: 0.42, sunDir: [-0.5, 0.84, 0.2], hemi: [0xd8f0ff, 0xf0d8a8, 0.56], sun: [0xffefcc, 2.55],
@@ -46,14 +46,6 @@ export async function build(ctx) {
   stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
 
   /* ---------- Big air ---------- */
-  launcher(stage, 3, (f) => { const LAVA = { c: 0xff5a12, r: 0.4, e: GLOW.lamp }, ROCK = { c: 0x7a4a3c, r: 0.95, g: 'sugar' }, draw = jet(stage, { look: LAVA, base: { c: 0x5a3a30, r: 0.8 }, high: 22, sides: [-16, 16], r: 2, idle: 0.07, at: 6 })(f); for (const s of [-1, 1]) stage.add([S(curvy([[7, 0], [5.4, 3], [3.7, 7], [3, 9.4], [2.4, 9.6], [2, 8.4], [0.1, 8.2]], 30, 40), ROCK, s * 16, -0.3, 6), S(rod(2.2, 0.4, 2.2, 24), LAVA, s * 16, 8.4, 6), ...range(6, (k) => S(tube(range(5, (j) => { const q = j / 4, R = 3 + q * 4.2, a = k * 1.05 + Math.sin(q * 4 + k) * 0.16; return [Math.cos(a) * R, 9 - q * 9.2, Math.sin(a) * R]; }), 0.42, 14, 6), LAVA, s * 16, 0, 6))], { parent: f }); return draw; },
-    (e, { sound, near, pan, burst, race, shake, mine }) => { burst('spark', { ...e, y: e.y + 3 }, 20, 15, 9); if (race) { sound.one('volcano', 0.85 * near, pan, 1); if (mine) shake(1); } });
-  launcher(stage, 23, (f) => { // a whale under the sand, with his spout through the road
-    const draw = jet(stage, { look: { c: 0xbfeeff, r: 0.1, e: GLOW.indicator }, base: { c: 0x2f6fb0, r: 0.35 }, high: 24, sides: [], r: 2.6, at: 6 })(f), SKIN = { c: 0x2f7fd0, r: 0.3 }, tail = new THREE.Group(); f.add(tail); tail.position.set(22, 1, 14);
-    stage.add([S(ball(1, 40, 26).scale(13, 9, 17), SKIN, -21, 0, 4), S(ball(1, 34, 20).scale(12.4, 5, 16.4), { c: 0xf2f4ee, r: 0.5 }, -21, -1.6, 5), ...[-1, 1].flatMap((s) => [S(ball(1.7, 18, 13), { c: 0xffffff, r: 0.2 }, -21 + s * 7.4, 4.6, 15.4), S(ball(0.9, 14, 10), { c: 0x14202c, r: 0.08 }, -21 + s * 7.6, 4.8, 16.7)]), S(tube([[-28, 1.6, 20], [-21, -0.2, 22.2], [-14, 1.6, 20]], 0.45, 24, 8), { c: 0x1a4a7a, r: 0.5 }), S(ball(1, 20, 12).scale(6, 0.9, 3), SKIN, -9.6, 0.6, 12, 0, 0.5)], { parent: f });
-    stage.add([S(tube([[0, -3, 4], [0, 5, 1.5], [0, 11, 0]], 2.4, 24, 14), SKIN), ...[-1, 1].map((s) => S(ball(1, 22, 14).scale(6, 1.1, 2.8), SKIN, s * 4.6, 12.6, 0, 0, s * 0.35, s * 0.42))], { parent: tail });
-    const all = (k, t, dt) => { draw(k, t, dt); tail.rotation.z = Math.sin(t * 1.3) * 0.12; tail.rotation.x = -Math.max(0, k) * 0.5; }; all.always = true; return all;
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('drop', { ...e, y: e.y + 2 }, 26, 16, 7); if (race) { sound.one('spout', 0.85 * near, pan, 1); if (mine) shake(0.8); } });
   stack(stage, 4, 8, { high: 5, long: 16, wide: 30, slack: 3, looks: [{ c: 0xd8a878, r: 0.95, g: 'sugar' }, { c: 0xc49064, r: 0.95, g: 'sugar' }, { c: 0xe2ba8c, r: 0.95, g: 'sugar' }], layer: (w, h, d, look, k) => [S(rbox(w, h - 0.02, d, 1.1, 3), look), ...(k % 2 ? [S(ball(1, 14, 9).scale(3, 1.1, 3.4), { c: 0x5fc46a, r: 1, g: 'fur' }, (k % 4 > 1 ? 1 : -1) * w * 0.5, h * 0.32, (k % 3 - 1) * d * 0.3)] : [])] });
 
   /* ---------- Through things ---------- */
@@ -85,7 +77,6 @@ export async function build(ctx) {
   // The giant ball waits on its tee beside the first straight
   const still = new THREE.Mesh(S(ball(7, 56, 40), GOLF), stage.kit); still.castShadow = true; still.position.set(64, 14.4, 104); stage.show(still); stage.add([S(lathe([[0, 0], [1, 0], [1.4, 4], [5.4, 7.4], [5.2, 8.2], [0, 7.6]], 34), BLUE, 64, 0, 104), S(rod(9, 1, 9, 40), WHITE, 64, 0, 104)]);
   void along; void pill; void tube; void poster; void STEEL; void lathe;
-  voice(stage, T.jumps.find((J) => J.spring && J.lip >= T.n), (sound, near, pan) => { sound.one('splash', 0.5 * near, pan, 1.1); sound.one('whoosh', 0.35 * near, pan, 1.2); });
   return stage.scene({
     party, machines, models: { post: 0xffffff, props, breaks, bits, toys, herds: { crab: [crab, 0.6] }, crowd, crowdColors },
     update(dt) { t += dt; },

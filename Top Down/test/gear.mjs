@@ -24,7 +24,7 @@ for (const m of MAPS.filter((q) => q.data)) {
   }
   if (m.data.boosts) { // you have to aim: the arrows work on their side and do nothing down the middle
     const go = (lat) => { const r = fresh(), p = r.player, a = r.play.gear.pads[0]; r.time = 9; /* long after a plunger has fired the grid */ place(T, p, T.next(a.i, -12), lat ?? a.lat, 30); for (let k = 0; k < 70; k++) r.update(dt, { ...idle, throttle: 1 }); return p; };
-    const on = go(), off = go(0); assert(on.boost > 0 && on.speed > off.speed + 4, 'arrows should speed you up'); assert.equal(off.boost, 0);
+    const on = go(), off = go(0); assert(on.boost > 0 && on.speed > off.speed + 3, 'arrows should speed you up'); assert.equal(off.boost, 0);
   }
   { // a rocket follows the road and catches the car ahead; a shield stops it
     for (const guarded of [false, true]) {

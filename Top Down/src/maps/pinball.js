@@ -13,11 +13,11 @@ export default {
     [142, 60, 0, { surf: 'tarmac', edge: 'wall', land: 'field', bridge: false, drop: false }],
     [142, 0, 0],
     [142, -80, 0],
-    [142, -160, 0, { jump: true, spring: true }], // the flippers knock you up to the top deck
+    [142, -160, 0, { jump: true }], // the flippers knock you up to the top deck
     [142, -224, 14],
     [112, -298, 14],
     [48, -322, 14],
-    [-26, -320, 14.6, { mark: 'arrow', jump: true }], // down through the loops
+    [-26, -320, 14.6, { mark: 'arrow', jump: true, gap: 36 }], // down through the loops
     [-81, -304, 0],
     [-130, -252, 0],
     [-142, -194, 0],
@@ -38,7 +38,7 @@ export default {
     [54, 370, INSIDE],
     [108, 366, INSIDE],
     [138, 330, INSIDE + 0.4, { wild: false }], // the plunger lane
-    [142, 296, INSIDE + 0.4, { jump: true, spring: true }], // and fired back up the table
+    [142, 296, INSIDE + 0.4, { jump: true }], // and fired back up the table
     [142, 212, 0.4],
     [142, 168, 0],
     [142, 116, 0],
@@ -61,6 +61,8 @@ export default {
     { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 44, sway: 6, r: 4.2, tall: 9, soft: true }, { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 45, sway: 6, r: 4.2, tall: 9, soft: true, at: -46 },
     { kind: 'last', name: 'multiball' },
   ],
+  lumps: [[1.94, 2, 16, 1], [4.28, 3, 16, 1], [8.45, 5, 20, 1.6]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[18.11, 20.24, 6]], // long hills: from, to, how high
   wide: [[4.45, 5.85, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 5.1, lat: 4 }, { u: 9.0, lat: -4 }, { u: 14.0, lat: 5 }, { u: 19.0, lat: -4 }, { u: 25.2, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.87 }, { route: 0, at: 0.4 }, { route: 1, at: 0.2 }],
   boosts: [{ u: 0.9, lat: -5 }, { u: 5.9, lat: -5 }],

@@ -10,7 +10,7 @@ for (const m of MAPS.filter((q) => q.data)) {
     const run = (lat) => {
       const r = new Race(T), c = r.player; r.count = 0; const from = (e - 8 + n) % n; place(T, c, from, 0, 0); c.lap = 1; c.h = Math.atan2(T.tz[e], T.tx[e]);
       c.x = T.x[e] + T.nx[e] * lat - T.tx[e] * 9; c.z = T.z[e] + T.nz[e] * lat - T.tz[e] * 9; const y = T.lay(c.x, c.z); if (y === -Infinity) return null; c.y = y; c.vx = T.tx[e] * 30; c.vz = T.tz[e] * 30; c.i = c.safe = from;
-      let boom = 0, gone = 0, jump = 0, back = -1; for (let k = 0; k < (Math.abs(lat) < 9 ? 60 : 230); k++) { const x = c.x, z = c.z; step(T, c, go, dt); if (c.blown) { boom++; c.blown = null; } if (c.boom > 0) gone += dt; if (c.respawned) { back = c.i; c.respawned = 0; assert(Math.abs(c.lat) < 1, `${name}: put back off the road`); } else jump = Math.max(jump, Math.hypot(c.x - x, c.z - z)); }
+      let boom = 0, gone = 0, jump = 0, back = -1; for (let k = 0; k < (Math.abs(lat) < 9 ? 60 : 230); k++) { const x = c.x, z = c.z; step(T, c, go, dt); if (c.blown) { if (c.blown.why !== 'missed') return null; /* it got in and then met a wall head on */ boom++; c.blown = null; } if (c.boom > 0) gone += dt; if (c.respawned) { back = c.i; c.respawned = 0; assert(Math.abs(c.lat) < 1, `${name}: put back off the road`); } else jump = Math.max(jump, Math.hypot(c.x - x, c.z - z)); }
       return { boom, gone, jump, back, lap: c.lap, on: T.wild[c.i] || Math.abs(c.lat) <= T.limit[c.i] + 0.5 };
     };
     for (const lat of [0, 5, -5]) { const q = run(lat); if (q) assert(!q.boom, `${name}: blew up at ${lat} from the middle`); }

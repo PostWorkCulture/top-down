@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tube, pill, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, plank, under, tunnel, surface, poster, text, rand, land, falling, signal, frameAt } from '../stage-kit.js';
 import { STEEL, DARK, RED, YEL, PINE, OAK, tin, KINDS, SOLIDS, crowd, crowdColors, mouse, props, breaks, bits, claw, handle, blade, jaw } from './workbench-things.js';
-import { launcher, jumpAt } from '../launch.js';
+import { jumpAt } from '../launch.js';
 import { GLOW } from '../light.js';
 
 export const look = {
@@ -50,12 +50,6 @@ export async function build(ctx) {
     stage.add([S(rbox(50, 0.4, 5.4, 0.15, 1), { c: 0x14110e, r: 0.9 }, x, 0, z), ...[-1, 1].flatMap((s) => [S(rbox(54, 0.9, 1.6, 0.3, 2), YEL, x, 0.2, z + s * 3.6), ...range(9, (k) => S(rbox(2.6, 0.94, 1.64, 0.2, 1), DARK, x - 24 + k * 6, 0.22, z + s * 3.6, 0, 0.0)), S(rbox(5, 7, 12, 1.4, 3), RED, x + s * 27, 3, z), S(rod(1.6, 0.8, 1.6, 20).rotateX(HALF), DARK, x + s * 27, 4, z + 6.2)])]); let t = 0;
     (stage.ticks ||= []).push((dt, { fx, focus }) => { t += dt; spin.rotation.z -= dt * 17; g.position.x = x + Math.sin(t * 1.1) * 12; if (fx && Math.hypot(focus.x - x, focus.z - z) < 90 && Math.random() < dt * 40) fx.emit(Math.random() < 0.35 ? 'spark' : 'sawdust', g.position.x + rand(-7, 7), 1, z, rand(4, 16), rand(5, 13), rand(-5, 5)); });
   }
-  launcher(stage, 28, (f) => { // a mousetrap the size of the road
-    const bar = new THREE.Group(); f.add(bar); bar.position.set(0, 1.1, 2.4); const WIRE = { c: 0xd0d6da, m: 0.9, r: 0.22 };
-    stage.add([S(rbox(20.6, 0.7, 25, 0.3, 2), { c: 0xd8a860, r: 0.7, g: 'wood' }, 0, 0, 12), S(rbox(5.4, 0.5, 4.4, 0.2, 2), { c: 0xffcf2e, r: 0.4, e: GLOW.inner }, 0, 0.5, 10.5), ...[[-1.4, 9.6, 0.7], [1.2, 11.4, 0.9], [0.4, 9.8, 0.5]].map(([a, b, q]) => S(rod(q, 0.1, q, 16), { c: 0xd89a10, r: 0.6 }, a, 0.78, b)), S(tube(range(120, (k) => { const a = (k / 119) * TAU * 14; return [-8.6 + (k / 119) * 17.2, 1.1 + Math.cos(a) * 0.9, 2.4 + Math.sin(a) * 0.9]; }), 0.24, 300, 6), WIRE), S(ring(6.4, 0.9, 30, 8).rotateX(HALF).scale(1, 0.12, 1), RED, 0, 0.36, 18)], { parent: f });
-    stage.add([...[-1, 1].map((s) => S(rod(0.42, 19, 0.42, 10).rotateX(HALF), WIRE, s * 9, 0, 9.5)), S(rod(0.5, 18.8, 0.5, 12).rotateZ(HALF), WIRE, 0, 0, 19)], { parent: bar }); let shut = 0;
-    const draw = (k, t, dt) => { const L = T.jumps && stage.launchers?.find((q) => q.draw === draw), hot = L && L.t < 0.9; shut += ((hot ? 1 : 0) - shut) * Math.min(1, dt * (hot ? 26 : 5)); bar.rotation.x = -shut * 2.9 - (hot ? Math.max(0, k) * 0.12 : 0); }; draw.always = true; return draw;
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('sawdust', { ...e, y: e.y + 1 }, 16, 12, 6); if (race) { sound.one('mousetrap', 0.85 * near, pan, 1); if (mine) shake(1); } });
 
   /* ---------- Through things ---------- */
   const P = { w: 13.2, h: 11.6 };

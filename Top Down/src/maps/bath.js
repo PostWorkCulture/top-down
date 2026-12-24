@@ -26,15 +26,15 @@ export default {
     [-118, -232, 0],
     [-119, -170, 0],
     [-118, -100, 0],
-    [-107, -50, 0.6, { jump: true, spring: true }], // off the diving board and into the bath
+    [-107, -50, 0.6, { jump: true }], // off the diving board and into the bath
     [-64, -8, TUB, { wild: 110, surf: 'enamel' }],
     [-10, 12, TUB],
     [42, 38, TUB],
     [55, 80, TUB],
     [22, 112, TUB],
-    [-26, 122, TUB],
-    [-53, 146, TUB + 0.3, { wild: false, surf: 'tarmac' }], // back on the road
-    [-55, 175, -11.5, { jump: true, spring: true }], // the rubber duck throws you out of the bath
+    [-26, 122, TUB + 0.3, { wild: false, surf: 'tarmac' }], // back on the road, and up the side of the bath
+    [-53, 146, TUB + 0.3],
+    [-55, 175, -11.5, { jump: true }], // out over the rim
     [-54, 226, 2],
     [-51, 247, 2],
     [-47, 268, 2.4, { jump: true }], // over the end
@@ -77,6 +77,7 @@ export default {
     { kind: 'ripple', look: 'drip', x: 0, z: -218, r: 330, speed: 46, period: 9, up: 3.4, push: 5, floor: TUB },
   ],
   toys: [{ u: 16.75, lat: -16, kind: 'duck', r: 4.2 }],
+  lumps: [[4.3, 4, 16, 1], [7.55, 5, 16, 1], [31.83, 5, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
   wide: [[29.8, 32.25, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.4, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 31.3, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 1, lat: 5 }, { u: 30.6, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],

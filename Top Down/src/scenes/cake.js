@@ -4,7 +4,7 @@ import { shape as S, put, picture, range, rbox, ball, rod, ring, lathe, tube, sl
 import { Stage, StageParty, wallsOf, tunnel, along, poster, text, frameAt, rand, plank, under, surface, signal, carve } from '../stage-kit.js';
 import { scatter } from '../nature.js';
 import { dishY } from '../wild.js';
-import { launcher, jumpAt } from '../launch.js';
+import { jumpAt } from '../launch.js';
 import { GLOW, ADDS } from '../light.js';
 import { PINK, CREAM, WHITE, CHOC, SPONGE, JAM, WAFER, MINT, GOLD, SILVER, INKY, PAPERY, HUES, KINDS, SOLIDS, crowd, crowdColors, ant, props, breaks, wax, partyHat, jellyShape, saucer, server, kiss, barber, starShape, glow, cupcake, paperCup } from './cake-things.js';
 
@@ -99,9 +99,6 @@ export async function build(ctx) {
 
   /* ---------- Everything standing about ---------- */
   stage.place(map.things.filter((q) => q.kind !== 'gifts'), KINDS); stage.place(T.solids, SOLIDS);
-  { // the two party poppers that fire everybody off the top
-    const J = T.jumps.find((q) => q.spring && q.lip < n); for (const s of [-1, 1]) { const f = frameAt(T, J.lip, s * 13.6, 0); f.position.y = dish.rim; stage.group.add(f); stage.add([S(lathe([[0, 0], [1.2, 0], [1.4, 2.6], [4, 11], [3.6, 11], [1, 2.6]], 30), { c: (x, y, z) => (Math.sin(Math.atan2(z, x) * 6 + y * 0.5) > 0 ? (s < 0 ? 0x5a9cff : 0xff5d8f) : 0xf6ead6), r: 0.3 }), S(ring(4, 0.4, 34, 8).rotateX(HALF), GOLD, 0, 11, 0), S(ring(1.5, 0.4, 24, 8).rotateX(HALF), GOLD, 0, 2.6, 0), ...range(9, (k) => S(tube([[Math.cos(k * 0.7) * 2, 9, Math.sin(k * 0.7) * 2], [Math.cos(k * 0.7) * 3.4, 12.4 + (k % 3), Math.sin(k * 0.7) * 3.4], [Math.cos(k * 0.7) * 5.4, 11 + (k % 3) * 1.4, Math.sin(k * 0.7) * 5.4]], 0.28, 10, 5), { c: HUES[k % 6], r: 0.6 }))].map((g) => g.rotateX(-0.75).rotateZ(-s * 0.35)), { parent: f }); }
-  }
   { const Q = map.things.find((q) => q.kind === 'gifts'), box = (w, h, d, x, z, y, a, b, t) => put([S(rbox(w, h, d, 0.4, 2), { c: (px, py, pz) => (Math.sin(px * 0.9) * Math.sin(py * 0.9 + 1) * Math.sin(pz * 0.9 + 1.5) > 0.35 ? 0xf0e8dc : a), r: 0.4 }, 0, h / 2, 0), S(rbox(w * 0.14, h + 0.2, d + 0.2, 0.1, 1), { c: b, r: 0.3 }, 0, h / 2, 0), S(rbox(w + 0.2, h + 0.2, d * 0.14, 0.1, 1), { c: b, r: 0.3 }, 0, h / 2, 0), ...[-1, 1].map((s) => S(new THREE.TorusGeometry(w * 0.13, w * 0.04, 7, 18).scale(1.3, 0.8, 1.6), { c: b, r: 0.3 }, s * w * 0.15, h + w * 0.1, 0, 0, 0, s * 0.4))], Q.x + x, TABLE + y, Q.z + z, t); stage.add([...box(19, 13, 17, -8, 2, 0, 0xff5d8f, 0xffd23a, 0.2), ...box(16, 9, 15, 11, -4, 0, 0x5a9cff, 0xf0e8dc, -0.3), ...box(12, 8, 12, -7, 1, 13, 0x3fc8b4, 0xff8f5a, 0.7), ...box(9, 7, 9, 12, 9, 0, 0xffb52e, 0xb07aff, 0.5)]); }
 
   { // paper plates you can drive over, dropped crisps and a few streamers on the children's table
@@ -129,10 +126,6 @@ export async function build(ctx) {
     [0.3, 0.5, 0.7].forEach((f, a) => range(a === 1 ? 6 : 5, (k) => { const [x, z] = at(f, (k - (a === 1 ? 2.5 : 2)) * 6), s = a === 1 ? 1.6 : 1.4; stage.add(put([...cupcake(s, [PINK, CREAM, MINT][(k + a) % 3], HUES[(k + a * 2) % 6]), ...wax(0.3, 1.3, k + a).map((q) => q.translate(0, 2.4 * s, 0))], x, TABLE, z, k)); flame(x, TABLE + 2.4 * s + 1.4, z, 0.4); }));
     lights.push([...at(0.5, 0), 40, 0.8]);
   }
-  launcher(stage, 8, (f) => { // three fat marshmallows: squashed flat, and then they spring back
-    const g = new THREE.Group(); f.add(g); g.position.z = 5.4; stage.add([-1, 0, 1].map((s) => S(rbox(6.5, 1, 9.4, 0.48, 6), { c: s ? 0xffa9c6 : 0xfff2e6, r: 0.95 }, s * 6.6, 0.5, 0)), { parent: g });
-    return (k) => { const up = Math.max(0, k); g.scale.set(1 - up * 0.1, 0.7 + up * 7 + Math.min(0, k) * 0.5, 1 - up * 0.14); };
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('paper0', { ...e, y: e.y + 1 }, 14, 11, 8); if (race) { sound.one('mallow', 0.85 * near, pan, 1); if (mine) shake(0.7); } });
   const row = T.branches.find((B) => map.routes[B.id].name === 'Candle row'); if (row) {
     const weave = (k, s, lat) => ((Math.floor((k + 200) / 2.2) + Math.floor((lat + 40) / 2.2)) % 2 ? 0xf3b3c0 : 0xe08a9c); stage.add([...plank(T, row, [[-4.95, 0], [4.95, 0], [4.95, -0.5], [-4.95, -0.5], [-4.95, 0]], { c: weave, r: 0.85 }), ...plank(T, row, [[-4.85, -0.5], [4.85, -0.5], [4.85, -1], [-4.85, -1], [-4.85, -0.5]], { c: 0xf4e8d2, r: 0.5 })]);
     stage.add(under(T, row, 26, 40).filter((q) => q.y > 1.7).flatMap((q) => { const h = q.y - 1 - TABLE, m = Math.max(1, Math.round(h / 1.1)); return range(m, (k) => S(rbox(5 + (k % 2) * 0.6, h / m - 0.08, 8.6, 0.2, 1), k % 2 ? { c: 0xf4e8d2, r: 0.5 } : WAFER, q.x, TABLE + (h / m) * (k + 0.5), q.z, 0, q.turn)); }).concat([S(rbox(0.1, 0.1, 0.1, 0.01, 1), WHITE, 0, -40, 0)]));
@@ -176,7 +169,7 @@ export async function build(ctx) {
     happen(e, { mine, sound, race, burst, shake, fx }) {
       snd = race ? sound : null;
       if (e.type === 'slice') { burst('crumb', { ...e, y: e.y + 1 }, 26, 13, 6); burst('crumb', e, 20, 8, 9); burst('star1', { ...e, y: e.y + 3 }, 12, 10, 7); if (race) shake(0.5); }
-      if (e.type === 'boing' && e.kind === 'spring') { for (let q = 0; q < 4; q++) burst(`paper${q}`, { ...e, y: e.y + 2 }, 9, 10 + q * 3, 9); if (mine) shake(0.7); }
+      
       if (e.type === 'drum' && e.look === 'whoopee') { burst('smoke', { ...e, y: e.y + 1 }, 12, 9, 2); if (mine) shake(0.4); }
       if (e.type === 'bumper' && e.look === 'jelly') { const J = jellies.find((q) => q.q === e || Math.hypot(q.x - e.x, q.z - e.z) < 1); if (J) J.w = 1; burst('star1', { ...e, y: e.y + 6 }, 8, 9, 6); }
       if (e.type === 'lastlap') { blown = true; hush = 1; if (fx) for (const f of flames) for (let q = 0; q < 3; q++) fx.emit('smoke', f.x, f.y + 1, f.z, rand(5, 11), rand(2, 5), rand(-3, 1), 0.8); }

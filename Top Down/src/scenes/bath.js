@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tube, pill, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, tunnel, plank, under, basin, surface, text, rand } from '../stage-kit.js';
-import { launcher, jumpAt, bubbles as fizz, voice } from '../launch.js';
+import { jumpAt, bubbles as fizz } from '../launch.js';
 import { CHROME, WHITE, WOOD, PINK, KINDS, SOLIDS, duck, frog, crowd, crowdColors, props, breaks, bits, puff, taps } from './bath-things.js';
 import { GLOW } from '../light.js';
 
@@ -62,10 +62,6 @@ export async function build(ctx) {
     const toy = new THREE.Group(), key = new THREE.Group(); g.add(toy); toy.add(key); stage.add([...duck(2.6, 0xffc928)], { parent: toy }); key.position.set(-1.6, 2.2, 0); stage.add([S(rod(0.14, 1.2, 0.14, 8), CHROME, 0, 0.5, 0), S(ring(0.5, 0.15, 16, 7), CHROME, -0.5, 1.4, 0), S(ring(0.5, 0.15, 16, 7), CHROME, 0.5, 1.4, 0)], { parent: key }); fizz(stage, x, DECK + 2.2, z, 14, 17, { c: 0xeafcff, r: 0.08, e: GLOW.inner }, 14);
     let a = 0; (stage.ticks ||= []).push((dt) => { a += dt * 0.9; toy.position.set(Math.cos(a) * 9.5, 2.1 + Math.sin(a * 7) * 0.12, Math.sin(a) * 11.5); toy.rotation.set(Math.sin(a * 9) * 0.09, -a - HALF, 0); key.rotation.y = a * 6; });
   }
-  launcher(stage, 21, (f) => { // a rubber duck lying in the way: driven flat, and then it fills up again
-    const g = new THREE.Group(); f.add(g); g.position.z = 6.2; g.rotation.y = 0.12; stage.add([...duck(8.4, 0xffc928)], { parent: g });
-    return (k) => { const up = Math.max(0, k); g.scale.set(1.16 - up * 0.16, 0.09 + up * 1.0 + Math.min(0, k) * 0.04, 1.2 - up * 0.2); };
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('suds', { ...e, y: e.y + 1 }, 16, 11, 8); if (race) { sound.one('squeak', 0.7 * near, pan, 1); if (mine) shake(0.7); } });
   // The way up: a striped towel over the end of the bath
   const strip = (i, lat) => (Math.abs(lat) > 13 ? 0xffffff : Math.floor((i % 40) / 10) % 2 ? 0xf2789f : 0xd8cfc8), lo = Math.round(T.n * 0), up = []; void lo; for (let i = 0; i < T.n; i++) if (T.u[i] > 29 && T.u[i] < 31.9) up.push(i);
   stage.add(range(Math.floor(up.length / 4), (k) => { const i = up[k * 4], q = up[Math.min(up.length - 1, k * 4 + 4)], w = 15.4, len = Math.hypot(T.x[q] - T.x[i], T.y[q] - T.y[i], T.z[q] - T.z[i]) + 0.3; return S(rbox(len, 1.6, w * 2, 0.7, 2), { c: strip(k * 4, 0), r: 1, g: 'fur' }, (T.x[i] + T.x[q]) / 2, (T.y[i] + T.y[q]) / 2 - 2.6, (T.z[i] + T.z[q]) / 2, 0, -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i])); }));
@@ -90,7 +86,6 @@ export async function build(ctx) {
   const BUB = touch ? 26 : 60, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 14), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec3 vN, vV; void main(){ vec4 w = instanceMatrix * vec4(position, 1.); vec4 v = viewMatrix * w; vN = normalize(mat3(viewMatrix) * mat3(instanceMatrix) * normal); vV = normalize(-v.xyz); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying vec3 vN, vV; void main(){ float f = 1. - abs(dot(vN, vV)); vec3 c = .5 + .5 * cos(6.283 * (f * 1.6 + vN.y * .4 + vec3(0., .33, .67))); float s = pow(max(0., dot(normalize(vN), normalize(vec3(-.4, .7, .55)))), 60.); gl_FragColor = vec4(mix(c, vec3(1.), .35) + s * 2., .08 + f * f * .62 + s); }' }), BUB), bubbles = range(BUB, () => ({ x: rand(-90, 90), z: rand(-230, 200), y: rand(-10, 30), s: rand(0.5, 1.7), p: rand(0, 6), v: rand(1.5, 4) })); bm.frustumCulled = false; bm.renderOrder = 5; stage.show(bm);
   const M = new THREE.Matrix4(), V3 = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0); let wake = null, t = 0;
 
-  voice(stage, jumpAt(T, 13), (sound, near, pan) => sound.one('board', 0.8 * near, pan));
   return stage.scene({
     party, pool: T.sea, stand: (x, z) => T.lay(x, z) > -1 && stage.top.road(x, z) > 0.2 && !stage.top.blocked(x, z, 1.2),
     models: { post: 0xdfe6ea, props, breaks, bits, herds: { frog: [frog, 0.7] }, crowd, crowdColors, toys: { duck: (k) => join(duck(4.4, [0xffc928, 0xff8fb4, 0x7fd8f0][k % 3])) } },

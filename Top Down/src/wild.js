@@ -14,6 +14,8 @@
 // The road ends wherever it runs into a dish or a field, and between points marked { wild: true }.
 import { CLOTH } from './track.js';
 
+// A sofa or a sleeping dog stops you but does not blow you up
+const SOFT = new Set(['pillow', 'back', 'arm', 'bolster', 'skirt', 'slipper', 'dog', 'lettuce', 'hat', 'bag']);
 export const dishY = (D, d) => { const t = Math.max(0, Math.min(1, (d - D.flat) / (D.r - D.flat))); return D.floor + (D.rim - D.floor) * t * t * (3 - 2 * t); }; // rounded at both ends, so cars stay planted
 // Distance from the middle of a field, and the height of its ground there.
 const swell = (q) => q * q * (3 - 2 * q);
@@ -46,7 +48,7 @@ export function openGround(T, map) {
   };
   T.afloat = (x, z) => (T.sea.y > -900 && tops.some((S) => S.tide && inBox(S.box, x, z)) ? T.sea.y - 0.9 : -Infinity); // where a floating car's wheels are, for road that runs under water
   T.springy = (x, z) => tops.some((S) => S.spring && inBox(S.box, x, z));
-  T.solids = (map.solids || []).map((S) => ({ h: 8, ...S, c: Math.cos(S.turn || 0), s: Math.sin(S.turn || 0), y: S.y ?? (S.y = Math.max(-999, T.lay(S.x, S.z))) }));
+  T.solids = (map.solids || []).map((S) => ({ h: 8, soft: SOFT.has(S.kind), ...S, c: Math.cos(S.turn || 0), s: Math.sin(S.turn || 0), y: S.y ?? (S.y = Math.max(-999, T.lay(S.x, S.z))) }));
 }
 
 // How far a point (with some room round it) pushes into a solid: [out x, out z, depth] or null.

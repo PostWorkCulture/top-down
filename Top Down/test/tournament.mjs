@@ -1,11 +1,10 @@
-// The tournament: points, saving, which cups are open, and that every race in it can be driven.
+﻿// The tournament: points, saving, which cups are open, and that every race in it can be driven.
 // node test/tournament.mjs, or add a cup's name to drive just that one
 import assert from 'node:assert/strict';
 import { MAPS } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
 import { layout, order, plain } from '../src/layouts.js';
 import { Race, place } from '../src/sim.js';
-import { GRAVITY, takeOff } from '../src/jump.js';
 import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, finish, nextCup, go, taking, waiting, arrived } from '../src/tournament.js';
 
 const store = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, m }; };
@@ -53,21 +52,13 @@ for (const cup of CUPS) for (let n = 0; n < cup.races.length; n++) {
   for (const id of E.spec.shut || []) assert.equal(T.of[B.branches[id].start], -1, `${name}: route ${id} should be closed`);
   for (const id of E.spec.via || []) assert.ok(T.of[B.branches[id].start] < T.n, `${name}: route ${id} should be the main road`);
   assert.equal(order(B, E.spec).main.length, T.n); assert.ok(T.barriers.every(([i, s]) => i >= 0 && i < T.total && Math.abs(s) === 1));
-  // Uphill jumps, which most tracks only have backwards: at any speed you pass over the far edge, not into it
-  for (const J of T.jumps) if (J.spring) for (const v of [20, 34, 44, 54]) {
-    const L = J.lip, F = J.land, c = { x: T.x[L], y: T.y[L], z: T.z[L], vx: T.tx[L] * v, vz: T.tz[L] * v }; takeOff(T, c, J, v, false);
-    const { dx, dz } = J.plan, t = ((T.x[F] - T.x[L]) * dx + (T.z[F] - T.z[L]) * dz) / (c.vx * dx + c.vz * dz), y = T.y[L] + c.vy * t - (GRAVITY / 2) * t * t; assert.ok(y > T.y[F], `${name}: the jump at ${T.u[L].toFixed(0)} is ${(T.y[F] - y).toFixed(1)} below its far edge at ${v}`);
-  }
+  // Nothing throws a car back up a drop, so no race runs backwards
+  assert.ok(!E.spec.reverse, `${name}: runs backwards`); for (const J of T.jumps) assert.ok(T.y[J.land] - T.y[J.lip] < 3.5, `${name}: the jump at ${T.u[J.lip].toFixed(0)} goes up ${(T.y[J.land] - T.y[J.lip]).toFixed(1)}`);
 
   // One lap with everybody in it, and the computer driving your car too
   const race = new Race(T, { laps: 1, autopilot: true, level: E.level }), slot = race.order.indexOf(race.player); assert.equal(slot, Math.min(8, E.level.slot), `${name}: starts in the wrong place`);
   let t = 0; const falls = new Map(); while (t < 200 && race.cars.some((c) => !c.finished)) { race.update(1 / 60, {}); t += 1 / 60; for (const c of race.cars) { assert.ok(Number.isFinite(c.x + c.y + c.z + c.h), `${name}: ${c.name} is nowhere`); if (c.respawned) falls.set(c, (falls.get(c) || 0) + 1); c.respawned = c.hit = 0; } race.play.events.length = 0; }
   const stuck = race.cars.filter((c) => !c.finished); assert.equal(stuck.length, 0, `${name}: ${stuck.map((c) => `${c.name} is at ${(T.u[c.i] ?? -1).toFixed(1)}`).join(', ')} after ${t.toFixed(0)}s`);
   const worst = Math.max(0, ...falls.values()); assert.ok(worst < 9, `${name}: someone came off ${worst} times in a lap`); out.push(`${name}: lap ${Math.min(...race.cars.map((c) => c.finished)).toFixed(1)}s, most falls ${worst}`);
-}
-// Down the High rail backwards: its ramp dips just under the felt, and landing there used to count as landing on the table
-if (!only) {
-  const T = layout(tracks.pool, { reverse: true, via: [1] }), R = tracks.pool.branches[1], dip = Math.min(...Array.from({ length: R.len }, (_, k) => T.of[R.start + k]).filter((i) => T.y[i] < -0.8)); assert.ok(dip < T.n, 'the ramp no longer dips, so this check can go');
-  for (const speed of [30, 36, 42]) for (const lat of [-2.5, 0, 2.5]) { const r = new Race(T, { laps: 9, autopilot: true }), c = r.player; r.cars.length = 1; r.count = 0; place(T, c, dip - 40, lat, speed); for (let k = 0; k < 500; k++) { r.update(1 / 120, {}); assert.ok(!c.respawned, `put back on the ramp at ${speed} from ${lat}`); } }
 }
 console.log(out.join('\n')); console.log('tournament ok');

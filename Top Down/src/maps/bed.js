@@ -1,5 +1,5 @@
 // Bedtime. x = east, z = south (towards the camera). One of the four warm-up tracks: a pale blue duvet, white pillows and one navy road.
-// Up over the soft hills of somebody's legs, a pillow throws you on to the bolster, down the other side and across the turned-back sheet.
+// Up over the soft hills of somebody's legs, up on to the bolster, a hop along it, down the other side and across the turned-back sheet.
 // The mattress sinks to one side and then the other. Same format as pool.js.
 export default {
   id: 'bed',
@@ -13,10 +13,10 @@ export default {
     [154, -10, 0],
     [148, -62, 5],
     [138, -112, 0],
-    [114, -160, 1.5, { jump: true, spring: true }], // the pillow
+    [114, -160, 1.5, { jump: true }], // the pillow
     [74, -206, 12],
     [12, -226, 12, { mark: 'arrow' }],
-    [-46, -220, 13, { jump: true }], // and off the bolster
+    [-46, -220, 13, { jump: true, gap: 40 }], // and off the bolster
     [-104, -186, 0],
     [-150, -140, 0],
     [-160, -76, 0],
@@ -48,6 +48,8 @@ export default {
     { kind: 'tilt', push: 9, period: 18, lean: 4.2, floor: -3 }, // the mattress
     { kind: 'last', name: 'lullaby' },
   ],
+  lumps: [[3, 6, 16, 0.8], [7.37, 3, 20, 1.1], [12.45, 3, 20, 1.1], [22.36, 3, 16, 0.8], [23.69, 6, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[15.33, 17.59, 6]], // long hills: from, to, how high
   wide: [[1.2, 3.6, 4.5], [23.2, 25.2, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.2, lat: -4 }, { u: 8.0, lat: 4 }, { u: 16.2, lat: -4 }, { u: 23.6, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 12.0, lat: -5 }],

@@ -13,17 +13,19 @@ export const HIT = {
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
   miss: 5, far: 5, wait: 1.25, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone
+  solid: 28, head: 36, over: 1.7, // how fast you have to hit something solid, or a wall head on, to be blown to bits. over: this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
 // By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex
 export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
-export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1 });
+export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0 });
+// over: flying outside the barrier. airT: how long it has been in the air. flow: bumps taken well in a row.
 // twist: extra turning from a hit. daze: seconds of poor grip. flipT: seconds of rolling left, of flipL.
 // firm: seconds before it can roll again. spared: seconds before it can go through a barrier again. knock: seconds since-a-hit window. out: seconds spent beyond the barrier.
 // boom: seconds until a car in pieces is put back, at sample `back`. loose: the last sample of open ground, until it is on the road again.
-export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = 0; c.knockBy = c.loose = -1; }
+export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = 0; c.knockBy = c.loose = -1; }
 
 // Nearest points of two spines: [on a, on b, distance]
 function nearest(a, b) {
@@ -38,6 +40,8 @@ function nearest(a, b) {
 
 // A shield takes the hit instead.
 function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } return c.guard > 0; }
+
+export { blocked as shielded };
 
 export function rollOver(c, dir, power, by = -1) {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
@@ -101,7 +105,18 @@ export function missed(T, c, i, over) {
     if (J && c.tries > 3) back = T.next(J.land, 8); // three misses in a lap and you are let past
     else { back = T.next(e, -34); for (let k = 0; k < 60 && !T.clear[back]; k++) back = T.next(back, -1); }
   }
-  c.blown = { i, vx: c.vx, vz: c.vz, by: -1 }; c.out = 0.001; c.boom = HIT.wait; c.back = back; c.vx = c.vz = c.vy = c.speed = c.slip = 0; c.boost = c.fell = c.lost = 0; c.air = false; return true;
+  return burst(c, i, back);
+}
+// Blown to bits here, and put back there.
+export function burst(c, i, back, why = 'missed') {
+  c.blown = c.lastBlown = { i, vx: c.vx, vz: c.vz, by: -1, why }; c.out = 0.001; c.boom = HIT.wait; c.back = back; c.vx = c.vz = c.vy = c.speed = c.slip = 0; c.boost = c.fell = c.lost = c.over = 0; c.air = false; return true;
+}
+// Where to put a car back that flew off the road or hit something: a little before the last safe place, with a run-up if a jump comes next. After three goes at the same place it is let past
+export function rerun(T, c) {
+  const { n } = T; let i = c.safe; if (i >= n) return i; const key = `${c.lap} rerun ${Math.round(T.prog(i) / 60)}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key;
+  let gap = -1; for (let k = 0; k < 44 && gap < 0; k++) if (T.gap[T.next(i, k)]) gap = T.next(i, k);
+  if (c.tries > 3) i = gap >= 0 ? T.next(T.jumpOf[gap].land, 10) : T.next(i, 45); else i = gap >= 0 ? T.next(T.jumpOf[gap].lip, -40) : T.next(i, -12);
+  for (let k = 0; k < 60 && !T.clear[i]; k++) i = T.next(i, c.tries > 3 ? 1 : -1); return i;
 }
 export function blown(c, dt) { c.out += dt; c.boom -= dt; return c.boom <= 0; }
 

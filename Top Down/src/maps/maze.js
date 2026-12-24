@@ -33,7 +33,7 @@ export default {
     [52, 236, LOW, { wild: false, surf: 'tarmac' }],
     [116, 212, -11.4],
     [146, 166, -3.4],
-    [148, 104, 0, { jump: true, spring: true }], // the see-saw throws you up on to the toy box
+    [148, 104, 0, { jump: true }], // a hop on to the toy box
     [148, 40, 14],
     [148, -40, 14.6, { jump: true }], // dive in among the pegs
     [148, -97, 0, { wild: 30 }],
@@ -74,6 +74,8 @@ export default {
     { kind: 'pit', u: 10.6, lat: -6.2, r: 2.6 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
     { kind: 'last', name: 'spill', u: 23.6 },
   ],
+  lumps: [[12.17, 2, 16, 0.8], [30.84, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[33.36, 36.53, 6]], // long hills: from, to, how high
   wide: [[20.55, 22.4, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 3.9, lat: 5 }, { u: 13.2, lat: 5 }, { u: 18.6, lat: -14 }, { u: 24.6, lat: 4 }, { u: 31.4, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.24 }, { route: 1, at: 0.24 }],
   boosts: [{ u: 0.75, lat: 5 }, { u: 20.3, lat: -5 }],

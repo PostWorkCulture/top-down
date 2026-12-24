@@ -33,7 +33,7 @@ export function layout(T, spec) {
   const { reverse = false, via = [] } = spec, s = reverse ? -1 : 1, { main, sides, open } = order(T, spec), n = main.length, all = [...main, ...sides.flat()], total = all.length;
   const D = Object.create(T), pick = (a, f = (v) => v) => (ArrayBuffer.isView(a) ? a.constructor.from(all, (b) => f(a[b])) : all.map((b) => f(a[b])));
   Object.assign(D, { base: T, spec, n, total, of: new Int32Array(T.total).fill(-1) }); all.forEach((b, i) => { if (D.of[b] < 0) D.of[b] = i; });
-  for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset', 'wide']) D[k] = pick(T[k]);
+  for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset', 'wide', 'lump', 'fill', 'cap', 'bow']) D[k] = pick(T[k]);
   for (const k of ['tx', 'tz', 'nx', 'nz', 'k', 'slope']) D[k] = pick(T[k], (v) => v * s);
   D.drop = pick(T.drop, reverse ? swap : undefined); D.closed = pick(T.closed, (v) => v || 0); D.hold = main.map((b) => T.hold[b] || null); D.clear = Uint8Array.from(main, (b) => (b < T.n ? T.clear[b] : 1));
 
@@ -55,12 +55,10 @@ export function layout(T, spec) {
     D.branches.push({ ...B, id, was: B.id, start, from, to, span: (to - from + n) % n, side: sideOf(D, from, start, B.len) }); start += B.len;
   });
 
-  // Jumps. One that was a drop is now a climb, so a pad throws cars up it (`spring`).
+  // Jumps. Backwards only suits tracks with no big drops, as nothing throws a car back up one (test/tournament.mjs checks).
   D.jumps = []; D.jumpOf = new Array(total).fill(null);
-  D.catches = {}; // the last bit of open ground before a pad: going over its edge here still counts as reaching the pad
   const leap = (lip, land, len) => {
-    const J = { lip, land, len }, f = len / (len + 7), rise = D.y[land] - D.y[lip], on = D.y[land < n ? (land + 6) % n : land + 6] - D.y[lip], need = Math.sqrt(Math.max(0, (rise + 1 - f * on) / ((G / 2) * f * (1 - f)))); const was = T.jumpOf[all[lip]]; J.pace = was?.pace || 0; if (was?.spring || (reverse && need > (len + 7) / 42)) J.spring = true;
-    if (J.spring && D.wild[lip]) for (let k = 0; k < 20; k++) D.catches[(lip - k + n) % n] = J;
+    const J = { lip, land, len };
     D.jumps.push(J); for (let k = 0; k <= len; k++) D.jumpOf[lip < n ? (lip + k) % n : lip + k] = J;
   };
   for (let i = 0; i < n; i++) if (D.gap[i] && !D.gap[(i - 1 + n) % n]) { let e = i; while (D.gap[e % n]) e++; leap((i - 1 + n) % n, e % n, e - i + 1); }
@@ -68,7 +66,7 @@ export function layout(T, spec) {
 
   // How to drive it
   aprons(D); buildRacingLine(D); planWays(D); const speed = new Float32Array(total); speed.set(D.speed); const line = new Float32Array(total); line.set(D.line);
-  for (const B of D.branches) { const last = B.start + B.len - 1; for (let i = B.start; i <= last; i++) speed[i] = Math.min(56, Math.sqrt(56 / Math.max(1e-3, Math.abs(D.k[i])))); speed[last] = Math.min(speed[last], speed[B.to]); for (let i = last - 1; i >= B.start; i--) speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] ** 2 + 48)); }
+  for (const B of D.branches) { const last = B.start + B.len - 1; for (let i = B.start; i <= last; i++) speed[i] = Math.min(56, D.cap[i], Math.sqrt(56 / Math.max(1e-3, Math.abs(D.k[i])))); speed[last] = Math.min(speed[last], speed[B.to]); for (let i = last - 1; i >= B.start; i--) speed[i] = Math.min(speed[i], Math.sqrt(speed[i + 1] ** 2 + 48)); }
   // Slow enough over a crest to keep the wheels down where the road bends beyond it.
   const next = (i) => (i < n ? (i + 1) % n : D.path[i + 1] === D.path[i] ? i + 1 : -1);
   if (reverse) for (let i = 4; i < total - 4; i++) { const f = (D.slope[i - 4] - D.slope[i + 4]) / 8; if (f > 0.004 && !D.jumpOf[i] && D.path[i - 4] === D.path[i + 4] && D.limit[i] < 6) speed[i] = Math.min(speed[i], Math.sqrt((G * 1.1) / f)); }

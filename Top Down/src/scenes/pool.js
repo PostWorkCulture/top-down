@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { rng } from '../noise.js';
 import { CLOTH } from '../track.js';
 import { kitMaterial, join, put } from '../shapes.js';
-import { launcher, jumpAt, pad, stack, lite } from '../launch.js';
+import { jumpAt, stack, lite } from '../launch.js';
 import { frameAt } from '../stage-kit.js';
 import { shape as S, range, ball, rbox, tube, HALF } from '../shapes.js';
 import { TableTop, tableRoad, spills } from '../table.js';
@@ -34,8 +34,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
     const J = jumpAt(T, 2), g = frameAt(T, T.next(J.lip, J.len >> 1)); g.position.y = CLOTH; group.add(g); const balls = [[-1, 0xe8a91c], [1, 0xc8242c]].map(([s, c]) => { const b = new THREE.Group(); g.add(b); stage.add([S(ball(6.6, 40, 28), { c: (x, y) => (Math.abs(y) > 4 ? 0xf6efe0 : c), r: 0.1 })], { parent: b }); return [b, s]; }); let t = 0, was = 0;
     stage.ticks.push((dt, { focus: at, sound, race }) => { t += dt; const w = Math.abs(Math.sin(t * 1.5)), x = 6.7 + w * 11; for (const [b, s] of balls) { b.position.set(s * x, 6.6, 0); b.rotation.z = (-s * x) / 6.6; } const turn = Math.floor((t * 1.5) / Math.PI); if (turn !== was) { was = turn; const near = 1 - Math.hypot(at.x - g.position.x, at.z - g.position.z) / 85; if (near > 0 && race?.count <= 0) sound?.clack(26, near * 0.8, Math.max(-1, Math.min(1, (g.position.x - at.x) / 40))); } });
   }
-  launcher(stage, 35, pad(stage, { w: 20, d: 11, rise: 8, at: 6.4, tilt: 0.5, top: (w, d) => [S(rbox(w, 1.1, d, 0.5, 4), P.LEATHER, 0, 0.1, 0), ...range(10, (k) => S(ball(0.5, 12, 8).scale(1, 0.5, 1), P.BRASS, -w / 2 + 1.6 + (k % 5) * ((w - 3.2) / 4), 0.68, k < 5 ? -d / 2 + 1.3 : d / 2 - 1.3)), S(tube([[-6, 0.72, 0.4], [-3, 0.74, -0.7], [0, 0.74, 0.5], [3, 0.74, -0.5], [6, 0.72, 0.4]], 0.16, 40, 6), { c: 0xe8c890, r: 0.9 })] }),
-    (e, { sound, near, pan, burst, race, shake, mine }) => { burst('ball', { ...e, y: e.y + 1 }, 10, 11, 8); if (race) { sound.one('armchair', 0.85 * near, pan, 1); if (mine) shake(0.7); } }); void HALF;
+  void HALF;
   const cue = new G.Cue(map.balls, kit); group.add(cue.mesh);
 
   const focus = new THREE.Vector3();
@@ -48,6 +47,6 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
     parts: [group], models, finish: party, height: (x, z) => top.height(x, z), dress: (play) => { view = new G.BallsView(play.things.balls, 0.75); group.add(view.root); return [new THREE.Group()]; },
     stand: (x, z) => top.on(x, z, 11) && top.road(x, z) > 0.2 && !top.blocked(x, z, 1.2),
     update(dt, at0) { const { focus: at, fx, race } = at0; focus.copy(at); party.update(dt, { race, focus: at, fx }); view.update(dt); cue.update(dt, race); stage.update(dt, at0); },
-    flings: stage.flings, happen: stage.happen,
+   
   };
 }

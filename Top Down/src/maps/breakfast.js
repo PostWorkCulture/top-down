@@ -25,7 +25,7 @@ export default {
     [164, 202, BENCH],
     [212, 190, BENCH + 0.4, { wild: false }], // up the ramp
     [252, 172, -35.4],
-    [272, 132, -35, { jump: true, spring: true }], // the toaster pops you back up
+    [272, 132, -35, { jump: true }], // the toaster pops you back up
     [250, 44, 0.4],
     [246, 14, 0],
     [241, -12, 0],
@@ -84,8 +84,10 @@ export default {
     { name: 'Rim run', from: 1.18, to: 13.31, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'cloth', look: 'ribbon', ai: 0.25,
       points: [[-74, 105, 0], [-30, 107, 0], [20, 152, 0], [56, 148, 0], [112, 103, 0], [130, 106, 0], [162, 140, 0], [187, 142, 0], [211, 117, 0], [215, 69, 0], [245, 15, 0]] },
     { name: 'Knife bridge', from: 22.4, to: 31.4, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
-      points: [[-19, -21.6, 7], [-41, -14, 11.2, { jump: true }], [-75, -2.4, 11.2], [-98, 3, 6.6], [-118, -8, 2]] },
+      points: [[-19, -21.6, 6], [-41, -14, 7.4, { jump: true }], [-75, -2.4, 7], [-98, 3, 5], [-118, -8, 2]] },
   ],
+  lumps: [[15.08, 3, 16, 1], [18.19, 2, 16, 1], [29.3, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[33.4, 36.4, 5]], // long hills: from, to, how high
   wide: [[16, 18.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 14.6, lat: -4 }, { u: 24.6, lat: -4 }, { u: 39.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
   boosts: [{ u: 14.2, lat: 5 }, { u: 17.6, lat: 5 }, { u: 40, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],

@@ -2,7 +2,7 @@
 // and rejoins it later. Its samples are stored after the loop's own samples
 // (index n and up), so everything that reads T.x[i] works on both.
 
-import { kicker } from './jump.js';
+import { kicker, reach } from './jump.js';
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const KEYS = ['x', 'z', 'y', 'tx', 'tz', 'nx', 'nz', 'k', 'slope', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'drop', 'wild', 'limit', 'line', 'speed'];
@@ -17,10 +17,10 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
   specs.forEach((R, id) => {
     const a = sampleOf(T, R.from), b = sampleOf(T, R.to), M = (i, o = 0) => { i = (i + n) % n; return [T.x[i] + T.nx[i] * o, T.z[i] + T.nz[i] * o, T.y[i]]; }; // lead: how far to one side of the main road it starts
     const ctrl = [M(a - 14, R.lead), M(a, R.lead), ...R.points, M(b), M(b + 14)], opts = []; let cur = { surf: 'dirt', edge: 'fence', land: 'grass', bridge: false, ...R };
-    for (const p of ctrl) { cur = { ...cur, jump: false, spring: false, pace: 0, ...(p[3] || {}) }; opts.push(cur); }
+    for (const p of ctrl) { cur = { ...cur, jump: false, gap: 0, ...(p[3] || {}) }; opts.push(cur); }
     const dense = [];
     const hop = (s) => opts[s]?.jump && straight(ctrl[s], ctrl[s + 1]);
-    for (let s = 1; s < ctrl.length - 2; s++) for (let k = 0, way = stretch(ctrl[s - 1], ctrl[s], ctrl[s + 1], ctrl[s + 2], hop(s) || hop(s - 1), hop(s) || hop(s + 1)); k < 40; k++) { const [x, z] = way(k / 40), f = k / 40; dense.push({ x, z, y: ctrl[s][2] + (ctrl[s + 1][2] - ctrl[s][2]) * f, o: opts[s] }); }
+    for (let s = 1; s < ctrl.length - 2; s++) for (let k = 0, way = stretch(ctrl[s - 1], ctrl[s], ctrl[s + 1], ctrl[s + 2], hop(s) || hop(s - 1), hop(s) || hop(s + 1)); k < 40; k++) { const [x, z] = way(k / 40), f = k / 40; const L = Math.hypot(ctrl[s + 1][0] - ctrl[s][0], ctrl[s + 1][1] - ctrl[s][1]), d = Math.hypot(x - ctrl[s][0], z - ctrl[s][1]), g = Math.min(L, opts[s].gap || 24), a0 = (L - g) / 2, y0 = ctrl[s][2], y1 = ctrl[s + 1][2]; if (hop(s)) dense.push({ x, z, y: d < a0 ? y0 : d > a0 + g ? y1 : y0 + ((y1 - y0) * (d - a0)) / g, o: d < a0 || d > a0 + g ? { ...opts[s], jump: false } : opts[s] }); else dense.push({ x, z, y: y0 + (y1 - y0) * f, o: opts[s] }); }
     dense.push({ x: T.x[b], z: T.z[b], y: T.y[b], o: opts.at(-2) });
     const cum = [0]; for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + Math.hypot(dense[i].x - dense[i - 1].x, dense[i].z - dense[i - 1].z));
     const len = Math.round(cum.at(-1)) + 1, st = cum.at(-1) / (len - 1), S = Object.fromEntries(KEYS.map((k) => [k, new Array(len).fill(0)])), start = T.total;
@@ -28,13 +28,13 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
       const s = Math.min(cum.at(-1), i * st); while (j < cum.length - 2 && cum[j + 1] < s) j++;
       const p = dense[j], q = dense[j + 1], f = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
       S.x[i] = p.x + (q.x - p.x) * f; S.z[i] = p.z + (q.z - p.z) * f; S.y[i] = p.y + (q.y - p.y) * f;
-      Object.assign(p.o, {}); S.surf[i] = p.o.surf; S.edge[i] = p.o.edge; S.land[i] = p.o.land; S.gap[i] = p.o.jump ? 1 : 0; if (p.o.spring) (S.spring ||= {})[i] = true; if (p.o.pace) (S.pace ||= {})[i] = p.o.pace; S.bridge[i] = p.o.bridge ? 1 : 0; S.drop[i] = dropBits(p.o); S.limit[i] = R.width || 4.6;
+      Object.assign(p.o, {}); S.surf[i] = p.o.surf; S.edge[i] = p.o.edge; S.land[i] = p.o.land; S.gap[i] = p.o.jump ? 1 : 0; S.bridge[i] = p.o.bridge ? 1 : 0; S.drop[i] = dropBits(p.o); S.limit[i] = R.width || 4.6;
     }
     const raw = S.y.slice(), cl = (i) => Math.max(0, Math.min(len - 1, i));
     for (let i = 0; i < len; i++) { let sum = 0, w = 0; for (let k = -9; k <= 9; k++) { const j = i + k; if (j < 0 || j >= len || S.gap[j] !== S.gap[i]) continue; const g = Math.exp(-4 * (k / 9) ** 2); sum += raw[j] * g; w += g; } S.y[i] = sum / w; }
     // Ramps up to and down from each gap
     const jumps = [];
-    for (let i = 1; i < len; i++) if (S.gap[i] && !S.gap[i - 1]) { let e = i; while (e < len && S.gap[e]) e++; jumps.push({ lip: start + i - 1, land: start + e, len: e - i + 1, pace: S.pace?.[i] || 0, ...(S.spring?.[i] && { spring: true }) }); const up = kicker(S.y[i - 1], S.y[cl(e + 6)] + 0.11, (e - i + 1) * st + 6, 10 * st, S.pace?.[i]); for (let k = 0; k < 10; k++) { const f = (1 - k / 10) ** 2; S.y[cl(i - 1 - k)] += up * f; S.y[cl(e + k)] += 0.7 * f; } }
+    for (let i = 1; i < len; i++) if (S.gap[i] && !S.gap[i - 1]) { let e = i; while (e < len && S.gap[e]) e++; jumps.push({ lip: start + i - 1, land: start + e, len: e - i + 1 }); const up = kicker(S.y[i - 1], S.y[cl(e + 6)] + 0.11, (e - i + 1) * st + 3, 10 * st, (S.y[i - 1] - S.y[cl(i - 4)]) / (3 * st), 34); for (let k = 0; k < 10; k++) { const f = (1 - k / 10) ** 2; S.y[cl(i - 1 - k)] += up * f; S.y[cl(e + k)] += 0.7 * f; } }
     // Where the two roads overlap they share one surface. Beside a jump there is no surface to share, and a road that only runs close by leaves the ramp alone.
     const shared = new Uint8Array(len), drawn = S.y.slice();
     for (let i = 0; i < len; i++) {
@@ -60,8 +60,8 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
     for (let i = len - 2; i >= 0; i--) S.speed[i] = Math.min(S.speed[i], Math.sqrt(S.speed[i + 1] ** 2 + 48));
 
     for (const k of KEYS) T[k] = ArrayBuffer.isView(T[k]) ? T[k].constructor.from([...T[k], ...S[k]]) : [...T[k], ...S[k]];
-    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...new Array(len).fill(0)]);
-    T.jumpOf.push(...new Array(len).fill(null)); for (const J of jumps) { T.jumps.push(J); for (let i = J.lip; i <= J.land; i++) T.jumpOf[i] = J; }
+    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...new Array(len).fill(0)]); T.bow = Float32Array.from([...T.bow, ...new Array(len).fill(0)]); T.lump = Uint8Array.from([...T.lump, ...new Array(len).fill(0)]); T.fill = Uint8Array.from([...T.fill, ...new Array(len).fill(0)]); T.cap = Float32Array.from([...T.cap, ...new Array(len).fill(56)]);
+    T.jumpOf.push(...new Array(len).fill(null)); for (const J of jumps) { const x = T.x[J.land] - T.x[J.lip], z = T.z[J.land] - T.z[J.lip], l = Math.hypot(x, z) || 1; let far = l; for (let q = J.land; q < start + len; q++) { if (Math.abs((T.x[q] - T.x[J.lip]) * z - (T.z[q] - T.z[J.lip]) * x) / l > T.limit[q] * 0.6) break; far = ((T.x[q] - T.x[J.lip]) * x + (T.z[q] - T.z[J.lip]) * z) / l; } let v = 30; while (v < 56 && reach(v, T.slope[J.lip], T.y[J.lip] - T.y[Math.min(J.land + 6, start + len - 1)]) < far) v += 0.5; for (let i = J.lip; i >= start; i--) T.speed[i] = Math.min(T.speed[i], (T.cap[i] = Math.min(T.cap[i], Math.sqrt((v * 0.94) ** 2 + 48 * (J.lip - i))))); T.jumps.push(J); for (let i = J.lip; i <= J.land; i++) T.jumpOf[i] = J; }
     T.branches.push({ id, side: sideOf(T, a, start, len), retry: !!R.retry, name: R.name, start, len, from: a, to: b, span: (b - a + n) % n, ai: R.ai ?? 0.25 }); T.total += len;
   });
 

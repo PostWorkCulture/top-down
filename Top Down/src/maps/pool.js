@@ -53,7 +53,7 @@ export default {
     [-58, 455, SEAT],
     [10, 475, SEAT],
     [80, 452, SEAT + 0.4, { wild: false }], // back up
-    [116, 404, SEAT + 0.4, { jump: true, spring: true }], // a spring in the seat throws you back up
+    [116, 404, SEAT + 0.4, { jump: true }], // a hop back to the table
     [130, 326, 9],
     [131, 294, 5.4],
     [131, 256, 0.6],
@@ -87,6 +87,8 @@ export default {
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: 124, z: 170, rx: 8, rz: 13, seed: 3.1 }],
+  lumps: [[4.98, 3, 20, 1.5], [24.45, 5, 20, 1.6], [38.96, 6, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[26.01, 28.72, 6], [36.38, 38.84, 6]], // long hills: from, to, how high
   wide: [[23.5, 26, 4.5], [37.3, 39.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 25.4, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 38.6, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],

@@ -35,7 +35,7 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   r.update(dt, idle); r.update(dt, { ...idle, use: true }); assert(p.boost > 1 && !p.item);
   assert.equal(p.spin, 0, 'you should not slip on your own oil as you drop it');
   // a following car spins on it, then recovers
-  const o = r.cars[3], s = r.play.slicks[0]; place(T, o, s.i - 12, s.lat, 25); let spun = 0;
+  const o = r.cars[3], s = r.play.slicks[0]; place(T, o, s.i - 12, s.lat, 25); let spun = 0; if (T.lump[s.i]) { T.y.fill(T.y[s.i], s.i - 30, s.i + 90); T.slope.fill(0, s.i - 30, s.i + 90); T.bow.fill(0, s.i - 30, s.i + 90); } // on the level
   for (let k = 0; k < 240; k++) { step(T, o, { steer: 0, throttle: 1, brake: false }, dt); r.play.update(dt, r); if (o.spin > 0) spun++; }
   assert(spun > 60 && o.spin === 0, 'oil should spin a car for a moment'); assert(Number.isFinite(o.x));
 }

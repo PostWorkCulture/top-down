@@ -17,7 +17,7 @@ export default {
     [-118, -40, 0],
     [-118, -138, 0, { jump: true }], // over the soy sauce
     [-114, -190, 0],
-    [-88, -250, 0, { jump: true, spring: true }], // chopsticks flick you up on to the plates
+    [-88, -250, 0, { jump: true }], // a hop on to the plates
     [-38, -276, 14, { mark: 'arrow' }],
     [24, -272, 14],
     [80, -256, 14],
@@ -52,7 +52,7 @@ export default {
     { kind: 'knife', x: -62, z: 304, w: 74, d: 13, h: 4, turn: -0.12 }, { kind: 'onigiri', x: 30, z: 362, w: 24, d: 14, h: 20, turn: 0.5 }, { kind: 'salmon', x: -30, z: 408, w: 40, d: 20, h: 11, turn: 0.15 }, { kind: 'cucumber', x: 42, z: 312, r: 8, h: 5 },
   ],
   routes: [
-    { name: 'Chopsticks', from: 2.66, to: 7.02, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'counter', look: 'chop', bridge: true, ai: 0.25, points: [[-100.1, -129.7, 4], [-68.6, -187.3, 9, { jump: true, spring: true }], [-45.2, -226.4, 11, { drop: 'right' }], [-21.4, -251.1, 13.4]] },
+    { name: 'Chopsticks', from: 2.66, to: 7.02, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'counter', look: 'chop', bridge: true, ai: 0.25, points: [[-100.1, -129.7, 4], [-68.6, -187.3, 9, { jump: true }], [-45.2, -226.4, 11, { drop: 'right' }], [-21.4, -251.1, 13.4]] },
     { name: 'Wasabi dash', from: 9.6, to: 18.17, width: 4.6, surf: 'wasabi', edge: 'wall', land: 'counter', look: 'wasabi', ai: 0.25, points: [[149.9, -148.6, 12], [154.1, -130.3, 8], [146.3, -78.9, 3.6], [93.1, -53.4, 0.6], [90.5, -8, 0], [122.3, 17.3, 0], [152.9, 63.3, 0]] },
   ],
   hazards: [
@@ -64,6 +64,8 @@ export default {
     { kind: 'last', name: 'chef' }, // the last lap: the belts go twice as fast
   ],
   spills: [{ surf: 'ink', look: 'sauce', x: -58, z: 356, rx: 15, rz: 11, seed: 2.4 }],
+  lumps: [[8.65, 2, 16, 0.8], [16.7, 4, 16, 0.8], [29.2, 3, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[27.29, 29.13, 6]], // long hills: from, to, how high
   wide: [[26.6, 27.8, 4], [28.2, 29.3, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.55, lat: 4 }, { u: 12.6, lat: 5 }, { u: 17.2, lat: -4 }, { u: 25.3, lat: 5 }, { route: 0, at: 0.88 }, { route: 1, at: 0.82 }, { route: 0, at: 0.18 }, { route: 1, at: 0.4 }],
   boosts: [{ u: 6.3, lat: 5 }, { u: 28.2, lat: -5 }],

@@ -1,9 +1,9 @@
-// Draws the sushi bar at night: neon in a wet black counter, conveyor belts with glowing arrows, and supper to drive through.
+﻿// Draws the sushi bar at night: neon in a wet black counter, conveyor belts with glowing arrows, and supper to drive through.
 import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, plank, under, land, poster, text, rand, belt, slides, signal, frameAt } from '../stage-kit.js';
 import { NORI, RICE, SALMON, TUNA, CUKE, LACQ, BLACK, GOLD, BAMBOO, CHINA, KINDS, SOLIDS, crowd, crowdColors, prawn, props, breaks, bits, plate, cleaver } from './sushi-things.js';
-import { launcher, flap, stack, jumpAt, voice } from '../launch.js';
+import { stack, jumpAt } from '../launch.js';
 import { GLOW } from '../light.js';
 
 export const look = {
@@ -48,9 +48,8 @@ export async function build(ctx) {
 
   /* ---------- Big air ---------- */
   { // a dish of soy sauce to jump, with a salmon that did not make it
-    const J = jumpAt(T, 3), i = T.next(J.lip, Math.round(J.len / 2)), x = T.x[i], z = T.z[i]; stage.add([S(lathe([[0, -0.2], [19, -0.2], [23, 2.2], [24.4, 2.2], [24.4, 1.4], [21, -0.3]], 64), CHINA, x, 0, z), S(ring(23.8, 0.5, 64, 6).rotateX(HALF), { c: 0x2a4a9a, r: 0.2 }, x, 2.2, z), S(rod(21.6, 0.3, 21.6, 64), { c: 0x1c0a04, r: 0.03 }, x, 1.1, z), S(ball(1, 18, 12).scale(7, 1.6, 3), { c: 0xff7a4a, r: 0.35 }, x + 13, 1.3, z + 7, 0, 0.5), ...range(4, (k) => S(rbox(0.5, 0.3, 5, 0.1, 1), { c: 0xffc4a4, r: 0.4 }, x + 9 + k * 2.6, 2.8 - Math.abs(k - 1.5) * 0.2, z + 9 - k * 1.4, 0, 0.7))]);
+    const J = jumpAt(T, 3), i = T.next(J.lip, Math.round(J.len / 2)), x = T.x[i], z = T.z[i], dish = new THREE.Group(); dish.position.set(x, 0, z); dish.scale.set((J.len / 2 - 1.5) / 24.4, 1, (J.len / 2 - 1.5) / 24.4); stage.group.add(dish); stage.add([S(lathe([[0, -0.2], [19, -0.2], [23, 2.2], [24.4, 2.2], [24.4, 1.4], [21, -0.3]], 64), CHINA, 0, 0, 0), S(ring(23.8, 0.5, 64, 6).rotateX(HALF), { c: 0x2a4a9a, r: 0.2 }, 0, 2.2, 0), S(rod(21.6, 0.3, 21.6, 64), { c: 0x1c0a04, r: 0.03 }, 0, 1.1, 0), S(ball(1, 18, 12).scale(7, 1.6, 3), { c: 0xff7a4a, r: 0.35 }, 13, 1.3, 7, 0, 0.5), ...range(4, (k) => S(rbox(0.5, 0.3, 5, 0.1, 1), { c: 0xffc4a4, r: 0.4 }, 9 + k * 2.6, 2.8 - Math.abs(k - 1.5) * 0.2, 9 - k * 1.4, 0, 0.7))], { parent: dish });
   }
-  launcher(stage, 5, flap(stage, { d: 20, turn: 0.62, shapes: () => [-1, 1].flatMap((s) => [S(rod(0.9, 30, 1.5, 14).rotateX(-HALF), LACQ, s * 5, 0.7, 12, 0, s * 0.05), S(rod(1.56, 4, 1.6, 14).rotateX(-HALF), GOLD, s * 5.5, 0.7, 23, 0, s * 0.05)]).concat([S(rbox(18.6, 0.6, 9, 0.25, 2), BAMBOO, 0, 0.35, 5.4), ...range(8, (k) => S(rbox(0.3, 0.1, 9, 0.04, 1), { c: 0x7a5a2a, r: 0.7 }, -8 + k * 2.3, 0.68, 5.4))]) }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('rice', { ...e, y: e.y + 1 }, 16, 11, 8); if (race) { sound.one('chopsticks', 0.8 * near, pan, 1); if (mine) shake(0.7); } });
   const dishes = (w, h, d, look) => [S(lathe([[0, h * 0.42], [w * 0.4, h * 0.42], [w * 0.55, h * 0.5], [w * 0.565, h * 0.42], [w * 0.4, -h * 0.5], [0, -h * 0.5]], 40), look), S(ring(w * 0.555, 0.22, 44, 6).rotateX(HALF), GOLD, 0, h * 0.46, 0)];
   stack(stage, 6, 10, { high: 2.8, long: 21, looks: [{ c: 0xd8323a, r: 0.2 }, { c: 0x2a62b8, r: 0.2 }, { c: 0xe0a02c, r: 0.2 }, { c: 0x2f9a6a, r: 0.2 }, { c: 0xd4d0c4, r: 0.2 }, { c: 0x2a2430, r: 0.2 }], layer: dishes });
 
@@ -75,7 +74,6 @@ export async function build(ctx) {
     cleaver: (H) => { const s = Math.sign(H.lat), f = frameAt(T, H.i), arm = new THREE.Group(); f.rotation.y += s < 0 ? Math.PI : 0; f.add(arm); arm.position.set(Math.abs(H.lat) + 11, 0, 0); stage.group.add(f); const m = stage.add(cleaver().map((g) => g.rotateY(HALF * 0)), { parent: arm }); m.position.y = -0.4; stage.add([S(rbox(8, 6, 13, 1.4, 4), SALMON, -13, 0, 0)], { parent: arm }).position.y = 2.6; const lamp2 = signal(stage, H, s * 21); arm.children[1].removeFromParent(); return () => { m.position.y = -0.4 + (1 - H.k) * 14 + (H.warn ? Math.sin(t * 40) * 0.1 : 0); m.rotation.z = (1 - H.k) * -0.18; lamp2(t); }; },
   };
   void slab; void CHINA;
-  voice(stage, T.jumps.find((J) => J.spring && J.lip >= T.n), (sound, near, pan) => sound.one('chopsticks', 0.7 * near, pan, 1.18));
   return stage.scene({
     party, machines, models: { post: 0xb3202c, props, breaks, bits, herds: { prawn: [prawn, 0.8] }, crowd, crowdColors },
     update(dt, { fx, focus }) { t += dt; const q = stage.puff; if (fx && Math.hypot(focus.x - q.x, focus.z - q.z) < 130 && Math.random() < dt * 9) { const a = rand(0, TAU); fx.emit('steam', q.x + Math.cos(a) * 8, q.y + 24, q.z + Math.sin(a) * 8, rand(-1, 1), 4, rand(-1, 1)); }

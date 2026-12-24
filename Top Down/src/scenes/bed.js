@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, slides, surface, poster, text } from '../stage-kit.js';
-import { launcher, stack } from '../launch.js';
+import { stack } from '../launch.js';
 import { easyParty, folk, bridge, evening, GOLD } from './warm-kit.js';
 import { GLOW } from '../light.js';
 
@@ -53,8 +53,6 @@ export async function build(ctx) {
   stack(stage, 6.95, 9, { high: 4.2, long: 30, wide: 28, slack: 0.7, ground: -0.4, looks: [WHITE, SKY, { c: 0xf6cfc4, r: 0.95 }], layer: (w, h, d, L) => [S(rbox(w, h - 0.1, d - 0.3, 1.7, 4), L), S(rbox(w + 0.2, 0.5, d - 0.2, 0.2, 1), L, 0, 0, 0)] });
 
   /* ---------- The pillow: sat on hard, and up you go ---------- */
-  launcher(stage, 6, (f) => { const g = new THREE.Group(); f.add(g); g.position.set(0, 0, 8); stage.add([S(rbox(23, 4.4, 15, 2.1, 6), WHITE, 0, 0.4, 0), S(rbox(23.6, 0.6, 15.6, 0.3, 2), CORAL, 0, 0.2, 0), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => S(ball(1.2, 12, 8), CORAL, a * 11.6, 0.3, b * 7.7)))], { parent: g }); return (k) => { const q = Math.max(-0.4, k); g.scale.set(1 - q * 0.08, 0.42 + Math.max(0, q) * 1.7, 1 - q * 0.05); }; },
-    (e, { sound, near, pan, burst, race, shake, mine }) => { burst('fluff', { ...e, y: e.y + 2 }, 18, 11, 8); if (race) { sound.one('poof', 0.95 * near, pan, 1); if (mine) shake(0.5); } });
   { // somebody's story, left open on the duvet
     const page = picture(512, 384, (g, w, h) => { g.fillStyle = '#f6f0e0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8ccb0'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); g.fillStyle = '#27407e'; text(g, 52); g.fillText('Good night', w * 0.25, 92); g.fillText('little car', w * 0.25, 150); g.strokeStyle = '#a9b0c4'; g.lineWidth = 6; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(40, 210 + k * 36); g.lineTo(k === 3 ? 140 : 216, 210 + k * 36); g.stroke(); } g.fillStyle = '#27407e'; g.fillRect(286, 60, 190, 260); g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(400, 140, 40, 0, TAU); g.fill(); g.fillStyle = '#27407e'; g.beginPath(); g.arc(418, 128, 36, 0, TAU); g.fill(); g.fillStyle = '#f07a68'; g.fillRect(316, 250, 96, 26); g.fillRect(338, 228, 50, 26); });
     const Q = map.things.find((q) => q.kind === 'book'), leaf = poster(page, 52, 39, Q.x - Q.w * 0.95, 0.5, Q.z + 40, -HALF, 0, 0.3, { roughness: 0.9 }); if (stage.top.road(Q.x - Q.w * 0.95, Q.z + 40) > 26) stage.group.add(leaf);

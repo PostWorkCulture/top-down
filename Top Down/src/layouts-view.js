@@ -12,7 +12,6 @@ const BLOCK = 2.5, SPACE = 2.72;
 export function layoutView(T, uniforms) {
   const root = new THREE.Group(); if (!T.base) return { root };
   barriers(T, root);
-  for (const J of T.jumps) if (J.spring) { const half = Math.min(8, T.limit[J.lip] - 1), long = 6.5; root.add(strip(T, T.next(J.lip, -7), 0, long, half, { uTime: uniforms.uTime, uHit: { value: 0 } }, 'vec3(1.5,.06,.42)')); }
   if (T.spec.reverse) {
     const tex = arrowTexture(), plain = (i) => { for (let k = -4; k < 14; k++) { const j = T.next(i, k); if (T.surf[j] !== 'tarmac' || T.gap[j] || T.wild[j] || T.closed[j] || T.limit[j] < 9) return false; } return true; };
     for (const at of [14, ...T.marks.map((m) => m.at)]) if (plain(at)) root.add(decal(T, at, 9, 6, tex));

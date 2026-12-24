@@ -18,7 +18,7 @@ export default {
     [66, -216, 0],
     [104, -166, 0],
     [98, -108, 3],
-    [62, -52, 11, { jump: true, spring: true, pace: 50 }], // over your own road
+    [62, -52, 11, { jump: true }], // over your own road
     [-6, 26, 9],
     [-54, 68, 1],
     [-116, 82, 0],
@@ -44,6 +44,8 @@ export default {
     { kind: 'mover', way: 'swing', look: 'crab', u: 16.6, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4, at: 2 },
     { kind: 'last', name: 'tide' },
   ],
+  lumps: [[1.58, 6, 16, 0.8], [7.69, 6, 16, 0.8], [21.39, 4, 20, 1.2]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[15.04, 17.45, 8]], // long hills: from, to, how high
   wide: [[1.4, 3.4, 3], [6.6, 8.8, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.0, lat: -4 }, { u: 5.0, lat: 4 }, { u: 10.6, lat: -4 }, { u: 17.4, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.7, lat: 5 }, { u: 4.4, lat: -5 }],

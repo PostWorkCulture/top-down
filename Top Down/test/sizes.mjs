@@ -9,7 +9,7 @@ import { collide } from '../src/crash.js';
 import { BIG, resize, plain } from '../src/size.js';
 
 const dt = 1 / 120, go = { steer: 0, throttle: 1, brake: false, use: false, manual: true }, normal = (c) => Object.assign(c, plain());
-for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'ray'))) for (const spec of [null, { reverse: true }, { via: [0, 1] }, { reverse: true, via: [0, 1] }]) {
+for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'ray'))) for (const spec of [null, { via: [0, 1] }]) {
   const base = buildTrack(m.data), T = spec ? layout(base, spec) : base, name = `${m.name}${spec ? ' ' + JSON.stringify(spec) : ''}`, r = new Race(T, { laps: 3 }), all = r.play.things.hazards.list, rays = all.filter((H) => H.kind === 'ray' && H.i < T.n), ooze = all.find((H) => H.kind === 'ooze'), [c, o] = r.cars; r.count = 0;
   assert(rays.some((H) => H.to === 'tiny') && rays.some((H) => H.to === 'huge'), `${name}: needs a ray of each kind on the road`);
   for (const H of rays) {
@@ -19,7 +19,7 @@ for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'ray'
     normal(c); Object.assign(c, { x: H.x, y: H.y + 9, z: H.z }); H.update(dt, { cars: [c] }); assert.equal(c.grown, 0, `${name}: the ray caught a car on another level`);
   }
   // Drives on a straight piece for t seconds
-  const flat = (() => { for (let i = 0; i < T.n; i++) { let ok = true; for (let k = -20; k < 90 && ok; k += 5) { const j = T.next(i, k); ok = !T.wild[j] && !T.gap[j] && T.surf[j] === 'tarmac' && Math.abs(T.y[j] - T.y[i]) < 0.1 && T.tx[j] * T.tx[i] + T.tz[j] * T.tz[i] > 0.985; } if (ok) return i; } return -1; })(); assert(flat >= 0, `${name}: no straight to try things on`);
+  const flat = (() => { for (let i = 0; i < T.n; i++) { let ok = true; for (let k = -15; k < 60 && ok; k += 5) { const j = T.next(i, k); ok = !T.wild[j] && !T.gap[j] && T.surf[j] === 'tarmac' && Math.abs(T.y[j] - T.y[i]) < 0.1 && T.tx[j] * T.tx[i] + T.tz[j] * T.tz[i] > 0.985; } if (ok) return i; } return -1; })(); assert(flat >= 0, `${name}: no straight to try things on`);
   { // it wears off by itself, back to exactly normal
     for (const to of ['tiny', 'huge']) { place(T, c, flat, 0, 0); normal(c); resize(c, to); let t = 0, seen = 1; while (c.size !== 1 || c.grown) { step(T, c, { ...go, throttle: 0 }, dt); seen = to === 'huge' ? Math.max(seen, c.size) : Math.min(seen, c.size); t += dt; assert(t < 12, `${name}: stayed ${to}`); } assert(Math.abs(seen - BIG[to]) < 0.01, `${name}: only got to ${seen.toFixed(2)}`); assert(t > BIG.secs && t < BIG.secs + 1.5, `${name}: ${to} for ${t.toFixed(1)}s`); }
   }

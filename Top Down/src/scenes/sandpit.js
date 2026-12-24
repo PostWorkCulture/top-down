@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shape as S, join, put, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, slides } from '../stage-kit.js';
-import { launcher, flap, stack } from '../launch.js';
+import { stack } from '../launch.js';
 import { easyParty, folk, bridge, evening, GOLD } from './warm-kit.js';
 
 const eve = evening('vec3(1.05,1.02,.96)', 'vec3(1.14,.83,.58)'), ORANGE = { c: 0xf07a1c, r: 0.3 }, WHITE = { c: 0xf8f4ea, r: 0.4 }, AQUA = { c: 0x2fa8b8, r: 0.32 }, SAND = { c: 0xdcb478, r: 1, g: 'sugar' }, DAMP = { c: 0xc49a5e, r: 1, g: 'sugar' }, PINE = { c: 0xc8955a, r: 0.7, g: 'wood' }, YEL = { c: 0xffc62e, r: 0.35 }, INK = { c: 0x24262c, r: 0.5 }, LEAF = 0x5f9a3a;
@@ -51,7 +51,6 @@ export async function build(ctx) {
   bridge(stage, T.branches[1], { c: 0xe8cfa0, mark: 0xd0b07a, every: 900, r: 0.7, g: 'wood', leg: DAMP });
 
   /* ---------- The spade: its blade flicks up under you ---------- */
-  launcher(stage, 12, flap(stage, { d: 22, turn: 0.5, y: 0.14, shapes: () => [S(rbox(18.6, 0.9, 15, 0.44, 3), ORANGE, 0, 0, 7.6), ...[-1, 1].map((s) => S(rbox(1, 1.4, 14, 0.45, 2), ORANGE, s * 8.8, 0.5, 7.4)), S(rod(1.1, 9, 1.1, 16).rotateX(HALF), WHITE, 0, 0.4, 18), S(rbox(6, 1.6, 1.8, 0.7, 2), ORANGE, 0, 0.4, 22.6), ...[-5, 0, 5].map((x) => S(rbox(0.8, 0.3, 11, 0.14, 1), WHITE, x, 0.5, 7))] }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('sand', { ...e, y: e.y + 1 }, 22, 11, 10); if (race) { sound.one('scoop', 0.9 * near, pan, 1); if (mine) shake(0.7); } });
 
   let t = 0; const claws = [];
   const machines = { crab: slides((H, st) => { const g = new THREE.Group(), C = { c: 0xe8502e, r: 0.35 }; st.add([S(ball(2, 24, 15).scale(1.2, 0.72, 1), C, 0, 1.5, 0), ...[-1, 1].flatMap((s) => [S(rod(0.14, 1.2, 0.14, 7), C, 1, 2.8, s * 0.6), S(ball(0.38, 10, 7), WHITE, 1, 3.4, s * 0.6), S(ball(0.2, 8, 6), INK, 1.28, 3.45, s * 0.6), ...[-0.9, 0, 0.9].map((x) => S(tube([[x, 1.4, s * 1.7], [x * 1.3, 1.7, s * 2.6], [x * 1.5, 0, s * 3.1]], 0.2, 9, 6), C))])], { parent: g }); for (const s of [-1, 1]) { const c = new THREE.Group(); c.position.set(1.4, 1.8, s * 2); g.add(c); st.add([S(ball(0.9, 14, 9).scale(1.4, 0.8, 0.9), C, 1.2, 0.2, 0), S(slab([[0, -0.3], [1.5, -0.7], [1.2, 0], [1.5, 0.7], [0, 0.3]], 0.6, 0.15, 2).rotateX(HALF), C, 1.9, 0.3, 0)], { parent: c }); claws.push([c, s]); } return g; }) };

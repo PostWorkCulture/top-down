@@ -37,7 +37,7 @@ export default {
     [-8, 316, PATCH],
     [-42, 352, PATCH],
     [-86, 340, PATCH + 0.3, { wild: false, surf: 'tarmac' }],
-    [-99, 296, PATCH + 0.3, { jump: true, spring: true }], // the toadstool bounces you back up over the hedge
+    [-99, 296, PATCH + 0.3, { jump: true }], // the toadstool bounces you back up over the hedge
     [-97, 204, 0.4],
     [-96, 178, 0],
     [-96, 150, 0],
@@ -59,6 +59,7 @@ export default {
     { kind: 'mover', way: 'loop', look: 'mower', path: [[70, -112], [30, -96], [14, -62], [36, -30], [70, -56], [84, -86]], speed: 10, r: 4.6, tall: 6, soft: true },
     { kind: 'last', name: 'sprinklers', skin: { tarmac: 'wet', lawn: 'wet' } }, // the last lap: the sprinklers come on
   ],
+  lumps: [[5.37, 6, 16, 0.8], [19.06, 3, 16, 0.8], [28.23, 2, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
   wide: [[0.5, 2.25, 4.5], [8.1, 9.85, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 6.2, lat: -4 }, { u: 10.2, lat: -4 }, { u: 14.2, lat: 6 }, { u: 19.2, lat: 4 }, { u: 25.4, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.36 }, { route: 1, at: 0.16 }],
   boosts: [{ u: 1.6, lat: -5 }, { u: 8.9, lat: 5 }],

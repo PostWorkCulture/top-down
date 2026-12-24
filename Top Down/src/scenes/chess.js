@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shape as S, join, put, range, rbox, ball, rod, ring, lathe, curvy, slab, tube, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, slides, poster, text, picture } from '../stage-kit.js';
-import { launcher, flap, jumpAt } from '../launch.js';
+import { jumpAt } from '../launch.js';
 import { easyParty, folk, bridge, evening, inGap, GOLD } from './warm-kit.js';
 
 const eve = evening('vec3(1.04,1.,.94)', 'vec3(1.12,.86,.66)'), IVORY = { c: 0xf0e2c0, r: 0.28, g: 'polish' }, EBONY = { c: 0x4a2a18, r: 0.25, g: 'polish' }, GREEN = { c: 0x1f5a3c, r: 0.9 }, RED = { c: 0xc8342c, r: 0.35 }, INK = { c: 0x1c1a1e, r: 0.35 }, OAK = { c: 0x9a6636, r: 0.5, g: 'wood' };
@@ -50,7 +50,6 @@ export async function build(ctx) {
   for (const k of [0, 1]) bridge(stage, T.branches[k], { c: 0x26242a, mark: 0xf0e2c0, every: 16, r: 0.35, g: 'polish', leg: k ? RED : IVORY });
 
   /* ---------- The chess clock: its lever flicks you over the pieces already taken ---------- */
-  launcher(stage, 10, flap(stage, { d: 16, turn: 0.55, shapes: () => [S(rbox(18.6, 0.8, 16, 0.4, 3), RED, 0, 0.1, 8), S(rbox(16, 0.3, 12, 0.14, 2), IVORY, 0, 0.55, 8), S(slab([[-4, -3], [4, -3], [0, 4]], 0.3, 0.08, 1).rotateX(-HALF), RED, 0, 0.6, 8)], base: () => [-1, 1].map((s) => S(rod(1.4, 3.4, 1.4, 20).rotateZ(HALF), GOLD, s * 10.6, 0.3, 0.6)) }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('star1', { ...e, y: e.y + 1 }, 6, 8, 8); if (race) { sound.one('plunger', 0.85 * near, pan, 1); if (mine) shake(0.6); } });
   const at = inGap(T, jumpAt(T, 10)), hands = []; stage.add([[0.28, -7, 0.5, 0], [0.34, 5, 2.2, 1], [0.72, -4, 1.2, 1], [0.7, 8, 2.9, 0]].flatMap(([f, lat, a, k]) => { const [x, z] = at(f, lat); return put(pawn(3, 9, k ? EBONY : IVORY).map((g) => g.rotateZ(HALF)), x, 2.4, z, a); }));
   { // the clock itself, beside the road
     const [x, z, a] = at(0.5, 24), g = new THREE.Group(); g.position.set(x, -0.4, z); g.rotation.y = a + Math.PI; stage.group.add(g);

@@ -2,7 +2,7 @@
 // between them, tops at y = 0, and a chair seat below the near one. Over the gap
 // off a bending ruler, through a pencil case, loose across a drawing, back over the
 // gap, through a stack of books, off the desk on to the chair and up a ruler again.
-// Same format as pool.js. spring: a jump that throws every car over (see track.js).
+// Same format as pool.js.
 const SEAT = -28;
 export default {
   id: 'desk',
@@ -14,7 +14,7 @@ export default {
     [120, 178, 0, { surf: 'tarmac', edge: 'wall', land: 'wood', bridge: false, drop: false }],
     [120, 120, 0],
     [120, 66, 0],
-    [120, 20, 2, { jump: true, spring: true }], // over the gap
+    [120, 20, 2, { jump: true }], // over the gap
     [120, -34, 1],
     [120, -100, 0],
     [120, -170, 0],
@@ -27,9 +27,9 @@ export default {
     [-90, -158, 0],
     [-46, -120, 0, { wild: false, surf: 'tarmac' }],
     [-34, -76, 0],
-    [-46, -34, 2, { jump: true, spring: true }], // and back
+    [-46, -34, 2, { jump: true }], // and back
     [-51, 14, 1],
-    [-76, 82, 1.6, { jump: true, spring: true }], // up on to the books
+    [-76, 82, 1.6, { jump: true }], // up on to the books
     [-116, 138, 14],
     [-138, 178, 14],
     [-126, 218, 14],
@@ -62,6 +62,8 @@ export default {
     { kind: 'mover', way: 'loop', look: 'globe', last: true, r: 10, tall: 16, speed: 27, path: [[-24, -300], [-84, -296], [-140, -240], [-118, -196], [-88, -190], [-104, -236], [-60, -276], [-20, -262]] },
   ],
   spills: [{ surf: 'ink', x: -112, z: -224, rx: 15, rz: 11, seed: 2.6 }],
+  lumps: [[0.9, 3, 20, 1.5], [14.65, 2, 16, 1], [21.75, 2, 16, 1], [31.05, 2, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[19.35, 21.64, 4.5]], // long hills: from, to, how high
   wide: [[0.5, 2.2, 4.5], [29.75, 31.6, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.6, lat: -4 }, { u: 12.4, lat: 5 }, { u: 22.2, lat: 4 }, { u: 27.3, lat: -5 }, { route: 0, at: 0.8 }, { route: 1, at: 0.78 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 5.2, lat: -5 }, { u: 32.3, lat: 5 }, { route: 1, at: 0.3, lat: 2.3 }],

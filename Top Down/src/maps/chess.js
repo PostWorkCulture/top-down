@@ -16,7 +16,7 @@ export default {
     [-6, -86, 0],
     [10, -26, 0],
     [58, -4, 0],
-    [92, -46, 1.4, { jump: true, spring: true }], // off the chess clock
+    [92, -46, 1.4, { jump: true }], // off the chess clock
     [100, -104, 1],
     [126, -160, 0],
     [178, -164, 0],
@@ -37,17 +37,19 @@ export default {
   covers: [],
   routes: [
     { name: 'Domino run', from: 3.1, to: 7.3, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'wood', look: 'domino', bridge: true, ai: 0.25, points: [[-110, -78, 2.4], [-78, -106, 3.4], [-38, -96, 2.4]] },
-    { name: 'Back rank', from: 11.2, to: 15.2, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'wood', look: 'domino', ai: 0.25, points: [[126, -108, 0.6], [152, -98, 0.6], [178, -84, 0.6]] },
+    { name: 'Back rank', from: 11.5, to: 15.2, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'wood', look: 'domino', ai: 0.25, points: [[134, -142, 0.6], [158, -126, 0.6], [178, -98, 0.6]] },
   ],
   hazards: [
     { kind: 'mover', way: 'swing', look: 'rook', u: 21.4, lat: 0, reach: 6, period: 7, r: 2.6, tall: 8, soft: true, push: 0.5, at: 3 },
     { kind: 'last', name: 'check' },
   ],
+  lumps: [[1.55, 6, 16, 0.8], [8.03, 2, 16, 0.8], [12.11, 2, 16, 0.8]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[4.88, 6.48, 4.5], [19.37, 21.81, 8]], // long hills: from, to, how high
   wide: [[0.6, 2.4, 3.3], [3.5, 4.75, 3.1]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 9.0, lat: 4 }, { u: 14.4, lat: 4 }, { u: 20.4, lat: -4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.6, lat: -5 }, { u: 14.2, lat: 5 }],
   smash: [
-    { u: 3.6, kind: 'dice', lat: -8, n: 2, gap: 5 }, { u: 11.8, kind: 'dominoes', lat: 8, n: 2, gap: 5 }, { u: 16.8, kind: 'dice', lat: 17, n: 2, gap: 6 }, { u: 22.4, kind: 'draughts', lat: 8, n: 2, gap: 5 },
+    { u: 3.6, kind: 'dice', lat: -8, n: 2, gap: 5 }, { u: 11.8, kind: 'dominoes', lat: -8, n: 2, gap: 5 }, { u: 16.8, kind: 'dice', lat: 17, n: 2, gap: 6 }, { u: 22.4, kind: 'draughts', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.75, kind: 'dice', lat: 2.6 }, { route: 1, at: 0.78, kind: 'draughts', lat: -2.6 },
   ],
   herds: [{ u: 8.6, kind: 'mouse', n: 5, spread: 7 }],

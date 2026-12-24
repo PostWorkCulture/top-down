@@ -97,7 +97,7 @@ export function kitchenFloor([x0, z0, x1, z1], noise, y = -118) {
 
 /* ---------- Road ---------- */
 // How far down the side of the road goes: to the table, or just the thickness of the cloth where it hangs in the air.
-function footOf(T, i, o) { if (!T.map.table) { const x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, U = T.under(x, z, T.y[i] + 1.4); return U && T.y[i] - U.y < 2.6 ? U.y : T.y[i] - 1.7; } const [a, b, c, d] = T.map.table, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o; return T.y[i] > -1.5 && x > a && x < c && z > b && z < d ? CLOTH : T.y[i] - 1.7; }
+function footOf(T, i, o) { const deep = T.fill?.[i] ? 60 : 2.6; if (!T.map.table) { const x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, U = T.under(x, z, T.y[i] + 1.4); return U && T.y[i] - U.y < deep ? U.y : T.y[i] - 1.7; } const [a, b, c, d] = T.map.table, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o; return T.y[i] > -1.5 && x > a && x < c && z > b && z < d ? CLOTH : T.y[i] - 1.7; }
 
 // Strips along the road between two edges, each [offset, height] or [offset, height, true]
 // for a height above the ground instead of the road. Either can be a function of the sample.
@@ -212,6 +212,7 @@ export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls)
     const o = a < n ? [9.05, 9.8] : [4.05, 4.92], h = a < n ? 0.04 : -0.01; if (s > 0) paint.add(a, len - 1, [o[0], h], [o[1], h], dashes); else paint.add(a, len - 1, [-o[1], h], [-o[0], h], dashes);
   }
   for (const J of T.jumps) { if (J.lip >= n && T.map.routes[T.path[J.lip]].look === 'none') continue; const w = J.lip < n ? 7.4 : 4.2; for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) if (!T.wild[at]) for (const [a, b] of [[0, 3], [6, 9]]) { const st = dir < 0 ? at - b : at + a; paint.add(J.lip < n ? (st + n) % n : st, b - a, [-w, 0.045], [w, 0.045], () => ORANGE); } }
+  for (const L of T.lumps || []) for (let q = 0; q < L.count; q++) paint.add((L.from + Math.round((L.apart * (q + 0.5)) / T.step) - 1 + n) % n, 2, [-7.4, 0.05], [7.4, 0.05], () => ORANGE); // a stripe along the top of every bump
   // Start line
   for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) paint.add(1 + r, 1, [-9.2 + c * 1.15, 0.045], [-8.05 + c * 1.15, 0.045], () => ((r + c) % 2 ? CREAM : INK));
   for (let k = 0; k < 9; k++) { const i = n - 5 - Math.floor(k / 2) * 7 - (k % 2) * 3 + 3, m = k % 2 ? 3.6 : -3.6; paint.add(i, 1, [m - 1.7, 0.045], [m + 1.7, 0.045], () => CREAM); }

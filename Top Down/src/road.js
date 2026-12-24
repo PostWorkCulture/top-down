@@ -106,6 +106,7 @@ export function buildRoad(T, noise, terrain) {
     // Underside of bridges
     for (const [a, l] of runs(T, (i) => tar(i) && T.bridge[i]).filter(([q]) => (q - s + T.n) % T.n < len))
       trim.add(a, Math.min(l, L - ((a - s + T.n) % T.n)), 11.05, -3.2, -11.05, -3.2, flat(DARK));
+  for (const L of T.lumps || []) for (let q = 0; q < L.count; q++) paint.add((L.from + Math.round((L.apart * (q + 0.5)) / T.step) - 1 + T.n) % T.n, 2, -7.2, 0.05, 7.2, 0.05, flat(ORANGE)); // a stripe along the top of every bump
     // Orange take-off and landing bars, plus the ramp face
     for (const [on, at, dir] of [[lipEnd, s + L, -1], [lipStart, s, 1]]) if (on) {
       for (const [a, b] of [[0, 3], [6, 9]]) {

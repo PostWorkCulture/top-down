@@ -30,7 +30,7 @@ export default {
     [14, 26, 0],
     [-36, 44, 0, { wild: false }],
     [-90, 62, 0],
-    [-124, 104, 0, { jump: true, spring: true }], // the big drum bounces you up on to the speakers
+    [-124, 104, 0, { jump: true }], // the big drum bounces you up on to the speakers
     [-118, 156, 14],
     [-76, 192, 14],
     [-46, 236, 15, { jump: true }], // off the top of them, down to the rug
@@ -61,6 +61,8 @@ export default {
     { kind: 'drum', look: 'drum', x: 26, z: -92, r: 11, up: 6, note: 1.5 }, { kind: 'drum', look: 'drum', x: 60, z: -62, r: 13, up: 6.5, note: 1 }, { kind: 'drum', look: 'drum', x: 34, z: -50, r: 9, up: 5.5, note: 1.9 }, { kind: 'drum', look: 'drum', x: 60, z: -12, r: 14, up: 6.5, note: 0.8 }, { kind: 'drum', look: 'drum', x: 4, z: -30, r: 12, up: 6, note: 1.15 },
     { kind: 'last', name: 'encore' }, // the last lap: the turntable spins twice as fast
   ],
+  lumps: [[12.45, 3, 16, 1], [21.5, 2, 16, 0.6], [30.95, 3, 16, 1]], // rows of bumps: where, how many, how far apart, how high. Each has a pace that suits it (see track.js)
+  rises: [[29.5, 30.9, 4.5]], // long hills: from, to, how high
   wide: [[28.7, 29.8, 4]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 5.65, lat: -4 }, { u: 12.6, lat: 4 }, { u: 17.2, lat: -6 }, { u: 21.6, lat: 4 }, { u: 26.4, lat: 6 }, { route: 0, at: 0.86 }, { route: 1, at: 0.84 }, { route: 0, at: 0.3 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 6.05, lat: 5 }, { u: 28.7, lat: -5 }],

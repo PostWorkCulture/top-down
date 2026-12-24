@@ -4,7 +4,7 @@ import { shape as S, put, picture, range, rbox, ball, rod, ring, lathe, tube, sl
 import { Stage, StageParty, wallsOf, vault, along, poster, text, frameAt, rand, plank, under, surface, signal } from '../stage-kit.js';
 import { dishY } from '../wild.js';
 import { WHITE, STEEL, DARK, BLACK, RUBBER, CORK, YELLOW, TEAL, BRASS, BREW, KINDS, SOLIDS, crowd, crowdColors, mouse, props, breaks, flask, beaker, tubeOf, cup, sponge } from './lab-things.js';
-import { launcher, stack, bubbles, jumpAt, voice } from '../launch.js';
+import { stack, bubbles, jumpAt } from '../launch.js';
 import { GLOW, ADDS } from '../light.js';
 
 const LOW = -15, BENCH = -0.4, VIOLET = [1.15, 0.35, 2.6], GREEN = [0.35, 2.2, 0.6];
@@ -69,10 +69,6 @@ export async function build(ctx) {
   { // somebody has spilt the acid
     const J = jumpAt(T, 7), i = T.next(J.lip, Math.round(J.len / 2)), x = T.x[i], z = T.z[i], GOO = { c: 0x7fe02a, r: 0.12, e: GLOW.indicator }; stage.add([S(rod(1, 0.4, 1, 60).scale(22, 1, 17), GOO, x, BENCH + 0.1, z), ...[[17, 9, 8], [-16, 10, 7], [14, -12, 7], [-14, -11, 8.4]].map(([a, b, q]) => S(rod(q, 0.4, q, 36), GOO, x + a, BENCH + 0.08, z + b)), ...[[25, -4, 2.2], [-26, 2, 2.6], [6, 21, 1.8], [-24, -17, 1.6]].map(([a, b, q]) => S(ball(q, 18, 10).scale(1, 0.3, 1), GOO, x + a, BENCH, z + b))], { cast: false }); bubbles(stage, x, BENCH + 0.2, z, 21, 16, { c: 0xb8ff5a, r: 0.08, e: GLOW.indicator }, touch ? 9 : 14);
   }
-  launcher(stage, 19, (f) => { // a great lump of jelly grown right across the road
-    const g = new THREE.Group(); f.add(g); g.position.set(0, -0.2, 6.5); stage.add([S(new THREE.SphereGeometry(1, 48, 20, 0, TAU, 0, HALF).scale(10.6, 6, 7.6), { c: 0xff4aa8, r: 0.06, e: GLOW.indicator }), ...range(9, (k) => S(ball(0.9, 12, 8), { c: 0xffc4e4, r: 0.1, e: GLOW.indicator }, Math.cos(k * 2.4) * (2 + k * 0.8), 3.9 - k * 0.24, Math.sin(k * 2.4) * (1.6 + k * 0.52)))], { parent: g });
-    const draw = (k, t) => { const up = Math.max(0, k), w = Math.sin(t * 5) * 0.03; g.scale.set(1 + 0.12 * (1 - up) + w, 0.16 + up * 1.7 + w, 1 + 0.12 * (1 - up) - w); }; draw.always = true; return draw;
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('neon', { ...e, y: e.y + 2 }, 18, 12, 8); if (race) { sound.one('jelly', 0.85 * near, pan, 0.7); sound.one('squelch', 0.3 * near, pan, 0.75); if (mine) shake(0.8); } });
   stack(stage, 20, 21, { high: 40, long: 19, looks: [WHITE], layer: (w, h, d, look, k) => { // a rack of test tubes
     const c = BREW[k % BREW.length], wood = { c: 0xc89a60, r: 0.6, g: 'wood' }; return [S(rbox(w, 1.6, d + 0.4, 0.4, 2), wood, 0, h / 2 - 0.8, 0), S(rbox(w, 1.8, d + 0.4, 0.4, 2), wood, 0, -h / 2 + 0.9, 0), S(rbox(w, 1.1, d + 0.4, 0.3, 2), wood, 0, h * 0.08, 0), ...[-1, 1].flatMap((s) => [-0.3, 0, 0.3].flatMap((q, j) => { const v = { c: BREW[(k * 3 + j + (s > 0 ? 2 : 0)) % BREW.length], r: 0.08, e: GLOW.indicator }; return [S(rod(2.1, h - 3, 2.1, 22), v, s * (w / 2 - 2.6), 0, q * d), S(ring(2.2, 0.26, 24, 6).rotateX(HALF), { c: 0xe4f4f4, r: 0.1 }, s * (w / 2 - 2.6), h * 0.32, q * d)]; })), S(rbox(w - 11, h - 2, d - 7, 0.3, 1), { ...DARK }, 0, 0, 0), ...range(5, (j) => { const v = { c: BREW[(k + j) % BREW.length], r: 0.08, e: GLOW.indicator }, a = (j - 2) * (w / 5.6); return S(rod(2.1, h - 3, 2.1, 22), v, a, 0, d / 2 - 2.4); })].map((q) => (void c, q)); } });
 
@@ -116,7 +112,6 @@ export async function build(ctx) {
 
   /* ---------- Playing it ---------- */
   let t = 0, end = 0, hot = 0, puff = 0; const spout = map.things.find((q) => q.kind === 'volcano'), frosty = icy ? near(T, (icy[0] + icy[1]) / 2) : 0, pots = [['flasks', 26, 0x3fe07a], ['burner', 40, 0]].map(([k, h]) => { const q = map.things.find((o) => o.kind === k); return q && { x: q.x, y: BENCH + h, z: q.z }; }).filter(Boolean);
-  voice(stage, jumpAt(T, 7), (sound, near, pan) => sound.one('acid', 0.75 * near, pan));
   return stage.scene({
     party, machines, models: { post: 0xf2b81c, props, breaks, bits: {}, herds: { mouse: [mouse, 0.85] }, crowd, crowdColors },
     happen(e, { mine, race, burst, shake, buzz }) {

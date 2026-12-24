@@ -5,7 +5,7 @@ import { Stage, StageParty, wallsOf, tunnel, vault, plank, under, along, land, s
 import { scatter } from '../nature.js';
 import { tuftGeometry, grassMaterial, treeKinds } from '../foliage.js';
 import { CLAY, BARK, CUT, GREEN, DEEP, STONE, IRON, ZINC, WARM, KINDS, SOLIDS, crowd, crowdColors, frog, snail, props, breaks, mower, hedgehog } from './garden-things.js';
-import { launcher, jumpAt } from '../launch.js';
+import { jumpAt } from '../launch.js';
 import { GLOW, lit } from '../light.js';
 
 const BOX = [-210, -350, 430, 790], CARS = 10; // the light map covers this much ground: west, north, width, depth
@@ -73,14 +73,9 @@ export async function build(ctx) {
 
   /* ---------- Big air ---------- */
   const pond = (() => { // a lily pond to jump, and the frog who lives in it
-    const J = jumpAt(T, 4), i = T.next(J.lip, Math.round(J.len / 2)), x = T.x[i], z = T.z[i], g = new THREE.Group(), pads = [[-15, 6, 4.4], [-2, -9, 3.6], [11, 4, 4.8], [2, 9, 3.2]]; g.position.set(x, TOP, z); g.rotation.y = 0.2; stage.group.add(g); stage.add([S(rod(1, 0.3, 1, 56).scale(24, 1, 19), { c: 0x0a2a3a, r: 0.04, m: 0.3 }, 0, 0.1, 0), ...range(26, (k) => { const a = (k / 26) * TAU; return S(new THREE.IcosahedronGeometry(3 + (k % 3) * 0.6, 2).scale(1.1, 0.6, 0.9), { ...STONE, c: [0x8a8f98, 0x757b86, 0x9a9ea4][k % 3] }, Math.cos(a) * 25, 0.4, Math.sin(a) * 20, 0, k); }), ...pads.flatMap(([a, b, q], k) => [S(new THREE.CylinderGeometry(q, q * 0.94, 0.3, 30, 1, false, 0.3, TAU - 0.6), { c: 0x3f9a4a, r: 0.5 }, a, 0.42, b, 0, k * 1.7), ...(k % 2 ? range(7, (j) => S(ball(0.9, 9, 7).scale(0.5, 1.2, 0.34), { c: 0xff9ad0, r: 0.5, e: GLOW.indicator }, a + Math.cos(j * 0.9) * 0.9 - 1.2, 1.1, b + Math.sin(j * 0.9) * 0.9, 0.3, j)) : [])])], { parent: g }); lights.push([x, z, 46, 0x4ac8ff]);
+    const J = jumpAt(T, 4), i = T.next(J.lip, Math.round(J.len / 2)), x = T.x[i], z = T.z[i], g = new THREE.Group(), pads = [[-15, 6, 4.4], [-2, -9, 3.6], [11, 4, 4.8], [2, 9, 3.2]]; g.position.set(x, TOP, z); g.rotation.y = 0.2; stage.group.add(g); stage.add([S(rod(1, 0.3, 1, 56).scale(24, 1, 19), { c: 0x0a2a3a, r: 0.04, m: 0.3 }, 0, 0.1, 0), ...range(26, (k) => (k / 26) * TAU).filter((a) => { const p = Math.cos(a) * 25, q = Math.sin(a) * 20, wx = x + Math.cos(0.2) * p + Math.sin(0.2) * q, wz = z - Math.sin(0.2) * p + Math.cos(0.2) * q; for (let j = -45; j < J.len + 45; j++) { const s = T.next(J.lip, j); if (!T.gap[s] && Math.hypot(T.x[s] - wx, T.z[s] - wz) < 13.6) return false; } return true; /* none on the road */ }).map((a, k) => { return S(new THREE.IcosahedronGeometry(3 + (k % 3) * 0.6, 2).scale(1.1, 0.6, 0.9), { ...STONE, c: [0x8a8f98, 0x757b86, 0x9a9ea4][k % 3] }, Math.cos(a) * 25, 0.4, Math.sin(a) * 20, 0, k); }), ...pads.flatMap(([a, b, q], k) => [S(new THREE.CylinderGeometry(q, q * 0.94, 0.3, 30, 1, false, 0.3, TAU - 0.6), { c: 0x3f9a4a, r: 0.5 }, a, 0.42, b, 0, k * 1.7), ...(k % 2 ? range(7, (j) => S(ball(0.9, 9, 7).scale(0.5, 1.2, 0.34), { c: 0xff9ad0, r: 0.5, e: GLOW.indicator }, a + Math.cos(j * 0.9) * 0.9 - 1.2, 1.1, b + Math.sin(j * 0.9) * 0.9, 0.3, j)) : [])])], { parent: g }); lights.push([x, z, 46, 0x4ac8ff]);
     const f = new THREE.Group(); g.add(f); stage.add([frog()], { parent: f }); f.scale.setScalar(2.6); let t = 0; return (dt) => { t += dt; const n = Math.floor(t / 1.5), q = Math.min(1, (t / 1.5 - n) / 0.4), [ax, az] = pads[n % 4], [bx, bz] = pads[(n + 1) % 4]; f.position.set(ax + (bx - ax) * q, 0.5 + Math.sin(q * Math.PI) * 7, az + (bz - az) * q); f.rotation.y = Math.atan2(bx - ax, bz - az); };
   })();
-  launcher(stage, 27, (f) => { // squashed flat by the first car over it, and up it comes
-    const cap = new THREE.Group(), stalk = new THREE.Group(); f.add(cap, stalk); for (const g of [cap, stalk]) g.position.z = 6; stage.add([S(rod(3.4, 1, 4.2, 26), { c: 0xe8dcc4, r: 0.8 }, 0, 0.5, 0)], { parent: stalk });
-    stage.add([S(new THREE.SphereGeometry(1, 48, 18, 0, TAU, 0, HALF).scale(10.4, 6.4, 7.6), { c: 0xe8281e, r: 0.35, e: GLOW.inner }), S(rod(10.2, 0.5, 9.4, 48).scale(1, 1, 0.73), { c: 0xf0dcc0, r: 0.8 }, 0, -0.1, 0), ...range(13, (k) => { const a = k * 2.4, q = 0.2 + (k / 13) * 0.68, y = Math.sqrt(1 - q * q); return S(ball(1.05 - (k % 3) * 0.2, 12, 8).scale(1, 0.5, 1), { c: 0xfff2dc, r: 0.6, e: GLOW.indicator }, Math.cos(a) * q * 10.4, y * 6.4, Math.sin(a) * q * 7.6); })], { parent: cap });
-    return (k) => { const up = Math.max(0, k); cap.position.y = 0.2 + up * 6; cap.scale.set(1 + up * 0.08, 0.1 + up * 0.95 + Math.min(0, k) * 0.05, 1 + up * 0.08); stalk.scale.y = Math.max(0.05, up * 6.4); };
-  }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('neon', { ...e, y: e.y + 2 }, 16, 11, 8); if (race) { sound.one('toadstool', 0.8 * near, pan, 1); if (mine) shake(0.7); } });
   { const J = jumpAt(T, 27); lights.push([T.x[J.lip], T.z[J.lip], 60, 0xff6a4a]); }
 
   /* ---------- Through things ---------- */

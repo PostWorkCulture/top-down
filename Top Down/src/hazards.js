@@ -193,7 +193,7 @@ class Lost {
 // which pieces are out, because the same track is used again for the next race.
 class Slice {
   constructor(T, D, play) {
-    this.T = T; this.play = play; this.D = D = { len: 26, left: 1, warn: 100, ramp: 14, up: 1.5, ...D }; const n = T.n, i = (this.i = spot(T, D)), half = D.len >> 1; this.off = i >= n; if (this.off) return;
+    this.T = T; this.play = play; this.D = D = { len: 12, left: 1, warn: 100, ramp: 14, up: 1, ...D }; const n = T.n, i = (this.i = spot(T, D)), half = D.len >> 1; this.off = i >= n; if (this.off) return;
     if (!Object.hasOwn(T, 'cuts')) T.cuts = new Map(); T.cuts.get(i)?.reset(); T.cuts.set(i, this);
     this.J = { lip: (i - half + n) % n, land: (i + half) % n, len: half * 2, help: true }; this.x = T.x[i]; this.y = T.y[i]; this.z = T.z[i]; this.at = Array.from({ length: half * 2 - 1 }, (_, k) => (this.J.lip + 1 + k) % n);
     // A ramp up to each side of the hole: [sample, how high at the end of it]

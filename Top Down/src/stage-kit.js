@@ -159,9 +159,8 @@ export class Stage {
       parts: [group], finish: party, height: (x, z) => top.height(x, z), models: { mat: this.kit, ownRoads: true, ...models },
       stand: stand || ((x, z) => T.lay(x, z) > -900 && !top.blocked(x, z, 1.2) && top.road(x, z) > 0.2 && !T.solids.some((q) => (q.r ? Math.hypot(x - q.x, z - q.z) < q.r + 1 : Math.hypot(x - q.x, z - q.z) < Math.hypot(q.w, q.d) / 2))),
       dress: (play) => { const H = play.things.hazards; this.hazards = H; if (H) for (const q of H.list) if (machines[q.look || q.kind]) this.moves.push([q, machines[q.look || q.kind](q, this)]); return [new THREE.Group(), ...(dress?.(play) || [])]; },
-      update: (dt, at) => { focus.copy(at.focus); party.update(dt, at); for (const [H, f] of this.moves) f?.(dt, H, at); for (const L of this.launchers || []) L.update(dt); for (const f of this.ticks || []) f(dt, at); this.hear(at); update?.(dt, at); }, ...more,
-      flings: (e) => e.kind === 'spring' && (this.launchers || []).some((L) => Math.hypot(L.x - e.x, L.z - e.z) < 30), // this one makes its own noise
-      happen: (e, o) => { if (e.type === 'boing' && e.kind === 'spring') for (const L of this.launchers || []) if (Math.hypot(L.x - e.x, L.z - e.z) < 30) L.fire(e, { ...o, near: Math.max(0.12, o.k) * (o.mine ? 1 : 0.45) }); happen?.(e, o); },
+      update: (dt, at) => { focus.copy(at.focus); party.update(dt, at); for (const [H, f] of this.moves) f?.(dt, H, at); for (const f of this.ticks || []) f(dt, at); this.hear(at); update?.(dt, at); }, ...more,
+      happen: (e, o) => happen?.(e, o),
     };
   }
 }

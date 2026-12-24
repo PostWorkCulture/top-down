@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shape as S, put, picture, range, rbox, ball, rod, ring, lathe, tube, slab, grid, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, tunnel, along, poster, text, frameAt, plank, boxAt, carve, join } from '../stage-kit.js';
 import { RED, BLUE, CREAM, PINE, OAK, DARK, WHITE, INKY, YELLOW, GREEN, BRASS, STEEL, PAINTS, GLASS, KINDS, SOLIDS, crowd, crowdColors, beetle, props, breaks, domino, knob, hand, pail } from './maze-things.js';
-import { launcher, flap, stack as pile, jumpAt } from '../launch.js';
+import { stack as pile, jumpAt } from '../launch.js';
 import { ADDS } from '../light.js';
 
 const LOW = -15, BOARD = -0.4;
@@ -64,8 +64,6 @@ export async function build(ctx) {
   }
 
   /* ---------- Big air ---------- */
-  launcher(stage, 23, flap(stage, { d: 26, turn: 0.6, y: 0.2, at: 1, shapes: () => [S(rbox(18.6, 0.7, 26, 0.3, 2), { c: 0xe0b06a, r: 0.6, g: 'wood' }, 0, 0.1, 13), ...range(12, (k) => S(rbox(k % 4 ? 2 : 4.4, 0.1, 0.4, 0.03, 1), INKY, -9 + (k % 4 ? 1 : 2.2), 0.5, 1.6 + k * 2.1)), S(rbox(18.8, 0.9, 1.6, 0.3, 2), RED, 0, 0.1, 25.2)], base: () => [-1, 1].map((s) => S(rod(3.6, 3.4, 3.6, 30, 1).rotateZ(HALF), BLUE, s * 11.4, 0.4, 7)) }),
-    (e, { sound, near, pan, burst, race, shake, mine }) => { burst('star1', { ...e, y: e.y + 2 }, 14, 12, 7); if (race) { sound.one('seesaw', 0.8 * near, pan, 1); if (mine) shake(0.8); } });
   pile(stage, 24, 25, { high: 7.2, long: 15, looks: PAINTS.map((q) => (typeof q === 'object' ? q : { c: q, r: 0.4 })), layer: (w, h, d, look, k) => [-1, 1].flatMap((s) => { const c = [RED, BLUE, YELLOW, GREEN][(k + (s > 0 ? 1 : 0)) % 4]; return [S(rbox(w / 2 - 0.2, h - 0.2, d - 0.3, 0.8, 3), CREAM, s * w * 0.25, 0, 0), S(rbox(0.3, h * 0.7, d * 0.72, 0.1, 1), c, s * (w / 2 - 0.02), 0, 0), S(rbox(0.3, h * 0.44, d * 0.42, 0.1, 1), CREAM, s * (w / 2 + 0.06), 0, 0), S(rbox(w * 0.36, h * 0.7, 0.6, 0.15, 1), c, s * w * 0.25, 0, d / 2 + 0.1), S(rbox(w * 0.2, h * 0.42, 0.6, 0.15, 1), CREAM, s * w * 0.25, 0, d / 2 + 0.3)]; }) });
 
   /* ---------- Through things ---------- */

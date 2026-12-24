@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shape as S, join, put, range, rbox, ball, rod, ring, lathe, curvy, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, slides, rolls } from '../stage-kit.js';
-import { launcher, pad, jumpAt } from '../launch.js';
+import { jumpAt } from '../launch.js';
 import { easyParty, folk, bridge, evening, inGap, GOLD } from './warm-kit.js';
 
 const eve = evening('vec3(1.06,1.03,.94)', 'vec3(1.14,.84,.56)'), CREAM = { c: 0xf2e8d0, r: 0.8 }, RED = { c: 0xd8382e, r: 0.35 }, YEL = { c: 0xf2b632, r: 0.5 }, CRUST = { c: 0xc98a46, r: 0.85, g: 'crumb' }, WICKER = { c: 0xb98548, r: 0.9, g: 'wood' }, LEAF = { c: 0x4f9a3a, r: 0.6 }, DARK = { c: 0x1c1a1e, r: 0.3 };
@@ -47,7 +47,6 @@ export async function build(ctx) {
   bridge(stage, T.branches[0], { c: 0xd9a05c, mark: 0xb8783a, every: 7, r: 0.85, g: 'crumb', leg: YEL });
 
   /* ---------- The jam jar and the sandwich ---------- */
-  launcher(stage, 2, pad(stage, { rise: 5, tilt: 0.3, coils: 1, at: 7, coil: GOLD, top: () => [S(rod(9.4, 1.4, 9.4, 48), RED, 0, -0.2, 0), S(rod(8.6, 0.4, 8.6, 48), { c: 0xf2e8d0, r: 0.5 }, 0, 0.6, 0), S(ring(5.6, 0.4, 44, 6).rotateX(HALF), RED, 0, 0.8, 0), ...range(30, (k) => S(rbox(0.7, 1.4, 0.4, 0.15, 1), RED, Math.cos((k / 30) * TAU) * 9.5, -0.2, Math.sin((k / 30) * TAU) * 9.5, 0, HALF - (k / 30) * TAU))] }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('star1', { ...e, y: e.y + 1 }, 6, 8, 8); if (race) { sound.one('lid', 0.85 * near, pan, 1); if (mine) shake(0.6); } });
   { const [x, z, a] = inGap(T, jumpAt(T, 2))(0.5), bread = (y) => S(rbox(26, 2, 24, 1, 4), { c: (px, py, pz) => (Math.max(Math.abs(px) - 13, Math.abs(pz) - 12) > -1.4 ? 0xb8783a : 0xf0dcb0), r: 0.9, g: 'crumb' }, 0, y, 0); stage.add(put([bread(1), S(rbox(24.4, 1, 22.6, 0.5, 3), { c: 0xb81c30, r: 0.12 }, 0, 2.4, 0), ...range(9, (k) => S(ball(1, 12, 8).scale(1.5, 0.8, 1.2), { c: 0xb81c30, r: 0.12 }, Math.cos(k * 0.7) * 12.2, 2, Math.sin(k * 0.7) * 11.4)), bread(3.8)], x, -0.4, z, a)); }
 
   /* ---------- On the move ---------- */
