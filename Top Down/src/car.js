@@ -9,23 +9,26 @@ import { wheelGeometry } from './cars/wheels.js';
 export { STYLES };
 const SIZE = 1.1; // of the drawn car, against the units it was designed in
 
-const shapes = [], arts = [];
+const shapes = [], panes = [], arts = [];
 const styleGeometry = (k) => {
   if (!shapes[k]) {
-    const K = new Kit(), S = STYLES[k], H = S.H, { skin, lips } = H.skin();
+    const K = new Kit(), G = new Kit(), S = STYLES[k], H = S.H, { skin, lips, glass } = H.skin();
     K.paint(skin, { crease: H.hard ? 0.12 : 0.55 }).dark(lips).dark([box(H.x1 - H.x0 - 0.5, 0.1, Math.min(1.2, H.side(0, H.S(0)) * 1.6), 0.03, (H.x1 + H.x0) / 2, H.S(0) + 0.04, 0), ...[1, -1].flatMap((z) => H.arches.filter((q) => !q.bare).map((q) => cyl(Math.min(q.ra + 0.015, H.R(q.x) - q.r - 0.05), 0.1, q.x, q.r, z * 0.5, 'z', 18)))], { c: 0x040405 });
-    S.build(K, H); shapes[k] = K.done();
+    G.pane(glass, ...(S.tint || [])); S.build(K, H, G); shapes[k] = K.done(); panes[k] = G.list.length ? G.done() : null;
   }
   return shapes[k];
 };
+const styleGlass = (k) => (styleGeometry(k), panes[k]);
 const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base); STYLES[k].art(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
 
 const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
-function material(envMap) {
+// two: both faces are drawn, the inner ones as dark trim, so you can look in through the windows.
+function material(envMap, two = false) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1, envMap, envMapIntensity: 0.5 });
-  // uMix: colour shift, wear and dirt, strength of the lights, gloss. uAnim: time, how far
+  if (two) { m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; m.forceSinglePass = true; }
+  // uMix: colour shift, wear and dirt, strength of the lights, gloss. uPaint: sparkle in the paint, depth of the relief. uAnim: time, how far
   // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z.
-  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() } };
+  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -46,22 +49,26 @@ function material(envMap) {
       else if (mk > 3.5) { float w = aMove.x; transformed.xz += w * (uLean + vec2(sin(uAnim.x*2.6 + aMove.y), cos(uAnim.x*2.1 + aMove.y)) * .12); transformed.y -= w * length(uLean) * .3; }
       else if (mk > .5) transformed = turn * (transformed - aMove.xyz) + aMove.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vHot; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase;
+      varying float vHot; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin, uBump; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase; uniform vec2 uPaint;
       float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ return n3(p)*.55 + n3(p*2.1)*.27 + n3(p*4.3)*.18; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 fin = vec3(vFx.z, vFx.w, 0.); float worn = 0., tail = 0.;
+      vec3 fin = vec3(vFx.z, vFx.w, 0.); float worn = 0., tail = 0., hgt = .5, inner = gl_FrontFacing ? 0. : 1., pxl = length(fwidth(vP));
       { vec3 n = normalize(vNo), a = abs(n);
         if (vFx.x > .5) { // the artwork, from above, the side or the end this part faces
           float u = (vP.x + 3.) / 6., v = ${HEIGHT}, s = smoothstep(-.03, .03, a.z - max(n.y*.95, a.x*1.05)), e = smoothstep(-.03, .03, a.x - max(n.y*.95, a.z*.95));
           vec2 T = vec2(u, 1. - (vP.z + 1.5)/v), F = vec2(u, 1. - ((n.z > 0. ? 5.25 : 7.5) - vP.y + uBase)/v), E = vec2((n.x > 0. ? 1.5 - vP.z : 4.5 + vP.z) / 6., 1. - (9.75 - vP.y + uBase)/v);
           vec3 art = mix(mix(texture2D(uArt, T).rgb, texture2D(uArt, F).rgb, s), texture2D(uArt, E).rgb, e); fin = mix(mix(texture2D(uFin, T).rgb, texture2D(uFin, F).rgb, s), texture2D(uFin, E).rgb, e);
           tail = e * step(n.x, 0.);
+          // Relief: grooves and hollows are darker at the bottom, and tilt the light (see the normal, below).
+          hgt = mix(mix(texture2D(uBump, T).r, texture2D(uBump, F).r, s), texture2D(uBump, E).r, e); art *= mix(.5, 1., smoothstep(.08, .46, hgt));
           // Colour shift: painted panels turn towards a second colour as they curve away.
           float edge = pow(1. - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0., 1.), 2.);
           diffuseColor.rgb *= mix(art, uFlop * (.25 + dot(art, vec3(.6))), edge * uMix.x * step(.06, fin.r) * step(fin.r, .5) * (1. - fin.b));
         }
+        // Woven carbon: on parts marked for it, and wherever the artwork calls for carbon.
+        if (vFx.x > .5 ? abs(fin.g - .25) < .05 && abs(fin.r - .4) < .06 : vFx.x > .4) { vec2 q = (a.y > a.x && a.y > a.z ? vP.xz : a.x > a.z ? vP.zy : vP.xy) * 31.; q = vec2(q.x + q.y, q.x - q.y); vec2 c = floor(q), f = abs(fract(q) - .5); diffuseColor.rgb *= mix(1., .45 + 2.2 * (mod(c.x + c.y, 2.) < .5 ? .5 - f.y : .5 - f.x), smoothstep(.016, .006, pxl)); }
         if (uMix.y > 0. && vFx.y < .5 && fin.b < .1) { // chips, rust and dust, heavier low down
           float f1 = fb(vP*5.2 + 7.), f2 = fb(vP*vec3(13.,3.5,13.) + 3.), low = smoothstep(1.1, .3, vP.y), k = mix(.78, .55, uMix.y);
           worn = smoothstep(k, k + .07, f1*.6 + f2*.4 + low*.12) * step(.06, fin.r);
@@ -69,7 +76,16 @@ function material(envMap) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15,.12,.092), smoothstep(.8, .2, vP.y) * (.1 + .6*f2) * uMix.y);
           fin = vec3(mix(fin.r, .85, max(worn, low*.4*uMix.y)), fin.g * (1. - worn*.8), 0.);
         }
-        if (vFx.y > 2.5) diffuseColor.rgb *= vFx.y > 4.5 ? 0. : .3; }`)
+        if (vFx.y > 2.5) diffuseColor.rgb *= vFx.y > 4.5 ? 0. : .3;
+        if (inner > .5) { diffuseColor.rgb = vec3(.014, .014, .016); fin = vec3(.9, 0., 0.); hgt = .5; } }`)
+      .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+      if (inner < .5) {
+        vec2 dH = vec2(dFdx(hgt), dFdy(hgt)) * uPaint.y;
+        if (abs(dH.x) + abs(dH.y) > 0.) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); clearcoatNormal = normal; }
+        // Flecks of metal under the lacquer, each catching the light its own way. Too fine to show from the race camera.
+        float fl = uPaint.x * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * (1. - fin.b) * (1. - worn) * smoothstep(.02, .006, pxl);
+        if (fl > 0.) { vec3 c = floor(vP * 240.); normal = normalize(normal + (vec3(h3(c), h3(c + 17.3), h3(c + 31.7)) - .5) * fl); }
+      }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fin.r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fin.g;')
       .replace('#include <emissivemap_fragment>', `
         if (vFx.y > 4.5) totalEmissiveRadiance += vColor.rgb * 3.4;
@@ -80,14 +96,28 @@ function material(envMap) {
         totalEmissiveRadiance += diffuseColor.rgb * fin.b * mix(uMix.z, uBrake * .7, tail);
         if (vHot > .001) { // tyres heating up in a speed boost: only the rubber, hottest on the tread
           float rr = length(vP.xy), rubber = step(max(vColor.r, max(vColor.g, vColor.b)), .03) * step(vFx.w, .1) * smoothstep(.2, .3, rr), ember = .72 + .28 * n3(vP * 9.);
-          totalEmissiveRadiance += mix(vec3(.75, .07, .004), vec3(1.5, .42, .035), vHot) * vHot * rubber * ember * mix(.22, 1., smoothstep(.4, .495, rr)); }`)
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.5, vFx.x) * uMix.w * (1. - worn) * (fin.r < .06 ? .3 : fin.r > .5 ? .15 : 1.);')
+          totalEmissiveRadiance += mix(vec3(.75, .07, .004), vec3(1.5, .42, .035), vHot) * vHot * rubber * ember * mix(.22, 1., smoothstep(.4, .495, rr)); }
+        totalEmissiveRadiance *= 1. - inner;`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.4, vFx.x) * (1. - inner) * uMix.w * (1. - worn) * (fin.r < .06 ? .3 : fin.r > .5 ? .15 : 1.);')
       // Keep sunlit paint just under the glow threshold, so only lamps, flames and the odd glint bloom.
       .replace('#include <opaque_fragment>', `{ vec3 lit = max(outgoingLight - totalEmissiveRadiance, 0.); float l = max(lit.r, max(lit.g, lit.b)), k = l > .72 ? .72 + (1. - exp(-(l - .72) * .85)) * .62 : l; outgoingLight = lit * (k / max(l, .001)) + totalEmissiveRadiance; }
       #include <opaque_fragment>`);
   };
   return m;
 }
+// Windows and lamp covers: clear, and brightest where they catch the light. Each part's colour is its tint, and its roughness how far it hides what is behind.
+function glazing(envMap) {
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, envMap, envMapIntensity: 1.3, transparent: true, depthWrite: false, premultipliedAlpha: true });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying float vClear;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClear = aFx.z;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vClear;')
+      .replace('#include <opaque_fragment>', `{ float rim = pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.), 3.), a = mix(vClear, 1., rim * .6); vec3 shine = min(totalSpecular, vec3(.45));
+        outgoingLight = totalDiffuse * a + shine; diffuseColor.a = clamp(a + max(shine.r, max(shine.g, shine.b)), 0., 1.); }
+      #include <opaque_fragment>`).replace('#include <premultiplied_alpha_fragment>', '');
+  };
+  return m;
+}
+const nothing = new THREE.BufferGeometry();
 // A wheel that can glow: the same mesh data, with a heat for each one drawn.
 function warm(g, n) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aHot', a); return q; }
 // Tyres glow orange in a speed boost, and cool off as it runs out.
@@ -132,12 +162,13 @@ function embers() {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Fleet {
-  constructor(cars, envMap) {
-    this.root = new THREE.Group();
+  // glass: false leaves the windows out, for the ghost.
+  constructor(cars, envMap, { glass = true } = {}) {
+    this.root = new THREE.Group(); this.clear = glass ? glazing(envMap) : null;
     this.models = cars.map((c) => {
-      const root = new THREE.Group(), body = new THREE.Mesh(styleGeometry(c.style || 0), material(envMap));
+      const root = new THREE.Group(), body = new THREE.Mesh(styleGeometry(c.style || 0), material(envMap, true)), pane = this.clear && new THREE.Mesh(nothing, this.clear); if (pane) { pane.visible = false; body.add(pane); }
       root.rotation.order = 'YZX'; root.scale.setScalar(SIZE); body.castShadow = body.receiveShadow = true; root.add(body); this.root.add(root);
-      return { root, body, style: -1, air: 0, squash: 0, roll: 0, rollV: 0, dive: 0, diveV: 0, leanX: 0, leanXV: 0, leanZ: 0, leanZV: 0, lastV: 0, acc: 0, spin: 0, steer: 0, turbo: 0, pop: 0, rest: 0, lift: 0, t: Math.random() * 50, gear: 0 };
+      return { root, body, pane, style: -1, air: 0, squash: 0, roll: 0, rollV: 0, dive: 0, diveV: 0, leanX: 0, leanXV: 0, leanZ: 0, leanZV: 0, lastV: 0, acc: 0, spin: 0, steer: 0, turbo: 0, pop: 0, rest: 0, lift: 0, t: Math.random() * 50, gear: 0 };
     });
     this.glow = underglow(); this.glow.renderOrder = 1.8; this.glow.visible = false; this.root.add(this.glow); this.wheels = {}; this.embers = embers(); this.embers.renderOrder = 1.9; this.embers.position.y = 0.08; this.embers.visible = false; const own = cars.findIndex((c) => !c.id); if (own >= 0) this.models[own].root.add(this.embers);
     for (const type of new Set(STYLES.map((S) => S.tyre))) {
@@ -159,7 +190,7 @@ export class Fleet {
   update(i, c, dt) {
     const M = this.models[i], { root, body } = M, fx = body.material.userData, S = STYLES[c.style];
     if (M.style !== c.style) {
-      M.style = c.style; body.geometry = styleGeometry(c.style); [fx.uArt.value, fx.uFin.value] = styleArt(c.style); fx.uFlop.value.set(S.flop); fx.uMix.value.set(...S.mix); fx.uBase.value = S.base || 0; this.sort();
+      M.style = c.style; body.geometry = styleGeometry(c.style); [fx.uArt.value, fx.uFin.value, fx.uBump.value] = styleArt(c.style); fx.uPaint.value.x = S.flake || 0; fx.uFlop.value.set(S.flop); if (M.pane) { const g = styleGlass(c.style); M.pane.visible = !!g; M.pane.geometry = g || nothing; } fx.uMix.value.set(...S.mix); fx.uBase.value = S.base || 0; this.sort();
       if (S.glow) { root.add(this.glow); this.glow.visible = true; this.glow.material.uniforms.uC.value.set(S.glow); } else if (this.glow.parent === root) this.glow.visible = false;
     }
     M.t += dt; const acc = dt > 0 ? (c.speed - M.lastV) / dt : 0; M.lastV = c.speed; M.acc += (clamp(acc, -60, 60) - M.acc) * Math.min(1, dt * 20);
@@ -208,7 +239,7 @@ export class Fleet {
     }
     wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
   }
-  dispose() { this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) M.body.material.dispose(); for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
+  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) M.body.material.dispose(); for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
 }
 
 // Pictures of each car for the menu: transparent, with a soft shadow, lit like the race.

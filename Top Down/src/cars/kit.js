@@ -29,6 +29,8 @@ export const fin = (pts, t, z = 0, b = 0.01) => slab(shape(pts), t, b).translate
 export const plate = (pts, t, y = 0, b = 0.008) => slab(shape(pts), t, b).rotateX(Math.PI / 2).translate(0, y, 0);
 // Rounds off an outline drawn as a few points.
 export const soften = (pts, n = 30) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'catmullrom', 0.5).getPoints(n).slice(0, -1).map((p) => [p.x, p.y]);
+// Turns a surface to face the other way.
+export const flipped = (g) => { const q = g.index ? g : g.toNonIndexed(), i = q.index ? q.index.array : null; if (i) for (let k = 0; k < i.length; k += 3) { const a = i[k]; i[k] = i[k + 1]; i[k + 1] = a; } else { const p = q.attributes.position.array; for (let k = 0; k < p.length; k += 9) for (let j = 0; j < 3; j++) { const a = p[k + j]; p[k + j] = p[k + 3 + j]; p[k + 3 + j] = a; } } return q; };
 export const mirror = (pts, s) => pts.map(([x, z]) => [x, z * s]);
 export const studs = (pts, r = 0.022) => pts.map((p) => new THREE.OctahedronGeometry(r).translate(...p));
 // A coil spring wound round the line from a to b.
@@ -61,7 +63,7 @@ export const MOVE = {
 };
 
 // Collects parts with their look. Everything ends up in one mesh:
-// aFx   = paint (1 wears the artwork, 0.3 takes the wheel colour), light, roughness, metal
+// aFx   = paint (1 wears the artwork, 0.45 is woven carbon, 0.3 takes the wheel colour), light, roughness, metal
 // aMove = how it moves
 export class Kit {
   constructor() { this.list = []; }
@@ -84,7 +86,9 @@ export class Kit {
   paint(g, o) { return this.add(g, { paint: 1, ...o }); }
   tint(g, c, o) { return this.add(g, { c, rough: 0.4, ...o }); }
   dark(g, o) { return this.add(g, { c: 0x0c0c0e, rough: 0.7, ...o }); }
-  carbon(g, o) { return this.add(g, { c: 0x0e0f12, rough: 0.34, metal: 0.3, ...o }); }
+  carbon(g, o) { return this.add(g, { c: 0x1b1d22, paint: 0.45, rough: 0.3, metal: 0.3, ...o }); } // woven, under lacquer
+  // Glass, for the kit that holds a car's windows: c is its tint, a how far it hides what is behind it.
+  pane(g, c = 0x0a1016, a = 0.45) { return this.add(g, { c, rough: a, crease: 0.9 }); }
   iron(g, o) { return this.add(g, { c: 0x24252a, rough: 0.5, metal: 0.7, ...o }); }
   steel(g, o) { return this.add(g, { c: 0x6e6d6a, rough: 0.42, metal: 0.9, ...o }); }
   chrome(g, o) { return this.add(g, { c: 0xb4b8c0, rough: 0.2, metal: 0.95, ...o }); }

@@ -3,16 +3,21 @@ import { Kit, TAU, box, cone, cyl, plate, range, ring, sweep, tube } from './kit
 
 // The wheels. Each is drawn with a radius of 0.5 and its outer face towards +Z, then scaled to fit
 // its car. Parts marked `rim` take the car's own wheel colour.
-//   bead: radius of the rim   R: of the tread   tread: block (gravel), lug (tractor) or none (road)
-const TYRES = { rally: [0.3, 0.465, 'block'], drag: [0.29, 0.5], wire: [0.39, 0.5], petal: [0.31, 0.46, 'block'], buggy: [0.25, 0.45, 'lug'], monster: [0.2, 0.445, 'lug'], dish: [0.35, 0.5], turbine: [0.37, 0.5], mesh: [0.375, 0.5], slick: [0.3, 0.5] };
+//   bead: radius of the rim   R: of the tread   tread: block (gravel), lug (tractor), a number of grooves (road) or none (slick)
+//   mark: colour of the maker's lettering on the sidewall
+const TYRES = { rally: [0.3, 0.465, 'block', 0x8e8f92], drag: [0.29, 0.5, 2, 0xe6e4dc], wire: [0.39, 0.5, 4, 0x6a6b6e], petal: [0.31, 0.46, 'block', 0x8a7448], buggy: [0.25, 0.45, 'lug'], monster: [0.2, 0.445, 'lug', 0x9a9b9e], dish: [0.35, 0.5, 3, 0xdcdad2], turbine: [0.37, 0.5, 3], mesh: [0.375, 0.5, 3, 0x77787b], slick: [0.3, 0.5] };
 const kinds = {};
 export function wheelGeometry(kind) {
   if (kinds[kind]) return kinds[kind];
-  const K = new Kit(), [bead, R, tread] = TYRES[kind], rim = { paint: 0.3, rough: 0.26, metal: 0.8 }, black = { c: 0x0b0b0d, rough: 0.5, metal: 0.4 };
+  const K = new Kit(), [bead, R, tread, mark] = TYRES[kind], rim = { paint: 0.3, rough: 0.26, metal: 0.8 }, black = { c: 0x0b0b0d, rough: 0.5, metal: 0.4 };
   const round = (n, fn, a = 0) => range(n, (k) => fn(k).rotateZ(((k + a) / n) * TAU)), disc = (r, z, n = 28) => new THREE.CircleGeometry(r, n).translate(0, 0, z);
   const turned = (pts, n = 36) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), n).rotateX(Math.PI / 2); // [radius, z], working outwards across the outer face
   // The tyre, with a bulging sidewall. Only plain rubber glows when it gets hot.
-  K.dark(turned([[bead, 0.125], [bead + 0.025, 0.165], [(bead + R) / 2, 0.182], [R - 0.05, 0.172], [R - 0.012, 0.14], [R, 0.1], [R, -0.1], [R - 0.012, -0.14], [R - 0.05, -0.172], [(bead + R) / 2, -0.182], [bead + 0.025, -0.165], [bead, -0.14]]), { rough: 0.88 });
+  const cuts = tread > 0 ? range(tread, (k) => { const z = (((tread - 1) / 2 - k) * 0.17) / tread, g = 0.011; return [[R, z + g + 0.002], [R - 0.02, z + g], [R - 0.02, z - g], [R, z - g - 0.002]]; }).flat() : [];
+  K.dark(turned([[bead, 0.125], [bead + 0.025, 0.165], [(bead + R) / 2, 0.182], [R - 0.05, 0.172], [R - 0.012, 0.14], [R, 0.1], ...cuts, [R, -0.1], [R - 0.012, -0.14], [R - 0.05, -0.172], [(bead + R) / 2, -0.182], [bead + 0.025, -0.165], [bead, -0.14]]), { rough: 0.88 });
+  // The maker's name, top and bottom of the sidewall, and a rib to guard the rim
+  if (mark) K.add([0.45, 0.45 + Math.PI].map((a) => new THREE.RingGeometry((bead + R) / 2 - 0.004, (bead + R) / 2 + 0.03, 14, 1, a, 1.3).translate(0, 0, 0.1826)), { c: mark, rough: 0.9 });
+  K.dark(ring(bead + 0.034, 0.012, 0, 0, 0.166, 'z', 36, 5), { rough: 0.8 });
   if (tread === 'block') K.dark([round(16, () => box(0.085, 0.07, 0.15, 0.012, 0, R + 0.005, 0.092, 0, 0.3)), round(16, () => box(0.085, 0.07, 0.15, 0.012, 0, R + 0.005, -0.092, 0, -0.3), 0.5)], { rough: 0.92 });
   if (tread === 'lug') K.dark([round(13, () => box(0.08, 0.1, 0.215, 0.014, 0, R, 0.09, 0, 0.5)), round(13, () => box(0.08, 0.1, 0.215, 0.014, 0, R, -0.09, 0, -0.5))], { rough: 0.92 });
   // Behind the spokes: the barrel, then a brake disc where one would show
