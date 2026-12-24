@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { COLOR } from './ui/icons.js';
 import { GEAR } from './gear.js';
 
@@ -11,7 +10,6 @@ const flat = 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = pro
 
 // A shape cut out of a flat outline, about 2 across
 const QUERY = 'M-5.8-4.1C-5.8-8-3.1-10.4.3-10.4 3.800-10.4 6.300-8.100 6.300-5 6.300-2.500 4.900-1.200 3.500-.1 2.400.8 2.100 1.400 2.100 2.900H-2C-2 .200-1.300-1.200.300-2.500 1.500-3.500 2.100-4 2.100-5 2.100-6 1.300-6.700.200-6.700-1-6.700-1.700-5.800-1.700-4.100ZM2.500 7.100A2.500 2.500 0 1 1-2.500 7.100A2.500 2.500 0 1 1 2.500 7.100Z';
-const star = (R, r) => `M${Array.from({ length: 10 }, (_, k) => { const a = (k * Math.PI) / 5, l = k % 2 ? r : R; return `${(Math.sin(a) * l).toFixed(2)} ${(-Math.cos(a) * l).toFixed(2)}`; }).join('L')}Z`;
 function cut(d, depth, bevel, size = 0.108) {
   const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="${d}"/></svg>`);
   return flip(new THREE.ExtrudeGeometry(paths.flatMap((q) => SVGLoader.createShapes(q)), { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, -depth / 2).scale(size, -size, size));
@@ -45,26 +43,16 @@ export class GearView {
     const ink = std({ color: 0x151a3a, roughness: 0.45 }), white = std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.42 });
     const disc = new THREE.CylinderGeometry(1.5, 1.5, 0.4, 40).rotateX(Math.PI / 2), glow = new THREE.PlaneGeometry(6.4, 6.4).rotateX(-Math.PI / 2);
     const paint = (hex, k = 0.5) => std({ color: hex, emissive: hex, emissiveIntensity: k }), red = paint(COLOR.rocket);
-    const HUES = [COLOR.turbo, COLOR.rocket, COLOR.oil, COLOR.shock, COLOR.shield], DESIGN = {
-      // A coin with a question mark, and a rim in the colours of the five powers
-      coin: () => [[disc, ink], ...HUES.map((h, k) => [new THREE.TorusGeometry(1.62, 0.27, 12, 14, Math.PI * 0.4 - 0.05).rotateZ(k * Math.PI * 0.4 + Math.PI / 2), paint(h, 0.25)]), [cut(QUERY, 2.4, 0.4).translate(0, 0, 0.2), std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.16 })]],
-      // A toy capsule from a vending machine: a see-through top, and something shining inside
-      capsule: () => [[new THREE.SphereGeometry(1.62, 36, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), paint(0x7a35f0, 0.22)], [new THREE.SphereGeometry(1.62, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0xdff6ff, transparent: true, opacity: 0.2, roughness: 0.05, envMapIntensity: 0.9 })], [new THREE.CylinderGeometry(1.72, 1.72, 0.2, 40), paint(0xb48cff, 0.16)], [cut(star(11, 5.8), 3, 1.4, 0.1).rotateX(-0.45).translate(0, 0.42, 0), paint(0xffbf10, 0.3)]],
-      // A fat gold star
-      star: () => [[cut(star(16, 8.6), 3, 2.1), ink], [cut(star(12.6, 6.6), 6, 2), paint(0xffb40a, 0.22)]],
-      // The dice from the menu's random button
-      dice: () => { const pip = (x, y, z, ax) => { const g = new THREE.CylinderGeometry(0.29, 0.29, 0.1, 18); if (ax === 'x') g.rotateZ(Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); return g.translate(x, y, z); }, e = 0.68, w = 1.31, all = [];
-        for (const s of [1, -1]) { for (const [a, b] of [[0, 0], [e, e], [-e, -e], [e, -e], [-e, e]]) all.push(pip(a, b, w * s, 'z')); for (const [a, b] of [[0, 0], [e, e], [-e, -e]]) all.push(pip(a, w * s, b, 'y')); for (const [a, b] of [[e, e], [-e, -e], [e, -e], [-e, e]]) all.push(pip(w * s, a, b, 'x')); }
-        return [[new RoundedBoxGeometry(2.6, 2.6, 2.6, 5, 0.5), std({ color: 0xf4f4f6 })], [mergeGeometries(all), ink]]; },
-    }, LOOK = new URLSearchParams(location.search).get('sign') || 'coin', HUE = { coin: 0xaab4d8, capsule: 0xa06bff, star: 0xffc21a, dice: 0xaab4d8 }[LOOK];
-    const parts = DESIGN[LOOK](); this.look = LOOK;
+    // Every pickup is the same coin: a question mark, and a rim in the colours of the five powers.
+    const rim = [COLOR.turbo, COLOR.rocket, COLOR.oil, COLOR.shock, COLOR.shield].map((h, k) => [new THREE.TorusGeometry(1.62, 0.27, 12, 14, Math.PI * 0.4 - 0.05).rotateZ(k * Math.PI * 0.4 + Math.PI / 2), paint(h, 0.25)]);
+    const parts = [[disc, ink], ...rim, [cut(QUERY, 2.4, 0.4).translate(0, 0, 0.2), std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.28 })]];
 
     this.boxes = gear.boxes.map((b) => {
       const at = new THREE.Group(), coin = new THREE.Group();
-      for (const [g, m] of parts) { const q = new THREE.Mesh(g, m); q.castShadow = !m.transparent; coin.add(q); }
+      for (const [g, m] of parts) { const q = new THREE.Mesh(g, m); q.castShadow = true; coin.add(q); }
       const ring = new THREE.Mesh(glow, new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
-        uniforms: { uTime: uniforms.uTime, uC: { value: new THREE.Color(HUE) }, uPop: { value: 0 }, uOn: { value: 1 } }, vertexShader: flat,
+        uniforms: { uTime: uniforms.uTime, uC: { value: new THREE.Color(0xaab4d8) }, uPop: { value: 0 }, uOn: { value: 1 } }, vertexShader: flat,
         // A dashed ring that turns slowly. When taken, it bursts outwards.
         fragmentShader: `uniform float uTime, uPop, uOn; uniform vec3 uC; varying vec2 vU; void main(){
           float d = length(vU), a = atan(vU.y, vU.x), r = .58 + .4 * uPop, w = .055 * (1. + uPop);
@@ -104,7 +92,7 @@ export class GearView {
       if (B.had && !on) { B.gone = 0; } if (!B.had && on) { B.size = 0; B.v = 0; } B.had = on; B.gone += dt;
       if (on) {
         for (let k = 0; k < 2; k++) { const h = Math.min(dt, 0.05) / 2; B.v += ((1 - B.size) * 190 - B.v * 13) * h; B.size += B.v * h; } // springs up
-        coin.visible = true; coin.scale.setScalar(Math.max(0.01, B.size)); coin.position.y = b.y + 2.1 + Math.sin(t * 2.4 + n) * 0.22; if (this.look === 'dice') coin.rotation.set(t * 0.9 + n, t * 1.3 + n, 0); else if (this.look === 'capsule') coin.rotation.set(-0.35 + Math.sin(t * 1.9 + n) * 0.12, Math.sin(t * 1.7 + n * 1.3) * 0.5, 0.3 + Math.sin(t * 1.1 + n) * 0.1); else coin.rotation.set(TILT, Math.sin(t * 1.7 + n * 1.3) * 0.42, Math.sin(t * 1.1 + n) * 0.08);
+        coin.visible = true; coin.scale.setScalar(Math.max(0.01, B.size)); coin.position.y = b.y + 2.1 + Math.sin(t * 2.4 + n) * 0.22; coin.rotation.set(TILT, Math.sin(t * 1.7 + n * 1.3) * 0.42, Math.sin(t * 1.1 + n) * 0.08);
         B.ring.uPop.value = 0; B.ring.uOn.value = Math.min(1, Math.max(0, B.size));
       } else { // taken: leaps up, spins and vanishes
         const k = B.gone / 0.34; coin.visible = k < 1; if (k < 1) { coin.scale.setScalar(Math.max(0.01, (1 + 0.7 * k) * (1 - k ** 3))); coin.position.y = b.y + 2.1 + 3.4 * k; coin.rotation.set(TILT, k * 9, 0); }
