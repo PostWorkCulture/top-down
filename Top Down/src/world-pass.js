@@ -3,6 +3,11 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CALM, CALM_HEAD } from './calm.js';
 import { MIRROR, MIRROR_HEAD, SEARCH } from './mirror.js';
 
+// A surface with no direction of its own (the hair-thin end of a kerb rail has some) used to come out as "not a number".
+// One such dot spoils a whole square of the picture once calm.js reads the small copies: a black square on the ground.
+// Such a surface now faces the camera. The three checks further on (here, in calm.js and in mirror.js) are a second line.
+THREE.ShaderChunk.normal_fragment_begin = THREE.ShaderChunk.normal_fragment_begin.replace('vec3 normal = normalize( vNormal );', 'vec3 normal = dot( vNormal, vNormal ) > 1e-12 ? normalize( vNormal ) : vec3( 0.0, 0.0, 1.0 );');
+
 // Soft shade drifting across the ground. A map can bring its own: code that dims
 // `c` using the world position `w`, the time and the direction of the sun, and
 // anything else it needs in `head` (GLSL) and `uniforms`.
@@ -52,6 +57,7 @@ export class WorldPass extends Pass {
       fragmentShader: `${common} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${MIRROR_HEAD} ${head}
         void main(){
           vec4 px = texture2D(tColor, vUv); vec3 c = px.rgb, p = vp(vUv); float ao = 1.;
+          if (!(c.r + c.g + c.b < 1e6)) c = vec3(0.); // not a number: it would spread through the lens and the glow
           ${MIRROR} // polished and wet ground shows what stands on it (mirror.js)
           if (uAO > .5) { ao = 0.; float ws = 0.;
             for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec2 q = vUv + (vec2(x, y) - 1.5) / uRes; float w = 1. / (.04 + abs(vp(q).z - p.z)); ao += texture2D(tAO, q).r * w; ws += w; }

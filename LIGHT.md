@@ -112,6 +112,20 @@ A polished table top or a wet patch mirrors what stands on it: kerbs, walls, bot
 - A pale surface shows less of it than a dark one. Nothing comes out brighter than the thing it mirrors, so the ceiling above still holds.
 - It is on at the two best detail levels: `mirror` in `detail.js`. Set it to false there to drop it.
 
+## Shadows
+
+The sun's shadows are sharp where a thing touches the ground and softer the further the shadow falls from the thing that casts it. `Top Down/src/soft.js` does it.
+
+- `SOFT.spread` in `soft.js` sets how fast a shadow softens with height: 0.07 now. Higher is softer.
+- Low things (a car, a kerb) keep a sharp shadow. High things (a bridge, a mug, a lamp post) are sharp at the foot and soft at the far end. The edge stops growing at about 0.9 units wide.
+- A thin thing a long way up casts a faint shadow, as it does in real light. If one matters to a track, make it thicker or lower `spread`.
+- Nothing in it is random, so a soft edge is smooth and never grainy.
+- The shadow's box moves in whole dots and grows in steps (`moveCamera` in `main.js`), so soft edges hold still as the camera moves.
+- Brightness does not change: only the edges do. Nothing here needs measuring again.
+- It is on at the two best detail levels: `soft` in `detail.js`. Set it to false there to drop it. The menus and the lower levels keep three.js's own even edge.
+
+A point with no direction to face (a normal of length nothing) used to come out as a dot that is not a number, and the calm step spread one into a black square. `world-pass.js` now gives such a point a direction, and the steps that read a whole area skip a dot that is not a number.
+
 ## When you add something that glows
 
 1. Pick its name from the table.

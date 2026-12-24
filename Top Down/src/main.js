@@ -23,6 +23,7 @@ import { WorldPass } from './world-pass.js';
 import { LensPass } from './lens.js';
 import { Detail, TIERS, MOST } from './detail.js';
 import { ownLight, halo } from './light.js';
+import { Soft, RANGE } from './soft.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
@@ -88,6 +89,8 @@ async function boot() {
   const sun = new THREE.DirectionalLight(...L0.sun);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); // apply() sets how fine
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2;
+  const soft = new Soft(renderer, sun); // shadows sharp where things touch and softer further off (soft.js); apply() turns it on
+  const sunX = new THREE.Vector3(0, 1, 0).cross(sunDir).normalize(), sunY = sunDir.clone().cross(sunX); // the two directions the sun's shadow map runs in
   scene.add(sun, sun.target);
 
   await next();
@@ -142,7 +145,7 @@ async function boot() {
   }
   let grass = 0;
   function apply() {
-    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; resize();
+    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; resize();
     const fine = Math.min(renderer.capabilities.maxTextureSize, QUALITY.shadow * (E.fine ? 2 : 1)); if (sun.shadow.mapSize.x !== fine) { sun.shadow.mapSize.set(fine, fine); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
     if (grass !== E.grass) { grass = E.grass; scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * grass)); }); }
   }
@@ -232,10 +235,10 @@ async function boot() {
     camera.position.set(focus.x + sx, focus.y + D * 0.72 + sy, focus.z + D * 0.69);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
     if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ(L.x * tipped * 0.085); camera.rotateX(L.z * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
-    const S = D * 0.98; // shadow box, snapped to whole texels so edges do not crawl
-    if (sun.shadow.camera.right !== S) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 10, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); }
-    const tx = (2 * S) / QUALITY.shadow * 8;
-    sun.target.position.set(Math.round(focus.x / tx) * tx, Math.round(focus.y), Math.round((focus.z - 8) / tx) * tx);
+    const S = Math.ceil((D * 0.98) / 8) * 8; // shadow box: it grows in steps and moves in whole dots, so shadow edges do not crawl
+    if (sun.shadow.camera.right !== S) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 10, far: 10 + RANGE }); sun.shadow.camera.updateProjectionMatrix(); soft.fit(S); }
+    const tx = (2 * S) / QUALITY.shadow * 8, at = sun.target.position.set(focus.x, Math.round(focus.y), focus.z - 8), a = at.dot(sunX), b = at.dot(sunY); // eight dots of the shadow map: one dot of the smallest picture soft.js makes
+    at.addScaledVector(sunX, Math.round(a / tx) * tx - a).addScaledVector(sunY, Math.round(b / tx) * tx - b);
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 130);
   }
 
@@ -378,7 +381,7 @@ async function boot() {
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.

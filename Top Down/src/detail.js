@@ -14,11 +14,11 @@
 
 // The effects, best first. grass: share of the blades drawn. samples: edge smoothing. shadowGap: milliseconds
 // between redrawing the shadows. lens: the soft edges of the picture. mirror: polished and wet ground shows what
-// stands on it. budget: the most pixels a phone or tablet
+// stands on it. soft: shadows are sharp where things touch and softer further off. budget: the most pixels a phone or tablet
 // draws on this tier.
 export const TIERS = [
-  { ao: true, bloom: true, lens: true, mirror: true, grass: 1, samples: 4, shadowGap: 11, budget: 3.6e6 },
-  { ao: true, bloom: true, lens: true, mirror: true, grass: 0.7, samples: 4, shadowGap: 14, budget: 2.1e6 },
+  { ao: true, bloom: true, lens: true, mirror: true, soft: true, grass: 1, samples: 4, shadowGap: 11, budget: 3.6e6 },
+  { ao: true, bloom: true, lens: true, mirror: true, soft: true, grass: 0.7, samples: 4, shadowGap: 14, budget: 2.1e6 },
   { ao: false, bloom: true, lens: false, grass: 0.5, samples: 2, shadowGap: 22, budget: 1.5e6 },
   { ao: false, bloom: false, lens: false, grass: 0.36, samples: 2, shadowGap: 32, budget: 1.0e6 },
   { ao: false, bloom: false, lens: false, grass: 0.25, samples: 0, shadowGap: 45, budget: 0.6e6 },

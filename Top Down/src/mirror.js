@@ -43,7 +43,9 @@ export const SEARCH = `uniform sampler2D tColor; uniform mat4 uProj, uView;
         float a = was, b = t; for (int k = 0; k < 4; k++) { float m = (a + b) * .5; vec3 h = p + r * m; vec4 e = uProj * vec4(h, 1.); if (vp(e.xy / e.w * .5 + .5).z > h.z) b = m; else a = m; } // close in on where
         vec3 h = p + r * b; vec4 e = uProj * vec4(h, 1.); u = e.xy / e.w * .5 + .5; vec2 edge = smoothstep(0., .05, u) * smoothstep(0., .05, 1. - u);
         float sure = edge.x * edge.y * (1. - smoothstep(${f(REACH * 0.6)}, ${f(REACH)}, b)); // fades out far away and at the edge of the picture
-        gl_FragColor = vec4(textureLod(tColor, u, min(3., 1. + (1. - mark) + b * .03)).rgb * sure, 1. + sure); return; // softer the less of a mirror it is and the farther away the thing is
+        vec3 seen = textureLod(tColor, u, min(3., 1. + (1. - mark) + b * .03)).rgb; // softer the less of a mirror it is and the farther away the thing is
+        if (!(seen.r + seen.g + seen.b < 1e6)) { seen = vec3(0.); sure = 0.; } // not a number: mirror nothing
+        gl_FragColor = vec4(seen * sure, 1. + sure); return;
       }
     }
     gl_FragColor = vec4(0., 0., 0., 1.);
