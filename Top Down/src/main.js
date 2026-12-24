@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Room } from './room.js';
-import { MAPS, byLevel } from './maps/index.js';
+import { MAPS, byLevel, listed } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture } from './noise.js';
@@ -55,8 +55,8 @@ const QUALITY = {
 
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
-const playable = MAPS.filter((m) => m.data), cup = CUPS_ON ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
-const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map') || localStorage.getItem('drift-map'))) || byLevel(playable)[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
+const playable = MAPS.filter((m) => m.data), onMenu = byLevel(playable).filter(listed), cup = CUPS_ON ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
 $('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
 
 
@@ -219,7 +219,8 @@ async function boot() {
   let zoom = 1, flying = 0, back = 1; // back: some maps step back during the countdown, to fit in more than the lights
   function moveCamera(dt) {
     const c = subject(); aim(look, c);
-    focus.lerp(look, 1 - Math.exp(-3.6 * dt));
+    const ease = 1 - Math.exp(-3.6 * dt), climb = look.y - focus.y; focus.x += (look.x - focus.x) * ease; focus.z += (look.z - focus.z) * ease;
+    focus.y += climb * (1 - Math.exp(-(1.1 + Math.max(0, Math.abs(climb) - 5) * 0.4) * dt)); // slower up and down than along: on a hill the car comes up towards you, and sinks away over the top
     // Pull back on narrow screens so there is always road ahead to read.
     const narrow = 46 / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     back += ((state === 'race' && race.count > 0.6 && land.finish?.back || 1) - back) * (1 - Math.exp(-3 * dt));

@@ -14,7 +14,7 @@ import picnic from './picnic.js';
 // Playable maps have `data`, and `scene`, which loads the code that draws them.
 // The rest are placeholders shown on the title screen.
 export const MAPS = [
-  { id: 'island', name: 'Island circuit', data: island, scene: () => import('../scenes/island.js'), wait: 'Building the island', best: 'island-2' },
+  { id: 'island', name: 'Island circuit', data: island, scene: () => import('../scenes/island.js'), wait: 'Building the island', best: 'island-3' },
   { id: 'breakfast', name: 'Breakfast table', data: breakfast, scene: () => import('../scenes/breakfast.js'), wait: 'Laying the table', best: 'breakfast-2' }, // best: a new name when a layout changes, so old lap times don't count against it
   { id: 'pool', name: 'Pool table', data: pool, scene: () => import('../scenes/pool.js'), wait: 'Racking the balls', best: 'pool-2' },
   { id: 'bath', name: 'Bathtub', data: bath, scene: () => import('../scenes/bath.js'), wait: 'Running the bath' },
@@ -29,11 +29,14 @@ export const MAPS = [
 ];
 
 // How hard each track is, for the track menu. Easiest first, and a new player starts on the very first one, Island circuit. Every map
-// is in exactly one, see test/levels.mjs. Set by how often a careless driver comes off, and how much on the track moves.
+// is in exactly one, or in RESTING, see test/levels.mjs. Set by how often a careless driver comes off, and how much on the track moves.
 export const LEVELS = [
-  { id: 'easy', name: 'Easy', maps: ['island', 'picnic', 'garden', 'sushi'] },
-  { id: 'medium', name: 'Medium', maps: ['breakfast', 'music', 'golf', 'desk'] },
-  { id: 'hard', name: 'Hard', maps: ['pool', 'bath', 'workbench', 'maze'] },
+  { id: 'easy', name: 'Easy', maps: ['island', 'picnic', 'garden'] },
+  { id: 'medium', name: 'Medium', maps: ['breakfast', 'sushi'] },
+  { id: 'hard', name: 'Hard', maps: ['pool', 'maze'] },
 ];
+// Off the menu for now, but still here, still tested, and still there with ?map=<id> in the address. To bring one back, move its id up into LEVELS.
+export const RESTING = ['golf', 'workbench', 'music', 'desk', 'bath'];
+export const listed = (m) => !RESTING.includes(m.id);
 export const levelOf = (m) => LEVELS.find((L) => L.maps.includes(m.id)) || LEVELS.at(-1);
 export const byLevel = (maps) => { const all = LEVELS.flatMap((L) => L.maps), at = (m) => (all.includes(m.id) ? all.indexOf(m.id) : 99); return [...maps].sort((a, b) => at(a) - at(b)); };

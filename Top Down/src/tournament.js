@@ -3,7 +3,7 @@
 // no drawing. Progress is kept in the browser.
 import { plain } from './layouts.js';
 
-export const ON = false; // switched off for now: the game is Race and Time trial. Make this true and it is all back, menu and trophies included
+export const ON = false; // switched off for now: the game is Race and Time trial. Make this true and it is all back, menu and trophies included. First swap the tracks in RESTING (src/maps/index.js) out of the cups below
 
 // level: how the other drivers race and where you start. See Race.reset in sim.js.
 //   pace: their speed   slot: your place on the grid, 0 is the front   lead: who is quickest

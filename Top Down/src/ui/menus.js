@@ -15,7 +15,7 @@ import { order } from '../layouts.js';
 import { ON as CUPS_ON, CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, overall, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, clock } from './theme.js';
 import { STATS, RATINGS } from '../stats.js';
-import { LEVELS, levelOf, byLevel } from '../maps/index.js';
+import { LEVELS, levelOf, byLevel, listed } from '../maps/index.js';
 import { PICTURES } from './pictures.js';
 import { loadTrial, GOES } from '../trial.js';
 import { Prizes } from './prizes.js';
@@ -37,7 +37,7 @@ export class Menus {
   //   cup: the tournament race this page was loaded for, if any, course: what records are kept under }
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
-    this.playable = byLevel(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
+    this.playable = byLevel(o.maps.filter((m) => m.data && listed(m))); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this);
     $('car-row').replaceChildren(...o.styles.map((S, i) => {

@@ -50,11 +50,11 @@ export default {
     [226, -116, 2.4],
     [266, -94, 2], // under the big jump
     [304, -78, 1.8],
-    [338, -68, 1.8, { bridge: false, land: 'sand' }],
-    [358, -42, 1.7],
-    [352, -10, 1.6],
-    [368, 20, 1.6],
-    [398, 35, 1.5],
+    [344, -65, 1.8, { bridge: false, land: 'sand' }],
+    [370, -42, 1.7],
+    [369, -10, 1.6],
+    [376, 18, 1.6],
+    [400, 34, 1.5],
     [430, 45, 1.2], // the beach
     [474, 53, 0.4],
     [513, 38, 0.8],
@@ -140,14 +140,14 @@ export default {
       points: [[172, -39, 2], [162, -29, 2.2], [158, -16, 2.6, { jump: true, edge: 'drop' }], [158, 0, 2.3, { edge: 'fence' }], [163, 15, 2.1], [175, 30, 2]] },
   ],
   // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
-  heights: [[0.31, 0], [1.47, 4.9], [1.6, 4.9], [2.78, 0], [3.94, 0], [4.78, 2.1], [10.45, 2.1], [11.79, 0], [17.61, 0], [19.37, 4.2], [19.56, 4.2], [21.61, 0], [30.98, 0], [33.14, 7], [33.32, 7], [35.38, 0], [48.62, 0], [50.04, 2.8], [52.64, 2.8], [54.39, 5.6], [56.8, 5.6], [58.43, 0.7], [61.99, 0.7], [62.43, 0], [72.64, 0], [74.18, 2.8], [74.69, 2.8], [76.5, 13.3], [78.36, 13.3], [80.2, 6.3], [80.8, 6.3], [82.84, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[4.96, ['double', 'table', 'double'], 1.1], [50.26, ['table'], 1], [54.61, ['double'], 1], [58.63, ['table', 'double'], 0.9], [70.42, ['table'], 1.1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  moundLook: { c: [0x9a7248, 0x7c5834], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [72.78, 76.54, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[0.31, 0], [1.47, 4.9], [1.6, 4.9], [2.78, 0], [3.94, 0], [4.78, 2.1], [10.68, 2.1], [11.79, 0], [17.61, 0], [19.37, 4.2], [19.56, 4.2], [21.61, 0], [44.09, 0], [44.92, 1.4], [46.04, 1.4], [47.05, 0], [48.62, 0], [50.04, 3.5], [52.64, 3.5], [54.72, 9.8], [54.89, 9.8], [56.31, 4.9], [56.8, 4.9], [58.42, 0], [72.64, 0], [74.18, 2.8], [74.69, 2.8], [76.5, 13.3], [78.36, 13.3], [80.2, 6.3], [80.8, 6.3], [82.84, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[4.96, ['double', 'table'], 1.1], [8.75, ['double'], 1], [31.15, ['table'], 0.9], [50.26, ['table'], 1], [58.63, ['table', 'double'], 0.9], [70.42, ['double'], 1.1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  moundLook: { c: [0x9a7248, 0x7c5834], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 10.45, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
+  pickups: [{ u: 10.76, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
-  boosts: [{ u: 21, lat: -5 }, { u: 30.5, lat: 5 }, { u: 43.25, lat: 5 }, { u: 78.75, lat: -5 }],
+  boosts: [{ u: 21, lat: -5 }, { u: 29.92, lat: 5 }, { u: 42.82, lat: 5 }, { u: 78.75, lat: -5 }],
   // Things that break: lat is how far right of the middle
   smash: [
     { u: 4.07, kind: 'barndoors', lat: 0 }, { u: 13.01, kind: 'snowman', lat: 17 }, { u: 22.9, kind: 'hay', lat: 9.4, n: 2, gap: 4 }, { u: 36.63, kind: 'castle', lat: 17 }, { u: 39.7, kind: 'parasol', lat: -23.4, n: 2, gap: 7 }, { u: 41.9, kind: 'stall', lat: 8.1, n: 2, gap: 8 }, { u: 49.4, kind: 'crates', lat: 8.2, n: 2, gap: 4.5 }, { u: 56, kind: 'barrel', lat: -8.2, n: 2, gap: 2.6 }, { u: 74.7, kind: 'cone', lat: 8, n: 2, gap: 3 },

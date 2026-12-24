@@ -50,7 +50,7 @@ export class Terrain {
           else if (lowI >= 0 && d < lowD && Math.abs(T.y[i] - T.y[lowI]) < 4) { lowD = d; lowI = i; low = T.y[i]; }
           if (d < 85) {
             const w = 1 / (d * d + 30) ** 1.5;
-            ws += w; wh += w * T.y[i];
+            ws += w; wh += w * (T.y[i] - (T.lift[i] || 0)); // the country stays down where the road climbs, so you can see how high it is
             if (T.land[i] === 'snow') wSnow += w;
             if (T.land[i] === 'sand') wSand += w;
           }
@@ -65,8 +65,8 @@ export class Terrain {
         const tar = T.surf[ig] === 'tarmac';
         const leant = T.lean[ig] ? T.lean[ig] * Math.max(-12.6, Math.min(12.6, (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig])) - Math.abs(T.lean[ig]) : 0, roadH = T.y[ig] + leant - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
         const wide = wh / ws + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
-        const inner = tar ? 12 : 14;
-        h = lerp(roadH, wide, smooth(inner, inner + 16, dg));
+        const inner = tar ? 12 : 14, up = T.lift[ig] || 0, bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
+        h = lerp(roadH, wide, smooth(inner, inner + bank, dg));
         // Uneven beaches so the shoreline wanders, with grassy dunes further out
         if (!tar && T.surf[ig] !== 'dirt') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' ? 0.5 : 1);
         if (sandW > 0.4) h += smooth(0.56, 0.7, fbm(x * 0.055, z * 0.055, 2, 0, 39)) * 2.6 * smooth(15, 21, dg);

@@ -17,7 +17,7 @@ class Strips {
         this.p.push(...this.point(q, o, h));
         const s = T.slope[q], rise = h2 - h1 + T.lean[q] * (o2 - o1), l = Math.hypot(o2 - o1, rise) || 1, a = -rise / l, b = (o2 - o1) / l;
         this.nrm.push(T.nx[q] * a - T.tx[q] * s * b, b, T.nz[q] * a - T.tz[q] * s * b);
-        const col = color(q, k, o === o1 && h === h1 ? 0 : 1); this.c.push(col.r, col.g, col.b);
+        const col = color(q, k, o === o1 && h === h1 ? 0 : 1), l2 = this.lit ? this.lit(q) : 1; this.c.push(col.r * l2, col.g * l2, col.b * l2);
         if (uv) uv(this.uv, q === i ? k : k + 1, o); else this.uv.push(q === i ? k : k + 1, o);
       }
       this.idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
@@ -56,7 +56,7 @@ export function runs(T, test, sides = false) {
   return out;
 }
 
-export function buildRoad(T, noise, terrain) {
+export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: which way the light comes from, x and z
   const group = new THREE.Group();
   const tar = (i) => T.surf[i] === 'tarmac' && !T.gap[i] && !T.wild[i];
   const road = new Strips(T), trim = new Strips(T), paint = new Strips(T);
@@ -64,7 +64,10 @@ export function buildRoad(T, noise, terrain) {
   const stripe = (_, k) => (Math.floor(k / 3) % 2 ? RED : WHITE);
   const grad = (lo, hi) => (_, k, e) => (e ? hi : lo);
   const LOW = C(0x222328), HIGH = C(0x5d5f67), FOOT = C(0x3f4147);
-  const PLAIN = C(0x000000), plain = () => PLAIN;
+  // How light each bit of tarmac is, in the red channel, 0.5 being level road: slopes facing the sun and the tops of hills are lighter, slopes facing away and hollows darker.
+  // Real light alone hardly shows on black road from up here, so this is stronger than it would be.
+  const shade = Array.from({ length: T.total }, (_, i) => { let s = 0, w = 0; for (let k = -6; k <= 6; k++) { const q = T.next(i, k); if (T.gap[q] || T.wild[q]) continue; s += T.slope[q]; w++; } s /= w || 1; const a = T.next(i, -10), b = T.next(i, 10), top = T.gap[a] || T.gap[b] || T.wild[a] || T.wild[b] ? 0 : T.slope[a] - T.slope[b];
+    return new THREE.Color(Math.min(1, Math.max(0, 0.5 - s * (T.tx[i] * sun[0] + T.tz[i] * sun[1]) * 1.5 + top * 0.55)), 0, 0); }), plain = (i) => shade[i]; trim.lit = paint.lit = (i) => 1 + (shade[i].r - 0.5) * (shade[i].r > 0.5 ? 0.9 : 1.3);
 
   for (const [s, len] of runs(T, tar)) {
     const L = len - 1;
@@ -96,7 +99,7 @@ export function buildRoad(T, noise, terrain) {
     }
     // Tarmac apron where a side road leaves or joins
     for (const side of [-1, 1]) for (const [a, l] of runs(T, (i) => tar(i) && T.cut[i] & (side > 0 ? 2 : 1)).filter(([q]) => (q - s + T.n) % T.n < len)) {
-      const g = () => C(0x000000);
+      const g = plain;
       if (side > 0) { road.add(a, l, 7.6, -0.02, 11.4, -0.05, g); trim.add(a, l, 11.4, -0.05, 11.4, -3.2, flat(SIDE)); } else { road.add(a, l, -11.4, -0.05, -7.6, -0.02, g); trim.add(a, l, -11.4, -3.2, -11.4, -0.05, flat(SIDE)); }
     }
     // Underside of bridges
@@ -133,6 +136,7 @@ export function buildRoad(T, noise, terrain) {
         // A little dust along the edges
         col += vec3(.02,.018,.015) * smoothstep(5.4, 7.6, abs(vR.y) + (mid - .5) * 3.);
         float cr = texture2D(uNoise, vWp.xz * .024).b; col *= mix(.4, 1., smoothstep(.0, .035, cr));
+        float hill = (vColor.r - .5) * 2.; col = col * exp(hill * 2.4) + vec3(.105,.098,.086) * max(hill, 0.) * (.7 + grain * .6);
         diffuseColor.rgb = col; gR = .7 + grain * .16;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;');
   };
