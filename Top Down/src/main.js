@@ -63,7 +63,7 @@ const buzz = (ms) => { if (settings.vibrate && navigator.userActivation?.hasBeen
 const next = () => new Promise((r) => setTimeout(r));
 
 async function boot() {
-  await Promise.all(['italic 700 40px "Barlow Condensed"', '40px "Tilt Warp"'].map((f) => document.fonts.load(f))).catch(() => {});
+  await Promise.all(['italic 700 40px "Barlow Condensed"', '40px Sansita', '500 20px "Barlow Menu"'].map((f) => document.fonts.load(f))).catch(() => {});
   // base: the track the scenery is built from. T: the way round it in this race, nearly always the same thing.
   const map = MAP.data, base = buildTrack(map), T = CUP ? layout(base, CUP.spec) : base, { look: L0, build } = await MAP.scene();
   if (T.spec?.reverse) base.marks = base.marks.filter((m) => m.kind !== 'arrow'); // these would point the wrong way
@@ -322,10 +322,10 @@ async function boot() {
       const n = Math.ceil(race.count - 0.6);
       if (race.count > 0 && n !== lastCount && n <= 3) {
         lastCount = n;
-        if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go!', 'go'); sound.sting('go'); }
+        if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go', 'go'); sound.sting('go'); }
       }
       if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
-        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish!' : race.trial ? 'Beat it!' : 'You won!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
+        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish' : race.trial ? 'You beat it' : 'You won', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
       const hunted = race.human(p) && play.gear.hunting(p); hud.hunted = hunted; // audio.js plays the rocket coming
     }
   }

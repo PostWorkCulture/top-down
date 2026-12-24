@@ -14,36 +14,36 @@ export class Spotter {
   // A car hit by somebody's pickup
   hit(how, car, by) {
     const { race } = this, me = race.player.id; if (by === undefined || by < 0 || !race.cars[car]) return; this.struck[car] = this.t;
-    if (car === me && by === me) this.say('ouch', 7.5, 'Your own oil!'); else if (car === me) { this.grudge[by] = this.t; this.say('ouch', 5.5, `${race.cars[by].name} got you`, `with ${HOW[how][1]}`); }
+    if (car === me && by === me) this.say('ouch', 7.5, 'Your own oil'); else if (car === me) { this.grudge[by] = this.t; this.say('ouch', 5.5, `${race.cars[by].name} got you`, `with ${HOW[how][1]}`); }
     else if (by === me && this.near(race.cars[car])) (this.mine ||= { t: this.t, how, cars: new Set() }).cars.add(car);
   }
   // A blast can catch several at once, so wait a moment before counting
   tally() {
     const M = this.mine; if (!M || this.t - M.t < 0.25) return; this.mine = null; const all = [...M.cars], n = all.length, who = this.race.cars[all[0]].name, sore = all.find((c) => this.t - (this.grudge[c] ?? -99) < 30), more = `with ${HOW[M.how][0]}`, ago = this.t - M.t;
-    if (n > 1) this.say('got', 9.5 + n, n === 2 ? 'Got two of them!' : `Got ${n} of them!`, more, ago); else if (sore !== undefined) this.say('got', 10.5, `Revenge on ${who}!`, more, ago); else this.say('got', 9, `Got ${who}!`, more, ago); if (sore !== undefined) delete this.grudge[sore];
+    if (n > 1) this.say('got', 9.5 + n, n === 2 ? 'Got two of them' : `Got ${n} of them`, more, ago); else if (sore !== undefined) this.say('got', 10.5, `Revenge on ${who}`, more, ago); else this.say('got', 9, `Got ${who}`, more, ago); if (sore !== undefined) delete this.grudge[sore];
   }
   event(e, all) {
     const { race } = this, me = race.player.id, c = race.cars[e.car], saved = c && (c.popped || all.some((q) => q.type === 'pop-shield' && q.car === e.car)); if (!c) return;
     if (e.type === 'spin') this.hit('oil', e.car, e.by); if (e.type === 'blasted') this.hit('shock', e.car, e.by); if (e.type === 'bang' && !saved) this.hit('rocket', e.car, e.by); if (e.type === 'boing' && e.by >= 0 && e.by !== e.car && e.v > 15) this.hit('ball', e.car, e.by);
     if (e.type === 'flip' || e.type === 'breach') {
       const by = e.by ?? -1, flip = e.type === 'flip', told = this.t - (this.struck[e.car] ?? -9) < 1.2, more = THROUGH[e.kind] || ''; this.struck[e.car] = this.t; if (told) return;
-      if (by === me && e.car !== me) this.say('got', 9.8, flip ? `Flipped ${c.name}!` : `${c.name}: gone!`, more); else if (e.car === me && by >= 0 && by !== me) { this.grudge[by] = this.t; this.say('ouch', 6.5, flip ? `${race.cars[by].name} flipped you` : `${race.cars[by].name} got you`, more); }
-      else if (e.car === me) this.say('ouch', 6.2, flip ? 'Upside down!' : 'Off you go!', more); else if (this.near(c) && this.rest('roll', 8)) this.say('crash', 5, flip ? `${c.name} rolls it!` : `${c.name} is off!`, more);
+      if (by === me && e.car !== me) this.say('got', 9.8, flip ? `Flipped ${c.name}` : `${c.name}: gone`, more); else if (e.car === me && by >= 0 && by !== me) { this.grudge[by] = this.t; this.say('ouch', 6.5, flip ? `${race.cars[by].name} flipped you` : `${race.cars[by].name} got you`, more); }
+      else if (e.car === me) this.say('ouch', 6.2, flip ? 'Upside down' : 'Off you go', more); else if (this.near(c) && this.rest('roll', 8)) this.say('crash', 5, flip ? `${c.name} rolls it` : `${c.name} is off`, more);
     }
-    if (e.type === 'boom' && e.car === me) { this.struck[me] = this.t; this.say('ouch', 7, 'In pieces!'); }
-    if (e.type === 'train' || e.type === 'rock' || e.type === 'squash') { this.struck[e.car] = this.t; const flat = e.type === 'squash'; if (e.car === me) this.say('ouch', 7.8, flat ? 'Splat!' : 'Never saw it coming!'); else if (this.near(c)) this.say('crash', 6, flat ? `${c.name}: splat!` : `${c.name} never saw it coming`); }
+    if (e.type === 'boom' && e.car === me) { this.struck[me] = this.t; this.say('ouch', 7, 'In pieces'); }
+    if (e.type === 'train' || e.type === 'rock' || e.type === 'squash') { this.struck[e.car] = this.t; const flat = e.type === 'squash'; if (e.car === me) this.say('ouch', 7.8, flat ? 'Splat' : 'Never saw it coming'); else if (this.near(c)) this.say('crash', 6, flat ? `${c.name}: splat` : `${c.name} never saw it coming`); }
   }
   // c was hit at speed c.hit. c.by is the other car, or -1 for the scenery
   crash(c) {
     if (c.hit < 9 || !this.near(c)) return; this.smashes = this.smashes.filter((s) => this.t - s.t < 1.3); if (!this.smashes.some((s) => s.c === c)) this.smashes.push({ c, t: this.t });
-    const heap = this.smashes.filter((s) => Math.hypot(s.c.x - c.x, s.c.z - c.z) < 20).length; if (heap > 2 && this.rest('heap', 6)) return this.say('crash', this.race.time < 6 ? 4.5 : 6 + heap * 0.8, 'Pile-up!', `${heap} cars`, 0.3); // nearly every start has one
-    const p = this.race.player, other = c.by >= 0 && this.race.cars[c.by]; if (c === p && c.hit > 17 && this.t - (this.struck[c.id] ?? -9) > 0.7 && this.rest('big', 3)) this.say('crash', 4 + Math.min(3, (c.hit - 17) * 0.12) + (other ? 1 : 0), 'Big crash!', other ? `with ${other.name}` : '');
+    const heap = this.smashes.filter((s) => Math.hypot(s.c.x - c.x, s.c.z - c.z) < 20).length; if (heap > 2 && this.rest('heap', 6)) return this.say('crash', this.race.time < 6 ? 4.5 : 6 + heap * 0.8, 'Pile-up', `${heap} cars`, 0.3); // nearly every start has one
+    const p = this.race.player, other = c.by >= 0 && this.race.cars[c.by]; if (c === p && c.hit > 17 && this.t - (this.struck[c.id] ?? -9) > 0.7 && this.rest('big', 3)) this.say('crash', 4 + Math.min(3, (c.hit - 17) * 0.12) + (other ? 1 : 0), 'Big crash', other ? `with ${other.name}` : '');
   }
   // Once a frame in the race, before its events and hits are cleared
   update(dt, events) {
     const { race } = this, p = race.player; if (race.count > 0.6 || p.finished) return; this.t += dt; for (const e of events) this.event(e, events); for (const c of race.cars) if (c.hit > 0) this.crash(c); this.tally();
     const lead = race.order[0] === p; if (this.first === null || race.time < 5) { this.first = lead; return; } // taking the lead has to last a moment to count
-    this.firstT = lead === this.first ? 0 : this.firstT + dt; if (this.firstT > 0.45) { this.first = lead; if (lead && this.rest('lead', 10)) this.say('lead', 7, 'Into the lead!', race.order[1] ? `past ${race.order[1].name}` : '', this.firstT); this.firstT = 0; }
+    this.firstT = lead === this.first ? 0 : this.firstT + dt; if (this.firstT > 0.45) { this.first = lead; if (lead && this.rest('lead', 10)) this.say('lead', 7, 'Into the lead', race.order[1] ? `past ${race.order[1].name}` : '', this.firstT); this.firstT = 0; }
   }
 }
 

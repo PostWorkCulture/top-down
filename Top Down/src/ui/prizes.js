@@ -17,7 +17,7 @@ export class Prizes {
   roll(touch) { this.best = new Moments(); this.clips = null; this.spotter = new Spotter(this.m.race, (q) => this.offer({ ...q, t: this.camera.t - q.ago })); this.camera.start(innerWidth, innerHeight, touch ? 230e3 : 520e3); }
   shoot(canvas, dt) { this.camera.shoot(canvas, dt); }
   spot(dt, events) { this.spotter?.update(dt, events); }
-  line(place) { this.offer({ t: this.camera.t, kind: 'finish', score: place === 1 ? 7.5 : 5, text: place === 1 ? 'First over the line!' : `Home in ${ORD[place - 1]}`, more: '' }); }
+  line(place) { this.offer({ t: this.camera.t, kind: 'finish', score: place === 1 ? 7.5 : 5, text: place === 1 ? 'First over the line' : `Home in ${ORD[place - 1]}`, more: '' }); }
   offer(m) { if (this.camera.on && !this.best.offer(m).includes(m)) this.camera.keep(m); }
 
   /* ---------- A race is over ---------- */
@@ -36,7 +36,7 @@ export class Prizes {
   fill() {
     const { m, at } = this, { cup, run, result } = at, table = standings(run), k = table.findIndex((p) => p.id === 0), left = cup.races.length - run.length, over = !!result?.over, next = nextCup(cup.id), shut = next && !isOpen(m.progress, next.id);
     this.timers.forEach(clearTimeout); this.timers = []; const map = !over && m.playable.find((q) => q.id === cup.races[run.length]?.map)?.name;
-    $('board-title').textContent = over ? (k ? `${this.name(table[0].id)} wins the ${cup.name}` : `You won the ${cup.name}!`) : k ? `You are ${ORD[k]}` : 'You are in the lead';
+    $('board-title').textContent = over ? (k ? `${this.name(table[0].id)} wins the ${cup.name}` : `You won the ${cup.name}`) : k ? `You are ${ORD[k]}` : 'You are in the lead';
     $('board-say').textContent = over ? `${k ? `You finished ${ORD[k]}, ` : ''}${story(table, this.name, !k)}` : `${story(table, this.name, true)} ${COUNT[left]} ${left === 1 ? 'race' : 'races'} to go${map ? `, next up ${map}` : ''}.`;
     $('board-head').innerHTML = `<tr><th colspan="2" class="cap">${cup.name}, ${over ? 'final standings' : `after race ${run.length} of ${cup.races.length}`}</th><td class="ride"></td><td></td>${cup.races.map((R, i) => `<th scope="col" class="leg${i === run.length - 1 ? ' now' : ''}" title="${m.playable.find((q) => q.id === R.map)?.name || ''}"><span class="sr">Race </span>${i + 1}</th>`).join('')}<th scope="col" class="gain"><span class="sr">Points from this race</span></th><th scope="col" class="sum">Points</th></tr>`;
     $('board-main').textContent = !over ? (result ? 'Next race' : 'Continue') : at.done ? this.after() : 'Prize giving'; const cut = $('board-cut'); cut.textContent = over ? '' : shut ? `The top three open the ${next.name}` : ''; $('board').classList.toggle('cut', !over && !!shut);
@@ -70,7 +70,7 @@ export class Prizes {
   }
   podium() {
     const { cup, run, result } = this.at, table = standings(run), k = result.place - 1, next = nextCup(cup.id), { opened, passed } = result, { m } = this; this.at.done = true;
-    $('podium-title').textContent = k ? `${this.name(table[0].id)} wins the ${cup.name}` : `You won the ${cup.name}!`;
+    $('podium-title').textContent = k ? `${this.name(table[0].id)} wins the ${cup.name}` : `You won the ${cup.name}`;
     $('podium-say').textContent = `${k ? `You finished ${ORD[k]}. ` : ''}${opened ? `The ${opened.name} is open.` : !passed ? (next && !isOpen(m.progress, next.id) ? `Finish in the top three to open the ${next.name}.` : `The top three get a place up here.`) : k ? 'Only first place will do now.' : next ? 'Another one for the cupboard.' : 'There is nothing left to win.'}`;
     $('podium-main').textContent = this.after(); $('podium-film').hidden = !this.clips?.length;
   }
@@ -80,7 +80,7 @@ export class Prizes {
     const theme = nightTheme(cup); if (S === 'reel') return { theme, text: '' }; const { m } = this, rides = this.rides(cup), won = table[0].id === 0;
     this.stand ||= new Podium(m.env, m.noise); this.stand.start({ id: cup.id, theme, quiet: calm, first: table.slice(0, 3).map((p) => ({ style: rides[p.id], name: this.name(p.id) })), heard: (what, pan) => {
       if (m.screen !== 'podium') return; const { sound } = m; if (what === 'land') sound.one?.('thump', 0.5, pan, 0.75); if (what === 'firework') sound.one?.('firework', 0.26, pan, 0.85 + Math.random() * 0.3); if (what === 'cup') { sound.one?.('clunk', 0.55, 0, 0.8); sound.fanfare?.(won); if (!won) sound.one?.('cheer', 0.4); } } });
-    return { theme, text: innerHeight < 480 && innerWidth > innerHeight ? '' : 'Champion!', show: this.stand };
+    return { theme, text: innerHeight < 480 && innerWidth > innerHeight ? '' : 'Champion', show: this.stand };
   }
   view(S, tall, low) {
     const w = innerWidth, h = innerHeight, at = (q) => $(q).getBoundingClientRect(); if (S === 'reel') return { x: 0.5, y: 0.5, size: 0.5 };

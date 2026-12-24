@@ -1,26 +1,25 @@
-// The five cups you race for, as toy-sized models: a paper cup, a sippy cup, an egg cup, a tea cup
+// The five cups you race for, as toy-sized models: a paper cup, a tin mug, an egg cup, a tea cup
 // and a proper gold one. Each stands on y = 0 and is about 4.5 tall. Drawn by stage.js.
 import * as THREE from 'three';
 import { shape, join, lathe, dense, curvy, ball, rod, ring, rbox, tube, kitMaterial, TAU, HALF } from '../shapes.js';
 
-const DARK = 0x151a3a;
+const DARK = 0x17181d;
 
+// A takeaway coffee, in the stripes of its own cup page
 function paper() {
-  const stripe = (x, y, z) => (Math.sin(Math.atan2(x, z) * 9) > 0 ? 0xf2604c : 0xffffff), W = { c: 0xffffff, r: 0.6 };
+  const side = (x, y) => (y > 2.62 && y < 2.8 ? 0xefb23a : y > 2.8 && y < 2.98 ? 0x1d5a43 : y > 2.98 && y < 3.16 ? 0xc4772f : 0xf6f0e2), LID = { c: 0x1d1e23, r: 0.34 }, KRAFT = { c: (x, y, z) => (Math.sin(Math.atan2(x, z) * 60) > 0 ? 0xb98c5c : 0xa97d4f), r: 0.85 };
   return [
-    shape(new THREE.CylinderGeometry(1.72, 1.2, 3.1, 108, 20, true), { c: stripe, r: 0.65 }, 0, 1.6, 0), shape(rod(1.21, 0.1, 1.21, 48), W, 0, 0.06, 0), shape(ring(1.74, 0.11, 64), W, 0, 3.15, 0, HALF),
-    shape(rod(1.64, 0.06, 1.64, 56), { c: 0xffa53a, r: 0.12 }, 0, 2.72, 0), shape(tube([[-0.5, 1.2, 0.2], [-0.15, 3.4, 0.05], [0.12, 4.35, -0.05], [0.42, 4.68, -0.12], [1.15, 4.86, -0.3]], 0.17, 40, 14), { c: (x, y) => (Math.sin(y * 13 + x * 4) > 0.2 ? 0x2f7fd0 : 0xffffff), r: 0.4 }), // lemonade, and a bendy straw
+    shape(new THREE.CylinderGeometry(1.66, 1.18, 3.5, 72, 60, true), { c: side, r: 0.6 }, 0, 1.8, 0), shape(rod(1.2, 0.1, 1.2, 48), { c: 0xf6f0e2, r: 0.6 }, 0, 0.06, 0), shape(new THREE.CylinderGeometry(1.52, 1.32, 1.42, 180, 1, true), KRAFT, 0, 1.62, 0), shape(ring(1.51, 0.035, 72), { c: 0x9a7046, r: 0.8 }, 0, 2.33, 0, HALF),
+    shape(dense([[1.62, 3.42], [1.82, 3.44], [1.84, 3.62], [1.72, 3.7], [1.62, 3.98], [1.5, 4.04], [1.42, 3.94], [0, 3.92]], 0.06, 72), LID), shape(rbox(0.52, 0.07, 0.2, 0.03, 3), { c: 0x08080a, r: 0.6 }, 0, 3.96, 1.12),
   ];
 }
 
+// An enamel mug that has been on a few camping trips. Its id is still sippy, so saved cups carry on.
 function sippy() {
-  const YELLOW = { c: (x, y) => (y > 0.95 && y < 1.75 ? 0xffffff : 0xffcf33), r: 0.32 }, RED = { c: 0xf0453a, r: 0.3 }, star = [];
-  for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU; star.push(shape(ball(0.2, 14, 10).scale(1, 1, 0.5), RED, Math.sin(a) * 1.62, 1.35, Math.cos(a) * 1.62, 0, a, 0)); }
-  const arm = (s) => shape(tube([[s * 1.45, 2.3, 0], [s * 2.35, 2.35, 0], [s * 2.6, 1.5, 0], [s * 2.2, 0.75, 0], [s * 1.4, 0.72, 0]], 0.24, 26, 12), RED);
+  const chip = (x, y, z) => Math.sin(x * 23 + z * 17 + 3 * Math.sin(y * 7)) + Math.sin(y * 29 - x * 11) + Math.sin(z * 31 + y * 5) > 2.72, ENAMEL = { c: (x, y, z) => (y < 0.16 || chip(x, y, z) ? 0x1c2f57 : 0xf6f0e2), r: 0.22 }, BLUE = { c: 0x1c2f57, r: 0.24 };
   return [
-    shape(dense([[0, 0], [1.28, 0], [1.42, 0.12], [1.5, 0.4], [1.72, 2.62], [1.6, 2.7]], 0.1, 56), YELLOW), arm(1), arm(-1), star,
-    shape(curvy([[1.86, 2.55], [1.95, 2.72], [1.9, 2.98], [1.6, 3.18], [0.95, 3.36], [0, 3.42]], 26, 56), RED), shape(ring(1.86, 0.09, 56), RED, 0, 2.6, 0, HALF),
-    shape(rbox(1.25, 1.15, 0.62, 0.3, 5), RED, 0, 3.72, 0.62, -0.18), ...[-0.26, 0, 0.26].map((x) => shape(ball(0.07, 10, 8), { c: 0x8e1f1a }, x, 4.3, 0.52)),
+    shape(dense([[0, 0], [1.5, 0], [1.62, 0.1], [1.66, 0.3], [1.76, 3.5], [1.68, 3.5], [1.6, 0.6]], 0.05, 96), ENAMEL), shape(ring(1.75, 0.1, 72), BLUE, 0, 3.52, 0, HALF),
+    shape(tube([[1.68, 2.95, 0], [2.3, 3.08, 0], [2.78, 2.7, 0], [2.78, 1.6, 0], [2.4, 0.98, 0], [1.68, 0.86, 0]], 0.17, 40, 14), BLUE), shape(rod(1.62, 0.06, 1.62, 56), { c: 0x4a2a17, r: 0.1 }, 0, 3.05, 0),
   ];
 }
 
@@ -47,11 +46,11 @@ function tea() {
 }
 
 function gold() {
-  const G = { c: 0xffbe2b, r: 0.2, m: 0.72, e: 0.05 }, LIGHT = { c: 0xffe08a, r: 0.18, m: 0.6, e: 0.06 }, arm = (s) => shape(tube([[s * 1.55, 4.0, 0], [s * 2.35, 4.35, 0], [s * 2.75, 3.6, 0], [s * 2.2, 2.75, 0], [s * 1.0, 2.35, 0]], 0.17, 34, 12), G);
+  const G = { c: 0xf0ab2a, r: 0.2, m: 0.8, e: 0.04 }, LIGHT = { c: 0xffe08a, r: 0.18, m: 0.6, e: 0.06 }, arm = (s) => shape(tube([[s * 1.55, 4.0, 0], [s * 2.35, 4.35, 0], [s * 2.75, 3.6, 0], [s * 2.2, 2.75, 0], [s * 1.0, 2.35, 0]], 0.17, 34, 12), G);
   const points = Array.from({ length: 11 }, (_, k) => { const a = (k / 10) * TAU + HALF, r = k % 2 ? 0.27 : 0.62; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
-  const star = (turn) => shape(new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: 0.1, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }).rotateX(0.25).translate(0, 0, 1.56), { c: 0xffffff, r: 0.25, e: 0.12 }, 0, 3.2, 0, 0, turn, 0); // leans out with the side of the bowl
+  const star = (turn) => shape(new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: 0.1, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }).rotateX(0.25).translate(0, 0, 1.56), { ...LIGHT, c: 0xffe9ae }, 0, 3.2, 0, 0, turn, 0); // leans out with the side of the bowl
   return [
-    shape(rbox(2.9, 0.62, 2.9, 0.14, 4), { c: DARK, r: 0.3 }, 0, 0.31, 0), shape(rbox(2.3, 0.5, 2.3, 0.12, 4), { c: 0x2a3170, r: 0.3 }, 0, 0.85, 0),
+    shape(rbox(2.9, 0.62, 2.9, 0.14, 4), { c: DARK, r: 0.3 }, 0, 0.31, 0), shape(rbox(2.3, 0.5, 2.3, 0.12, 4), { c: 0x34353d, r: 0.3 }, 0, 0.85, 0),
     shape(curvy([[0, 1.08], [0.95, 1.08], [0.9, 1.25], [0.42, 1.5], [0.28, 1.85], [0.42, 2.1], [0.95, 2.35], [1.5, 2.95], [1.72, 3.8], [1.8, 4.5]], 50, 64), G), shape(lathe([[1.8, 4.5], [1.7, 4.5], [1.5, 3.4], [0, 2.7]], 64), LIGHT), shape(ring(1.78, 0.1, 64), LIGHT, 0, 4.5, 0, HALF), shape(ring(0.36, 0.12, 40), LIGHT, 0, 1.85, 0, HALF),
     arm(1), arm(-1), star(0), star(Math.PI),
   ];

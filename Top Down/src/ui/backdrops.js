@@ -26,7 +26,7 @@ export const BACKDROPS = {
   // Seventies racing stripes that lose the plot
   loop(g, { W, U, x, y, tone }) {
     const r = U * 0.25, cx = x + U * 0.06, cy = y - r * 0.55, path = () => { g.beginPath(); g.moveTo(-U, y + U * 0.34); g.bezierCurveTo(x - U * 0.4, y + U * 0.34, cx - r * 0.2, cy + r, cx, cy + r); g.arc(cx, cy, r, Math.PI / 2, -Math.PI * 1.5, true); g.bezierCurveTo(cx + r * 0.8, cy + r, x + U * 0.5, y - U * 0.1, W + U, y - U * 0.36); };
-    g.lineJoin = 'round'; for (const [w, c] of [[0.2, '#ff8c1a'], [0.142, tone(0.75)], [0.084, '#ff8c1a'], [0.028, tone(0)]]) { g.strokeStyle = c; g.lineWidth = U * w; path(); g.stroke(); }
+    g.lineJoin = 'round'; for (const [w, c] of [[0.2, '#c8502a'], [0.142, '#f6f0e2'], [0.084, '#c8502a'], [0.028, tone(0)]]) { g.strokeStyle = c; g.lineWidth = U * w; path(); g.stroke(); }
   },
   // Pine woods, one row behind another
   pines(g, { W, H, U, floor, tone }) {
@@ -65,7 +65,7 @@ export const BACKDROPS = {
   },
   // Blue lights, red lights
   beacon(g, F) {
-    const { W, H, x, y } = F, red = '#e5202f', k = H * 0.3; poly(g, [[0, 0], [x + k, 0], [x - k, H], [0, H]], red);
+    const { W, H, x, y } = F, red = '#a5262c', k = H * 0.3; poly(g, [[0, 0], [x + k, 0], [x - k, H], [0, H]], red);
     const from = { ...F, y: y - H * 0.06 }; g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(x + k, 0); g.lineTo(x - k, H); g.lineTo(0, H); g.closePath(); g.clip(); rays(g, from, 14, 0.1, () => tint(red, -0.16)); g.restore();
     g.save(); g.beginPath(); g.moveTo(W, 0); g.lineTo(x + k, 0); g.lineTo(x - k, H); g.lineTo(W, H); g.closePath(); g.clip(); rays(g, from, 14, 0.1, () => F.tone(-0.2)); g.restore();
   },
@@ -76,7 +76,7 @@ export const BACKDROPS = {
   // The perfect corner, kerb and all
   kerb(g, { U, x, y, tone }) {
     const R = U * 0.95, cx = x + U * 0.3, cy = y + U * 0.92, a0 = Math.PI * 1.02, a1 = Math.PI * 2.02, band = (r, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(cx, cy, r, a0 - 1, a1 + 1); g.stroke(); };
-    band(R + U * 0.24, U * 0.48, tone(-0.2)); band(R + U * 0.235, U * 0.012, tone(0.5)); const n = 34; for (let i = -8; i < n + 8; i++) { g.strokeStyle = i & 1 ? '#ffffff' : '#ee3b46'; g.lineWidth = U * 0.062; g.beginPath(); g.arc(cx, cy, R - U * 0.03, a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1.02)) / n); g.stroke(); }
+    band(R + U * 0.24, U * 0.48, tone(-0.2)); band(R + U * 0.235, U * 0.012, tone(0.5)); const n = 34; for (let i = -8; i < n + 8; i++) { g.strokeStyle = i & 1 ? '#f6f0e2' : '#c23a3a'; g.lineWidth = U * 0.062; g.beginPath(); g.arc(cx, cy, R - U * 0.03, a0 + ((a1 - a0) * i) / n, a0 + ((a1 - a0) * (i + 1.02)) / n); g.stroke(); }
   },
 };
 export function backdrop(g, name, W, H, view, flood) {

@@ -9,7 +9,7 @@ const GRAVITY = 42, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - 
 const SPOTS = [{ x: 0, z: 0, y: 3.5, h: -0.62, at: 1.75, w: 6.2 }, { x: -6.15, z: 0.35, y: 2.15, h: -0.42, at: 1.05, w: 6 }, { x: 6.15, z: 0.35, y: 1.25, h: -2.72, at: 0.4, w: 6 }];
 const TROPHY = 2.75; // seconds until the cup lands
 const SPARKS = 13000, PAPER = 420, TAIL = 13, // copies of each spark that trail behind it
-  NIGHT = ['#ffd84a', '#ff5b7f', '#5be0ff', '#9dff7a', '#ff9b3d', '#c89bff', '#ffffff'];
+  NIGHT = ['#ffcf56', '#fff1d2', '#ff7a48', '#8fd4ea', '#e8627f', '#ffcf56', '#b9d98a'];
 
 // Sparks and paper are worked out by the graphics card: each has a start, a push and a birth time.
 function cloud(n, paper) {
@@ -43,10 +43,10 @@ export class Podium {
   start({ first, id, theme, quiet = false, heard = () => {} }) {
     Object.assign(this, { on: true, t: 0, first, quiet, heard, landed: 0, crowned: false, next: TROPHY, flash: 0 }); this.rockets.length = 0; for (const P of [this.sparks, this.paper]) { P.at.life.array.fill(-99); P.at.life.needsUpdate = true; }
     const flood = new THREE.Color(theme.cup), dark = flood.clone().multiplyScalar(0.62);
-    for (const S of this.steps) { const q = first[S.k], g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height; S.side.color.copy(dark); S.top.color.copy(flood); g.fillStyle = theme.cup; g.fillRect(0, 0, W, H); g.fillStyle = theme.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const num = Math.min(230, H * 0.56), small = H < 200; g.font = `${num}px "Tilt Warp"`; let size = 88; const fit = (s) => { g.font = `${s}px "Tilt Warp"`; return g.measureText(q.name).width; }; while (fit(size) > W * (small ? 0.62 : 0.86) && size > 30) size -= 4;
-      if (small) { g.font = `${num}px "Tilt Warp"`; const n = g.measureText(String(S.k + 1)).width; fit(size); const w = g.measureText(q.name).width, x0 = (W - n - w - 34) / 2; g.textAlign = 'left'; g.fillText(q.name, x0 + n + 34, H * 0.54); g.font = `${num}px "Tilt Warp"`; g.fillText(String(S.k + 1), x0, H * 0.54); }
-      else { g.fillText(q.name, W / 2, H * 0.8); g.font = `${num}px "Tilt Warp"`; g.fillText(String(S.k + 1), W / 2, H * 0.4); }
+    for (const S of this.steps) { const q = first[S.k], g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height; S.side.color.copy(dark); S.top.color.copy(flood); const band = 13, room = H - band * 3; g.fillStyle = theme.cup; g.fillRect(0, 0, W, H); [theme.s1, theme.s2, theme.s3].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, room + i * band, W, band + 1); }); g.fillStyle = theme.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const num = Math.min(230, room * 0.6), small = H < 200; g.font = `${num}px Sansita`; let size = 88; const fit = (s) => { g.font = `${s}px Sansita`; return g.measureText(q.name).width; }; while (fit(size) > W * (small ? 0.62 : 0.86) && size > 30) size -= 4;
+      if (small) { g.font = `${num}px Sansita`; const n = g.measureText(String(S.k + 1)).width; fit(size); const w = g.measureText(q.name).width, x0 = (W - n - w - 34) / 2; g.textAlign = 'left'; g.fillText(q.name, x0 + n + 34, room * 0.54); g.font = `${num}px Sansita`; g.fillText(String(S.k + 1), x0, room * 0.54); }
+      else { g.fillText(q.name, W / 2, room * 0.82); g.font = `${num}px Sansita`; g.fillText(String(S.k + 1), W / 2, room * 0.4); }
       S.map.needsUpdate = true; }
     this.cars.forEach((c, k) => { const S = SPOTS[k], q = first[k]; Object.assign(c, { style: q.style, x: S.x, z: S.z, y: S.y + 26, h: S.h, speed: 0, air: true, landed: 0, hit: 0 }); this.fleet.update(k, c, 0.001); });
     if (this.cup) this.group.remove(this.cup); this.cup = cupModel(id, this.noise, false); this.group.add(this.cup); this.cup.rotation.set(0, 0, 0); this.roof = roofOf(this.fleet.models[0].body.geometry); this.cup.position.set(0, 60, 0);

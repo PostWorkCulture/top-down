@@ -7,7 +7,7 @@ import { Fleet, STYLES } from '../car.js';
 import { cupModel } from './cups.js';
 import { backdrop } from './backdrops.js';
 
-const TILT = -0.05; // lettering leans uphill, in radians
+const FACE = 'Sansita';
 const ease = (t) => 1 - (1 - t) ** 3;
 const WIPE = 0.62, IN = 0.85, OUT = 0.5; // seconds
 
@@ -27,21 +27,21 @@ export class Stage {
     this.rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
     const u = (this.u = {
       tCar: { value: this.rt.texture }, uSize: { value: new THREE.Vector2(1, 1) }, uWipe: { value: 1 }, uGap: { value: 1 },
-      uFlood: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uShade: { value: new THREE.Vector3() },
+      uFlood: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uStripe: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
       tOld: { value: null }, tNew: { value: null }, tMirror: { value: null }, uMirror: { value: 0 },
     });
     // Everything inside the moving circle is the new screen, everything outside the old one.
     const mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: u,
       vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `uniform sampler2D tCar, tOld, tNew, tMirror; uniform vec2 uSize; uniform float uWipe, uGap, uMirror; uniform vec3 uFlood[2], uShade; varying vec2 v;
+      fragmentShader: `uniform sampler2D tCar, tOld, tNew, tMirror; uniform vec2 uSize; uniform float uWipe, uGap, uMirror; uniform vec3 uFlood[2], uStripe[3]; varying vec2 v;
         vec3 film(vec4 c){ vec3 x = c.rgb / max(min(c.a, 1.), .001) * .8; return pow(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14), 0., 1.), vec3(.4545)); }
         void main(){
           vec2 p = vec2(v.x, 1. - v.y) * uSize; float R = 1.25 * max(uSize.x, uSize.y), reach = R - sqrt(R * R - uSize.y * uSize.y * 1.103) + 60. * uGap;
           float edge = mix(-70. * uGap, uSize.x + reach + 4., uWipe), d = length(p - vec2(edge - R, uSize.y * 1.05)) - R;
           vec4 p0 = texture2D(tOld, v), p1 = texture2D(tNew, v); vec3 a = mix(uFlood[0], p0.rgb, p0.a), b = mix(uFlood[1], p1.rgb, p1.a);
-          float w = 11. * uGap, m = min(abs(d + 14. * uGap), abs(d + 46. * uGap)) - w * .5;
-          vec3 bg = mix(b, a, smoothstep(-.7, .7, d)); if (uWipe < 1.) bg = mix(uShade, bg, smoothstep(-.7, .7, m));
+          float w = 16. * uGap; vec3 s = mix(mix(uStripe[0], uStripe[1], smoothstep(-.7, .7, d + 2. * w)), uStripe[2], smoothstep(-.7, .7, d + w)); // three stripes
+          vec3 bg = mix(b, a, smoothstep(-.7, .7, d)); if (uWipe < 1.) bg = mix(bg, s, smoothstep(-.7, .7, d + 3. * w) * (1. - smoothstep(-.7, .7, d)));
           if (uMirror > 0.) { vec4 m = texture2D(tMirror, v); bg = mix(bg, film(m), clamp(m.a, 0., 1.) * uMirror); }
           vec4 c = texture2D(tCar, v); gl_FragColor = vec4(mix(bg, film(c), clamp(c.a, 0., 1.)), 1.);
         }`,
@@ -60,7 +60,7 @@ export class Stage {
     const u = this.u, now = this.cur || { theme, text: '' }, col = (v, c) => { const k = new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace); v.set(k.r, k.g, k.b); };
     this.words.reverse(); Object.assign(this.words[1], { text, theme, art: style !== null && art ? theme.art : null }); this.write(this.words[1]);
     u.tOld.value = this.words[0].t; u.tNew.value = this.words[1].t;
-    col(u.uFlood.value[0], now.theme.flood); col(u.uFlood.value[1], theme.flood); col(u.uShade.value, theme.shade);
+    col(u.uFlood.value[0], now.theme.flood); col(u.uFlood.value[1], theme.flood); [theme.s1, theme.s2, theme.s3].forEach((c, i) => col(u.uStripe.value[i], c));
     this.floor.material.color.setStyle(theme.shade).multiplyScalar(0.12);
     this.wipe = instant ? WIPE : 0; u.uWipe.value = instant ? 1 : 0; this.cur = { theme, text }; this.party = party ? 1 : 0; if (stay) return;
     if (this.show !== show) { if (this.show) { this.scene.remove(this.show.group); this.show.stop(); } this.show = show; if (show) this.scene.add(show.group); const s = show ? 14 : 7; Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, far: show ? 44 : 26 }); this.sun.shadow.camera.updateProjectionMatrix(); this.sun.position.set(3, 10, 4.5).multiplyScalar(show ? 2 : 1); this.sun.intensity = show ? 2.2 : 2.7; this.sky.intensity = show ? 0.8 : 1.05; this.sky.color.setHex(0xcfe6ff); }
@@ -89,9 +89,13 @@ export class Stage {
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); q.t.needsUpdate = true; if (!q.text) return;
     if (q.art) { g.fillStyle = q.theme.flood; g.fillRect(0, 0, W, H); backdrop(g, q.art, W, H, this.view, q.theme.flood); }
     const v = this.view, tall = this.w < this.h * 0.9, lines = (v.split ?? tall) && / |-/.test(q.text) ? q.text.split(/[ ]|(?<=-)/) : [q.text], room = W * (v.words || 0.88), max = H * (v.high || (lines.length > 1 ? 0.17 : 0.34));
-    g.font = '100px "Tilt Warp"'; const wide = Math.max(...lines.map((s) => g.measureText(s).width)), size = Math.min((room / wide) * 100, max);
-    g.font = `${size}px "Tilt Warp"`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = q.theme.type;
-    g.translate(W * (v.tx ?? v.x), H * (v.base || v.y - (tall ? 0.13 : 0.1))); g.rotate(TILT); lines.forEach((s, i) => g.fillText(s, 0, (i - lines.length + 1) * size * 0.86));
+    g.font = `100px ${FACE}`; const wide = Math.max(...lines.map((s) => g.measureText(s).width)), size = Math.min((room / wide) * 100, max);
+    g.font = `${size}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = q.theme.type;
+    const pair = v.gap && q.text.split(' '); if (pair?.length === 2) { // one word each side of what is on show
+      const side = (W * (v.words - v.gap)) / 2, s = Math.min((side / Math.max(...pair.map((p) => g.measureText(p).width))) * size, max); g.font = `${s}px ${FACE}`; pair.forEach((p, i) => { g.textAlign = i ? 'left' : 'right'; g.fillText(p, W * (v.x + (i ? 0.5 : -0.5) * v.gap), H * v.base); }); return;
+    }
+    // A long name comes out smaller, so it moves up out of the car's way
+    g.translate(W * (v.tx ?? v.x), H * (v.base || v.y - (tall ? 0.13 : 0.1)) - (q.art ? (max - size) * 0.5 : 0)); lines.forEach((s, i) => g.fillText(s, 0, (i - lines.length + 1) * size * 0.86));
   }
 
   update(dt) {

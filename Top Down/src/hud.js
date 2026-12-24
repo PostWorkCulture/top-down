@@ -34,7 +34,6 @@ export class Hud {
 
   start(race) {
     localStorage.setItem('drift-runs', ++this.runs); $('keys').classList.toggle('show', this.runs <= LEARN); this.place = null; $('held-key').hidden = this.runs > LEARN;
-    document.documentElement.style.setProperty('--car', hex(race.player.color));
   }
 
   update(race, show, camera, dt = 0.016) {

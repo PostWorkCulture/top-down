@@ -1,69 +1,69 @@
-// Colours and words for the menus, one entry per car and per map.
+// Colours and words for the menus, one entry per car, map and cup. They are racing paints: deep
+// colours, lettered in enamel, with three livery stripes along the edge.
 //   flood: the colour that fills the screen   type: the giant lettering on it
-//   on: small text on the flood               shade: tyre marks and shadows on it
+//   on: small text on the flood               shade: shadows on it
+//   s1, s2, s3: the stripes, from the flood outwards
 // Cars also have art, the picture behind them (backdrops.js), and bar, the colour of their stat bars.
-// Optional: key, for the buttons, where the usual ink would not show up, and gloss, how well the floor reflects the car.
-export const INK = '#151a3a';
-const WHITE = '#ffffff';
+// Optional: key and keyOn, for the buttons, where the usual ink would not show up, and gloss, how well the floor reflects the car.
+export const INK = '#17181d', ENAMEL = '#f6f0e2';
+const livery = (flood, type, on, shade, [s1, s2, s3], more = {}) => ({ flood, type, on, shade, s1, s2, s3, ...more });
+const RED = '#c9392b', GOLD = '#efb23a', SKY = '#7fb2d9', NAVY = '#1c2f57', GREEN = '#1d5a43';
 
 export const CARS = {
-  Trax: { flood: '#2459dd', type: '#ffc63d', on: WHITE, shade: '#1a43b4', art: 'tread', bar: '#ffc63d' },
-  Mustwang: { flood: '#12a79f', type: WHITE, on: INK, shade: '#0b857f', art: 'burst', bar: '#ff5b4a' },
-  'Le Mental': { flood: '#ffc52b', type: '#1b3fd0', on: INK, shade: '#e9a50c', art: 'loop', bar: '#ffc52b' },
-  Stag: { flood: '#7fdcae', type: '#0c5b48', on: INK, shade: '#57c08d', art: 'pines', bar: '#7fdcae' },
-  Scorpion: { flood: '#6438dc', type: '#d9f23a', on: WHITE, shade: '#4d27b4', art: 'dunes', bar: '#d9f23a' },
-  Juggernaut: { flood: '#a3e0d8', type: '#d9481a', on: INK, shade: '#7cc7bd', art: 'chevrons', bar: '#ff7a35' },
-  Bonecrusher: { flood: '#ff8a34', type: '#fff1d6', on: INK, shade: '#e05f10', art: 'mesas', bar: '#ffa552' },
-  Stonx: { flood: '#c9dc33', type: '#5716c4', on: INK, shade: '#a9bd17', art: 'chart', bar: '#c9dc33' },
-  Neon: { flood: '#0a0e1c', type: WHITE, on: WHITE, shade: '#123a56', art: 'night', bar: '#2fd2ff', key: WHITE, gloss: 0.6 },
-  'The Cops': { flood: '#1b49dc', type: WHITE, on: WHITE, shade: '#1335a6', art: 'beacon', bar: '#ffd04a' },
-  Vicious: { flood: '#ff86ab', type: '#7d1023', on: INK, shade: '#ea668f', art: 'jaws', bar: '#a6ea2a' },
-  Apex: { flood: '#a9c6ff', type: '#1c2560', on: INK, shade: '#86a9ee', art: 'kerb', bar: '#ff6bab' },
+  Trax: livery('#1d4789', GOLD, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { art: 'tread', bar: GOLD }),
+  Mustwang: livery('#1b6468', ENAMEL, ENAMEL, '#155156', [ENAMEL, GOLD, RED], { art: 'burst', bar: '#e4604c' }),
+  'Le Mental': livery('#e3a02c', NAVY, INK, '#cc8a1b', [NAVY, ENAMEL, '#c8502a'], { art: 'loop', bar: GOLD }),
+  Stag: livery('#8fb59b', '#184a38', INK, '#7aa388', ['#184a38', ENAMEL, '#c4842a'], { art: 'pines', bar: '#8fc4a2' }),
+  Scorpion: livery('#4a2c69', '#ecc53a', ENAMEL, '#3b2255', ['#ecc53a', ENAMEL, '#d8602b'], { art: 'dunes', bar: '#ecc53a' }),
+  Juggernaut: livery('#a5c6bf', '#a93a1c', INK, '#8db1aa', ['#a93a1c', ENAMEL, '#1b5560'], { art: 'chevrons', bar: '#e0793f' }),
+  Bonecrusher: livery('#d17632', ENAMEL, INK, '#b8622a', [GREEN, ENAMEL, GOLD], { art: 'mesas', bar: '#e6964f' }),
+  Stonx: livery('#b9b645', '#46206f', INK, '#a19e33', ['#46206f', ENAMEL, GREEN], { art: 'chart', bar: '#c9c552' }),
+  Neon: livery('#0a0e1c', ENAMEL, ENAMEL, '#123a56', ['#35c3ea', ENAMEL, '#d13f78'], { art: 'night', bar: '#35c3ea', key: '#2b3656', keyOn: ENAMEL, gloss: 0.6 }),
+  'The Cops': livery('#1d3a75', ENAMEL, ENAMEL, '#162e5f', [RED, ENAMEL, '#5b93d3'], { art: 'beacon', bar: GOLD }),
+  Vicious: livery('#d58f97', '#6b1024', INK, '#c07a83', ['#6b1024', ENAMEL, '#587f36'], { art: 'jaws', bar: '#9cc451' }),
+  Apex: livery('#a7bcda', '#212e5e', INK, '#90a7c8', ['#c73f77', ENAMEL, '#212e5e'], { art: 'kerb', bar: '#e077a2' }),
 };
-const PLAIN = { flood: '#2459dd', type: WHITE, on: WHITE, shade: '#1a43b4', line: '' };
+const PLAIN = livery('#1d4789', ENAMEL, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { line: '' });
 // A car without an entry above gets colours made from its own paint, and no caption.
 function fromPaint(color) {
   let c = [color >> 16, (color >> 8) & 255, color & 255]; const light = (q) => (0.299 * q[0] + 0.587 * q[1] + 0.114 * q[2]) / 255, mix = (q, to, k) => q.map((v) => Math.round(v + (to - v) * k)), css = (q) => hex((q[0] << 16) | (q[1] << 8) | q[2]);
   if (light(c) < 0.22) c = mix(c, 255, 0.3); // near-black paint would swallow the buttons
-  const pale = light(c) > 0.5; return { flood: css(c), type: pale ? INK : WHITE, on: pale ? INK : WHITE, shade: css(mix(c, 0, 0.2)), line: '' };
+  const pale = light(c) > 0.5; return { flood: css(c), type: pale ? INK : ENAMEL, on: pale ? INK : ENAMEL, shade: css(mix(c, 0, 0.2)), s1: RED, s2: ENAMEL, s3: GOLD, line: '' };
 }
 export const carTheme = (style) => CARS[style?.name] || (Number.isFinite(style?.color) ? fromPaint(style.color) : PLAIN);
 
 export const MAPS = {
-  island: { flood: '#0fa3b1', type: WHITE, on: INK, shade: '#0a8490', line: 'Snow, sand, sea and a train that won’t wait.' },
-  breakfast: { flood: '#ffbf3f', type: '#d23a2a', on: INK, shade: '#eca11a', line: 'Through the loaf, under the paper, off the table.' },
-  golf: { flood: '#ff7fae', type: WHITE, on: INK, shade: '#e85f92', line: 'Mind the windmill. It minds you.' },
-  sushi: { flood: '#b3202c', type: '#ffd76a', on: WHITE, shade: '#8a121e', line: 'The road is moving. So is dinner.' },
-  music: { flood: '#a81fc0', type: WHITE, on: WHITE, shade: '#841796', line: 'The track is an instrument, and nine cars are playing it.' },
-  pinball: { flood: '#d4115f', type: '#ffe25a', on: WHITE, shade: '#a80c4a', line: 'You are the ball.' },
-  workbench: { flood: '#ff8a3c', type: WHITE, on: INK, shade: '#e36d1e', line: 'Everything in Dad’s garage is switched on.' },
-  pool: { flood: '#12985f', type: WHITE, on: INK, shade: '#0c7a4b', line: 'Fifteen balls that never land in the same place twice.' },
-  desk: { flood: '#3aa5f2', type: WHITE, on: INK, shade: '#1f86d3', line: 'Two desks, one gap.' },
-  bath: { flood: '#ff8fb4', type: WHITE, on: INK, shade: '#ee6c98', line: 'The bath fills up while you race in it.' },
-  xmas: { flood: '#c4182a', type: '#ffe2a0', on: WHITE, shade: '#96101f', line: 'Drive through the presents. All of them.' },
-  lab: { flood: '#8fe0c8', type: '#10302c', on: INK, shade: '#5cc2a8', line: 'Do not touch the rays. Touch the rays.' },
-  maze: { flood: '#3f8fd6', type: '#ffffff', on: INK, shade: '#2a6cae', line: 'Hold on, it is tipping again.' },
-  cake: { flood: '#ff9ec4', type: '#5a2038', on: INK, shade: '#e87aa6', line: 'Get round it before they finish it.' },
-  picnic: { flood: '#8fc450', type: WHITE, on: INK, shade: '#74a83a', line: 'Sunshine, sandwiches, no hurry.' },
-  chess: { flood: '#d9b380', type: '#1f5a3c', on: INK, shade: '#c29a64', line: 'Your move.' },
-  bed: { flood: '#a9c8f5', type: '#27407e', on: INK, shade: '#88aee6', line: 'Soft landings only.' },
-  sandpit: { flood: '#f2cf85', type: '#d9561a', on: INK, shade: '#dcb464', line: 'Up, round and over your own road.' },
-  garden: { flood: '#4b3bd6', type: '#ffe06a', on: WHITE, shade: '#382ab0', line: 'Headlights on.' },
+  island: livery('#17686f', ENAMEL, ENAMEL, '#12565c', [GOLD, ENAMEL, RED], { line: 'Snow, sand, sea and a train that won’t wait.' }),
+  breakfast: livery('#e2a93c', '#a3301e', INK, '#cb922a', ['#a3301e', ENAMEL, NAVY], { line: 'Through the loaf, under the paper, off the table.' }),
+  golf: livery('#d6838f', ENAMEL, INK, '#c06f7c', [GREEN, ENAMEL, GOLD], { line: 'Mind the windmill. It minds you.' }),
+  sushi: livery('#8c1d27', '#ebc577', ENAMEL, '#73151e', ['#ebc577', ENAMEL, INK], { line: 'The road is moving. So is dinner.' }),
+  music: livery('#5c2769', ENAMEL, ENAMEL, '#4a1d55', [GOLD, ENAMEL, '#d0578b'], { line: 'The track is an instrument, and nine cars are playing it.' }),
+  pinball: livery('#a11a45', '#f3c956', ENAMEL, '#851337', ['#f3c956', ENAMEL, '#3d8fb8'], { line: 'You are the ball.' }),
+  workbench: livery('#d0732f', ENAMEL, INK, '#b86126', [NAVY, ENAMEL, GOLD], { line: 'Everything in Dad’s garage is switched on.' }),
+  pool: livery('#1c6446', ENAMEL, ENAMEL, '#165239', [GOLD, ENAMEL, RED], { line: 'Fifteen balls that never land in the same place twice.' }),
+  desk: livery('#6f9fc2', ENAMEL, INK, '#5b8bb0', [NAVY, ENAMEL, GOLD], { line: 'Two desks, one gap.' }),
+  bath: livery('#d99aa5', ENAMEL, INK, '#c58590', ['#1b6468', ENAMEL, RED], { line: 'The bath fills up while you race in it.' }),
+  xmas: livery('#961d26', '#efd08c', ENAMEL, '#7b161e', ['#efd08c', ENAMEL, GREEN], { line: 'Drive through the presents. All of them.' }),
+  lab: livery('#8fc1ae', '#15382f', INK, '#7aad9a', ['#15382f', ENAMEL, '#c4842a'], { line: 'Do not touch the rays. Touch the rays.' }),
+  maze: livery('#2b5788', ENAMEL, ENAMEL, '#224771', [GOLD, ENAMEL, RED], { line: 'Hold on, it is tipping again.' }),
+  cake: livery('#dda0b2', '#54203a', INK, '#c98a9d', ['#54203a', ENAMEL, GOLD], { line: 'Get round it before they finish it.' }),
+  picnic: livery('#8aa552', ENAMEL, INK, '#768f42', [RED, ENAMEL, NAVY], { line: 'Sunshine, sandwiches, no hurry.' }),
+  chess: livery('#cba878', '#1c4935', INK, '#b59263', ['#1c4935', ENAMEL, '#8c1d27'], { line: 'Your move.' }),
+  bed: livery('#a1b6d5', '#24376b', INK, '#8ba2c4', ['#24376b', ENAMEL, GOLD], { line: 'Soft landings only.' }),
+  sandpit: livery('#dfbb74', '#a5411c', INK, '#cba75f', ['#a5411c', ENAMEL, '#1b6468'], { line: 'Up, round and over your own road.' }),
+  garden: livery('#322c77', '#eecb60', ENAMEL, '#272261', ['#eecb60', ENAMEL, '#6fb08a'], { line: 'Headlights on.' }),
 };
-// The tournament's cups (see tournament.js)
+// The tournament's cups (see tournament.js). night: the sky at the prize giving
 export const CUPS = {
-  paper: { flood: '#8fd8b4', type: WHITE, on: INK, shade: '#6cbf98' },
-  sippy: { flood: '#6cc6f2', type: WHITE, on: INK, shade: '#4aabdc' },
-  egg: { flood: '#ffcb45', type: '#e2532a', on: INK, shade: '#eab128' },
-  tea: { flood: '#cb322d', type: '#ffe7c4', on: WHITE, shade: '#a32420' },
-  gold: { flood: '#5b22b5', type: '#ffcb3d', on: WHITE, shade: '#441788' },
+  paper: livery('#1d5a43', ENAMEL, ENAMEL, '#174a37', [GOLD, ENAMEL, '#c4772f'], { night: '#0f2c23' }),
+  sippy: livery('#7ea6c4', ENAMEL, INK, '#6a93b2', [NAVY, ENAMEL, RED], { night: '#14233f' }),
+  egg: livery('#e2ab3d', '#a3301e', INK, '#cb942b', ['#a3301e', ENAMEL, '#1b6468'], { night: '#11333a' }),
+  tea: livery('#8f2622', '#f0dab2', ENAMEL, '#771d1a', ['#f0dab2', '#3f6ea8', ENAMEL], { night: '#33100f' }),
+  gold: livery('#35214f', '#eab63f', ENAMEL, '#291840', ['#eab63f', ENAMEL, '#a11a45'], { night: '#1c1230' }),
 };
 export const cupTheme = (cup) => CUPS[cup?.id] || PLAIN;
 // The same cup at night, for the prize giving: fireworks need a dark sky.
-export function nightTheme(cup) {
-  const t = cupTheme(cup), rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), a = rgb(t.shade), b = rgb(INK), mix = (k, d) => `#${a.map((v, i) => Math.round((v * k + b[i] * (1 - k)) * d).toString(16).padStart(2, '0')).join('')}`;
-  return { flood: mix(0.07, 0.95), shade: mix(0.04, 0.6), type: t.on === INK ? t.flood : t.type, on: WHITE, key: WHITE, cup: t.flood, ink: t.on };
-}
+export function nightTheme(cup) { const t = cupTheme(cup); return { flood: t.night || INK, shade: INK, type: t.on === INK ? t.flood : t.type, on: ENAMEL, key: ENAMEL, cup: t.flood, ink: t.on, s1: t.s1, s2: t.s2, s3: t.s3 }; }
 export const mapTheme = (map) => MAPS[map?.id] || PLAIN;
 
 export const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
@@ -71,6 +71,6 @@ export const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 export const clock = (t) => { if (!Number.isFinite(t)) return '-:--.--'; const c = Math.round(t * 100); return `${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, '0')}`; }; // rounded first, or 59.997 reads 0:60.00
 
 export function paint(theme, el = document.documentElement) {
-  for (const k of ['flood', 'type', 'on', 'shade']) el.style.setProperty(`--${k}`, theme[k]);
-  el.style.setProperty('--bar', theme.bar || theme.type); for (const [k, v] of [['key', theme.key], ['key-on', theme.key && INK], ['well', theme.key && 'rgb(255 255 255 / .2)']]) if (v) el.style.setProperty(`--${k}`, v); else el.style.removeProperty(`--${k}`);
+  for (const k of ['flood', 'type', 'on', 'shade', 's1', 's2', 's3']) el.style.setProperty(`--${k}`, theme[k]);
+  el.style.setProperty('--bar', theme.bar || theme.type); for (const [k, v] of [['key', theme.key], ['key-on', theme.key && (theme.keyOn || INK)], ['well', theme.key && 'rgb(246 240 226 / .2)']]) if (v) el.style.setProperty(`--${k}`, v); else el.style.removeProperty(`--${k}`);
 }

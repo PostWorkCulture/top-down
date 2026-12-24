@@ -5,7 +5,7 @@ import { toggleFull, needsHomeScreen } from '../fullscreen.js';
 import { buildTrack } from '../track.js';
 import { Stage } from './stage.js';
 import { OPTIONS, settings, change, reset, onChange } from '../settings.js';
-import { ICONS, NAME, COLOR } from './icons.js';
+import { ICONS, NAME } from './icons.js';
 import { loadRecords, loadFor, saveFor, beat, playOut } from '../records.js';
 import { rules, rivals, lapsOn, oddLaps, nextRivals, nextLaps } from '../rules.js';
 import { loadPlaces, placed, beaten, finishOf, topOf, anything } from '../progress.js';
@@ -13,7 +13,7 @@ import { cupPictures } from './cups.js';
 import { JOBS, chosen, bind, resetKeys, changed, keyName, keyOf } from '../keys.js';
 import { order } from '../layouts.js';
 import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, overall, finish as finishRace, nextCup, waiting } from '../tournament.js';
-import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, hex, clock } from './theme.js';
+import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, clock } from './theme.js';
 import { STATS, RATINGS } from '../stats.js';
 import { LEVELS, levelOf, byLevel } from '../maps/index.js';
 import { PICTURES } from './pictures.js';
@@ -30,7 +30,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DOES = { turbo: 'Flat out for a couple of seconds', oil: 'Dropped behind you. Whoever hits it spins', shock: 'Blows away everyone nearby', rocket: 'Chases the next car up the road', shield: 'Blocks one hit' };
 
-const VERDICT = ['Champion!', 'So close!', 'On the podium', 'Nearly there', 'Solid effort', 'Middle of the pack', 'Plenty in the tank', 'Rough one', 'Someone had to be last'];
+const VERDICT = ['Winner', 'So close', 'On the podium', 'Nearly there', 'Solid effort', 'Middle of the pack', 'Plenty in the tank', 'Rough one', 'Someone had to be last'];
 
 export class Menus {
   // o: { renderer, env, noise, race, map, maps, styles, pics, sound, begin, resume, home, pickCar, pickMap, pickCup,
@@ -60,7 +60,7 @@ export class Menus {
     }
     v.addEventListener('contextmenu', (e) => e.preventDefault());
     this.options(); this.hints(); onChange(() => { if (!this.bulk) { this.undo = null; this.switches(); } });
-    $('kinds').innerHTML = Object.keys(DOES).map((k) => `<div><dt><i style="background:${hex(COLOR[k])}">${ICONS[k]}</i>${NAME[k]}</dt><dd>${DOES[k]}</dd></div>`).join('');
+    $('kinds').innerHTML = Object.keys(DOES).map((k) => `<div><dt><i data-item="${k}">${ICONS[k]}</i>${NAME[k]}</dt><dd>${DOES[k]}</dd></div>`).join('');
     this.dress(); if (o.cup && waiting()) paint(cupTheme(o.cup.cup)); else if (sessionStorage.getItem('drift-go') === o.map.id) paint(mapTheme(o.map)); this.sweep('full', true); this.switches();
   }
   get covers() { return this.on; } // the showroom is up, so there is no need to draw the race
@@ -71,7 +71,7 @@ export class Menus {
     const w = innerWidth, h = innerHeight, R = 1.25 * Math.max(w, h), tall = w < h * 0.9, el = $('sweep'); this.at = at;
     const edge = Math.max(w * 0.5, Math.min(w * 0.6, 640));
     const far = Math.max(w * 0.6, Math.min(w * 0.92, parseFloat(getComputedStyle(document.documentElement).fontSize) * 47));
-    const [x, y] = { full: [w * 0.5, h * 0.5], side: tall ? [w * 0.12, h * 0.4 + R] : [edge - R, h * 1.05], wide: tall ? [w * 0.12, h * 0.1 + R] : [far - R, h * 1.05], left: tall ? [w * 0.12, h + R + 90] : [-R - 90, h * 1.05], right: tall ? [w * 0.6, -R - 90] : [w + R + 90, h * 0.35] }[at];
+    const [x, y] = { full: [w * 0.5, h * 0.5], side: tall ? [w * 0.12, h * (this.screen === 'title' ? 0.28 : 0.4) + R] : [edge - R, h * 1.05], wide: tall ? [w * 0.12, h * 0.1 + R] : [far - R, h * 1.05], left: tall ? [w * 0.12, h + R + 90] : [-R - 90, h * 1.05], right: tall ? [w * 0.6, -R - 90] : [w + R + 90, h * 0.35] }[at];
     if (instant) el.style.transition = 'none';
     el.style.setProperty('--sx', `${x}px`); el.style.setProperty('--sy', `${y}px`); el.style.setProperty('--sr', `${R}px`);
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
@@ -130,7 +130,7 @@ export class Menus {
 
   /* ---------- What each screen shows ---------- */
   dress() { // the menus take on the colours of your car
-    const t = carTheme(this.style); paint(t); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t));
+    const t = carTheme(this.style); paint(t); ['s1', 's2', 's3'].forEach((k, i) => document.documentElement.style.setProperty(`--c${i + 1}`, t[k])); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t));
   }
   fill(name) {
     if (name === 'paused') { const { race } = this, p = race.player; paint(carTheme(this.style)); const solo = race.trial; for (const [what, a, b] of [['restart', 'Restart race', 'Start again'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = solo ? b : a;
@@ -262,14 +262,13 @@ export class Menus {
     if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${this.styles[G.style] ? ` in ${this.styles[G.style].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
     else $('track-facts').textContent = `${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` Record ${clock(R.lap.t)}, ${R.lap.name}.` : R.lap ? ' That is the record.' : ''}`;
   }
-  // The track lying flat, like a toy set, drawn from the map itself.
+  // The track as a circuit diagram, drawn from the map itself. Short cuts are only hinted at.
   art(m) {
     if (m.art) return m.art;
     const T = buildTrack(m.data), line = (a, n, step) => { let d = ''; for (let k = 0; k < n; k += step) d += `${k ? 'L' : 'M'}${T.x[a + k].toFixed(1)} ${T.z[a + k].toFixed(1)}`; return d; };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < T.n; i += 6) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); }
-    const main = `${line(0, T.n, 4)}Z`, sides = T.branches.map((B) => line(B.start, B.len, 3)), S = Math.max(x1 - x0, z1 - z0), w = S * 0.046, p = w * 1.4, a = Math.atan2(T.tz[0], T.tx[0]) * 57.296;
-    const all = (cls, extra) => `<g class="${cls}"><path d="${main}" style="stroke-width:${w + extra}"/></g>`; // short cuts are only hinted at
-    return (m.art = `<svg viewBox="${x0 - p} ${z0 - p} ${x1 - x0 + 2 * p} ${z1 - z0 + 2 * p}" style="--w:${w}px">${all('drop', w * 0.3)}${all('case', w * 0.3)}<path class="road" pathLength="1" d="${main}" style="stroke-width:${w}"/>${sides.map((d) => `<path class="side-road" d="${d}"/>`).join('')}<g transform="translate(${T.x[0]} ${T.z[0]}) rotate(${a})"><path class="grid" d="M0 ${-w / 2}V${w / 2}" style="stroke-width:${w * 0.34}"/></g></svg>`);
+    const main = `${line(0, T.n, 4)}Z`, sides = T.branches.map((B) => line(B.start, B.len, 3)), S = Math.max(x1 - x0, z1 - z0), w = S * 0.03, p = w * 1.6, a = Math.atan2(T.tz[0], T.tx[0]) * 57.296;
+    return (m.art = `<svg viewBox="${x0 - p} ${z0 - p} ${x1 - x0 + 2 * p} ${z1 - z0 + 2 * p}" style="--w:${w}px"><path class="road" pathLength="1" d="${main}" style="stroke-width:${w}"/>${sides.map((d) => `<path class="side-road" d="${d}"/>`).join('')}<g transform="translate(${T.x[0]} ${T.z[0]}) rotate(${a})"><path class="grid" d="M0 ${-w * 1.6}V${w * 1.6}" style="stroke-width:${w * 0.9}"/></g></svg>`);
   }
 
   /* ---------- Tournament ---------- */
@@ -292,8 +291,8 @@ export class Menus {
     const T = (this.shapes[m.id] ||= buildTrack(m.data, true)), { main } = order(T, R); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, d = '';
     for (let i = 0; i < T.total; i += 5) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); }
     for (let k = 0; k < main.length; k += 6) d += `${k ? 'L' : 'M'}${T.x[main[k]].toFixed(0)} ${T.z[main[k]].toFixed(0)}`;
-    const size = Math.max(x1 - x0, (z1 - z0) * 1.35), w = size * 0.062, p = w * 1.5, a = main[0], b = main[8], turn = Math.atan2(T.z[b] - T.z[a], T.x[b] - T.x[a]) * 57.296;
-    return `<svg viewBox="${x0 - p} ${z0 - p} ${x1 - x0 + 2 * p} ${z1 - z0 + 2 * p}" aria-hidden="true"><path class="case" d="${d}Z" style="stroke-width:${w * 1.75}"/><path class="way" d="${d}Z" style="stroke-width:${w}"/><path class="arrow-head" transform="translate(${T.x[a]} ${T.z[a]}) rotate(${turn}) scale(${w})" d="M-1.1 -1.75 2.3 0 -1.1 1.75Z"/></svg>`;
+    const size = Math.max(x1 - x0, (z1 - z0) * 1.35), w = size * 0.042, p = w * 2.6, a = main[0], b = main[8], turn = Math.atan2(T.z[b] - T.z[a], T.x[b] - T.x[a]) * 57.296;
+    return `<svg viewBox="${x0 - p} ${z0 - p} ${x1 - x0 + 2 * p} ${z1 - z0 + 2 * p}" aria-hidden="true"><path class="way" d="${d}Z" style="stroke-width:${w}"/><path class="arrow-head" transform="translate(${T.x[a]} ${T.z[a]}) rotate(${turn}) scale(${w * 1.35})" d="M-1.1 -1.75 2.3 0 -1.1 1.75Z"/></svg>`;
   }
   // Into the next race of the cup on show. Every race is on another map, so the page nearly always loads again.
   enter(fresh = false) {
@@ -334,12 +333,12 @@ export class Menus {
       return beside ? { x: wide * 0.69, tx: wide * 0.28, y: top + room * (this.board.cup ? 0.62 : 0.52), size, words: wide * 0.42, high: room * 0.8, base: top + room * 0.74 } : { x: wide / 2, y: top + room * (this.board.cup ? 0.74 : 0.69), size, words: wide * 0.8, high: room * 0.44, base: top + room * 0.49 };
     }
     if (S === 'cups') { // the cup stands in the space above the races
-      const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#cups ${q}`).getBoundingClientRect(), row = at('#cup-row').bottom / h, base = tall ? row + Math.min(0.16, (0.19 * w) / h) : low ? 0.47 : 0.48, top = tall ? base + 0.005 : low ? 0.03 : row + 0.02, end = at('footer').top / h, wide = tall ? 0.72 : low ? 0.36 : 0.5;
+      const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#cups ${q}`).getBoundingClientRect(), row = at('#cup-row').bottom / h, base = tall ? row + Math.min(0.16, (0.19 * w) / h) : low ? 0.425 : 0.48, top = tall ? base + 0.005 : low ? 0.03 : row + 0.02, end = at('footer').top / h, wide = tall ? 0.72 : low ? 0.36 : 0.5;
       const units = Math.max(5.9 / (end - top), 6.4 / ((w / h) * wide)), y = (top + end) / 2 + 1.05 / units, size = 6.6 / (units * (w / h));
-      return { y, size, split: false, ...(tall ? { x: 0.5, high: 0.16, base } : low ? { x: 0.765, tx: 0.31, words: 0.44, high: 0.25, base } : { x: 0.5, high: 0.34, base }) };
+      return { y, size, split: false, ...(tall ? { x: 0.5, high: 0.16, base } : low ? { x: 0.765, tx: 0.31, words: 0.44, high: 0.23, base } : { x: 0.5, high: 0.23, base: (top + end) / 2 + 0.075, gap: 0.31, words: 0.95 }) };
     }
     if (S === 'tracks') return { x: 0.5, y: 0.5, size: 0.5 }; // nothing on show but the colour: the pictures are the page's own
-    if (low && !tall) return { x: 0.35, y: 0.56, size: 0.38, words: 0.58, high: 0.3, base: 0.42 }; // the stats go on the right
+    if (low && !tall) return { x: 0.35, y: 0.56, size: 0.38, tx: 0.37, words: 0.58, high: 0.3, base: 0.4 }; // the stats go on the right
     return tall ? { x: 0.5, y: 0.385, size: 0.76, split: false, high: 0.13, base: 0.235 } : { x: 0.39, tx: 0.5, y: 0.515, size: 0.44, base: 0.385 };
   }
 
@@ -383,7 +382,7 @@ export class Menus {
   // The end of a time trial. Beat the time and the next track is waiting; if not, another try is.
   tried({ goes, target, set, won }) {
     const best = goes.reduce((a, b) => (b.t < a.t ? b : a)), off = Math.max(0.01, Math.abs(best.by)).toFixed(2), n = this.playable.length, row = (at, name, t, by, me) => `<tr class="${me ? 'me' : ''}"><td>${at}</td><th scope="row">${name}</th><td>${clock(t)}</td><td>${by === null ? '' : `${by < 0 ? '-' : '+'}${Math.abs(by).toFixed(2)}`}</td></tr>`;
-    $('result-title').textContent = won ? 'You beat it!' : best.by < 1 ? 'So close!' : 'Not this time'; $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
+    $('result-title').textContent = won ? 'You beat it' : best.by < 1 ? 'So close' : 'Not this time'; $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = 'Gap'; this.rows = ''; $('result-rows').innerHTML = (set === null ? '' : row('', 'Lap to set the time', set, null)) + goes.map((g, i) => row(i + 1, ['First go', 'Second go'][i] || `Go ${i + 1}`, g.t, g.by, g === best)).join('');
     $('result-records').innerHTML = `<tr><td></td><th scope="row">${won ? 'New time to beat' : 'Time to beat'}</th><td><span class="${won ? 'new' : ''}">${clock(won ? best.t : target)}</span></td><td></td></tr>`;
     if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.third(true, 'Go again', 'do', 'again'); beaten(this.map.id); } else { this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.wire('result-main', 'Try again', 'do', 'again'); this.third(true); }

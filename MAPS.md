@@ -308,7 +308,7 @@ The Pool table (37, 32, 31) is the least any map may have. Bedtime has less, but
 | Cup | Races |
 |---|---|
 | Paper (warm-up, slow rivals) | Picnic blanket, Chess board, Bedtime, Sandpit |
-| Sippy (easy, main roads only) | Sushi bar, Garden at night, Under the Christmas tree, Music room |
+| Tin (easy, main roads only) | Sushi bar, Garden at night, Under the Christmas tree, Music room |
 | Egg (medium, down the short cuts) | Breakfast table, Birthday cake, Marble maze, Science lab |
 | Tea (hard, laid out a new way) | Pool table, Workbench, Crazy golf, Island circuit |
 | Gold (expert, down the short cuts, from the back) | Breakfast table, Bathtub, School desk, Pinball |
