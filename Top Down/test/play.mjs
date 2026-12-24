@@ -52,9 +52,9 @@ if (T.map.crowds.some((C) => C.brave)) { // driving through the crowd sends peop
   place(T, p, (who.i + (T.n >> 1)) % T.n, 0); for (let k = 0; k < 120 * 14; k++) r.play.update(dt, r);
   assert(g.people.every((q) => q.state === 'cheer' && near(q, { x: q.hx, z: q.hz }) < 0.01), 'everyone should be back in place');
 }
-{ // whole races: everything gets used and nothing breaks. Some of it is luck (nobody hits the oil in about one race in eight), so it has up to three races to turn up
+{ // whole races: everything gets used and nothing breaks. Some of it is luck (on some tracks nobody spins, or no animal is hit, in four races in ten), so it has up to eight races to turn up. With three, the test failed about one run in ten
   const seen = {}, all = ['pickup', 'oil', 'shock', 'spin', 'react'];
-  for (let go = 0; go < 3 && (!go || all.some((k) => !seen[k])); go++) {
+  for (let go = 0; go < 8 && (!go || all.some((k) => !seen[k])); go++) {
   const r = new Race(T, { autopilot: true }); let n = 0;
   while (r.cars.some((c) => !c.finished) && n++ < 120 * 420) {
     r.update(dt, idle); for (const e of r.play.events.splice(0)) { seen[e.type] = (seen[e.type] || 0) + 1; if (e.type === 'bowl' || e.type === 'dive') seen.react = (seen.react || 0) + 1; } // the animals keep to the edges, so in some races they all jump clear and nobody is hit
@@ -63,7 +63,7 @@ if (T.map.crowds.some((C) => C.brave)) { // driving through the crowd sends peop
   assert(r.cars.every((c) => c.finished), 'everyone should finish');
   for (const q of r.play.groups.flatMap((g) => g.people)) assert(Number.isFinite(q.x + q.y + q.z));
   }
-  for (const k of all) assert(seen[k] > 0, `no ${k} in three races`);
+  for (const k of all) assert(seen[k] > 0, `no ${k} in eight races`);
 }
 }
 console.log('OK');

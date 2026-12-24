@@ -33,9 +33,9 @@ export default {
     [-160, 200, SAND],
     [-112, 240, SAND],
     [-62, 262, SAND + 0.3, { wild: false, surf: 'tarmac' }],
-    [-10, 268, SAND + 0.3],
-    [27, 236, SAND + 0.3, { jump: true }], // the whale spouts you back up on to the terrace
-    [31, 162, 0.4],
+    [-12, 286, SAND + 0.3],
+    [28, 254, SAND + 0.3, { jump: true }], // the whale spouts you back up on to the terrace. The bend ends well before the ramp: a car put back after a miss starts on the straight
+    [31, 144, 0.4],
   ],
   ground: [
     { field: true, path: [[-103, -174, 0.35], [-100, -116, 0.35], [-95, -94, 0.35]], r: 31, surf: 'sand', land: 'turf', wave: 0.5, bumps: [[-122, -104, 18, 3], [-70, -152, 13, 2.4], [-128, -160, 13, 2]] },
@@ -43,7 +43,7 @@ export default {
     { pool: true, x: -40, z: -163, r: 19, y: -3.4 },
   ],
   solids: [
-    { kind: 'ball', x: -72, z: -121, r: 7, h: 14 }, { kind: 'rake', x: -122, z: -140, w: 5, d: 40, h: 4, turn: 0.3 }, { kind: 'pin', x: -117, z: -108, r: 2.6, h: 34 },
+    { kind: 'ball', x: -84, z: -124, r: 7, h: 14 }, { kind: 'rake', x: -122, z: -140, w: 5, d: 40, h: 4, turn: 0.3 }, { kind: 'pin', x: -117, z: -108, r: 2.6, h: 34 },
     { kind: 'castle', x: -212, z: 88, r: 15, h: 15 }, { kind: 'bucket', x: -154, z: 118, r: 9, h: 17 }, { kind: 'deckchair', x: -204, z: 182, w: 15, d: 24, h: 13, turn: 0.4 }, { kind: 'rock', x: -138, z: 180, r: 9, h: 8 },
     { kind: 'post', x: -93, z: 208, r: 3.4, h: 14 }, { kind: 'post', x: -73, z: 208, r: 3.4, h: 14 }, { kind: 'post', x: -93, z: 302, r: 3.4, h: 14 }, { kind: 'post', x: -73, z: 302, r: 3.4, h: 14 },
   ],
@@ -55,7 +55,7 @@ export default {
   ],
   hazards: [
     { kind: 'mover', way: 'sweep', look: 'sails', route: 0, at: 0.44, from: -12, to: 12, period: 2.4, secs: 1.75, lift: 3.4, r: 2.6, tall: 7 },
-    { kind: 'mover', way: 'cross', look: 'putt', u: 24.35, side: 1, from: 30, to: 26, period: 5, speed: 20, r: 3, tall: 5, at: 2.2, soft: true },
+    { kind: 'mover', way: 'cross', look: 'putt', u: 23.94, side: 1, from: 30, to: 26, period: 5, speed: 20, r: 3, tall: 5, at: 2.2, soft: true },
     { kind: 'mover', way: 'chase', look: 'giant', from: 0, speed: 46, sway: 2, r: 7, tall: 12 }, // the last lap: the giant ball rolls off its stand
   ],
   spills: [],
@@ -82,6 +82,6 @@ export default {
     { u: 4.6, side: 1, n: 24, spread: 11 },
     { u: 9.6, side: 1, n: 24, spread: 8 },
     { u: 21.7, side: -1, n: 20, spread: 8 },
-    { u: 24.4, side: 1, n: 26, spread: 10 },
+    { u: 23.96, side: 1, n: 26, spread: 10 },
   ],
 };

@@ -24,9 +24,9 @@ export default {
     [104, 204, BENCH],
     [164, 202, BENCH],
     [212, 190, BENCH + 0.4, { wild: false }], // up the ramp
-    [252, 172, -35.4],
-    [272, 132, -35, { jump: true }], // the toaster pops you back up
-    [250, 44, 0.4],
+    [250, 181, -35.4],
+    [275, 144, -35, { jump: true }], // the toaster pops you back up. The bend ends well before the ramp: a car put back after a miss starts on the straight
+    [247, 32, 0.4],
     [246, 14, 0],
     [241, -12, 0],
     [238, -36, 0],
