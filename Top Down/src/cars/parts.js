@@ -33,8 +33,8 @@ export const bumper = (H, end, y, out = 0.1, r = 0.07, wrap = 0.42) => {
 // the car's glass kit G, a lens over the front.
 export function lamps(K, pts, r = 0.085, deep = 0.09, dir = 1, G = null) {
   for (const [x, y, z] of pts) {
-    const f = x + dir * deep * 0.5, bowl = lathe([[-deep * 0.45, r * 0.2], [-deep * 0.3, r * 0.55], [0, r * 0.82], [deep * 0.42, r * 0.95]], 0, 0, 0, 20); if (dir < 0) bowl.rotateY(Math.PI);
-    K.dark(cone(r * 0.75, r * 1.14, deep, x, y, z, 'x', 20), { rough: 0.35 }).add(bowl.translate(x, y, z), { c: 0xe6dcc0, light: 1, rough: 0.1, metal: 0.9 }).chrome(ring(r * 1.06, r * 0.11, f, y, z, 'x', 22, 6)).lamp(ball(r * 0.44, x - dir * deep * 0.1, y, z, 0.7, 1, 1, 10));
+    const f = x + dir * deep * 0.5, bowl = flipped(lathe([[-deep * 0.45, r * 0.2], [-deep * 0.3, r * 0.55], [0, r * 0.82], [deep * 0.42, r * 0.95]], 0, 0, 0, 20)); if (dir < 0) bowl.rotateY(Math.PI);
+    K.dark(cone(dir > 0 ? r * 0.75 : r * 1.14, dir > 0 ? r * 1.14 : r * 0.75, deep, x, y, z, 'x', 20, true), { rough: 0.35 }).dark(cyl(r * 0.5, 0.01, x - dir * deep * 0.46, y, z, 'x', 10)).add(bowl.translate(x, y, z), { c: 0xe6dcc0, light: 1, rough: 0.1, metal: 0.9 }).chrome(ring(r * 1.06, r * 0.11, f, y, z, 'x', 22, 6)).lamp(ball(r * 0.44, x - dir * deep * 0.1, y, z, 0.7, 1, 1, 10));
     if (G) G.pane(ball(r * 0.97, f - dir * 0.004, y, z, 0.28, 1, 1, 16), 0x1c2026, 0.06);
   }
   return K;

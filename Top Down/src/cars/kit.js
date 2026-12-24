@@ -5,24 +5,30 @@ import { smooth, lerp } from '../noise.js';
 
 // Building blocks for the cars. Local +X is forward, +Y up, +Z the right-hand side.
 export const TAU = Math.PI * 2;
+// Phones and tablets get the same cars made of fewer triangles: round things have fewer sides, small blocks have
+// square corners and thin plates lose their bevel. At the size a car is on those screens none of it shows, and it
+// more than halves what the graphics chip has to draw. ?cars=lite or ?cars=full in the address chooses by hand.
+const asked = typeof location === 'object' && location ? new URLSearchParams(location.search).get('cars') : null;
+export const LITE = asked ? asked === 'lite' : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+export const fewer = (n, least = 5) => (LITE ? Math.min(n, Math.max(least, Math.round(n * 0.6))) : n);
 const V = (a) => new THREE.Vector3(...a);
 export const both = (fn) => [1, -1].flatMap(fn);
 export const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
-export const box = (w, h, d, r, x, y, z, rz = 0, ry = 0, rx = 0) => new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.01, h / 2.01, d / 2.01)).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
-export const cone = (r0, r1, l, x, y, z, axis = 'x', n = 14, open = false) => { const g = new THREE.CylinderGeometry(r1, r0, l, n, 1, open); if (axis === 'x') g.rotateZ(-Math.PI / 2); if (axis === 'z') g.rotateX(Math.PI / 2); return g.translate(x, y, z); };
+export const box = (w, h, d, r, x, y, z, rz = 0, ry = 0, rx = 0) => (LITE && r < 0.05 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.01, h / 2.01, d / 2.01))).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
+export const cone = (r0, r1, l, x, y, z, axis = 'x', n = 14, open = false) => { const g = new THREE.CylinderGeometry(r1, r0, l, fewer(n, 6), 1, open); if (axis === 'x') g.rotateZ(-Math.PI / 2); if (axis === 'z') g.rotateX(Math.PI / 2); return g.translate(x, y, z); };
 export const cyl = (r, l, x, y, z, axis = 'x', n = 14, open = false) => cone(r, r, l, x, y, z, axis, n, open);
-export const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, n = 14) => new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)).scale(sx, sy, sz).translate(x, y, z);
-export const ring = (r, t, x, y, z, axis = 'x', n = 18, m = 6) => { const g = new THREE.TorusGeometry(r, t, m, n); if (axis === 'x') g.rotateY(Math.PI / 2); if (axis === 'y') g.rotateX(Math.PI / 2); return g.translate(x, y, z); };
+export const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, n = 14) => new THREE.SphereGeometry(r, fewer(n, 7), Math.ceil(fewer(n, 7) * 0.7)).scale(sx, sy, sz).translate(x, y, z);
+export const ring = (r, t, x, y, z, axis = 'x', n = 18, m = 6) => { const g = new THREE.TorusGeometry(r, t, fewer(m, 4), fewer(n, 10)); if (axis === 'x') g.rotateY(Math.PI / 2); if (axis === 'y') g.rotateX(Math.PI / 2); return g.translate(x, y, z); };
 export const tube = (a, b, r, r1 = r, n = 7) => {
   const A = V(a), B = V(b), d = B.clone().sub(A), l = d.length();
-  return new THREE.CylinderGeometry(r1, r, l, n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+  return new THREE.CylinderGeometry(r1, r, l, fewer(n, 5)).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
 };
 // A spike from `a` to its point at `b`.
 export const spike = (a, b, r, n = 6) => tube(a, b, r, 0.004, n);
 // Turned on a lathe along X. pts: [x, radius]
-export const lathe = (pts, x, y, z, n = 20) => new THREE.LatheGeometry(pts.map(([a, r]) => new THREE.Vector2(Math.max(r, 0.001), a)), n).rotateZ(-Math.PI / 2).translate(x, y, z);
+export const lathe = (pts, x, y, z, n = 20) => new THREE.LatheGeometry(pts.map(([a, r]) => new THREE.Vector2(Math.max(r, 0.001), a)), fewer(n, 10)).rotateZ(-Math.PI / 2).translate(x, y, z);
 const shape = (pts) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-const slab = (s, t, b) => new THREE.ExtrudeGeometry(s, { depth: Math.max(0.001, t - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 1, curveSegments: 8 }).translate(0, 0, -(t - 2 * b) / 2);
+const slab = (s, t, b) => { if (LITE) b = 0; return new THREE.ExtrudeGeometry(s, { depth: Math.max(0.001, t - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelSegments: 1, curveSegments: 8 }).translate(0, 0, -(t - 2 * b) / 2); };
 // Upright blade drawn from the side: [x, y] points.
 export const fin = (pts, t, z = 0, b = 0.01) => slab(shape(pts), t, b).translate(0, 0, z);
 // Flat blade drawn from above: [x, z] points.
@@ -41,6 +47,7 @@ export const coil = (a, b, r, turns = 5, t = 0.02) => {
 
 // A pipe that follows a curve and can change thickness: r is a number or [start, end] or a function.
 export function sweep(pts, r, n = 12, m = 7) {
+  n = fewer(n, 4); m = fewer(m, 5);
   const c = new THREE.CatmullRomCurve3(pts.map(V)), F = c.computeFrenetFrames(n), R = typeof r === 'function' ? r : Array.isArray(r) ? (t) => lerp(r[0], r[1], t) : () => r;
   const rows = range(n + 1, (i) => { const t = i / n, o = c.getPointAt(t), q = R(t); return range(m, (j) => { const a = (j / m) * TAU, u = Math.cos(a) * q, v = Math.sin(a) * q; return [o.x + F.normals[i].x * u + F.binormals[i].x * v, o.y + F.normals[i].y * u + F.binormals[i].y * v, o.z + F.normals[i].z * u + F.binormals[i].z * v]; }); });
   const p = rows.flat(2), idx = [];

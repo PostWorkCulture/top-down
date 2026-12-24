@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, TAU, box, cone, cyl, plate, range, ring, sweep, tube } from './kit.js';
+import { Kit, TAU, box, cone, cyl, fewer, plate, range, ring, sweep, tube } from './kit.js';
 
 // The wheels. Each is drawn with a radius of 0.5 and its outer face towards +Z, then scaled to fit
 // its car. Parts marked `rim` take the car's own wheel colour.
@@ -10,8 +10,8 @@ const kinds = {};
 export function wheelGeometry(kind) {
   if (kinds[kind]) return kinds[kind];
   const K = new Kit(), [bead, R, tread, mark] = TYRES[kind], rim = { paint: 0.3, rough: 0.26, metal: 0.8 }, black = { c: 0x0b0b0d, rough: 0.5, metal: 0.4 };
-  const round = (n, fn, a = 0) => range(n, (k) => fn(k).rotateZ(((k + a) / n) * TAU)), disc = (r, z, n = 28) => new THREE.CircleGeometry(r, n).translate(0, 0, z);
-  const turned = (pts, n = 36) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), n).rotateX(Math.PI / 2); // [radius, z], working outwards across the outer face
+  const round = (n, fn, a = 0) => range(n, (k) => fn(k).rotateZ(((k + a) / n) * TAU)), disc = (r, z, n = 28) => new THREE.CircleGeometry(r, fewer(n, 14)).translate(0, 0, z);
+  const turned = (pts, n = 36) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), fewer(n, 18)).rotateX(Math.PI / 2); // [radius, z], working outwards across the outer face
   // The tyre, with a bulging sidewall. Only plain rubber glows when it gets hot.
   const cuts = tread > 0 ? range(tread, (k) => { const z = (((tread - 1) / 2 - k) * 0.17) / tread, g = 0.011; return [[R, z + g + 0.002], [R - 0.02, z + g], [R - 0.02, z - g], [R, z - g - 0.002]]; }).flat() : [];
   K.dark(turned([[bead, 0.125], [bead + 0.025, 0.165], [(bead + R) / 2, 0.182], [R - 0.05, 0.172], [R - 0.012, 0.14], [R, 0.1], ...cuts, [R, -0.1], [R - 0.012, -0.14], [R - 0.05, -0.172], [(bead + R) / 2, -0.182], [bead + 0.025, -0.165], [bead, -0.14]]), { rough: 0.88 });
@@ -21,7 +21,7 @@ export function wheelGeometry(kind) {
   if (tread === 'block') K.dark([round(16, () => box(0.085, 0.07, 0.15, 0.012, 0, R + 0.005, 0.092, 0, 0.3)), round(16, () => box(0.085, 0.07, 0.15, 0.012, 0, R + 0.005, -0.092, 0, -0.3), 0.5)], { rough: 0.92 });
   if (tread === 'lug') K.dark([round(13, () => box(0.08, 0.1, 0.215, 0.014, 0, R, 0.09, 0, 0.5)), round(13, () => box(0.08, 0.1, 0.215, 0.014, 0, R, -0.09, 0, -0.5))], { rough: 0.92 });
   // Behind the spokes: the barrel, then a brake disc where one would show
-  K.add([disc(bead + 0.012, -0.05), new THREE.CircleGeometry(bead + 0.012, 24).rotateY(Math.PI).translate(0, 0, -0.13)], black);
+  K.add([disc(bead + 0.012, -0.05), new THREE.CircleGeometry(bead + 0.012, fewer(24, 14)).rotateY(Math.PI).translate(0, 0, -0.13)], black);
   const brake = (c) => K.steel(disc(bead * 0.76, -0.02)).iron(cyl(bead * 0.3, 0.07, 0, 0, 0.01, 'z', 16)).tint(c ? box(0.11, bead * 0.86, 0.07, 0.03, -bead * 0.6, 0, 0.0) : [], c || 0);
   const lip = (t = 0.018, z = 0.15) => K.add(ring(bead - 0.006, t, 0, 0, z, 'z', 36, 6), rim);
   if (kind === 'rally') { // twelve slim spokes
@@ -57,7 +57,7 @@ export function wheelGeometry(kind) {
     brake(0); lip(0.02, 0.148); K.add([round(10, () => tube([0.065, 0, 0.055], [bead - 0.016, 0, 0.135], 0.021, 0.015, 5)), cyl(0.085, 0.06, 0, 0, 0.05, 'z', 14)], rim).steel(cyl(0.035, 0.04, 0, 0, 0.085, 'z', 6));
   }
   if (kind === 'slick') { // a racing slick: wheel cover, coloured band on the sidewall, and a brake that glows on turbo
-    K.tint(new THREE.RingGeometry(R - 0.105, R - 0.08, 44).translate(0, 0, 0.1835), 0xf2c200).add(turned([[0.1, 0.12], [bead - 0.03, 0.15], [bead, 0.145]]), { c: 0x101114, rough: 0.3, metal: 0.5 }).add(ring(bead * 0.62, 0.012, 0, 0, 0.142, 'z', 30, 5), rim);
+    K.tint(new THREE.RingGeometry(R - 0.105, R - 0.08, fewer(44, 22)).translate(0, 0, 0.1835), 0xf2c200).add(turned([[0.1, 0.12], [bead - 0.03, 0.15], [bead, 0.145]]), { c: 0x101114, rough: 0.3, metal: 0.5 }).add(ring(bead * 0.62, 0.012, 0, 0, 0.142, 'z', 30, 5), rim);
     K.heat(cyl(0.1, 0.02, 0, 0, 0.115, 'z', 18), 0xff5a10).iron(cyl(0.04, 0.06, 0, 0, 0.13, 'z', 6));
   }
   return (kinds[kind] = K.done());
