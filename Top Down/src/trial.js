@@ -2,6 +2,8 @@
 // and all, so you can race it as a ghost. Pure logic: ghost-view.js draws it.
 // You get GOES laps to beat the time, and it ends as soon as you do. On a track with no time yet,
 // the first lap sets one and your goes come after it.
+import { PACE } from './sim.js';
+
 export const GOES = 2;
 const store = globalThis.localStorage, keyOf = (id) => `drift-trial-${id}`;
 const RATE = 20, LONGEST = 20 * 300; // moments kept a second, and the most for one lap
@@ -70,7 +72,7 @@ export class Trial {
   pose(t, car) {
     const B = this.best; if (!B || t < 0 || t > B.t + 0.5) return false;
     const f = Math.min(t, B.t) * RATE, i = Math.min(B.tape.length - 1, Math.floor(f)), a = B.tape[i], b = B.tape[Math.min(B.tape.length - 1, i + 1)], p = between(a, b, Math.min(1, f - i)), far = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[4], roll: p[5], whirl: p[6], steer: p[7], yaw: far > 12 ? 0 : wrap(b[3] - a[3]) * RATE, speed: far > 12 ? 0 : ((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * RATE, boost: p[9] & 1, air: !!(p[9] & 2), boom: p[9] & 4 ? 1 : 0, size: (p[9] >> 3) / 20 || 1, fade: 1 - Math.max(0, t - B.t) * 2 });
+    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[4], roll: p[5], whirl: p[6], steer: p[7], yaw: far > 12 ? 0 : (wrap(b[3] - a[3]) * RATE) / PACE, speed: far > 12 ? 0 : (((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * RATE) / PACE, boost: p[9] & 1, air: !!(p[9] & 2), boom: p[9] & 4 ? 1 : 0, size: (p[9] >> 3) / 20 || 1, fade: 1 - Math.max(0, t - B.t) * 2 });
     return true;
   }
 }

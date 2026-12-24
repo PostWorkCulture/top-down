@@ -1,9 +1,9 @@
-// Checks the saved options, and that turbo and pickups have separate buttons.
+// Checks the saved options, and the button that uses your pickup.
 import assert from 'node:assert/strict';
 const saved = { 'drift-settings': JSON.stringify({ volume: 35, sensitivity: 9999, graphics: 'silly', fps: 'yes', help: null }) };
 globalThis.localStorage = { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } };
 const { settings, change, reset, onChange, OPTIONS } = await import('../src/settings.js');
-const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, place, setHelp, ASSIST, step } = await import('../src/sim.js'), { bend } = await import('../src/controls.js');
+const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, place, setHelp, ASSIST, step } = await import('../src/sim.js'), { bend } = await import('../src/controls.js'), { ORDER } = await import('../src/gear.js');
 
 { // saved values load, bad ones are repaired, changes are saved and announced
   assert.equal(settings.volume, 35); assert.equal(settings.sensitivity, 200); assert.equal(settings.graphics, 'auto'); assert.equal(settings.fps, false); assert.equal(settings.help, 100);
@@ -14,7 +14,7 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
   for (const s of [50, 100, 200]) { assert.equal(bend(1, s), 1); assert.equal(bend(-1, s), -1); assert.equal(bend(0, s), 0); }
   assert.equal(bend(0.4, 100), 0.4); assert(bend(0.4, 50) < 0.4 && bend(0.4, 200) > 0.4);
 }
-const T = buildTrack(MAPS[0].data), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false, turbo: false };
+const T = buildTrack(MAPS[0].data), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
 const fresh = () => { const r = new Race(T); r.count = 0; r.cars.forEach((c, k) => place(T, c, 900 + k * 60, 0)); return r; };
 { // the default help matches the tuned handling
   setHelp(1); assert.deepEqual({ ...ASSIST }, { settle: 0.4, trim: 0.5, hold: 0.5 }); setHelp(0); assert.deepEqual({ ...ASSIST }, { settle: 0, trim: 0, hold: 1 }); setHelp(1);
@@ -22,17 +22,22 @@ const fresh = () => { const r = new Race(T); r.count = 0; r.cars.forEach((c, k) 
 { // a quicker response turns in sooner
   const turn = (response) => { const r = fresh(), p = r.player; place(T, p, 100, 0, 25); for (let k = 0; k < 12; k++) step(T, p, { ...idle, steer: 1, throttle: 1, manual: true, response }, dt); return p.steer; }; assert(turn(28) > turn(14) && turn(14) > turn(7));
 }
-{ // each button does its own job
-  const r = fresh(), p = r.player; place(T, p, 100, 0, 20); p.item = 'oil'; p.turbo = 1;
-  r.update(dt, { ...idle, turbo: true }); assert(p.boost > 0 && p.turbo === 0, 'turbo fires turbo'); assert.equal(p.item, 'oil', 'and leaves the pickup alone');
-  p.boost = 0; p.turbo = 1; r.update(dt, idle); r.update(dt, { ...idle, use: true }); assert.equal(p.item, null, 'use fires the pickup'); assert.equal(p.turbo, 1, 'and leaves turbo alone');
+{ // no boost without a pickup, however you drive
+  const r = fresh(), p = r.player; place(T, p, 100, 0, 20); for (let k = 0; k < 240; k++) { r.update(dt, { ...idle, throttle: 1, steer: k % 80 < 40 ? 1 : -1, use: k % 2 === 0 }); if (p.item || p.padT) break; assert.equal(p.boost, 0, 'a boost out of nowhere'); }
+}
+{ // one button uses it
+  const r = fresh(), p = r.player; place(T, p, 100, 0, 20); p.item = 'oil'; r.update(dt, { ...idle, use: true }); assert.equal(p.item, null, 'use fires the pickup');
   // holding Use does not fire the next pickup the moment you collect it
   p.item = 'shock'; r.update(dt, { ...idle, use: true }); assert.equal(p.item, 'shock'); r.update(dt, idle); r.update(dt, { ...idle, use: true }); assert.equal(p.item, null);
 }
-{ // one pickup at a time: a second is left on the track, turbo is still collected
-  const r = fresh(), p = r.player, b = r.play.boxes.find((q) => q.kind === 'shock'), t = r.play.boxes.find((q) => q.kind === 'turbo');
+{ // one pickup at a time: a second is left on the track
+  const r = fresh(), p = r.player, b = r.play.boxes[0];
   p.item = 'oil'; place(T, p, b.i, b.lat); r.play.update(dt, r); assert.equal(p.item, 'oil'); assert(b.t <= 0, 'the second pickup should stay on the track');
-  p.item = null; r.play.update(dt, r); assert.equal(p.item, 'shock'); assert(b.t > 0);
-  p.turbo = 0; place(T, p, t.i, t.lat); r.play.update(dt, r); assert.equal(p.turbo, 1); assert.equal(p.item, 'shock');
+  p.item = null; r.play.update(dt, r); assert(ORDER.includes(p.item)); assert(b.t > 0);
+}
+{ // what you get is random: everything turns up on the road, only the good ones on side roads, never the same twice running, and always a boost in a time trial
+  const r = fresh(), { gear } = r.play, tally = (b) => { const n = {}, c = { lastItem: '' }; for (let k = 0; k < 4000; k++) { const got = gear.draw(b, c, r); assert.notEqual(got, c.lastItem); c.lastItem = got; n[got] = (n[got] || 0) + 1; } return n; };
+  const road = tally({ side: false }), side = tally({ side: true }); for (const k of ORDER) assert(road[k] > 600 && road[k] < 1000, `${k}: ${road[k]} of 4000`); assert.deepEqual(Object.keys(side).sort(), ['rocket', 'shield', 'turbo']);
+  r.solo = true; for (let k = 0; k < 50; k++) assert.equal(gear.draw({ side: false }, { lastItem: 'turbo' }, r), 'turbo');
 }
 console.log('OK');

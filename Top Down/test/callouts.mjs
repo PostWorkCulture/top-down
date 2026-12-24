@@ -7,7 +7,7 @@ import { Caller, BIG } from '../src/callouts.js';
 import lines from '../src/announcer/lines.js';
 import { SOUNDS } from '../src/synth.js';
 
-const T = buildTrack(MAPS[0].data), dt = 1 / 60, idle = { steer: 0, throttle: 0, brake: false, use: false, turbo: false }, near = () => true;
+const T = buildTrack(MAPS[0].data), dt = 1 / 60, idle = { steer: 0, throttle: 0, brake: false, use: false }, near = () => true;
 const listen = (race) => { const got = { big: [], feed: [], word: [], tune: [], voice: [] }, c = new Caller(race, Object.fromEntries(Object.keys(got).map((k) => [k, (v) => got[k].push(v)]))); return { got, c }; };
 const setup = () => { const race = new Race(T, { autopilot: true }); race.count = 0; race.time = 10; race.cars.forEach((q, k) => { place(T, q, 900 - k * 30, 0); q.lap = 0; }); race.rank(); const L = listen(race); L.c.update(dt, [], near); return { race, p: race.player, ...L }; };
 const quiet = (race) => race.cars.forEach((c) => { c.hit = 0; c.by = -1; });

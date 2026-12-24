@@ -17,7 +17,7 @@ for (const m of MAPS.filter((q) => q.data && (!only.length || only.includes(q.id
     if (head(J.lip) > 5 || head(J.land) > 6) say(`bends in mid-air, ${head(J.lip).toFixed(0)} and ${head(J.land).toFixed(0)} degrees`); if (main && P.room < 3) say(`the road turns away ${P.room} after the landing`); if (P.time > 2.9) say(`${P.time.toFixed(2)}s is too long in the air`);
     // The flight
     for (const v of main || J.spring ? [30, 40, 46, 54] : [44, 52]) for (const lat of main ? [-4.5, 0, 4.5] : [-1.5, 1.5]) {
-      const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; place(T, c, T.next(J.lip, -3), lat, v); const go = { steer: 0, throttle: 1, brake: false, use: false, turbo: false, manual: true }, at = `at ${v} from ${lat}`;
+      const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; place(T, c, T.next(J.lip, -3), lat, v); const go = { steer: 0, throttle: 1, brake: false, use: false, manual: true }, at = `at ${v} from ${lat}`;
       let took = null, t = 0, was = v; for (; t < 4 && !(took && (!c.air || c.landed > 0)); t += 1 / 120) { const s = Math.hypot(c.vx, c.vz); c.landed = 0; r.update(1 / 120, go); if (c.respawned || c.boom || c.out) break; if (!took && c.arc) { took = { t, y: c.y, v: Math.hypot(c.vx, c.vz), up: c.vy, was: s, top: c.y }; was = s; } if (took) took.top = Math.max(took.top, c.y); }
       if (!took) { say(`${at}: never took off`); continue; } if (c.respawned || c.boom || c.out) { say(`${at}: did not make it`); continue; }
       const air = t - took.t, beyond = (c.x - T.x[J.land]) * P.dx + (c.z - T.z[J.land]) * P.dz, off = deg(Math.atan2(took.up, took.v)) - deg(Math.atan(T.slope[J.lip]));

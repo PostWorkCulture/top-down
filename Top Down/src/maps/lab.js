@@ -66,7 +66,7 @@ export default {
     { kind: 'press', look: 'boil', u: 9.0, lat: 5, w: 4, l: 6, period: 4.4, phase: 0, warn: 1.3 }, { kind: 'press', look: 'boil', u: 27.6, lat: 5, w: 4, l: 6, period: 4.4, phase: 2.2, warn: 1.3 },
     { kind: 'ooze', name: 'erupt', u: 0.4, secs: 3.5, surf: 'foam', at: [{ u: 2.75, lat: -4, rx: 15, rz: 5 }, { u: 4.4, lat: 4.5, rx: 15, rz: 5 }, { u: 11.9, lat: 4, rx: 14, rz: 5 }, { u: 20.3, lat: -4, rx: 14, rz: 5 }, { u: 27.35, lat: -3, rx: 17, rz: 6 }, { u: 28.2, lat: -4, rx: 13, rz: 5 }] },
   ],
-  pickups: [{ u: 2.75, lat: -5 }, { u: 12.6, lat: 5 }, { u: 20.35, lat: 5 }, { u: 24.0, lat: -13 }, { u: 27.3, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.3, kind: 'rocket' }, { route: 1, at: 0.28, kind: 'shield' }],
+  pickups: [{ u: 2.75, lat: -5 }, { u: 12.6, lat: 5 }, { u: 20.35, lat: 5 }, { u: 24.0, lat: -13 }, { u: 27.3, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.3 }, { route: 1, at: 0.28 }],
   boosts: [{ u: 0.7, lat: 5 }, { u: 25.6, lat: 5 }],
   smash: [
     { u: 4.4, kind: 'beakers', lat: -8, n: 3, gap: 6 }, { u: 1.1, kind: 'papers', lat: -8, n: 2, gap: 7 }, { u: 5.7, kind: 'dishes', lat: -8, n: 4, gap: 4 }, { u: 8.5, kind: 'beakers', lat: -8, n: 2, gap: 6 }, { u: 9.6, kind: 'papers', lat: 8, n: 2, gap: 7 }, { u: 12.1, kind: 'dishes', lat: 8, n: 4, gap: 4 }, { u: 15.6, kind: 'beakers', lat: -8, n: 3, gap: 6 },

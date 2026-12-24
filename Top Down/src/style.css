@@ -5,7 +5,6 @@
 @property --sx { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --sr { syntax: '<length>'; inherits: false; initial-value: 9999px; }
-@property --turbo { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /* flood, type, on and shade come from ui/theme.js and change with your car and the track. */
 :root {
@@ -76,7 +75,7 @@ fieldset { border: 0; margin-bottom: .4rem; } legend { font: 700 1rem/1.3 'Gabar
 .opt output { text-align: right; font-variant-numeric: tabular-nums; } button.opt output { grid-column: 2 / 4; } button.opt i { grid-column: 2 / 4; justify-self: end; } .touch-only { display: none !important; } .touch .touch-only { display: grid !important; }
 input[type='range'] { appearance: none; -webkit-appearance: none; width: 100%; height: 1.5rem; background: none; cursor: pointer; outline: 0; color: inherit; --fill: linear-gradient(90deg, currentColor calc(var(--at, .5) * 100%), var(--well, rgb(21 26 58 / .28)) 0) 0 50% / 100% .42rem no-repeat; background: var(--fill); border-radius: 1rem; }
 input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--white); border: .28rem solid var(--ink); } input[type='range']::-moz-range-thumb { width: .8rem; height: .8rem; border-radius: 50%; background: var(--white); border: .28rem solid var(--ink); }
-#kinds { display: grid; gap: .45rem; font-size: 1.1rem; max-width: 30rem; } #kinds div { display: grid; grid-template-columns: 8.2rem 1fr; align-items: center; } #kinds dt { display: flex; align-items: center; gap: .7rem; font-weight: 700; } #kinds i { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: .18rem solid var(--ink); display: grid; place-items: center; flex: none; } #kinds svg { width: 80%; fill: var(--white); }
+#kinds { display: grid; gap: .45rem; font-size: 1.1rem; max-width: 30rem; } #kinds div { display: grid; grid-template-columns: 10.2rem 1fr; align-items: center; } #kinds dt { display: flex; align-items: center; gap: .7rem; font-weight: 700; } #kinds i { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: .18rem solid var(--ink); display: grid; place-items: center; flex: none; } #kinds svg { width: 80%; fill: var(--white); }
 .opt i { width: 2.5em; height: 1.4em; border-radius: 1em; background: var(--well, rgb(21 26 58 / .35)); position: relative; transition: background-color .15s; }
 .opt i::after { content: ''; position: absolute; left: .18em; top: .18em; width: 1.04em; height: 1.04em; border-radius: 50%; background: var(--white); transition: transform .22s var(--spring); }
 .opt[aria-checked='true'] i { background: var(--go); } .opt[aria-checked='true'] i::after { transform: translateX(1.1em); }
@@ -88,7 +87,6 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 .stage header { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; gap: 1rem; }
 .stage footer { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .9rem 2rem; pointer-events: none; } .stage footer > * { pointer-events: auto; }
 .line { font-size: 1.45rem; line-height: 1.2; }
-#cars .line { grid-column: 1 / -1; text-align: center; padding-bottom: .5rem; }
 /* What the car is good at, out of five: beside it, or beneath it on a phone held upright */
 #car-stats { position: absolute; right: calc(var(--r) + 5.2rem); top: 45%; display: grid; gap: .8rem; padding: 1.25rem 1.6rem 1.25rem 1.5rem; border-radius: 1.6rem; background: var(--ink); color: var(--white); font: 700 1.3rem/1 'Gabarito', sans-serif; pointer-events: none; }
 #car-stats div { display: grid; grid-template-columns: 5.4rem auto; align-items: center; } #car-stats dd { position: relative; display: flex; gap: .32rem; height: 1.3rem; transform: skewX(-12deg); }
@@ -155,16 +153,16 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 
 /* Time trial: the clock on its own, your best under it, and your ghost on the map */
 #minimap .ghost { display: none; fill: #bfe3ff; } .trial #minimap circle:not(.me, .ghost) { display: none; }
-.trial #place, .trial #keys span:last-child { display: none; } .trial #plate { margin-left: 0; padding: .5rem 1.5rem .6rem; border-radius: 1.7rem; } .trial #time { order: -1; font-size: 2.1rem; line-height: 1.1; color: var(--white); } .trial #lap { font-size: 1.1rem; color: #c3c9ee; } .trial #time.best { color: #ffd84a; } .trial #gap { top: calc(var(--t) + 5.4rem); }
+.trial #place { display: none; } .trial #plate { margin-left: 0; padding: .5rem 1.5rem .6rem; border-radius: 1.7rem; } .trial #time { order: -1; font-size: 2.1rem; line-height: 1.1; color: var(--white); } .trial #lap { font-size: 1.1rem; color: #c3c9ee; } .trial #time.best { color: #ffd84a; } .trial #gap { top: calc(var(--t) + 5.4rem); }
 @media (max-height: 340px) { .trial #hud #gap { left: calc(var(--l) + 13.8rem); } }
 .trial #result-table { height: auto; } .trial #result-table :is(td, th) { padding-block: .42rem; }
 
-/* Turbo and pickup, riding with the car */
+/* Your pickup, riding with the car */
 #rig { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; transition: opacity .3s; will-change: transform; } #rig.quiet { opacity: 0; }
 #held { position: absolute; left: 97px; top: 12px; width: 40px; height: 40px; border-radius: 50%; border: 3.5px solid var(--ink); background: var(--white); display: grid; place-items: center; transform: scale(0); transition: transform .12s; }
 body[data-item]:not([data-item='']) #held { transform: none; transition: transform .35s var(--spring); }
 #held-key { position: absolute; left: 128px; top: 38px; font-size: 13px; opacity: 0; transition: opacity .15s; } body[data-item]:not([data-item='']) #held-key { opacity: 1; }
-#held svg { width: 82%; } [data-item='oil'] { --item: #a14bff; } [data-item='shock'] { --item: #12b9ea; } [data-item='rocket'] { --item: #ff3d4f; } [data-item='shield'] { --item: #1fbf6b; }
+#held svg { width: 82%; } [data-item='turbo'] { --item: #ff9b21; } [data-item='oil'] { --item: #a14bff; } [data-item='shock'] { --item: #12b9ea; } [data-item='rocket'] { --item: #ff3d4f; } [data-item='shield'] { --item: #1fbf6b; }
 #held svg, #pads svg { fill: var(--white); } #held { background: var(--item, var(--white)); }
 #rig::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 5px solid #ff3d4f; opacity: 0; } #rig.hunted::before { animation: hunted .42s infinite; } @keyframes hunted { 0% { opacity: 1; transform: scale(1.3); } 100% { opacity: .15; transform: scale(.9); } }
 #combo { position: absolute; left: 50%; bottom: 116%; translate: -50% 0; width: max-content; opacity: 0; font: 400 19px/1 var(--show); }
@@ -193,10 +191,8 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 #pads button.on { transform: scale(.92); filter: brightness(1.12); }
 #pedal-go { right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 108px; height: 108px; font-size: 2rem !important; background: var(--go); }
 #pedal-brake { right: calc(max(22px, env(safe-area-inset-right)) + 118px); bottom: max(20px, env(safe-area-inset-bottom)); width: 78px; height: 78px; background: var(--stop); }
-#pad-turbo { right: calc(max(22px, env(safe-area-inset-right)) + 82px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 104px); width: 88px; height: 88px; background: conic-gradient(var(--turbo-c) calc(var(--turbo) * 360deg), rgb(255 255 255 / .35) 0); }
-#pad-turbo::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--ink); } #pads span { position: relative; display: grid; place-items: center; } #pads svg { width: 42px; }
-.turbo-ready #pad-turbo::before { background: var(--turbo-c); }
-#pad-use { right: calc(max(22px, env(safe-area-inset-right)) - 2px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 160px); width: 84px; height: 84px; background: var(--item); scale: 0; transition: scale .12s, transform .08s !important; } body[data-item]:not([data-item='']) #pad-use { scale: var(--hs, 1); transition: scale .35s var(--spring), transform .08s !important; }
+#pads span { position: relative; display: grid; place-items: center; } #pads svg { width: 42px; }
+#pad-use { right: calc(max(22px, env(safe-area-inset-right)) + 82px); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 104px); width: 92px; height: 92px; background: var(--item); scale: 0; transition: scale .12s, transform .08s !important; } body[data-item]:not([data-item='']) #pad-use { scale: var(--hs, 1); transition: scale .35s var(--spring), transform .08s !important; }
 .touch #minimap { bottom: auto; top: calc(var(--t) + 4rem); width: clamp(84px, 20vmin, 140px); }
 
 .touch .btn:not(.opt) { min-height: 2.9rem; } .touch .btn.opt { min-height: 2.2rem; }
@@ -218,7 +214,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   #title { padding-bottom: calc(var(--b) + 5vh); gap: 2.4rem; } .logo { font-size: min(24vw, 9.5rem); transform-origin: 50%; } .side h2 { font-size: 3.2rem; } #settings h2, #help h2 { font-size: 1.9rem; }
   #title .btn.main { font-size: 1.4rem; padding-inline: .5em; } #title .btn.wide { font-size: 1.9rem; } #title-car { left: 14vw; width: 72vw; bottom: 56vh; } #cups .facts { text-wrap: balance; } .how, #options, #kinds { text-align: left; } .btn.opt { grid-template-columns: 1fr 6.4rem 3.1rem; font-size: 1.05rem; } #reset-options { font-size: 1rem; min-width: 9.8rem; padding-inline: .8em; }
   .stage footer { grid-template-columns: 1fr; justify-items: center; text-align: center; } #cars .row { max-width: 100%; } .arrow { top: 56%; width: 3.2rem; height: 3.2rem; }
-  #cars .arrow { top: 40%; } #car-stats { left: var(--l); right: var(--r); top: auto; bottom: calc(var(--b) + 12.3rem); max-width: 26rem; margin: auto; gap: .6rem; padding: 1rem 1.4rem; font-size: 1.15rem; } #car-stats div { grid-template-columns: 4.8rem 1fr; } #car-stats dd { height: 1.05rem; } #car-stats i { flex: 1; width: auto; }
+  #cars .arrow { top: 40%; } #car-stats { left: var(--l); right: var(--r); top: auto; bottom: calc(var(--b) + 10rem); max-width: 26rem; margin: auto; gap: .6rem; padding: 1rem 1.4rem; font-size: 1.15rem; } #car-stats div { grid-template-columns: 4.8rem 1fr; } #car-stats dd { height: 1.05rem; } #car-stats i { flex: 1; width: auto; }
   .line { font-size: 1.25rem; } #track-art { display: none; }
   #levels { top: calc(var(--t) + 3.9rem); width: calc(100% - var(--l) - var(--r)); } #levels .btn { flex: 1; min-width: 0; font-size: 1.25rem; padding-inline: .4em; }
   #track-cards { --gap: .7rem; --w: calc((100vw - var(--l) - var(--r) - var(--gap)) / 2); width: auto; margin: 0; top: calc(var(--t) + 8.1rem); bottom: calc(var(--b) + 12.4rem); align-content: safe center; overflow-y: auto; padding: .4rem 0; margin-inline: -.5rem; scrollbar-width: none; } .pick { font-size: 1.05rem; } #tracks h3 { font-size: 2.1rem; } #tracks .line { font-size: 1.15rem; } #track-facts { font-size: 1rem; } .stage .go { justify-self: center; }
@@ -242,11 +238,10 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   #options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; align-items: start; padding-block: 0; } #options fieldset:first-child { grid-row: span 2; } fieldset { margin-bottom: .25rem; } legend { font-size: .95rem; padding-bottom: 0; }
   .btn.opt { grid-template-columns: 1fr 5.6rem 2.9rem; gap: .5rem; font-size: 1.05rem; padding-block: .2rem .24rem; }
   #help { display: grid; grid-template: auto 1fr / minmax(0, 19rem) minmax(0, 27rem); gap: .6rem 2rem; padding-right: var(--r); } #help header { grid-column: 1 / -1; } .how { align-content: start; gap: .6rem; } .lead { font-size: 1.1rem; } .thumbs { font-size: 1rem; }
-  #kinds { align-content: start; gap: .35rem; font-size: 1rem; line-height: 1.2; } #kinds div { grid-template-columns: 6.6rem 1fr; } #kinds i { width: 1.9rem; height: 1.9rem; }
+  #kinds { align-content: start; gap: .35rem; font-size: 1rem; line-height: 1.2; } #kinds div { grid-template-columns: 8.8rem 1fr; } #kinds i { width: 1.9rem; height: 1.9rem; }
 
   /* Cars: tap one along the bottom, or swipe */
   #cars .row { grid-row: 1; } .chip { flex-basis: 4rem; min-width: 2.8rem; padding: .15rem; border-radius: .8rem; } #cars .arrow { display: none; }
-  #cars .line { position: absolute; right: 0; bottom: calc(100dvh - var(--t) - var(--b) - 2.1rem); max-width: 45vw; padding: 0; text-align: right; }
   #car-stats { right: var(--r); top: calc(var(--t) + 2.7rem); gap: .42rem; padding: .75rem 1.1rem .75rem 1rem; border-radius: 1.1rem; font-size: 1.05rem; } #car-stats div { grid-template-columns: 4.2rem auto; } #car-stats dd { height: .95rem; gap: .24rem; } #car-stats i { width: 1.4rem; }
   /* Tracks: every picture at once, two rows of them, the name and buttons along the bottom */
   #levels { padding: .2rem; } #levels .btn { font-size: 1.1rem; } #track-art, #tracks .line { display: none; } #tracks footer { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } #tracks h3 { font-size: 1.5rem; margin-bottom: .1rem; } #track-facts { font-size: .95rem; margin-top: 0; }
@@ -267,7 +262,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 @media (max-height: 340px) {
   .touch #pads { --pr: max(18px, env(safe-area-inset-right)); --pb: max(12px, env(safe-area-inset-bottom)); } #pads button { border-width: 4px; }
   #pedal-go { width: 96px; height: 96px; right: var(--pr); bottom: var(--pb); } #pedal-brake { width: 70px; height: 70px; right: calc(var(--pr) + 104px); bottom: calc(var(--pb) - 2px); font-size: 1.05rem !important; }
-  #pad-turbo { width: 76px; height: 76px; right: calc(var(--pr) - 4px); bottom: calc(var(--pb) + 102px); } #pad-use { width: 70px; height: 70px; right: calc(var(--pr) + 84px); bottom: calc(var(--pb) + 84px); } #pads svg { width: 36px; }
+  #pad-use { width: 80px; height: 80px; right: calc(var(--pr) + 74px); bottom: calc(var(--pb) + 88px); } #pads svg { width: 36px; }
   #stick { width: 116px; height: 116px; margin: -58px; left: calc(max(18px, env(safe-area-inset-left)) + 58px); top: calc(100% - max(12px, env(safe-area-inset-bottom)) - 58px); } #knob { width: 54px; height: 54px; margin: -27px; }
   .touch #minimap { width: 66px; }
   #hud #gap { top: calc(var(--t) + .3rem); left: calc(var(--l) + 12.6rem); } #hud #feed { top: calc(var(--t) + 2.5rem); left: calc(var(--l) + 12.6rem); } #hud #feed li:nth-child(n + 2) { display: none; }

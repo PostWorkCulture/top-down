@@ -74,7 +74,7 @@ export default {
     { kind: 'pit', u: 5.6, lat: 5, r: 3.2 }, { kind: 'pit', u: 10.6, lat: -6.2, r: 2.6 }, { kind: 'pit', u: 12.9, lat: -5, r: 3.2 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
     { kind: 'last', name: 'spill', u: 23.6 },
   ],
-  pickups: [{ u: 3.9, lat: 5 }, { u: 13.2, lat: 5 }, { u: 18.6, lat: -14 }, { u: 24.6, lat: 4 }, { u: 31.4, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.24, kind: 'rocket' }, { route: 1, at: 0.24, kind: 'shield' }],
+  pickups: [{ u: 3.9, lat: 5 }, { u: 13.2, lat: 5 }, { u: 18.6, lat: -14 }, { u: 24.6, lat: 4 }, { u: 31.4, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.24 }, { route: 1, at: 0.24 }],
   boosts: [{ u: 0.75, lat: 5 }, { u: 20.3, lat: -5 }],
   smash: [
     { u: 4.4, kind: 'dice', lat: 8, n: 2, gap: 6 }, { u: 1.15, kind: 'dominoes', lat: -8, n: 4, gap: 4 }, { u: 8.4, kind: 'pegpeople', lat: -8, n: 2, gap: 6 }, { u: 10.3, kind: 'dominoes', lat: -8, n: 4, gap: 4 }, { u: 15.3, kind: 'dice', lat: 8, n: 2, gap: 6 },

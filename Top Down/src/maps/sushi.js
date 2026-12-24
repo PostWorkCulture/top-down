@@ -66,7 +66,7 @@ export default {
     { kind: 'last', name: 'chef' }, // the last lap: the belts go twice as fast
   ],
   spills: [{ surf: 'ink', look: 'sauce', x: -58, z: 356, rx: 15, rz: 11, seed: 2.4 }, { surf: 'ink', look: 'sauce', x: 12, z: 330, rx: 9, rz: 12, seed: 5.2 }],
-  pickups: [{ u: 4.55, lat: 4 }, { u: 12.6, lat: 5 }, { u: 17.2, lat: -4 }, { u: 25.3, lat: 5 }, { route: 0, at: 0.88 }, { route: 1, at: 0.82 }, { route: 0, at: 0.18, kind: 'rocket' }, { route: 1, at: 0.4, kind: 'shield' }],
+  pickups: [{ u: 4.55, lat: 4 }, { u: 12.6, lat: 5 }, { u: 17.2, lat: -4 }, { u: 25.3, lat: 5 }, { route: 0, at: 0.88 }, { route: 1, at: 0.82 }, { route: 0, at: 0.18 }, { route: 1, at: 0.4 }],
   boosts: [{ u: 6.3, lat: 5 }, { u: 28.2, lat: -5 }],
   smash: [
     { u: 0.8, kind: 'soy', lat: 8, n: 2, gap: 5 }, { u: 2.75, kind: 'maki', lat: 8, n: 3, gap: 5 }, { u: 6.5, kind: 'soy', lat: 8, n: 2, gap: 5 }, { u: 9.5, kind: 'maki', lat: 8, n: 2, gap: 5 }, { u: 12.4, kind: 'ricepile', lat: -12, n: 3, gap: 5 }, { u: 14.5, kind: 'maki', lat: 11, n: 3, gap: 6 },

@@ -8,7 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MAPS, byLevel } from './maps/index.js';
 import { buildTrack } from './track.js';
-import { Race, setHelp } from './sim.js';
+import { PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture } from './noise.js';
 import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
@@ -142,7 +142,7 @@ async function boot() {
   /* ---------- Input ---------- */
   let state = 'menu', paused = false;
   const controls = new Controls({
-    touch: touch || params.has('touch'), wake: () => sound.start(), holding: () => !!race.player.item,
+    touch: touch || params.has('touch'), wake: () => sound.start(),
     press(k) {
       if (k === 'restart' && state === 'race') begin();
       if (k === 'pause' && state === 'race') setPaused(!paused);
@@ -275,8 +275,8 @@ async function boot() {
   }
 
   const wrecked = (c) => c.flipT > 0 || c.out > 0 || c.firm > 6.2; // rolling, off the course, or just landed from a roll
-  function events(dt) {
-    const p = race.player; if (state === 'race') calls.events(dt, play.events);
+  function events(dt, secs) {
+    const p = race.player; if (state === 'race') calls.events(secs, play.events);
     race.cars.forEach((c, i) => {
       fleet.update(i, c, dt);
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
@@ -336,23 +336,24 @@ async function boot() {
     // On fast screens 60 still looks slow, so ask for more there.
     if (level < LEVELS.length - 1 && (fps < 56 || (quick < 0.0095 && fps < 112 && level < 2))) { failed.add(level); setLevel(level + 1); settle = 2; good = 0; } else if (level > 0 && !failed.has(level - 1) && fps > 58 && ++good > 14) { setLevel(level - 1); settle = 2; good = 0; }
   }
-  function advance(dt) {
+  function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
+    const dt = secs * PACE;
     if (dt > 0) {
       const input = controls.read();
       // Whole frames are split evenly rather than ticking at a fixed rate, so the
       // cars move the same amount every frame on any screen.
-      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) { race.update(dt / n, input); if (race.trial && race.human(race.player)) trial.step(race); }
+      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) { race.update(secs / n, input); if (race.trial && race.human(race.player)) trial.step(race); }
       throttle = race.human(race.player) ? input.throttle : 1;
       if (state === 'menu' && race.cars.every((c) => c.finished)) { race.reset(); race.count = 0; }
       uniforms.uTime.value += dt;
-      if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt);
+      if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
       land.update(dt, { focus, fx, wake, race, play, camera, sound });
-      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(dt); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
+      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); grade.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;
     if (on) { for (const G of play.groups) crowd = Math.max(crowd, 1 - Math.hypot(G.x - focus.x, G.z - focus.z) / 75); if (land.sea) for (const [a, b] of [[0, 0], [38, 0], [-38, 0], [0, 38], [0, -38]]) if (land.sea(focus.x + a, focus.z + b)) sea += 0.25; }
-    sound.update(race, on, focus, dt, throttle, crowd, Math.min(1, sea), things.near);
+    sound.update(race, on, focus, secs, throttle, crowd, Math.min(1, sea), things.near);
   }
   function draw() {
     const now = performance.now(); if (now - shadowAt >= LEVELS[level].shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }

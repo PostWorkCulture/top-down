@@ -26,7 +26,7 @@ for (const m of MAPS.filter((q) => q.data)) {
     };
     const [main] = time(-1), [good, r] = time(B.id), [bad] = time(B.id, 'slow');
     console.log(`${m.name}, ${B.name}: ${B.len} units instead of ${B.span}. Main ${main.toFixed(1)}s, clean ${good.toFixed(1)}s, fluffed ${bad.toFixed(1)}s`);
-    assert.equal(r, 0, 'a clean run should not need a reset'); assert(good < main - 0.8, 'the reward is too small'); assert(good > main - (B.retry ? 3.6 : 2.6), 'the reward is too big'); assert(bad > main + (B.retry ? 0.8 : 0), 'the risk is too small');
+    assert.equal(r, 0, 'a clean run should not need a reset'); assert(good < main - 0.6, 'the reward is too small'); /* and the pickups waiting there come on top */ assert(good > main - (B.retry ? 3.6 : 2.6), 'the reward is too big'); assert(bad > main + (B.retry ? 0.8 : 0), 'the risk is too small');
   }
 }
 for (const m of MAPS.filter((q) => q.data)) {
@@ -42,7 +42,7 @@ for (const B of T.branches) for (let go = 0; go < 10; go++) { // a person can st
   assert(on && p.i < T.n, `${M.name}: ${on ? 'got stuck on' : 'missed the way into'} ${M.routes[B.id]?.name ?? B.id}`);
 }
 { // breakables break, reward the player, and come back
-  const r = fresh(), p = r.player, q = r.play.things.props[0]; r.cars.forEach((c, k) => place(T, c, (q.i + 300 + k * 30) % T.n, 0)); place(T, p, q.i, q.lat, 20); r.play.things.update(dt, r); assert(q.t > 0 && p.turbo > 0 && p.smashed === 1);
+  const r = fresh(), p = r.player, q = r.play.things.props[0]; r.cars.forEach((c, k) => place(T, c, (q.i + 300 + k * 30) % T.n, 0)); place(T, p, q.i, q.lat, 20); r.play.things.update(dt, r); assert(q.t > 0 && p.smashed === 1);
   place(T, p, (q.i + (T.n >> 1)) % T.n, 0); for (let k = 0; k < 120 * 17; k++) r.play.things.update(dt, r); assert(q.t <= 0, 'should return');
 }
 if (M.cow) { // the cow wins

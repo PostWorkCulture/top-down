@@ -86,7 +86,7 @@ export default {
     { name: 'Knife bridge', from: 22.4, to: 31.4, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
       points: [[-19, -21.6, 7], [-41, -14, 11.2, { jump: true }], [-75, -2.4, 11.2], [-98, 3, 6.6], [-118, -8, 2]] },
   ],
-  pickups: [{ u: 14.6, lat: -4 }, { u: 24.6, lat: -4 }, { u: 39.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45, kind: 'rocket' }, { route: 1, at: 0.634, kind: 'shield' }],
+  pickups: [{ u: 14.6, lat: -4 }, { u: 24.6, lat: -4 }, { u: 39.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
   boosts: [{ u: 14.2, lat: 5 }, { u: 17.6, lat: 5 }, { u: 40, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],
   spills: [
     { surf: 'milk', x: -17, z: -2, rx: 11, rz: 9, seed: 1.2 },

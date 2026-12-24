@@ -1,5 +1,4 @@
-// The pickup signs. The same outlines are used on screen and, cut out in 3D, on the road,
-// so what you drive into is exactly what appears next to your car.
+// The powers a pickup can give you, as they appear next to your car.
 const disc = (r) => `M${r} 0A${r} ${r} 0 1 1-${r} 0A${r} ${r} 0 1 1 ${r} 0Z`;
 export const PATHS = {
   turbo: 'M2.6-10-6.5 1.7H-1.5L-3 10 6.500-2.2H1.5Z',
@@ -10,5 +9,5 @@ export const PATHS = {
 };
 export const TURN = { rocket: 45 }; // degrees
 export const COLOR = { turbo: 0xff9b21, oil: 0xa14bff, shock: 0x12b9ea, rocket: 0xff3d4f, shield: 0x1fbf6b };
-export const NAME = { turbo: 'Turbo', oil: 'Oil', shock: 'Blast', rocket: 'Rocket', shield: 'Shield' };
+export const NAME = { turbo: 'Speed boost', oil: 'Oil', shock: 'Blast', rocket: 'Rocket', shield: 'Shield' };
 export const ICONS = Object.fromEntries(Object.entries(PATHS).map(([k, d]) => [k, `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"${TURN[k] ? ` transform="rotate(${TURN[k]})"` : ''}/></svg>`]));

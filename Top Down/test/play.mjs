@@ -4,6 +4,7 @@ import { MAPS } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
 import { Race, place, step } from '../src/sim.js';
 import { KIND } from '../src/fx.js';
+import { ORDER } from '../src/gear.js';
 
 for (const m of MAPS.filter((q) => q.data)) {
 console.log(m.name);
@@ -19,19 +20,19 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   for (const g of crowds) assert(g.people.length > 8, 'group lost its people');
   for (const p of people) assert(Math.abs((p.hx - T.x[p.i]) * T.nx[p.i] + (p.hz - T.z[p.i]) * T.nz[p.i]) > 6.9, 'someone is standing in the racing line');
 }
-{ // pickups: turbo fills the meter, others go in the slot, and they come back
-  for (const kind of ['turbo', 'oil', 'shock']) {
-    const r = fresh(), p = r.player, b = r.play.boxes.find((q) => q.kind === kind);
+{ // pickups go in the slot, whichever one it is, and they come back
+  for (const b0 of [0, 2, -1]) {
+    const r = fresh(), p = r.player, b = r.play.boxes.at(b0);
     place(T, p, b.i, b.lat); r.play.boxes.forEach((q) => { if (q !== b) q.t = 9; }); r.update(dt, idle);
-    if (kind === 'turbo') assert.equal(p.turbo, 1); else assert.equal(p.item, kind);
+    assert(ORDER.includes(p.item), `got ${p.item}`); assert.equal(p.boost, 0, 'nothing happens until you use it');
     assert(b.t > 0); place(T, p, (b.i + 200) % T.n, 0); for (let k = 0; k < 120 * 5; k++) r.play.update(dt, r); assert(b.t <= 0, 'pickup should return');
   }
 }
-{ // one press uses one thing: the item first, then turbo on the next press
-  const r = fresh(), p = r.player; place(T, p, 100, 0, 20); p.item = 'oil'; p.turbo = 1;
+{ // one press uses one thing, and a speed boost is one of them
+  const r = fresh(), p = r.player; place(T, p, 100, 0, 20); p.item = 'oil';
   for (let k = 0; k < 40; k++) r.update(dt, { ...idle, throttle: 1, use: true });
-  assert.equal(p.item, null); assert.equal(r.play.slicks.length, 1); assert.equal(p.turbo, 1, 'holding the button must not also burn turbo');
-  r.update(dt, idle); r.update(dt, { ...idle, turbo: true }); assert(p.boost > 0 && p.turbo === 0);
+  assert.equal(p.item, null); assert.equal(r.play.slicks.length, 1); p.item = 'turbo'; r.update(dt, { ...idle, use: true }); assert.equal(p.boost, 0, 'holding the button must not use the next one too');
+  r.update(dt, idle); r.update(dt, { ...idle, use: true }); assert(p.boost > 1 && !p.item);
   assert.equal(p.spin, 0, 'you should not slip on your own oil as you drop it');
   // a following car spins on it, then recovers
   const o = r.cars[3], s = r.play.slicks[0]; place(T, o, s.i - 12, s.lat, 25); let spun = 0;

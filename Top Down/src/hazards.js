@@ -240,7 +240,7 @@ class Gift {
     for (const q of this.items) this.move(q, dt, race);
   }
   burst(c, race) {
-    const { T, D, play } = this; this.state = 'open'; this.done = this.next; this.gone = 0; this.count++; c.vx *= 0.98; c.vz *= 0.98; c.smashed++; if (race.human(c)) c.turbo = Math.min(1, c.turbo + 0.15);
+    const { T, D, play } = this; this.state = 'open'; this.done = this.next; this.gone = 0; this.count++; c.vx *= 0.98; c.vz *= 0.98; c.smashed++;
     play.emit('smash', this, { kind: 'gift', h: this.h, i: this.i, vx: c.vx, vz: c.vz, car: c.id }); play.emit('unwrap', this, { look: this.inside, car: c.id });
     const K = INSIDE[this.inside]; if (!K) return; const lanes = [-5.4, 0.4, 5, -2.6, 2.8, -7, 7, -0.6, 4.2], turn = Math.floor(Math.random() * 9), far = D.room - 38;
     for (let k = 0; k < K.n; k++) this.items.push({ kind: this.inside, k, r: K.r, t: -k * 0.03, s: 38 + (K.n > 1 ? (k / (K.n - 1)) * (far - 14) : far * 0.5) + Math.random() * 5, lat: this.inside === 'jack' ? [-4, 4][turn % 2] : lanes[(k + turn) % (this.inside === 'sweets' ? 9 : 5)], v: this.inside === 'balls' ? 13 : this.inside === 'robots' ? 2.4 : 0, side: 0, hit: 0, size: 1, on: true, spin: Math.random() * 6, x: this.x, y: this.y + 3, z: this.z, vx: 0, vz: 0, i: this.i });
@@ -252,7 +252,7 @@ class Gift {
     q.y = T.y[i] + 44 * f * (1 - f) + (1 - f) * 3; if (f >= 1 && !q.down) { q.down = true; play.emit('landed', q, { look: q.kind }); } if (q.kind === 'balls' && f >= 1) q.y += Math.abs(Math.sin((q.t - FLY) * 4.4)) * 3.4 * Math.exp(-(q.t - FLY) * 0.4); q.vx = dt > 0 && f >= 1 ? (q.x - ox) / dt : 0; q.vz = dt > 0 && f >= 1 ? (q.z - oz) / dt : 0; q.spin += (q.v * dt) / q.r;
     const left = FLY + K.keep - q.t; q.size = Math.max(0, Math.min(1, left * 2.5)); if (left <= 0) { q.on = false; return; } if (f < 0.92 || q.size < 0.6) return;
     for (const c of race.cars) {
-      if (q.kind === 'sweets') { if (c.air || c.out || Math.abs(c.x - q.x) > 2.6 || Math.abs(c.z - q.z) > 2.6) continue; q.on = false; if (race.human(c)) c.turbo = Math.min(1, c.turbo + 0.07); play.emit('sweet', q, { car: c.id, n: q.k }); return; }
+      if (q.kind === 'sweets') { if (c.air || c.out || Math.abs(c.x - q.x) > 2.6 || Math.abs(c.z - q.z) > 2.6) continue; q.on = false; c.boost = Math.max(c.boost, 0.3); play.emit('sweet', q, { car: c.id, n: q.k }); return; }
       const rel = meet(q, c, play, { soft: true, tall: q.r + 1.6, look: q.kind, push: q.kind === 'balls' ? 0.25 : K.kick ? 0.4 : 0.8 }); if (!rel) continue; q.hit = 1;
       if (q.kind === 'balls') { q.v = Math.min(44, Math.max(q.v, rel * 1.1)); q.side = Math.sign(q.lat - c.lat || 1) * Math.min(14, 4 + rel * 0.25); }
       if (K.kick) { const dx = c.x - q.x, dz = c.z - q.z, d = Math.hypot(dx, dz) || 1, v = (c.vx * dx + c.vz * dz) / d; if (v < K.kick) { c.vx += (dx / d) * (K.kick - v); c.vz += (dz / d) * (K.kick - v); } play.emit('boing', q, { car: c.id, v: 26, kind: 'jack' }); }
@@ -359,7 +359,7 @@ export class Hazards {
     if (!(race.count > 0.6)) this.clock += dt; const { play } = this;
     for (const c of race.cars) {
       c.machT = Math.max(0, c.machT - dt); c.drumT = Math.max(0, c.drumT - dt); c.shoveT = Math.max(0, c.shoveT - dt); c.riding = 0;
-      if (c.bumped) { const S = c.bumped; c.bumped = null; S.lit = 1; if (race.human(c)) c.turbo = Math.min(1, c.turbo + 0.12); play.emit('bumper', S, { car: c.id, look: S.kind }); }
+      if (c.bumped) { const S = c.bumped; c.bumped = null; S.lit = 1; play.emit('bumper', S, { car: c.id, look: S.kind }); }
     }
     for (const S of this.T.solids) if (S.flatT > 0) S.flatT = Math.max(0, S.flatT - dt);
     for (const H of this.list) H.update(dt, race, this.clock);

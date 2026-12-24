@@ -77,7 +77,7 @@ export default {
     { kind: 'ripple', look: 'drip', x: 0, z: -218, r: 330, speed: 46, period: 9, up: 3.4, push: 5, floor: TUB },
   ],
   toys: [{ u: 14.9, lat: -15, kind: 'duck', r: 4.2 }, { u: 16.75, lat: -14, kind: 'duck', r: 4.2 }, { u: 18.5, lat: 16, kind: 'duck', r: 4.2 }],
-  pickups: [{ u: 4.4, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 31.3, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5, kind: 'rocket' }, { route: 1, at: 0.5, kind: 'shield' }],
+  pickups: [{ u: 4.4, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 31.3, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 1, lat: 5 }, { u: 30.6, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],
   smash: [
     { u: 1.5, kind: 'soaps', lat: 8, n: 2, gap: 6 }, { u: 5.3, kind: 'suds', lat: 7, n: 3, gap: 5 }, { u: 8.4, kind: 'soaps', lat: -8, n: 2, gap: 6 }, { u: 11.7, kind: 'pearls', lat: -8, n: 3, gap: 4 },

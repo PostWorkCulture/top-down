@@ -61,7 +61,7 @@ export default {
     { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 44, sway: 6, r: 4.2, tall: 9, soft: true }, { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 45, sway: 6, r: 4.2, tall: 9, soft: true, at: -46 }, { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 46, sway: 6, r: 4.2, tall: 9, soft: true, at: -92 },
     { kind: 'last', name: 'multiball' },
   ],
-  pickups: [{ u: 5.1, lat: 4 }, { u: 9.0, lat: -4 }, { u: 14.0, lat: 5 }, { u: 19.0, lat: -4 }, { u: 25.2, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.87 }, { route: 0, at: 0.4, kind: 'rocket' }, { route: 1, at: 0.2, kind: 'shield' }],
+  pickups: [{ u: 5.1, lat: 4 }, { u: 9.0, lat: -4 }, { u: 14.0, lat: 5 }, { u: 19.0, lat: -4 }, { u: 25.2, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.87 }, { route: 0, at: 0.4 }, { route: 1, at: 0.2 }],
   boosts: [{ u: 0.9, lat: -5 }, { u: 5.9, lat: -5 }],
   smash: [
     { u: 5.4, kind: 'targets', lat: 8, n: 4, gap: 4 }, { u: 9.6, kind: 'tokens', lat: 8, n: 3, gap: 5 }, { u: 12.2, kind: 'targets', lat: 8, n: 3, gap: 4 }, { u: 10.8, kind: 'tokens', lat: -8, n: 2, gap: 5 }, { u: 12.9, kind: 'targets', lat: 12, n: 4, gap: 4 }, { u: 14.7, kind: 'tokens', lat: -11, n: 3, gap: 5 },

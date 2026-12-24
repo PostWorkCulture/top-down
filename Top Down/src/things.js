@@ -8,25 +8,25 @@ import { Hazards } from './hazards.js';
 export { spot };
 const TAU = Math.PI * 2;
 
-// r: size, keep: speed kept after hitting it, turbo: reward for the player
+// r: size, keep: speed kept after hitting it
 export const SMASH = {
-  crates: { r: 1.5, keep: 0.95, turbo: 0.14 }, barrel: { r: 0.8, keep: 0.97, turbo: 0.08 }, hay: { r: 1.4, keep: 0.88, turbo: 0.06 },
-  stall: { r: 2.1, keep: 0.9, turbo: 0.25 }, cone: { r: 0.5, keep: 1, turbo: 0.02 }, doors: { r: 0, keep: 0.96, turbo: 0.2, wide: 6 }, barndoors: { r: 0, keep: 0.97, turbo: 0.12, wide: 11 },
-  snowman: { r: 1.5, keep: 0.94, turbo: 0.14 }, castle: { r: 2.2, keep: 0.92, turbo: 0.16 }, parasol: { r: 0.9, keep: 0.98, turbo: 0.08 },
-  sugar: { r: 1.6, keep: 0.94, turbo: 0.14 }, blocks: { r: 1.7, keep: 0.94, turbo: 0.14 }, berries: { r: 1.5, keep: 0.98, turbo: 0.1 }, biscuits: { r: 1.5, keep: 0.94, turbo: 0.16 }, hoops: { r: 1.1, keep: 0.99, turbo: 0.05 }, toast: { r: 3, keep: 0.86, turbo: 0.12 },
-  soaps: { r: 1.6, keep: 0.94, turbo: 0.14 }, suds: { r: 2, keep: 1, turbo: 0.06 }, pearls: { r: 1.4, keep: 0.98, turbo: 0.12 },
-  tins: { r: 1.6, keep: 0.94, turbo: 0.16 }, screws: { r: 1.3, keep: 0.98, turbo: 0.1 }, corks: { r: 1.3, keep: 0.98, turbo: 0.1 },
-  rubbers: { r: 1.6, keep: 0.94, turbo: 0.14 }, crayons: { r: 1.5, keep: 0.96, turbo: 0.12 }, shavings: { r: 1.4, keep: 0.99, turbo: 0.06 },
-  gnome: { r: 1.4, keep: 0.94, turbo: 0.18 }, golfballs: { r: 1.4, keep: 0.97, turbo: 0.1 }, icecream: { r: 1.2, keep: 0.98, turbo: 0.1 },
-  maki: { r: 1.6, keep: 0.94, turbo: 0.16 }, soy: { r: 1.2, keep: 0.96, turbo: 0.12 }, ricepile: { r: 1.4, keep: 0.98, turbo: 0.08 },
-  picks: { r: 1.2, keep: 0.99, turbo: 0.06 }, cups: { r: 1.5, keep: 0.96, turbo: 0.12 }, records: { r: 1.6, keep: 0.95, turbo: 0.14 },
-  toadstool: { r: 1.4, keep: 0.96, turbo: 0.12 }, plantpots: { r: 1.5, keep: 0.94, turbo: 0.16 }, daisies: { r: 1.4, keep: 0.99, turbo: 0.06 },
-  targets: { r: 1.5, keep: 0.98, turbo: 0.18 }, bulbs: { r: 1.3, keep: 0.98, turbo: 0.12 }, tokens: { r: 1.5, keep: 0.96, turbo: 0.16 },
-  baubles: { r: 1.5, keep: 0.97, turbo: 0.12 }, candy: { r: 1.4, keep: 0.96, turbo: 0.12 }, chocs: { r: 1.5, keep: 0.95, turbo: 0.16 },
-  cubes: { r: 1.6, keep: 0.94, turbo: 0.14 }, coins: { r: 1.5, keep: 0.96, turbo: 0.16 }, nuts: { r: 1.2, keep: 0.99, turbo: 0.06 },
-  cupcakes: { r: 1.6, keep: 0.94, turbo: 0.16 }, dolly: { r: 1.5, keep: 0.98, turbo: 0.1 }, partycups: { r: 1.5, keep: 0.97, turbo: 0.12 }, dominoes: { r: 1.2, keep: 0.98, turbo: 0.07 }, dice: { r: 1.7, keep: 0.94, turbo: 0.16 }, pegpeople: { r: 1.5, keep: 0.98, turbo: 0.12 },
-  cherries: { r: 1.4, keep: 0.98, turbo: 0.1 }, crisps: { r: 1.5, keep: 0.98, turbo: 0.1 }, draughts: { r: 1.6, keep: 0.95, turbo: 0.14 }, socks: { r: 1.5, keep: 0.98, turbo: 0.1 }, slippers: { r: 1.8, keep: 0.95, turbo: 0.14 }, pies: { r: 1.6, keep: 0.97, turbo: 0.12 }, shells: { r: 1.4, keep: 0.98, turbo: 0.1 }, flags: { r: 1.3, keep: 0.98, turbo: 0.1 },
-  beakers: { r: 1.6, keep: 0.95, turbo: 0.14 }, papers: { r: 1.9, keep: 0.96, turbo: 0.12 }, dishes: { r: 1.5, keep: 0.98, turbo: 0.1 },
+  crates: { r: 1.5, keep: 0.95 }, barrel: { r: 0.8, keep: 0.97 }, hay: { r: 1.4, keep: 0.88 },
+  stall: { r: 2.1, keep: 0.9 }, cone: { r: 0.5, keep: 1 }, doors: { r: 0, keep: 0.96, wide: 6 }, barndoors: { r: 0, keep: 0.97, wide: 11 },
+  snowman: { r: 1.5, keep: 0.94 }, castle: { r: 2.2, keep: 0.92 }, parasol: { r: 0.9, keep: 0.98 },
+  sugar: { r: 1.6, keep: 0.94 }, blocks: { r: 1.7, keep: 0.94 }, berries: { r: 1.5, keep: 0.98 }, biscuits: { r: 1.5, keep: 0.94 }, hoops: { r: 1.1, keep: 0.99 }, toast: { r: 3, keep: 0.86 },
+  soaps: { r: 1.6, keep: 0.94 }, suds: { r: 2, keep: 1 }, pearls: { r: 1.4, keep: 0.98 },
+  tins: { r: 1.6, keep: 0.94 }, screws: { r: 1.3, keep: 0.98 }, corks: { r: 1.3, keep: 0.98 },
+  rubbers: { r: 1.6, keep: 0.94 }, crayons: { r: 1.5, keep: 0.96 }, shavings: { r: 1.4, keep: 0.99 },
+  gnome: { r: 1.4, keep: 0.94 }, golfballs: { r: 1.4, keep: 0.97 }, icecream: { r: 1.2, keep: 0.98 },
+  maki: { r: 1.6, keep: 0.94 }, soy: { r: 1.2, keep: 0.96 }, ricepile: { r: 1.4, keep: 0.98 },
+  picks: { r: 1.2, keep: 0.99 }, cups: { r: 1.5, keep: 0.96 }, records: { r: 1.6, keep: 0.95 },
+  toadstool: { r: 1.4, keep: 0.96 }, plantpots: { r: 1.5, keep: 0.94 }, daisies: { r: 1.4, keep: 0.99 },
+  targets: { r: 1.5, keep: 0.98 }, bulbs: { r: 1.3, keep: 0.98 }, tokens: { r: 1.5, keep: 0.96 },
+  baubles: { r: 1.5, keep: 0.97 }, candy: { r: 1.4, keep: 0.96 }, chocs: { r: 1.5, keep: 0.95 },
+  cubes: { r: 1.6, keep: 0.94 }, coins: { r: 1.5, keep: 0.96 }, nuts: { r: 1.2, keep: 0.99 },
+  cupcakes: { r: 1.6, keep: 0.94 }, dolly: { r: 1.5, keep: 0.98 }, partycups: { r: 1.5, keep: 0.97 }, dominoes: { r: 1.2, keep: 0.98 }, dice: { r: 1.7, keep: 0.94 }, pegpeople: { r: 1.5, keep: 0.98 },
+  cherries: { r: 1.4, keep: 0.98 }, crisps: { r: 1.5, keep: 0.98 }, draughts: { r: 1.6, keep: 0.95 }, socks: { r: 1.5, keep: 0.98 }, slippers: { r: 1.8, keep: 0.95 }, pies: { r: 1.6, keep: 0.97 }, shells: { r: 1.4, keep: 0.98 }, flags: { r: 1.3, keep: 0.98 },
+  beakers: { r: 1.6, keep: 0.95 }, papers: { r: 1.9, keep: 0.96 }, dishes: { r: 1.5, keep: 0.98 },
 };
 const K0 = (kind) => SMASH[kind].wide; // doors stand square across the road
 const BACK = 16; // seconds before broken things return, once nobody is near
@@ -136,7 +136,7 @@ class Toaster {
     }
   }
   eat(s, c, race, play) {
-    s.state = 'in'; c.vx *= SMASH.toast.keep; c.vz *= SMASH.toast.keep; c.smashed++; if (race.human(c)) c.turbo = Math.min(1, c.turbo + SMASH.toast.turbo);
+    s.state = 'in'; c.vx *= SMASH.toast.keep; c.vz *= SMASH.toast.keep; c.smashed++;
     play.emit('smash', s, { kind: 'toast', h: s.h, i: s.i, vx: c.vx, vz: c.vz, car: c.id });
   }
 }
@@ -171,7 +171,7 @@ export class Things {
         const dx = c.x - p.x, dz = c.z - p.z; if (Math.abs(dx) > 12 || Math.abs(dz) > 12 || c.y - p.y > 2.4 || p.y - c.y > 1.5) continue;
         const v = Math.hypot(c.vx, c.vz), hit = K.wide ? Math.abs(dx * T.tx[p.i] + dz * T.tz[p.i]) < 2.4 && Math.abs(dx * T.nx[p.i] + dz * T.nz[p.i]) < K.wide : dx * dx + dz * dz < (K.r + 1.25 * c.size) ** 2;
         if (!hit || v < 2) continue;
-        p.t = BACK; if (c.size < 1.35) { c.vx *= K.keep; c.vz *= K.keep; } c.smashed++; if (race.human(c)) c.turbo = Math.min(1, c.turbo + K.turbo);
+        p.t = BACK; if (c.size < 1.35) { c.vx *= K.keep; c.vz *= K.keep; } c.smashed++;
         play.emit('smash', p, { kind: p.kind, h: p.h, vx: c.vx, vz: c.vz, car: c.id }); break;
       }
     }

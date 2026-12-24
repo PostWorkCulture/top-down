@@ -64,7 +64,7 @@ export default {
     { kind: 'mover', way: 'loop', look: 'globe', last: true, r: 10, tall: 16, speed: 27, path: [[-24, -300], [-84, -296], [-140, -240], [-118, -196], [-88, -190], [-104, -236], [-60, -276], [-20, -262]] },
   ],
   spills: [{ surf: 'ink', x: -112, z: -224, rx: 15, rz: 11, seed: 2.6 }, { surf: 'syrup', look: 'glue', x: -139, z: 176, rx: 7, rz: 11, seed: 5.1 }],
-  pickups: [{ u: 1.6, lat: -4 }, { u: 12.4, lat: 5 }, { u: 22.2, lat: 4 }, { u: 27.3, lat: -5 }, { route: 0, at: 0.8 }, { route: 1, at: 0.78 }, { route: 0, at: 0.5, kind: 'rocket' }, { route: 1, at: 0.5, kind: 'shield' }],
+  pickups: [{ u: 1.6, lat: -4 }, { u: 12.4, lat: 5 }, { u: 22.2, lat: 4 }, { u: 27.3, lat: -5 }, { route: 0, at: 0.8 }, { route: 1, at: 0.78 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 5.2, lat: -5 }, { u: 32.3, lat: 5 }, { route: 1, at: 0.3, lat: 2.3 }],
   smash: [
     { u: 1, kind: 'rubbers', lat: 8, n: 2, gap: 6 }, { u: 4.6, kind: 'crayons', lat: 8, n: 3, gap: 4 }, { u: 9.7, kind: 'shavings', lat: 8, n: 4, gap: 3 }, { u: 11.4, kind: 'crayons', lat: -13, n: 2, gap: 6 }, { u: 13.8, kind: 'rubbers', lat: 11, n: 2, gap: 6 },

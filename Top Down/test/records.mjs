@@ -18,11 +18,11 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
 }
 for (const m of MAPS.filter((q) => q.data)) { // everyone gets a time, in finishing order, soon after you finish
   const race = new Race(buildTrack(m.data)), p = race.player; let n = 0;
-  while (!race.over && n++ < 60000) race.update(1 / 120, { ...aiInput(race.T, p, [p], 0, 0), throttle: 1, use: false, turbo: false });
+  while (!race.over && n++ < 60000) race.update(1 / 120, { ...aiInput(race.T, p, [p], 0, 0), throttle: 1, use: false });
   assert(race.over); const mine = p.finished, t = performance.now(); let frames = 0; while (!playOut(race)) assert(frames++ < 2000);
   assert.equal(p.finished, mine, 'your time must not change'); assert(race.cars.every((c) => c.finished > 0 && Number.isFinite(c.bestLap) || c.finished > mine + 90)); race.order.forEach((c, i) => assert(!i || c.finished >= race.order[i - 1].finished));
   console.log(m.name, 'you', mine.toFixed(1), 'last', race.order.at(-1).finished.toFixed(1), 'worked out in', (performance.now() - t).toFixed(0), 'ms over', frames + 1, 'frames');
   race.reset(); assert(race.cars.every((c) => !c.done && !c.finished && c.bestLap === Infinity && c.paidT < 0), 'racing again must start every car from nothing');
-  if (m === MAPS[0]) { n = 0; while (!race.over && n++ < 60000) race.update(1 / 120, { ...aiInput(race.T, p, [p], 0, 0), throttle: 1, use: false, turbo: false }); assert.equal(race.player.lap, race.laps, 'the second race must be as long as the first'); }
+  if (m === MAPS[0]) { n = 0; while (!race.over && n++ < 60000) race.update(1 / 120, { ...aiInput(race.T, p, [p], 0, 0), throttle: 1, use: false }); assert.equal(race.player.lap, race.laps, 'the second race must be as long as the first'); }
 }
 console.log('OK');

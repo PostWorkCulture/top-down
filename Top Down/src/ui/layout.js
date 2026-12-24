@@ -7,7 +7,7 @@ const KEY = 'drift-hud', store = globalThis.localStorage, clamp = (v, a, b) => M
 export const SIZE = [0.5, 2], CLEAR = [0, 0.9]; // smallest and biggest, and how see-through
 export const ITEMS = [
   { id: 'standing', name: 'Place and lap time', corner: true }, { id: 'gap', name: 'Gap to the next car', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'pause', name: 'Pause' },
-  { id: 'stick', name: 'Steering' }, { id: 'pedal-go', name: 'Go' }, { id: 'pedal-brake', name: 'Brake' }, { id: 'pad-turbo', name: 'Turbo' }, { id: 'pad-use', name: 'Pickup' },
+  { id: 'stick', name: 'Steering' }, { id: 'pedal-go', name: 'Go' }, { id: 'pedal-brake', name: 'Brake' }, { id: 'pad-use', name: 'Pickup' },
 ]; // corner: grows from its top left, as its words change length
 
 // Saved choices, with anything odd left out

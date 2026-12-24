@@ -1,40 +1,43 @@
 // Pickups, rockets, shields and the boost arrows painted on the road. Pure logic, no drawing.
-//   Map data:  pickups: [{ u, lat }, { route, at, lat, kind }]   one pickup each; lat is how far right of the middle; kind: always this one
+//   Map data:  pickups: [{ u, lat }, { route, at, lat }]   one pickup each; lat is how far right of the middle
 //              boosts:  [{ u, lat }, { route, at, lat }]   arrows on one side of the road, so you have to aim
 import { spinOut } from './sim.js';
 import { spot } from './things.js';
 
-// What a pickup turns into, one after the other, each time it comes back.
+// Every pickup looks the same, and which of these you get is only decided as you take it.
 export const ORDER = ['shock', 'rocket', 'oil', 'shield', 'turbo'];
+const BEST = ['turbo', 'turbo', 'rocket', 'shield']; // side roads are worth the risk, so what waits there is always a good one
 export const GEAR = {
   back: 4.5, reach: 2.9, // seconds until a pickup returns, and how close counts
   pad: { half: 1.9, long: 4.6, boost: 0.95, kick: 6 },
   rocket: { speed: 68, life: 3.2, reach: 2.7, see: 130 },
-  shield: 9, // seconds
+  shield: 9, turbo: 2, // seconds
 };
 
 export class Gear {
   constructor(play) {
     const T = play.T, at = (S) => { const i = spot(T, S), lat = S.lat || 0; return { i, lat, x: T.x[i] + T.nx[i] * lat, y: T.wild[i] ? T.lay(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : T.y[i], z: T.z[i] + T.nz[i] * lat }; };
     this.play = play; this.T = T; this.rockets = []; this.shots = 0;
-    // Side roads are worth the risk: a turbo unless the map names something else, and it is the same every time.
-    this.boxes = (T.map.pickups || []).map((S, k) => { const side = S.route !== undefined, q = typeof S === 'number' ? { u: S, lat: k % 2 ? 4 : -4 } : S; return { ...at(q), side, turn: k, only: S.kind || (side ? 'turbo' : ''), kind: S.kind || (side ? 'turbo' : ORDER[k % ORDER.length]), t: 0 }; });
+    this.boxes = (T.map.pickups || []).map((S, k) => { const side = S.route !== undefined, q = typeof S === 'number' ? { u: S, lat: k % 2 ? 4 : -4 } : S; return { ...at(q), side, t: 0 }; });
     this.pads = (T.map.boosts || []).map((S) => ({ ...at(S), hit: 0 }));
   }
-  reset() { this.rockets.length = 0; for (const b of this.boxes) { b.t = 0; b.kind = b.only || ORDER[b.turn % ORDER.length]; b.next = b.turn; } }
+  reset() { this.rockets.length = 0; for (const b of this.boxes) b.t = 0; }
+
+  // Never the same thing twice running. Alone against the clock there is nobody to fight, so it is always a boost, and every lap can be the same.
+  draw(b, c, race) { if (race.solo) return 'turbo'; const from = (b.side ? BEST : ORDER).filter((k) => k !== c.lastItem); return from[Math.floor(Math.random() * from.length)]; }
 
   update(dt, race) {
     const { cars } = race, { play } = this; this.cars = cars;
     for (const b of this.boxes) {
-      if (b.t > 0) { b.t -= dt; if (b.t <= 0 && !b.only) b.kind = ORDER[(b.next = (b.next ?? b.turn) + 1) % ORDER.length]; continue; }
-      for (const c of cars) if (!c.out && Math.abs(c.x - b.x) < GEAR.reach && Math.abs(c.z - b.z) < GEAR.reach && Math.abs(c.y - b.y) < 2.2 && (b.kind === 'turbo' || !c.item)) { // one pickup at a time
-        b.t = GEAR.back; play.emit('pickup', b, { kind: b.kind, car: c.id });
-        if (b.kind !== 'turbo') { c.item = b.kind; c.itemT = 0; } else if (race.human(c)) c.turbo = 1; else c.boost = Math.max(c.boost, 1.1);
+      if (b.t > 0) { b.t -= dt; continue; }
+      for (const c of cars) if (!c.out && Math.abs(c.x - b.x) < GEAR.reach && Math.abs(c.z - b.z) < GEAR.reach && Math.abs(c.y - b.y) < 2.2 && !c.item) { // one pickup at a time
+        b.t = GEAR.back; c.item = c.lastItem = this.draw(b, c, race); c.itemT = 0; play.emit('pickup', b, { kind: c.item, car: c.id });
         break;
       }
     }
     for (const c of cars) {
       c.guard = Math.max(0, c.guard - dt); c.shield = Math.max(0, c.shield - dt); c.padT = Math.max(0, (c.padT || 0) - dt);
+      if (c.fire === 'turbo') { c.fire = null; c.boost = Math.max(c.boost, GEAR.turbo); }
       if (c.fire === 'rocket') { c.fire = null; this.launch(c, cars); }
       if (c.fire === 'shield') { c.fire = null; c.shield = GEAR.shield; play.emit('shield', c, { car: c.id }); }
       if (c.popped) { c.popped = false; play.emit('pop-shield', c, { car: c.id }); }
@@ -92,8 +95,9 @@ export class Gear {
     return null;
   }
 
-  // When a computer driver should use a rocket or shield.
+  // When a computer driver should use a boost, rocket or shield.
   wise(c, cars) {
+    if (c.item === 'turbo') { const { T } = this; for (let k = 0; k < 64; k += 8) { const i = T.next(c.i, k, c.route); if (T.gap[i] || T.speed[i] < 38) return false; } return Math.abs(c.steer) < 0.4; } // a clear straight
     if (c.item === 'rocket') { const p = this.prey(c, cars, 85); return !!p && this.T.ahead(c.i, p.i) > 9 && !p.shield; }
     return this.rockets.some((r) => r.target === c) || c.itemT > 3 + (c.id % 4);
   }

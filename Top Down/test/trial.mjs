@@ -17,7 +17,6 @@ const dt = 1 / 120;
 for (const m of MAPS.filter((q) => q.data)) {
   const T = buildTrack(m.data), race = new Race(T, { autopilot: true }), laps = race.laps, c = race.player;
   race.alone(true); race.reset(); assert.equal(race.cars.length, 1); assert.equal(race.order.length, 1);
-  assert(race.play.gear.boxes.every((b) => b.only === 'turbo' || b.t > 1e6), 'only turbo pickups in a time trial');
   const trial = new Trial(T, m.id); assert.equal(trial.best, null); assert.equal(trial.label(race), null);
   const seen = [], times = []; let first = null, steps = 0, worst = 0, loose = 0;
   const step = () => { race.update(dt, {}); trial.step(race); race.play.events.length = 0; };

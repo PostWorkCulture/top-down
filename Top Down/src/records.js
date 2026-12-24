@@ -29,7 +29,7 @@ export function playOut(race, ms = 7, longest = 90) {
   while (out().length && performance.now() - t < ms) {
     for (let k = 0; k < 12; k++) race.update(1 / 120, {});
     if (race.play) race.play.events.length = 0;
-    if (race.time - race.player.finished > longest) for (const c of out()) c.finished = race.time + ((race.laps - c.lap) * race.T.n - race.T.prog(c.i)) / 38; // stuck somewhere: a fair guess
+    if (race.time - race.player.finished > longest) for (const c of out()) c.finished = race.time + ((race.laps - c.lap) * race.T.n - race.T.prog(c.i)) / 45; // stuck somewhere: a fair guess
   }
   if (out().length) return false; race.order = [...race.cars].sort((a, b) => a.finished - b.finished); return true;
 }

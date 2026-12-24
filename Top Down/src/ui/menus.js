@@ -22,7 +22,7 @@ const SWEEP = 560, SLOW = 1100, PARTY = 4400; // milliseconds: a screen change, 
 const READ = 2.4; // seconds the race result stays up before it turns into the cup's standings
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DOES = { turbo: 'Fills your turbo to the top', oil: 'Dropped behind you. Whoever hits it spins', shock: 'Blows away everyone nearby', rocket: 'Chases the next car up the road', shield: 'Blocks one hit' };
+const DOES = { turbo: 'Flat out for a couple of seconds', oil: 'Dropped behind you. Whoever hits it spins', shock: 'Blows away everyone nearby', rocket: 'Chases the next car up the road', shield: 'Blocks one hit' };
 
 const VERDICT = ['Champion!', 'So close!', 'On the podium', 'Nearly there', 'Solid effort', 'Middle of the pack', 'Plenty in the tank', 'Rough one', 'Someone had to be last'];
 
@@ -176,7 +176,7 @@ export class Menus {
     $('go-full').hidden = !document.fullscreenEnabled || !!document.fullscreenElement || !document.body.classList.contains('touch'); // phones: hides the browser's bars
   }
   car() {
-    const S = this.style, t = carTheme(S); paint(t); $('car-line').textContent = t.line; $('car-name').textContent = S.name;
+    const S = this.style, t = carTheme(S); paint(t); $('car-name').textContent = S.name;
     [...$('car-stats').children].forEach((d, i) => { const v = RATINGS[this.race.pick][STATS[i][0]]; d.querySelectorAll('i').forEach((q, k) => q.classList.toggle('on', k < v)); d.querySelector('.sr').textContent = `${v} out of 5`; });
     [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === this.race.pick)); $('car-row').children[this.race.pick].scrollIntoView({ block: 'nearest', inline: 'center' });
   }

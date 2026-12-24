@@ -61,7 +61,7 @@ export default {
     { kind: 'mover', way: 'chase', look: 'giant', from: 0, speed: 46, sway: 2, r: 7, tall: 12 }, // the last lap: the giant ball rolls off its stand
   ],
   spills: [],
-  pickups: [{ u: 2.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 13.2, lat: -4 }, { u: 18.3, lat: -6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.82 }, { route: 0, at: 0.26, kind: 'rocket' }, { route: 1, at: 0.6, kind: 'shield' }],
+  pickups: [{ u: 2.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 13.2, lat: -4 }, { u: 18.3, lat: -6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.82 }, { route: 0, at: 0.26 }, { route: 1, at: 0.6 }],
   boosts: [{ u: 1.35, lat: 5 }, { u: 9.6, lat: -5 }, { route: 0, at: 0.62, lat: 2.3 }],
   smash: [
     { u: 0.7, kind: 'gnome', lat: -8, n: 2, gap: 7 }, { u: 1.9, kind: 'golfballs', lat: 8, n: 2, gap: 5 }, { u: 5.2, kind: 'gnome', lat: 8, n: 3, gap: 6 }, { u: 6.5, kind: 'golfballs', lat: -8, n: 3, gap: 5 }, { u: 9.9, kind: 'gnome', lat: 8, n: 2, gap: 6 }, { u: 11.5, kind: 'golfballs', lat: -11, n: 3, gap: 5 },

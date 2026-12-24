@@ -8,6 +8,9 @@ import { blown, breach, collide, fresh, gateway, missed, settle, thrown, tumble 
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, takeOff } from './jump.js';
 
+// How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
+// hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
+export const PACE = 1.3;
 export const TUNE = {
   maxSpeed: 42, engine: 36, straight: 9, rival: 0.4, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
   gravity: GRAVITY,
@@ -58,7 +61,8 @@ export const DRIVERS = [
 export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7];
 // Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
 export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd];
-const SKILL = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88];
+const EASE = 0.91; // how far the rivals hold back. Raise it for a harder game
+const SKILL = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88].map((s, k) => (k ? s * EASE : s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -66,16 +70,16 @@ export function makeCar(id) {
   return {
     id, style: id, ...DRIVERS[id], skill: SKILL[id],
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, yaw: 0,
-    i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, charge: 0, boost: 0,
+    i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, boost: 0,
     slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, wobble: Math.random() * 100, bias: 0,
     lag: 0.07, chase: 0.06, eager: 1, // computer drivers: how much they ease off ahead of you and hurry behind you, and seconds before they will use a pickup
     held: 0, heldX: 0, heldZ: 0, // how long it has been driving without getting anywhere, and where
     safe: 0, stuck: 0, invuln: 0, sprung: 0, aim: null, arc: null, hit: 0, by: -1, landed: 0, respawned: 0, splash: 0,
-    turbo: 0, item: null, itemT: 0, fire: null, armed: true, primed: true, // item: null or one of ORDER in gear.js, except turbo
+    item: null, itemT: 0, lastItem: '', fire: null, armed: true, // item: null or one of ORDER in gear.js
     shield: 0, guard: 0, popped: false, // shield: seconds left. guard: safe for a moment after it pops
     route: null, picked: -1, waiting: false, tried: '', tries: 0, // route: side road a computer driver has chosen, null for people
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
-    lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last paid out
+    lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last counted for somebody
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
     newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, blown: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0,
   };
@@ -87,11 +91,10 @@ export function place(T, c, i, lat, speed = 0) {
   c.x = T.x[i] + T.nx[i] * lat; c.z = T.z[i] + T.nz[i] * lat; c.y = T.y[i];
   c.h = Math.atan2(T.tz[i], T.tx[i]);
   c.vx = T.tx[i] * speed; c.vz = T.tz[i] * speed; c.vy = 0;
-  c.yaw = c.steer = c.drift = c.charge = c.boost = c.stuck = c.held = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = false; settle(c);
+  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = false; settle(c);
 }
 
-// Turbo and Use are separate buttons, and each needs a fresh press.
-function useTurbo(c) { if (c.turbo < 0.25 || c.boost > 0) return; c.boost = 0.35 + c.turbo * 1.35; c.turbo = 0; c.primed = false; }
+// Each use needs a fresh press.
 function useItem(c) { c.armed = false; if (c.item) { c.fire = c.item; c.item = null; } }
 
 // Lose control for a moment. The body whirls but the car keeps its heading, so
@@ -99,15 +102,12 @@ function useItem(c) { c.armed = false; if (c.item) { c.fire = c.item; c.item = n
 // A shield takes the hit instead. Returns whether the car spun.
 export function spinOut(c, secs, turns) {
   if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } if (c.guard > 0) return false;
-  c.spin = c.spinT = secs; c.turns = turns; c.boost = c.charge = 0; return true;
+  c.spin = c.spinT = secs; c.turns = turns; c.boost = 0; return true;
 }
 
 export function step(T, c, input, dt) {
   if (c.size !== 1 || c.sizeT > 0 || c.spare > 0) sized(c, dt); if (c.flat > 0) input = { ...input, throttle: input.throttle * 0.3 };
-  if (input.manual && !c.out) { // nothing to press while the car is off the course or in pieces
-    if (!input.use) c.armed = true; else if (c.armed) useItem(c);
-    if (!input.turbo) c.primed = true; else if (c.primed) useTurbo(c);
-  }
+  if (input.manual && !c.out) { if (!input.use) c.armed = true; else if (c.armed) useItem(c); } // nothing to press while the car is off the course or in pieces
   if (c.boom > 0) { if (blown(c, dt)) putBack(T, c, c.back, 8); return; } // in pieces
   if (c.out > 0) { if (thrown(T, c, dt)) respawn(T, c); return; } // knocked off the course (see crash.js)
   if (tumble(c, dt)) input = { ...input, steer: 0, throttle: 0, brake: false };
@@ -136,13 +136,6 @@ export function step(T, c, input, dt) {
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
     else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (vf / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
-    // Drift charge: hold a slide, then straighten up for a boost.
-    // The player banks it as turbo instead and chooses when to spend it.
-    if (Math.abs(vl) > 4.5) { c.charge = Math.min(1.2, c.charge + dt); if (input.manual) c.turbo = Math.min(1, c.turbo + dt * 0.42); }
-    else if (!turning) {
-      if (c.charge > 0.45 && !input.manual) c.boost = Math.max(c.boost, 0.35 + c.charge * 0.6);
-      c.charge = 0;
-    }
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road
   c.boost = Math.max(0, c.boost - dt);
   c.h = wrap(c.h + (c.yaw + c.twist) * dt);
@@ -362,7 +355,7 @@ export class Race {
   // A time trial: nobody else on the track, and laps for as long as you like. Reset afterwards.
   alone(on) { if (on === this.solo) return; this.solo = on; this.cars = on ? [this.all[0]] : this.all; if (on) { this.full = this.laps; this.laps = Infinity; } else this.laps = this.full; }
   reset() {
-    this.play?.reset(); if (this.solo && this.play) for (const b of this.play.gear.boxes) if (b.only !== 'turbo') b.t = Infinity; // nothing to fire at, and every lap has to be the same
+    this.play?.reset();
     // The player starts mid-pack, unless the level says otherwise.
     const L = this.level, grid = this.solo ? [] : [1, 2, 3, 4, 5, 6, 7, 8]; grid.splice(L.slot ?? 5, 0, 0);
     this.time = 0; this.count = 3.6; this.over = false;
@@ -396,12 +389,13 @@ export class Race {
       (a.finished && b.finished) ? a.finished - b.finished :
       a.finished ? -1 : b.finished ? 1 : this.progress(b) - this.progress(a));
   }
-  update(dt, input) {
+  update(secs, input) { // secs: real time gone by
+    const dt = secs * PACE;
     if (this.count > 0) {
-      this.count -= dt;
+      this.count -= secs;
       if (this.count > 0.6) return;
     }
-    this.time += dt;
+    this.time += secs;
     const pp = this.progress(this.player);
     for (const c of this.cars) {
       const human = this.human(c);
@@ -414,7 +408,7 @@ export class Race {
       // So does anything that keeps moving but gets nowhere, such as bouncing off the same cushion.
       if (c.waiting || c.out || c.flipT || c.fell || (human && !(input.throttle > 0.5 && !input.brake)) || Math.hypot(c.x - c.heldX, c.z - c.heldZ) > 3) { c.held = 0; c.heldX = c.x; c.heldZ = c.z; } else c.held += dt;
       if (c.stuck > 1.8 || c.held > 2.5) respawn(this.T, c);
-      c.lapTime += dt;
+      c.lapTime += secs;
       if (c.crossed) {
         c.crossed = false;
         if (c.lap > (c.done || 0)) {
@@ -436,11 +430,11 @@ export class Race {
     this.rank();
     if (this.player.finished) this.over = true;
   }
-  // Tells the rest of the game who was rolled over or knocked off the course, and pays whoever did it.
+  // Tells the rest of the game who was rolled over or knocked off the course, and by whom.
   wrecks() {
     for (const c of this.cars) for (const [key, type] of [['flipped', 'flip'], ['broke', 'breach'], ['blown', 'boom']]) {
       const w = c[key]; if (!w) continue; c[key] = null; const o = w.by >= 0 && w.by !== c.id ? this.cars[w.by] : null;
-      if (o && !(c.paidT > this.time - 2.5)) { c.paidT = this.time; o.wrecked++; if (this.human(o)) o.turbo = Math.min(1, o.turbo + 0.35); }
+      if (o && !(c.paidT > this.time - 2.5)) { c.paidT = this.time; o.wrecked++; }
       this.play?.emit(type, c, { car: c.id, ...w });
       if (w.kind === 'fence' || w.kind === 'tyres') this.play?.emit('smash', c, { kind: w.kind, i: w.i, side: w.side, vx: c.vx, vz: c.vz, car: c.id });
     }

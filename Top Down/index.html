@@ -25,14 +25,13 @@
     </div>
     <svg id="minimap" aria-hidden="true"></svg>
     <div id="rig" aria-hidden="true">
-      <div id="held"></div><kbd id="held-key">E</kbd>
+      <div id="held"></div><kbd id="held-key" class="wide">Space</kbd>
     </div>
-    <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>↑</kbd><kbd>↓</kbd> go and brake</span><span><kbd class="wide">Space</kbd> turbo</span><span><kbd>F</kbd> full screen</span><span><kbd>E</kbd> pickup</span></div>
+    <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>↑</kbd><kbd>↓</kbd> go and brake</span><span><kbd class="wide">Space</kbd> use pickup</span><span><kbd>F</kbd> full screen</span></div>
   </div>
   <div id="pads" class="hud">
     <div id="stick-zone"></div>
     <div id="stick"><div id="knob"></div></div>
-    <button id="pad-turbo" type="button" aria-label="Turbo"><span></span></button>
     <button id="pad-use" type="button" aria-label="Use pickup"><span></span></button>
     <button id="pedal-brake" type="button">Brake</button>
     <button id="pedal-go" type="button">Go</button>
@@ -89,15 +88,14 @@
   <section id="help" class="screen side page" aria-label="How to play">
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>How to play</h2></header>
     <div class="how">
-    <p class="lead">Slide through corners to fill your turbo. When your tyres glow orange, burn it on the straights.</p>
+    <p class="lead">Drive through a pickup for a random power. You can only hold one, so use it before you reach the next.</p>
     <dl class="keys-list">
       <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Steer</dd></div>
       <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go and brake</dd></div>
-      <div><dt><kbd class="wide">Space</kbd></dt><dd>Turbo</dd></div>
-      <div><dt><kbd>E</kbd></dt><dd>Use your pickup</dd></div>
+      <div><dt><kbd class="wide">Space</kbd></dt><dd>Use your pickup</dd></div>
       <div><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
     </dl>
-    <p class="thumbs">Steer with your left thumb. Go, brake and turbo are under your right. Your pickup appears above them when you have one.</p>
+    <p class="thumbs">Steer with your left thumb. Go and brake are under your right. Your pickup appears above them when you have one.</p>
     </div>
     <dl id="kinds"></dl>
   </section>
@@ -108,7 +106,6 @@
     <button class="round arrow next" data-do="next" type="button" tabindex="-1" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button>
     <dl id="car-stats"></dl>
     <footer>
-      <p class="line" id="car-line"></p>
       <div id="car-row" class="row" role="group" aria-label="Cars"></div>
       <div class="go"><button class="round dice" data-do="random" type="button" aria-label="Random car" title="Random car"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM6.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM6.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z"/></svg></button><button class="btn main" data-go="tracks" type="button">Choose</button></div>
     </footer>

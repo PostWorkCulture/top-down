@@ -61,7 +61,7 @@ export default {
     { kind: 'drum', look: 'drum', x: 26, z: -92, r: 11, up: 6, note: 1.5 }, { kind: 'drum', look: 'drum', x: 60, z: -62, r: 13, up: 6.5, note: 1 }, { kind: 'drum', look: 'drum', x: 34, z: -50, r: 9, up: 5.5, note: 1.9 }, { kind: 'drum', look: 'drum', x: 60, z: -12, r: 14, up: 6.5, note: 0.8 }, { kind: 'drum', look: 'drum', x: 4, z: -30, r: 12, up: 6, note: 1.15 },
     { kind: 'last', name: 'encore' }, // the last lap: the turntable spins twice as fast
   ],
-  pickups: [{ u: 5.65, lat: -4 }, { u: 12.6, lat: 4 }, { u: 17.2, lat: -6 }, { u: 21.6, lat: 4 }, { u: 26.4, lat: 6 }, { route: 0, at: 0.86 }, { route: 1, at: 0.84 }, { route: 0, at: 0.3, kind: 'rocket' }, { route: 1, at: 0.36, kind: 'shield' }],
+  pickups: [{ u: 5.65, lat: -4 }, { u: 12.6, lat: 4 }, { u: 17.2, lat: -6 }, { u: 21.6, lat: 4 }, { u: 26.4, lat: 6 }, { route: 0, at: 0.86 }, { route: 1, at: 0.84 }, { route: 0, at: 0.3 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 6.05, lat: 5 }, { u: 28.7, lat: -5 }],
   smash: [
     { u: 0.7, kind: 'cups', lat: 8, n: 3, gap: 5 }, { u: 5.45, kind: 'records', lat: 8, n: 2, gap: 5 }, { u: 6.3, kind: 'picks', lat: 8, n: 2, gap: 5 }, { u: 13.6, kind: 'cups', lat: 8, n: 3, gap: 5 }, { u: 15.4, kind: 'records', lat: 14, n: 3, gap: 6 }, { u: 17.4, kind: 'picks', lat: 8, n: 2, gap: 6 },

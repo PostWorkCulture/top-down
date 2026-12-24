@@ -7,18 +7,18 @@ export const INK = '#151a3a';
 const WHITE = '#ffffff';
 
 export const CARS = {
-  Trax: { flood: '#2459dd', type: '#ffc63d', on: WHITE, shade: '#1a43b4', art: 'tread', bar: '#ffc63d', line: 'Rally legend. Allergic to car washes.' },
-  Mustwang: { flood: '#12a79f', type: WHITE, on: INK, shade: '#0b857f', art: 'burst', bar: '#ff5b4a', line: 'More engine than car.' },
-  'Le Mental': { flood: '#ffc52b', type: '#1b3fd0', on: INK, shade: '#e9a50c', art: 'loop', bar: '#ffc52b', line: 'Built for 24 hours. Give it two laps.' },
-  Stag: { flood: '#7fdcae', type: '#0c5b48', on: INK, shade: '#57c08d', art: 'pines', bar: '#7fdcae', line: 'Big horns, short temper.' },
-  Scorpion: { flood: '#6438dc', type: '#d9f23a', on: WHITE, shade: '#4d27b4', art: 'dunes', bar: '#d9f23a', line: 'Claws at the front, trouble at the back.' },
-  Juggernaut: { flood: '#a3e0d8', type: '#d9481a', on: INK, shade: '#7cc7bd', art: 'chevrons', bar: '#ff7a35', line: 'Six wheels. No brakes to speak of.' },
-  Bonecrusher: { flood: '#ff8a34', type: '#fff1d6', on: INK, shade: '#e05f10', art: 'mesas', bar: '#ffa552', line: 'Drives over its problems.' },
-  Stonx: { flood: '#c9dc33', type: '#5716c4', on: INK, shade: '#a9bd17', art: 'chart', bar: '#c9dc33', line: 'Only goes up.' },
-  Neon: { flood: '#0a0e1c', type: WHITE, on: WHITE, shade: '#123a56', art: 'night', bar: '#2fd2ff', key: WHITE, gloss: 0.6, line: 'First the glow, then the tail lights.' },
-  'The Cops': { flood: '#1b49dc', type: WHITE, on: WHITE, shade: '#1335a6', art: 'beacon', bar: '#ffd04a', line: 'You have the right to remain second.' },
-  Vicious: { flood: '#ff86ab', type: '#7d1023', on: INK, shade: '#ea668f', art: 'jaws', bar: '#a6ea2a', line: 'Low, loud and in a very bad mood.' },
-  Apex: { flood: '#a9c6ff', type: '#1c2560', on: INK, shade: '#86a9ee', art: 'kerb', bar: '#ff6bab', line: 'No roof, no doors, no patience.' },
+  Trax: { flood: '#2459dd', type: '#ffc63d', on: WHITE, shade: '#1a43b4', art: 'tread', bar: '#ffc63d' },
+  Mustwang: { flood: '#12a79f', type: WHITE, on: INK, shade: '#0b857f', art: 'burst', bar: '#ff5b4a' },
+  'Le Mental': { flood: '#ffc52b', type: '#1b3fd0', on: INK, shade: '#e9a50c', art: 'loop', bar: '#ffc52b' },
+  Stag: { flood: '#7fdcae', type: '#0c5b48', on: INK, shade: '#57c08d', art: 'pines', bar: '#7fdcae' },
+  Scorpion: { flood: '#6438dc', type: '#d9f23a', on: WHITE, shade: '#4d27b4', art: 'dunes', bar: '#d9f23a' },
+  Juggernaut: { flood: '#a3e0d8', type: '#d9481a', on: INK, shade: '#7cc7bd', art: 'chevrons', bar: '#ff7a35' },
+  Bonecrusher: { flood: '#ff8a34', type: '#fff1d6', on: INK, shade: '#e05f10', art: 'mesas', bar: '#ffa552' },
+  Stonx: { flood: '#c9dc33', type: '#5716c4', on: INK, shade: '#a9bd17', art: 'chart', bar: '#c9dc33' },
+  Neon: { flood: '#0a0e1c', type: WHITE, on: WHITE, shade: '#123a56', art: 'night', bar: '#2fd2ff', key: WHITE, gloss: 0.6 },
+  'The Cops': { flood: '#1b49dc', type: WHITE, on: WHITE, shade: '#1335a6', art: 'beacon', bar: '#ffd04a' },
+  Vicious: { flood: '#ff86ab', type: '#7d1023', on: INK, shade: '#ea668f', art: 'jaws', bar: '#a6ea2a' },
+  Apex: { flood: '#a9c6ff', type: '#1c2560', on: INK, shade: '#86a9ee', art: 'kerb', bar: '#ff6bab' },
 };
 const PLAIN = { flood: '#2459dd', type: WHITE, on: WHITE, shade: '#1a43b4', line: '' };
 // A car without an entry above gets colours made from its own paint, and no caption.

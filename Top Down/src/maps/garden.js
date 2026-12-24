@@ -60,7 +60,7 @@ export default {
     { kind: 'mover', way: 'cross', look: 'hedgehog', u: 20.3, side: 1, from: 14, to: 14, period: 9, speed: 5.5, r: 2.1, tall: 4, soft: true },
     { kind: 'last', name: 'sprinklers', skin: { tarmac: 'wet', lawn: 'wet' } }, // the last lap: the sprinklers come on
   ],
-  pickups: [{ u: 6.2, lat: -4 }, { u: 10.2, lat: -4 }, { u: 14.2, lat: 6 }, { u: 19.2, lat: 4 }, { u: 25.4, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.66 }, { route: 0, at: 0.36, kind: 'rocket' }, { route: 1, at: 0.13, kind: 'shield' }],
+  pickups: [{ u: 6.2, lat: -4 }, { u: 10.2, lat: -4 }, { u: 14.2, lat: 6 }, { u: 19.2, lat: 4 }, { u: 25.4, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.66 }, { route: 0, at: 0.36 }, { route: 1, at: 0.13 }],
   boosts: [{ u: 1.6, lat: -5 }, { u: 8.9, lat: 5 }],
   smash: [
     { u: 0.8, kind: 'plantpots', lat: 8, n: 2, gap: 5 }, { u: 6.7, kind: 'toadstool', lat: 8, n: 3, gap: 5 }, { u: 5.6, kind: 'daisies', lat: -8, n: 3, gap: 5 }, { u: 9.7, kind: 'toadstool', lat: -8, n: 2, gap: 5 }, { u: 13.1, kind: 'daisies', lat: 11, n: 4, gap: 5 }, { u: 14.8, kind: 'toadstool', lat: -12, n: 3, gap: 6 },

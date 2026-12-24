@@ -93,7 +93,7 @@ function material(envMap) {
         else if (vFx.y > 1.5) totalEmissiveRadiance += vec3(1.,.09,.05) * uBrake;
         else if (vFx.y > .5) totalEmissiveRadiance += vColor.rgb * vec3(1.2,1.,.75);
         totalEmissiveRadiance += diffuseColor.rgb * fin.b * mix(uMix.z, uBrake * .7, tail);
-        if (vHot > .001) { // tyres heating up with turbo: only the rubber, hottest on the tread
+        if (vHot > .001) { // tyres heating up in a speed boost: only the rubber, hottest on the tread
           float rr = length(vP.xy), rubber = step(max(vColor.r, max(vColor.g, vColor.b)), .03) * smoothstep(.28, .36, rr), ember = .72 + .28 * n3(vP * 9.);
           totalEmissiveRadiance += mix(vec3(.75, .07, .004), vec3(1.5, .42, .035), vHot) * vHot * rubber * ember * mix(.22, 1., smoothstep(.4, .495, rr)); }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.5, vFx.x) * uMix.w * (1. - worn) * (fin.r < .06 ? .3 : fin.r > .5 ? .15 : 1.);')
@@ -105,8 +105,8 @@ function material(envMap) {
 }
 // A wheel that can glow: the same mesh data, with a heat for each one drawn.
 function warm(g, n) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aHot', a); return q; }
-// Your turbo, 0 to 1: a dull red while it fills, clearly orange once there is enough to use, brightest when full or burning.
-const heat = (c, t) => (c.boost > 0 ? 1 : c.turbo < 0.25 ? c.turbo * 0.8 : 0.45 + 0.4 * c.turbo + (c.turbo >= 1 ? 0.12 * Math.sin(t * 7) : 0));
+// Tyres glow orange in a speed boost, and cool off as it runs out.
+const heat = (c) => Math.min(1, c.boost * 2.5);
 // Light on the ground under a car that has it.
 function underglow() {
   return new THREE.Mesh(new THREE.PlaneGeometry(7.4, 4.9).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({

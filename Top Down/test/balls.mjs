@@ -5,7 +5,7 @@ import { buildTrack } from '../src/track.js';
 import { Race, place } from '../src/sim.js';
 import { R } from '../src/balls.js';
 
-const M = MAPS.find((m) => m.id === 'pool').data, T = buildTrack(M), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false, turbo: false };
+const M = MAPS.find((m) => m.id === 'pool').data, T = buildTrack(M), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
 const far = (r) => r.cars.forEach((c, k) => place(T, c, (T.n * 0.72 + k * 20) | 0, 0)); // parked in the armchair, out of the way
 { // every break leaves a clear way across, with something to steer round, and nothing where cars land
   const shots = new Set(); let near = 0; const N = 12;

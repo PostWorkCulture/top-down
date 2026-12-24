@@ -1,5 +1,5 @@
 // What you see while racing. Place and lap sit in a corner, and only your pickup rides along
-// with the car. Turbo has no gauge on purpose: your tyres glow orange instead (see car.js).
+// with the car.
 import * as THREE from 'three';
 import { ORD, hex, clock } from './ui/theme.js';
 import { ICONS, NAME } from './ui/icons.js';
@@ -11,7 +11,7 @@ const LEARN = 3; // races before the key hints stop showing
 export class Hud {
   constructor(T, cars) {
     this.buildMap(T, cars); this.cache = {}; this.v = new THREE.Vector3(); this.runs = parseInt(localStorage.getItem('drift-runs'), 10) || 0;
-    this.hunted = false; $('pad-turbo').firstElementChild.innerHTML = ICONS.turbo;
+    this.hunted = false;
   }
   set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } }
 
@@ -62,13 +62,9 @@ export class Hud {
       const d = v.set(p.x, p.y, p.z).distanceTo(camera.position), unit = innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360) * d); v.set(p.x, p.y + 0.8, p.z).project(camera);
       $('rig').style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) scale(${Math.max(0.62, (unit * 9.6) / 120).toFixed(3)})`;
     }
-    if (p.boost > 0) this.most = Math.max(this.most || 0, p.boost); else this.most = 0;
-    const t = Math.round((p.boost > 0 ? p.boost / this.most : p.turbo) * 100) / 100, ready = p.boost <= 0 && p.turbo >= 0.25;
-    if (t !== this.turbo) { this.turbo = t; B.style.setProperty('--turbo', t); }
     this.quiet = p.item || this.hunted ? 0 : (this.quiet || 0) + dt;
     const cls = `${this.quiet > 0.6 ? 'quiet' : ''} ${this.hunted ? 'hunted' : ''}`;
     if (cls !== this.cls) { this.cls = cls; $('rig').className = cls; }
-    if (ready !== this.ready) { this.ready = ready; B.classList.toggle('turbo-ready', ready); }
     if (p.item !== this.item) { this.item = p.item; B.dataset.item = p.item || ''; if (p.item) { $('held').innerHTML = $('pad-use').firstElementChild.innerHTML = ICONS[p.item]; $('pad-use').setAttribute('aria-label', `Use ${NAME[p.item]}`); } }
   }
 

@@ -42,7 +42,7 @@ function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped 
 export function rollOver(c, dir, power, by = -1) {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
   c.vy = Math.max(c.vy, 0) + clamp(4.6 + power * 0.22, 5, 9.5); c.air = true; c.flipDir = dir; c.flipN = power > 19 ? 2 : 1;
-  c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + 7; c.boost = c.charge = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
+  c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + 7; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
 }
 
 // Every pair of cars that touch. Returns nothing: the cars are moved and marked.
@@ -101,7 +101,7 @@ export function missed(T, c, i, over) {
     if (J && c.tries > 3) back = T.next(J.land, 8); // three misses in a lap and you are let past
     else { back = T.next(e, -34); for (let k = 0; k < 60 && !T.clear[back]; k++) back = T.next(back, -1); }
   }
-  c.blown = { i, vx: c.vx, vz: c.vz, by: -1 }; c.out = 0.001; c.boom = HIT.wait; c.back = back; c.vx = c.vz = c.vy = c.speed = c.slip = 0; c.boost = c.charge = c.fell = c.lost = 0; c.air = false; return true;
+  c.blown = { i, vx: c.vx, vz: c.vz, by: -1 }; c.out = 0.001; c.boom = HIT.wait; c.back = back; c.vx = c.vz = c.vy = c.speed = c.slip = 0; c.boost = c.fell = c.lost = 0; c.air = false; return true;
 }
 export function blown(c, dt) { c.out += dt; c.boom -= dt; return c.boom <= 0; }
 

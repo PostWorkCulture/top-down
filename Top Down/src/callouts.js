@@ -2,8 +2,11 @@
 // gap to it. Pure logic, no drawing or sound, so it can be tested on its own.
 // callouts-view.js draws the results and main.js plays them.
 
+import { PACE } from './sim.js';
+
 const STEP = 10; // track samples between timing points
-const wait = (o, k, secs, now) => { if (now - (o[k] ?? -99) < secs) return false; o[k] = now; return true; };
+// More happens in a minute of a faster race, so everything is said a little less often.
+const wait = (o, k, secs, now) => { if (now - (o[k] ?? -99) < secs * PACE) return false; o[k] = now; return true; };
 
 // Times every car past points all round the track, so the gap between two cars is
 // how long ago the one in front was where the other is now.

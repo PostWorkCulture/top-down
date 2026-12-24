@@ -71,7 +71,7 @@ export default {
     { kind: 'lost', name: 'plank', span: [17.4, 18.9], side: -1, keep: 2.6 }, // the last lap: half the bridge is sawn off
   ],
   spills: [{ surf: 'ink', look: 'oil', x: -262, z: 306, rx: 15, rz: 11, seed: 2.2 }, { surf: 'ink', look: 'oil', x: -238, z: 158, rx: 12, rz: 9, seed: 4.4 }],
-  pickups: [{ u: 4.5, lat: -4 }, { u: 13.3, lat: -5 }, { u: 25.4, lat: 5 }, { u: 32.2, lat: 4 }, { route: 0, at: 0.82 }, { route: 1, at: 0.8 }, { route: 0, at: 0.32, kind: 'rocket' }, { route: 1, at: 0.3, kind: 'shield' }],
+  pickups: [{ u: 4.5, lat: -4 }, { u: 13.3, lat: -5 }, { u: 25.4, lat: 5 }, { u: 32.2, lat: 4 }, { route: 0, at: 0.82 }, { route: 1, at: 0.8 }, { route: 0, at: 0.32 }, { route: 1, at: 0.3 }],
   boosts: [{ u: 0.9, lat: -5 }, { u: 17.6, lat: 5 }, { u: 31.2, lat: -5 }],
   smash: [
     { u: 0.7, kind: 'tins', lat: -8, n: 2, gap: 6 }, { u: 3.7, kind: 'screws', lat: 8, n: 3, gap: 4 }, { u: 5.05, kind: 'corks', lat: 7, n: 4, gap: 3 }, { u: 7.4, kind: 'tins', lat: -8, n: 2, gap: 6 }, { u: 9.8, kind: 'screws', lat: 8, n: 2, gap: 4 },

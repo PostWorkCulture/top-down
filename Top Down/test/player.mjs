@@ -14,7 +14,7 @@ for (const [label, delay, dead] of [['quick', 0.1, 0.3], ['average', 0.2, 0.35],
     const s = aiInput(T, p, [p], 0, 0).steer;
     queue.push(Math.abs(s) > dead ? Math.sign(s) : 0);
     const steer = queue.length > delay * 120 ? queue.shift() : 0;
-    race.update(dt, { steer, throttle: 1, brake: false, use: false, turbo: p.turbo > 0.6 });
+    race.update(dt, { steer, throttle: 1, brake: false, use: !!p.item });
     if (p.hit > 6) hits++;
     if (p.daze > 0 || p.out > 0) hurt = n; if (p.respawned && n - hurt > 360) resets++; // being knocked off by a rival in the last 3 seconds is not the driver's fault
     if (p.boost > 0 && !was) boosts++;

@@ -21,13 +21,13 @@ for (const [name, T] of tracks) {
   assert(c.lap <= 0, `${name}: a free lap for being put back behind the line`);
 }
 
-// A car in pieces keeps its turbo and pickup, and nobody can hit it
+// A car in pieces keeps its pickup, and nobody can hit it
 {
   const race = new Race(T1), [a, b] = race.cars; race.count = 0; place(T1, a, 60, 0, 0); place(T1, b, 66, 0, 0);
   b.out = 0.01; b.boom = 1; race.play.events.length = 0; race.play.blast(a, race.cars);
   assert(!race.play.events.some((e) => e.type === 'blasted' && e.car === b.id), 'the blast hit a car in pieces'); assert(race.play.gear.prey(a, [a, b]) !== b, 'a rocket aimed at a car in pieces');
-  a.turbo = 1; a.item = 'shield'; a.out = 0.01; a.boom = 0.5; a.back = 60; step(T1, a, { steer: 0, throttle: 1, turbo: true, use: true, manual: true }, dt);
-  assert(a.turbo > 0 && a.item, 'turbo or a pickup was wasted while in pieces');
+  a.item = 'shield'; a.out = 0.01; a.boom = 0.5; a.back = 60; step(T1, a, { steer: 0, throttle: 1, use: true, manual: true }, dt);
+  assert(a.item, 'a pickup was wasted while in pieces');
 }
 
 assert.equal(clock(59.997), '1:00.00'); assert.equal(clock(119.996), '2:00.00'); assert.equal(clock(59.99), '0:59.99');

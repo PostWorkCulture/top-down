@@ -5,7 +5,7 @@ import { buildTrack } from '../src/track.js';
 import { Race, place, spinOut } from '../src/sim.js';
 import { GEAR, ORDER } from '../src/gear.js';
 
-const dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false, turbo: false };
+const dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
 for (const m of MAPS.filter((q) => q.data)) {
   const T = buildTrack(m.data), apart = (a, b) => (b - a + T.n) % T.n;
   const fresh = () => { const r = new Race(T); r.count = 0; r.cars.forEach((c, k) => place(T, c, (T.n * 0.3 + k * 40) | 0, 0)); return r; };

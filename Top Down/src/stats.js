@@ -5,7 +5,7 @@
 // Weight is not listed here. It comes from MASS in crash.js, which decides who gives way in a shunt.
 import { MASS } from './crash.js';
 
-export const STATS = [['speed', 'Speed'], ['launch', 'Launch'], ['grip', 'Grip'], ['turbo', 'Turbo'], ['weight', 'Weight']];
+export const STATS = [['speed', 'Speed'], ['launch', 'Launch'], ['grip', 'Grip'], ['turbo', 'Boost'], ['weight', 'Weight']];
 
 // In the same order as STYLES in cars/models.js
 //  speed, launch, grip, turbo
@@ -17,7 +17,7 @@ const CARS = [
   [2, 4, 5, 3], // Scorpion: sticks to anything, but weighs nothing
   [4, 1, 1, 4], // Juggernaut: a tank of nitro with a truck attached
   [4, 1, 3, 2], // Bonecrusher: takes a while to get going, and longer to stop
-  [3, 3, 1, 5], // Stonx: slides everywhere, and has the biggest turbo
+  [3, 3, 1, 5], // Stonx: slides everywhere, and gets the most out of a speed boost
   [5, 4, 2, 2], // Neon: the quickest, and twitchy with it
   [4, 4, 2, 1], // The Cops: made for the chase, not for tricks
   [4, 2, 3, 4], // Vicious: fast and bad-tempered

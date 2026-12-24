@@ -64,7 +64,7 @@ export default {
     ...[[2.55, 0], [3.0, 2.6], [3.45, 1.2]].map(([u, at]) => ({ kind: 'mover', way: 'cross', look: 'bauble', last: true, u, at, side: 1, from: 34, to: 34, period: 6.5, speed: 15, r: 2.7, soft: true })),
     { kind: 'last', name: 'string' }, // the last lap: a string of baubles snaps
   ],
-  pickups: [{ u: 2.6, lat: 5 }, { u: 7.4, lat: -4 }, { u: 12.3, lat: 5 }, { u: 16.1, lat: -5 }, { u: 22.4, lat: 14 }, { route: 0, at: 0.8 }, { route: 1, at: 0.72 }, { route: 0, at: 0.28, kind: 'rocket' }, { route: 1, at: 0.3, kind: 'shield' }],
+  pickups: [{ u: 2.6, lat: 5 }, { u: 7.4, lat: -4 }, { u: 12.3, lat: 5 }, { u: 16.1, lat: -5 }, { u: 22.4, lat: 14 }, { route: 0, at: 0.8 }, { route: 1, at: 0.72 }, { route: 0, at: 0.28 }, { route: 1, at: 0.3 }],
   boosts: [{ u: 0.7, lat: -5 }, { u: 17.9, lat: -5 }],
   smash: [
     { u: 0.9, kind: 'baubles', lat: 8, n: 2, gap: 5 }, { u: 3.6, kind: 'candy', lat: -8, n: 3, gap: 5 }, { u: 6.1, kind: 'chocs', lat: 8, n: 2, gap: 6 }, { u: 7.8, kind: 'baubles', lat: 8, n: 3, gap: 5 }, { u: 9, kind: 'candy', lat: 8, n: 2, gap: 5 }, { u: 11.6, kind: 'chocs', lat: 8, n: 2, gap: 6 },

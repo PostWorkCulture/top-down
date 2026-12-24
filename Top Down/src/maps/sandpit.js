@@ -46,7 +46,7 @@ export default {
     { kind: 'mover', way: 'swing', look: 'crab', u: 16.6, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4, at: 2 },
     { kind: 'last', name: 'tide' },
   ],
-  pickups: [{ u: 1.0, lat: -4 }, { u: 5.0, lat: 4 }, { u: 10.6, lat: -4 }, { u: 17.4, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35, kind: 'rocket' }, { route: 1, at: 0.36, kind: 'shield' }],
+  pickups: [{ u: 1.0, lat: -4 }, { u: 5.0, lat: 4 }, { u: 10.6, lat: -4 }, { u: 17.4, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.7, lat: 5 }, { u: 4.4, lat: -5 }],
   smash: [
     { u: 1.4, kind: 'pies', lat: 8, n: 3, gap: 5 }, { u: 5.2, kind: 'shells', lat: -8, n: 3, gap: 5 }, { u: 7.8, kind: 'pies', lat: -8, n: 3, gap: 5 }, { u: 10.8, kind: 'flags', lat: -8, n: 3, gap: 5 }, { u: 15.6, kind: 'shells', lat: 8, n: 3, gap: 5 }, { u: 19.6, kind: 'pies', lat: 13, n: 3, gap: 6 }, { u: 22.4, kind: 'shells', lat: -8, n: 3, gap: 5 },

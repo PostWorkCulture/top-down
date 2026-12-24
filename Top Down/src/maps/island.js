@@ -139,8 +139,8 @@ export default {
     { name: 'Broken pier', from: 65.5, to: 69.7, width: 4.2, surf: 'tarmac', edge: 'fence', land: 'sand', bridge: true, ai: 0.25,
       points: [[172, -39, 2], [162, -29, 2.2], [158, -16, 2.6, { jump: true, edge: 'drop' }], [158, 0, 2.3, { edge: 'fence' }], [163, 15, 2.1], [175, 30, 2]] },
   ],
-  // Single pickups: lat is how far right of the middle. Side roads hold a turbo and something to fight with, side by side.
-  pickups: [{ u: 5.6, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.4, lat: 4 }, { u: 71.6, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2, kind: 'rocket' }, { route: 1, at: 0.74, lat: -2, kind: 'shield' }],
+  // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
+  pickups: [{ u: 5.6, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.4, lat: 4 }, { u: 71.6, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
   boosts: [{ u: 6.6, lat: -5 }, { u: 27.6, lat: 5 }, { u: 41.2, lat: 5 }, { u: 61, lat: -5 }],
   // Things that break: lat is how far right of the middle

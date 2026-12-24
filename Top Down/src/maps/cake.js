@@ -70,7 +70,7 @@ export default {
     { kind: 'drum', look: 'whoopee', x: -14, z: 232, r: 7.5, up: 12 },
     { kind: 'last', name: 'blow' }, // the last lap: somebody blows out the candles
   ],
-  pickups: [{ u: 2.75, lat: -5 }, { u: 6.9, lat: 4 }, { u: 10.45, lat: 4 }, { u: 15.7, lat: 4 }, { u: 23.1, lat: -15 }, { route: 0, at: 0.8 }, { route: 1, at: 0.84 }, { route: 0, at: 0.24, kind: 'rocket' }, { route: 1, at: 0.25, kind: 'shield' }],
+  pickups: [{ u: 2.75, lat: -5 }, { u: 6.9, lat: 4 }, { u: 10.45, lat: 4 }, { u: 15.7, lat: 4 }, { u: 23.1, lat: -15 }, { route: 0, at: 0.8 }, { route: 1, at: 0.84 }, { route: 0, at: 0.24 }, { route: 1, at: 0.25 }],
   boosts: [{ u: 0.7, lat: -5 }, { u: 13.35, lat: 5 }],
   smash: [
     { u: 1.0, kind: 'cupcakes', lat: 8, n: 2, gap: 6 }, { u: 3.4, kind: 'dolly', lat: 8, n: 3, gap: 5 }, { u: 9.9, kind: 'dolly', lat: 8, n: 3, gap: 5 },

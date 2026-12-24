@@ -45,7 +45,7 @@ export default {
     { kind: 'mover', way: 'swing', look: 'rook', u: 21.4, lat: 0, reach: 6, period: 7, r: 2.6, tall: 8, soft: true, push: 0.5, at: 3 },
     { kind: 'last', name: 'check' },
   ],
-  pickups: [{ u: 1.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 9.0, lat: 4 }, { u: 14.4, lat: 4 }, { u: 20.4, lat: -4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35, kind: 'rocket' }, { route: 1, at: 0.36, kind: 'shield' }],
+  pickups: [{ u: 1.2, lat: 4 }, { u: 5.6, lat: -4 }, { u: 9.0, lat: 4 }, { u: 14.4, lat: 4 }, { u: 20.4, lat: -4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.6, lat: -5 }, { u: 14.2, lat: 5 }],
   smash: [
     { u: 1.6, kind: 'draughts', lat: -8, n: 3, gap: 5 }, { u: 3.6, kind: 'dice', lat: -8, n: 3, gap: 5 }, { u: 8.0, kind: 'draughts', lat: 8, n: 3, gap: 5 }, { u: 11.8, kind: 'dominoes', lat: 8, n: 3, gap: 5 }, { u: 15.4, kind: 'draughts', lat: -8, n: 3, gap: 5 }, { u: 16.8, kind: 'dice', lat: 13, n: 3, gap: 6 }, { u: 20.6, kind: 'dominoes', lat: 8, n: 3, gap: 5 }, { u: 22.4, kind: 'draughts', lat: 8, n: 3, gap: 5 },

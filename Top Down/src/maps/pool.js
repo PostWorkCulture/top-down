@@ -87,7 +87,7 @@ export default {
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: 124, z: 170, rx: 8, rz: 13, seed: 3.1 }],
-  pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 25.4, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5, kind: 'rocket' }, { route: 1, at: 0.5, kind: 'shield' }],
+  pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 25.4, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 38.6, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],
   smash: [
     { u: 1.5, kind: 'cubes', lat: -8, n: 2, gap: 6 }, { u: 6.9, kind: 'nuts', lat: 7, n: 4, gap: 3 }, { u: 12.7, kind: 'coins', lat: 8, n: 3, gap: 4 },

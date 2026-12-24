@@ -42,7 +42,7 @@ export default {
     { kind: 'mover', way: 'swing', look: 'ladybird', u: 18.2, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4 },
     { kind: 'last', name: 'sunset' },
   ],
-  pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.4, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3, kind: 'shield' }, { route: 1, at: 0.32, kind: 'rocket' }],
+  pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.4, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3 }, { route: 1, at: 0.32 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 4.2, lat: -5 }],
   smash: [
     { u: 1.4, kind: 'cherries', lat: 8, n: 3, gap: 5 }, { u: 4.1, kind: 'crisps', lat: 8, n: 3, gap: 5 }, { u: 9.4, kind: 'cherries', lat: -8, n: 3, gap: 5 }, { u: 11.4, kind: 'crisps', lat: 8, n: 3, gap: 5 }, { u: 14.7, kind: 'daisies', lat: -14, n: 3, gap: 6 }, { u: 16.2, kind: 'daisies', lat: 13, n: 3, gap: 6 }, { u: 18.8, kind: 'cherries', lat: 8, n: 3, gap: 5 },

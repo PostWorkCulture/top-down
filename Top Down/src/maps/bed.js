@@ -50,7 +50,7 @@ export default {
     { kind: 'mover', way: 'swing', look: 'sock', u: 24.4, lat: 0, reach: 5.6, period: 6.5, r: 2.2, tall: 4, soft: true, push: 0.4 },
     { kind: 'last', name: 'lullaby' },
   ],
-  pickups: [{ u: 1.2, lat: -4 }, { u: 8.0, lat: 4 }, { u: 16.2, lat: -4 }, { u: 23.6, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35, kind: 'shield' }, { route: 1, at: 0.36, kind: 'rocket' }],
+  pickups: [{ u: 1.2, lat: -4 }, { u: 8.0, lat: 4 }, { u: 16.2, lat: -4 }, { u: 23.6, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 12.0, lat: -5 }],
   smash: [
     { u: 1.5, kind: 'slippers', lat: 8, n: 2, gap: 7 }, { u: 3.0, kind: 'socks', lat: 8, n: 3, gap: 5 }, { u: 8.4, kind: 'blocks', lat: -8, n: 3, gap: 5 }, { u: 12.2, kind: 'socks', lat: 8, n: 3, gap: 5 }, { u: 16.6, kind: 'blocks', lat: -8, n: 3, gap: 5 }, { u: 20.2, kind: 'slippers', lat: -13, n: 2, gap: 8 }, { u: 25.2, kind: 'socks', lat: -8, n: 3, gap: 5 },

@@ -107,7 +107,7 @@ export class Play {
   think(c, cars, dt) {
     c.itemT += dt;
     if (c.itemT < c.eager) return;
-    const T = this.T, fair = c.item === 'rocket' || c.item === 'shield' ? this.gear.wise(c, cars) : c.item === 'shock'
+    const T = this.T, fair = c.item === 'turbo' || c.item === 'rocket' || c.item === 'shield' ? this.gear.wise(c, cars) : c.item === 'shock'
       ? cars.some((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 9 && Math.abs(o.y - c.y) < 3)
       : cars.some((o) => { const b = T.ahead(o.i, c.i); return o !== c && b > 5 && b < 24 && Math.abs(o.lat - c.lat) < 3.5; });
     if (fair || c.itemT > 11) { c.fire = c.item; c.item = null; }
