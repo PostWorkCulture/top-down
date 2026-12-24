@@ -34,7 +34,7 @@ export function paintTrail(T, noise) {
     if (T.y[(Y.from + (Y.len >> 1)) % T.n] < (D.above ?? -1e9)) continue; let last = -1, run = 0, p0 = null;
     for (let k = 0; k < Y.len; k++) {
       const i = (Y.from + k + T.n) % T.n, j = Math.max(0, Math.min(Y.len - 1, k)); if (T.gap[i]) { last = -1; continue; } const off = Y.lat[0][j], x = T.x[i] + T.nx[i] * off, z = T.z[i] + T.nz[i] * off; run += p0 ? Math.hypot(x - p0[0], z - p0[1]) : 0; p0 = [x, z];
-      const base = pos.length / 3; for (let q = 0; q <= 8; q++) { const l = (q / 4 - 1) * (D.w + 1.6), px = x + T.nx[i] * l, pz = z + T.nz[i] * l, g = T.lay(px, pz); pos.push(px, (Math.abs(g - T.y[i]) < 1.8 ? g : T.y[i]) + 0.09, pz); at.push(l, run); }
+      const base = pos.length / 3; for (let q = 0; q <= 8; q++) { const l = (q / 4 - 1) * (D.w + 1.6), px = x + T.nx[i] * l, pz = z + T.nz[i] * l, g = T.lay(px, pz); pos.push(px, (Math.abs(g - T.y[i]) < 1.8 ? g : T.y[i]) + 0.09, pz); at.push(T.moundAt(px, pz) > 0 ? 99 : l, run); /* not over a jump */ }
       if (last >= 0) for (let q = 0; q < 8; q++) idx.push(last + q, last + q + 1, base + q, last + q + 1, base + q + 1, base + q); last = base;
     }
   }
