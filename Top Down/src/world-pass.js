@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CALM, CALM_HEAD } from './calm.js';
+import { MIRROR, MIRROR_HEAD, SEARCH } from './mirror.js';
 
 // Soft shade drifting across the ground. A map can bring its own: code that dims
 // `c` using the world position `w`, the time and the direction of the sun, and
@@ -13,10 +14,11 @@ const CLOUDS = `float cl = texture2D(uNoise, w.xz * .0021 + uTime * vec2(.0024, 
 export class WorldPass extends Pass {
   constructor(scene, camera, { samples, noise, uTime, sun, shade = CLOUDS, dry = false, head = '', extra = {} }) {
     super();
-    this.scene = scene; this.camera = camera; this.ao = true; this.needsSwap = true;
+    this.scene = scene; this.camera = camera; this.ao = true; this.mirror = true; this.needsSwap = true;
     const depth = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthTexture: depth, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); // the small copies are for calm.js
     this.rtAO = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
+    this.rtMirror = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); // what polished and wet ground shows, at half size (mirror.js)
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
     const common = `varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 uInv;
       vec3 vp(vec2 u){ vec4 c = uInv * vec4(vec3(u, texture2D(tDepth, u).x) * 2. - 1., 1.); return c.xyz / c.w; }`;
@@ -41,13 +43,16 @@ export class WorldPass extends Pass {
           gl_FragColor = vec4(clamp(1. - tight / 7. * 1.7, 0., 1.) * clamp(1. - wide / 7. * 1.35, 0., 1.), 0., 0., 1.);
         }`,
     }));
+    this.mirrorQuad = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: vs, fragmentShader: common + SEARCH,
+      uniforms: { tColor: { value: this.rt.texture }, tDepth: { value: depth }, uInv: this.uInv, uProj: { value: camera.projectionMatrix }, uView: { value: camera.matrixWorld } } }));
     this.mixQuad = new FullScreenQuad(new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, vertexShader: vs,
-      uniforms: { tColor: { value: this.rt.texture }, tAO: { value: this.rtAO.texture }, tDepth: { value: depth }, uInv: this.uInv, uView: { value: camera.matrixWorld }, uCam: { value: camera.position }, uRes: this.uRes, uNoise: { value: noise }, uTime, uAO: { value: 1 }, uSunDir: { value: sun }, ...extra },
+      uniforms: { tColor: { value: this.rt.texture }, tAO: { value: this.rtAO.texture }, tDepth: { value: depth }, uInv: this.uInv, uView: { value: camera.matrixWorld }, uCam: { value: camera.position }, tMirror: { value: this.rtMirror.texture }, uMirror: { value: 1 }, uRes: this.uRes, uNoise: { value: noise }, uTime, uAO: { value: 1 }, uSunDir: { value: sun }, ...extra },
       defines: dry ? { DRY: 1 } : {},
-      fragmentShader: `${common} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${head}
+      fragmentShader: `${common} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${MIRROR_HEAD} ${head}
         void main(){
           vec4 px = texture2D(tColor, vUv); vec3 c = px.rgb, p = vp(vUv); float ao = 1.;
+          ${MIRROR} // polished and wet ground shows what stands on it (mirror.js)
           if (uAO > .5) { ao = 0.; float ws = 0.;
             for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec2 q = vUv + (vec2(x, y) - 1.5) / uRes; float w = 1. / (.04 + abs(vp(q).z - p.z)); ao += texture2D(tAO, q).r * w; ws += w; }
             ao /= ws; }
@@ -71,7 +76,7 @@ export class WorldPass extends Pass {
   set samples(n) { if (this.rt.samples !== n) { this.rt.samples = n; this.rt.dispose(); } }
   setSize(w, h) {
     this.rt.setSize(w, h); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1);
-    this.rtAO.setSize(a, b); this.uRes.value.set(a, b);
+    this.rtAO.setSize(a, b); this.rtMirror.setSize(a, b); this.uRes.value.set(a, b);
   }
   render(renderer, writeBuffer) {
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, this.camera);
@@ -79,7 +84,8 @@ export class WorldPass extends Pass {
       this.aoQuad.material.uniforms.uScale.value = 0.5 / Math.tan((this.camera.fov * Math.PI) / 360);
       renderer.setRenderTarget(this.rtAO); this.aoQuad.render(renderer);
     }
-    this.mixQuad.material.uniforms.uAO.value = this.ao ? 1 : 0;
+    if (this.mirror) { renderer.setRenderTarget(this.rtMirror); this.mirrorQuad.render(renderer); }
+    this.mixQuad.material.uniforms.uAO.value = this.ao ? 1 : 0; this.mixQuad.material.uniforms.uMirror.value = this.mirror ? 1 : 0;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.mixQuad.render(renderer);
   }
 }

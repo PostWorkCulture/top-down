@@ -101,6 +101,17 @@ Paint, glass and chrome on the cars mirror the track's own room, made in `Top Do
 - The room is turned up or down until it gives a car's roof the same light the studio did. Cars are as bright as before, and only what they mirror has changed.
 - The ceiling above still holds: a window or lamp mirrored in chrome is never brighter than `flash`.
 
+## What polished and wet ground mirrors
+
+A polished table top or a wet patch mirrors what stands on it: kerbs, walls, bottles, lamps, cars. `Top Down/src/mirror.js` does it, and `world-pass.js` runs the search.
+
+- A surface is a mirror by how smooth it is. Tops made with `surface()` and the smooth, level tops of things made from a track's kit do it by themselves: nothing from roughness 0.5 up, the most at 0.1, and a clear coat adds to it. The dark spills (ink, oil, sauce, syrup, jam) are mirrors too. Cloth, sand, grass and plain wood are not.
+- To make something new a mirror, give it a low roughness. For a see-through puddle, wrap its material in `mirror()`. A kit made outside `stage-kit.js` asks for it with `kitMaterial(noise, { mirror: true })`. Never in a menu: its pictures use the same channel for cover.
+- The mark sits beside the mark of own light, in the picture's fourth channel: 1 is plain, above 1 is own light, below 0 is a mirror. Where a mirror glows brightly it keeps its own light and does not mirror.
+- Only what is in the picture is mirrored, and only on level ground. A reflection fades out near the edge of the picture and from about 23 units away. The camera looks down steeply, so a low thing like a car has a short reflection and a wall or a lamp post a long one.
+- A pale surface shows less of it than a dark one. Nothing comes out brighter than the thing it mirrors, so the ceiling above still holds.
+- It is on at the two best detail levels: `mirror` in `detail.js`. Set it to false there to drop it.
+
 ## When you add something that glows
 
 1. Pick its name from the table.

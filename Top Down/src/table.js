@@ -7,6 +7,7 @@ import { runs, decal, arrowTexture } from './road.js';
 import { scatter } from './nature.js';
 import { shape, join, pill } from './shapes.js';
 import { ADDS } from './light.js';
+import { mirror } from './mirror.js';
 
 const C = (h) => new THREE.Color(h), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -297,6 +298,7 @@ export function spills(T, noise, uniforms) {
           { vec2 e = vec2(.6, 0.); vec4 q = texture2D(uNoise, vWp.xz * .035 + uTime * .004), qx = texture2D(uNoise, (vWp.xz + e.xy) * .035 + uTime * .004), qz = texture2D(uNoise, (vWp.xz + e.yx) * .035 + uTime * .004);
             vec3 bulge = vec3(cos(vT.y), 0., sin(vT.y)) * smoothstep(1.7, 0., (1. - vT.x) * uSize) * 1.1; normal = normalize(normal + (viewMatrix * vec4(bulge - vec3(qx.r - q.r, 0., qz.r - q.r) * 1.6, 0.)).xyz); }`);
     };
+    if (L.r < 0.1) mirror(m); // ink, oil, sauce, syrup, jam: the dark, shiny ones show what stands by them
     const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1; group.add(mesh);
   }
   return group;

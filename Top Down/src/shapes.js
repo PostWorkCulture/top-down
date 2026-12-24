@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { SMOOTH } from './mirror.js';
 
 export const TAU = Math.PI * 2, HALF = Math.PI / 2;
 // Textures drawn by the material (scale in brackets is world units)
@@ -45,7 +46,9 @@ export const join = (...l) => mergeGeometries(l.flat(Infinity).map((g) => { if (
 export const put = (list, x, y, z, turn = 0, s = 1) => [list].flat(Infinity).map((g) => { if (s !== 1) g.scale(s, s, s); if (turn) g.rotateY(turn); return g.translate(x, y, z); });
 
 // Order in aSurf is glow, metal, texture, roughness, so shapes without it come out plain.
-export function kitMaterial(noise, { env = 0.6 } = {}) {
+// mirror: its smooth, level tops show what stands on them (mirror.js). For a track only: the pictures in the menus use
+// that channel for cover.
+export function kitMaterial(noise, { env = 0.6, mirror = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: env });
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noise };
@@ -71,7 +74,9 @@ export function kitMaterial(noise, { env = 0.6 } = {}) {
       .replace('#include <normal_fragment_maps>', `
       if (gH != 0.) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float det = dot(dx, a); normal = normalize(abs(det) * normal - sign(det) * (dFdx(gH) * a + dFdy(gH) * b)); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vSurf.x;');
+    if (mirror) s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + SMOOTH('gRough', 'normalize(vOn).y'));
   };
+  if (mirror) m.customProgramCacheKey = () => 'kit that mirrors';
   return m;
 }
 

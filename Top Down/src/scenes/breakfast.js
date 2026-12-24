@@ -23,7 +23,7 @@ export const look = {
 };
 
 export async function build({ T, map, noise, uniforms, quality, touch }) {
-  const kit = kitMaterial(noise), group = new THREE.Group(), r = rng(5), find = (k) => map.ground.find((q) => q.kind === k), bowl = find('fruitbowl'), plate = find('plate'), milk = find('bowl'), deck = map.ground.find((q) => q.box), FLOOR = -118;
+  const kit = kitMaterial(noise, { mirror: true }), group = new THREE.Group(), r = rng(5), find = (k) => map.ground.find((q) => q.kind === k), bowl = find('fruitbowl'), plate = find('plate'), milk = find('bowl'), deck = map.ground.find((q) => q.box), FLOOR = -118;
   const party = new G.Party(T, { kit, uniforms });
   const roofs = map.roofs.map((R) => ({ ...R, pad: 5 })), round = (D, pad) => ({ x: D.x, z: D.z, r: D.r + pad }), top = new TableTop(T, map, [...map.things, round(bowl, 6), round(plate, 3), round(milk, 3), { ...map.roofs[0], w: 66 }, { ...map.roofs[1], w: 48, d: 56 }, ...party.spots]);
   const add = (geo, o = group, mat = kit) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; o.add(m); return m; };

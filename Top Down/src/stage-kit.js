@@ -10,6 +10,7 @@ import { TableParty } from './table-party.js';
 import { along, arch, vault } from './arches.js';
 import { kitMaterial, shape as S, join, put, picture, range, rbox, ball, rod, ring, tube, TAU, HALF } from './shapes.js';
 import { GLOW } from './light.js';
+import { SMOOTH } from './mirror.js';
 
 export const rand = (a, b) => a + Math.random() * (b - a), any = (l) => l[(Math.random() * l.length) | 0];
 export const text = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; };
@@ -30,9 +31,10 @@ export function surface(noise, uniforms, code, { extra = {}, head = '', env = 0.
       float seg(vec2 q, vec2 a, vec2 b) { vec2 e = q - a, d = b - a; return length(e - d * clamp(dot(e, d) / dot(d, d), 0., 1.)); }
       ${head}`)
       .replace('#include <color_fragment>', `vec2 p = vWp.xz; float show = smoothstep(.4, .08, max(fwidth(p.x), fwidth(p.y))); vec3 col = vec3(.5); rough = .8; gH = 0.; glow = vec3(0.); ${code} diffuseColor.rgb = col;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glow;');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += glow;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + SMOOTH('rough', 'vWn.y', clear)); // a smooth level top mirrors what stands on it (mirror.js)
   };
-  m.customProgramCacheKey = () => code + head + at; return m;
+  m.customProgramCacheKey = () => code + head + at + clear; return m;
 }
 
 // Little pieces laid end to end along the road. Each is LEN long in x, with the road on its -z side.
@@ -113,7 +115,7 @@ export const rolls = (make) => (H, stage) => { const m = holder(stage, make(H, s
 
 export class Stage {
   constructor(ctx, { seed = 5, env = 0.6, road = {}, walls, blocks = [], spill = true }) {
-    Object.assign(this, ctx); const { T, map, noise, uniforms } = ctx; this.kit = kitMaterial(noise, { env }); this.group = new THREE.Group(); this.r = rng(seed); this.moves = []; this.focus = new THREE.Vector3();
+    Object.assign(this, ctx); const { T, map, noise, uniforms } = ctx; this.kit = kitMaterial(noise, { env, mirror: true }); this.group = new THREE.Group(); this.r = rng(seed); this.moves = []; this.focus = new THREE.Vector3();
     this.top = new TableTop(T, map, blocks); this.group.add((this.roads = tableRoad(T, noise, this.kit, { chalk: true, ...road }, walls))); if (spill && T.spills.length) this.group.add(spills(T, noise, uniforms));
   }
   add(shapes, { mat = this.kit, cast = true, parent = this.group } = {}) { const m = new THREE.Mesh(shapes.isBufferGeometry ? shapes : join(shapes), mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }

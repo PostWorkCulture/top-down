@@ -20,7 +20,7 @@ export const look = {
 };
 
 export async function build({ T, map, noise, uniforms, quality, touch }) {
-  const kit = kitMaterial(noise), group = new THREE.Group(), r = rng(8), tri = map.roofs.find((q) => q.kind === 'triangle'), seat = map.ground.find((q) => q.box);
+  const kit = kitMaterial(noise, { mirror: true }), group = new THREE.Group(), r = rng(8), tri = map.roofs.find((q) => q.kind === 'triangle'), seat = map.ground.find((q) => q.box);
   const party = new G.PoolParty(T, { kit, uniforms });
   const top = new TableTop(T, map, [...map.solids.filter((Q) => Q.kind === 'chalk'), ...party.spots]), add = (geo, mat = kit) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   group.add(P.barFloor(noise), P.baize(T, map, noise), tableRoad(T, noise, kit, P.CLOTH_ROAD, P.cushionWalls), spills(T, noise, uniforms), P.slotSides(T, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.2, side: THREE.DoubleSide })), party.root);
