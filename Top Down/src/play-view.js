@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DRIVERS } from './sim.js';
 import { GearView } from './gear-view.js';
+import { ADDS } from './light.js';
 
 // A chunky toy person about 2.3 tall, arms up, split by colour group.
 function personParts() {
@@ -43,7 +44,7 @@ export class PlayView {
     const flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     this.waves = Array.from({ length: 4 }, () => {
       const m = new THREE.Mesh(flat, new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
+        transparent: true, depthWrite: false, depthTest: false, ...ADDS, uniforms: { uT: { value: 0 } },
         vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
         fragmentShader: `uniform float uT; varying vec2 vU; void main(){ float d = length(vU), r = .12 + .84 * uT;
           float edge = smoothstep(r - .22, r, d) * smoothstep(r + .025, r, d), fill = smoothstep(r, 0., d) * .12;

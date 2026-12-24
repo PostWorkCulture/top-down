@@ -1,0 +1,92 @@
+# Top Down: the rules for light
+
+Every track follows the same few rules, so a lamp on one track is as bright as a lamp on any other, and no track comes out much brighter or darker than the rest. The numbers are in `Top Down/src/light.js`. This page says what they mean and how to keep to them.
+
+## Measure first
+
+```
+cd "Top Down"
+npm run measure
+```
+
+This drives round every track and prints, for each one, how bright the picture is, how much of it glares or is burnt out, and how long a frame takes to draw. Run it before and after any change to light, glow or detail, and compare the two.
+
+- `npm run measure -- sushi garden` does only those tracks.
+- `npm run measure -- --shots pictures` also saves pictures: four places round each lap, and the frame with the most glare.
+- `npm run measure -- cake --at 19.2 --shots pictures` looks at one place only. The table names the place where a track glares most, so this is how to go and see it.
+- `npm run measure -- --expose` also works out the exposure each track needs.
+- `npm run measure -- --hidden` runs with no window. Brightness is right, frame times are not.
+
+The top of `Top Down/tools/measure.mjs` lists the rest. It needs Chrome or Edge.
+
+## What a track should reach
+
+| What | Wanted |
+|---|---|
+| Brightness: the average of the picture round a lap, from 0 (black) to 255 (white) | 110 to 150 in daylight, 85 to 120 in a room lit by lamps, 70 to 100 at night |
+| Glare: how much of any one frame is brighter than anything in the glow table below (over 4) | under 0.3% |
+| Burnt out: how much of any one frame has gone to white or a flat pale colour, so colour and detail are lost | under 0.3% |
+
+Glare is the one that catches a sign or a lamp that is far too bright. It is read before the camera's exposure, so changing a track's exposure cannot hide it.
+
+A track says which kind it is with `mood` in its look: `'sun'` (the usual, so it can be left out), `'lamp'` or `'night'`.
+
+## How strongly things glow
+
+Pick a name from this table, never a number of your own. 1 is about as bright as white paper in full light.
+
+| Name | Strength | For |
+|---|---|---|
+| `GLOW.inner` | 0.15 | Not a light at all: wax, foam, jelly, frosted glass, a drink. It only keeps its colour in the shade |
+| `GLOW.indicator` | 0.4 | Softly lit from inside: a button, a dial, a glowing liquid, lit plastic |
+| `GLOW.sign` | 0.9 | Bright, with no halo: arrows, lettering, a screen, a paper lampshade |
+| `GLOW.lamp` | 1.6 | Bright enough for a halo: neon, fairy lights, lanterns, lava, a bulb behind glass |
+| `GLOW.flame` | 2.6 | The brightest steady thing in a scene: a candle flame, a bare bulb, a spot lamp |
+| `GLOW.flash` | 4 | For a moment only: an explosion, a lamp that has just been hit |
+
+How to write it:
+
+- On a kit shape: `{ c: 0xffb02a, e: GLOW.lamp }`
+- On a material: `emissiveIntensity: GLOW.sign`
+- On an unlit colour: `lit(0xffb02a, GLOW.flame)`, which keeps the hue and sets the strength
+
+The bigger the thing, the lower the name. A whole wall of `lamp` is too much; a firefly can be `flame`.
+
+The engine also keeps a ceiling. However a glow was set, anything over `flame` is eased down, and nothing gets past `flash`.
+
+## A thing's own light is kept apart from the light that falls on it
+
+The room's lamps, shadows and darkness fall on surfaces. They never brighten a sign, a flame or a lamp's own glass a second time, which is what used to make some signs far too bright under a lamp.
+
+Nothing needs doing for this to work. Every material the game draws marks how much of its brightness is its own light, and `world-pass.js` leaves that part alone.
+
+Two things to know:
+
+- A see-through thing that adds its light to what is behind it (a halo round a flame, a beam, sparkle) must be written with `...ADDS` from `light.js` in place of `blending: THREE.AdditiveBlending`. It looks the same. The plain one spoils the mark, and its whole square then shows as a pale patch wherever the room is shaded.
+- The picture of the world carries the mark where see-through cover usually goes. Anything else that reads it as cover, like the car pictures in the menus, must limit it to 1 first.
+
+## One exposure for each track
+
+Exposure is how bright the whole picture is made at the very end, like the setting on a camera. Each track has one number, `exposure` in its look, and it is measured, not guessed: `npm run measure -- --expose` prints the number that brings the track inside the range for its mood. A track already inside is left at 1.
+
+Change a track's lights, then measure again and update its number.
+
+## The halo
+
+The soft halo round bright things is set once, in `HALO` in `light.js`, for every track.
+
+- Only light spreads. A `sign` has no halo, a `lamp` has one, a `flame` has a full one.
+- A lit surface has to be far brighter than white paper before it spreads, so white paint in the sun stays crisp and only the sun glinting off metal gets a halo.
+
+## When you add something that glows
+
+1. Pick its name from the table.
+2. Run `npm run measure -- yourtrack --shots pictures` and look at the pictures.
+3. If the track is now outside its range, fix the lights or run `--expose` and update `exposure`.
+
+## Not covered yet
+
+- Sparks, smoke and other things drawn as particles still take the room's light.
+- Glows that change while you play (a lamp that flashes when hit, a toaster heating up) are held under the ceiling, but most are still set by their own numbers.
+- Strong colours in full light (red jelly, a red toadstool) reach full strength in one colour. They are not counted as burnt out, because the colour is still there, but the last colour step could treat them more gently.
+- Frame times are only right when the window is showing, so run without `--hidden` to compare speed.

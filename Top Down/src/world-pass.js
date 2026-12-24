@@ -8,8 +8,8 @@ import { CALM, CALM_HEAD } from './calm.js';
 const CLOUDS = `float cl = texture2D(uNoise, w.xz * .0021 + uTime * vec2(.0024, .0011)).r * .7 + texture2D(uNoise, w.xz * .0063 + uTime * vec2(.003, .001)).r * .3;
           c *= mix(vec3(1.), vec3(.56,.63,.76), smoothstep(.54, .66, cl) * .75);`;
 
-// Draws the scene, then adds contact shading and drifting cloud shade using
-// the depth buffer.
+// Draws the scene, then adds contact shading and the room's light (drifting cloud shade, if the map brings none) using
+// the depth buffer. Light falls on surfaces only: what glows by itself is kept apart, see light.js.
 export class WorldPass extends Pass {
   constructor(scene, camera, { samples, noise, uTime, sun, shade = CLOUDS, dry = false, head = '', extra = {} }) {
     super();
@@ -47,7 +47,7 @@ export class WorldPass extends Pass {
       defines: dry ? { DRY: 1 } : {},
       fragmentShader: `${common} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${head}
         void main(){
-          vec3 c = texture2D(tColor, vUv).rgb, p = vp(vUv); float ao = 1.;
+          vec4 px = texture2D(tColor, vUv); vec3 c = px.rgb, p = vp(vUv); float ao = 1.;
           if (uAO > .5) { ao = 0.; float ws = 0.;
             for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec2 q = vUv + (vec2(x, y) - 1.5) / uRes; float w = 1. / (.04 + abs(vp(q).z - p.z)); ao += texture2D(tAO, q).r * w; ws += w; }
             ao /= ws; }
@@ -59,8 +59,12 @@ export class WorldPass extends Pass {
           // Occluded areas keep a little warm bounce instead of going grey
           c *= mix(vec3(.16,.15,.2), vec3(1.), ao);
           ${CALM}
-          ${shade}
-          gl_FragColor = vec4(c, 1.);
+          // The room's lamps and shadows fall on surfaces. A thing's own light (light.js) is taken out first and put back after,
+          // so no lamp brightens a sign or a flame a second time. Nor does a lamp light its own glass: on a thing that glows, the
+          // room can cast shade but adds no light. The share of own light goes on to the glow pass.
+          float ownShare = clamp(px.a - 1., 0., 1.); vec3 ownGlow = c * ownShare, unlit = c - ownGlow; c = unlit;
+          { ${shade} }
+          c = mix(c, min(c, unlit), ownShare) + ownGlow; gl_FragColor = vec4(c, max(ownGlow.r, max(ownGlow.g, ownGlow.b)) / max(max(c.r, max(c.g, c.b)), 1e-4));
         }`,
     }));
   }

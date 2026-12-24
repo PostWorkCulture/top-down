@@ -7,7 +7,7 @@ import { easyParty, folk, bridge, evening, GOLD } from './warm-kit.js';
 
 const eve = evening('vec3(1.05,1.02,.96)', 'vec3(1.14,.83,.58)'), ORANGE = { c: 0xf07a1c, r: 0.3 }, WHITE = { c: 0xf8f4ea, r: 0.4 }, AQUA = { c: 0x2fa8b8, r: 0.32 }, SAND = { c: 0xdcb478, r: 1, g: 'sugar' }, DAMP = { c: 0xc49a5e, r: 1, g: 'sugar' }, PINE = { c: 0xc8955a, r: 0.7, g: 'wood' }, YEL = { c: 0xffc62e, r: 0.35 }, INK = { c: 0x24262c, r: 0.5 }, LEAF = 0x5f9a3a;
 export const look = {
-  background: 0x86ac62, env: 0.45, sunDir: [0.42, 0.84, 0.32], hemi: [0xeef8ff, 0xd8b884, 0.95], sun: [0xfff2d4, 2.7], uniforms: eve.U, head: eve.head,
+  background: 0x86ac62, exposure: 0.78, env: 0.45, sunDir: [0.42, 0.84, 0.32], hemi: [0xeef8ff, 0xd8b884, 0.95], sun: [0xfff2d4, 2.7], uniforms: eve.U, head: eve.head,
   // A cloud goes over now and then
   shade: `vec2 s = w.xz * .0016 + vec2(uTime * .006, uTime * .002); float cl = smoothstep(.52, .66, texture2D(uNoise, s).r); c *= mix(vec3(1.), vec3(.78,.83,.9), cl * .7); ${eve.shade}`,
 };

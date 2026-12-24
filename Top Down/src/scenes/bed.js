@@ -4,10 +4,11 @@ import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tu
 import { Stage, StageParty, wallsOf, slides, surface, poster, text } from '../stage-kit.js';
 import { launcher, stack } from '../launch.js';
 import { easyParty, folk, bridge, evening, GOLD } from './warm-kit.js';
+import { GLOW } from '../light.js';
 
 const eve = evening('vec3(1.02,1.01,1.)', 'vec3(.74,.78,1.02)'), WHITE = { c: 0xd9dde4, r: 0.95, g: 'fur' }, NAVY = { c: 0x27407e, r: 0.8 }, CORAL = { c: 0xf07a68, r: 0.8 }, SKY = { c: 0x9cc0f0, r: 0.9 }, BROWN = { c: 0xb07a48, r: 1, g: 'fur' }, INK = { c: 0x1c1a24, r: 0.4 }, PINE = { c: 0xd8b07a, r: 0.6, g: 'wood' };
 export const look = {
-  background: 0x8fa6c8, env: 0.42, sunDir: [-0.4, 0.84, 0.36], hemi: [0xf4f8ff, 0xa8b4d0, 0.95], sun: [0xfff2de, 2.3], uniforms: eve.U, head: eve.head,
+  background: 0x8fa6c8, exposure: 0.8, env: 0.42, sunDir: [-0.4, 0.84, 0.36], hemi: [0xf4f8ff, 0xa8b4d0, 0.95], sun: [0xfff2de, 2.3], uniforms: eve.U, head: eve.head,
   // Morning light, warm from the lamp in the corner. On the last lap it is nearly night, and stars go round the room
   shade: `float d = length(w.xz - vec2(176., -214.)); c *= mix(vec3(.94,.97,1.05), vec3(1.08,1.01,.88), exp(-d * d / 26000.)); ${eve.shade} c += c * vec3(.9,.7,.35) * uEve * exp(-d * d / 26000.) * 1.2; vec2 q = (w.xz + vec2(uTime * 3., uTime * 1.2)) / 34., id = floor(q), f = fract(q) - .5; float a = atan(f.y, f.x), r = length(f), k = fract(sin(dot(id, vec2(91.7, 37.3))) * 4375.5); c += c * vec3(1.1,1.05,.6) * uEve * step(.6, k) * smoothstep(.02, 0., r - .13 - .05 * cos(a * 5.));`,
 };
@@ -27,7 +28,7 @@ const bear = (C, k = 1) => put([S(ball(6, 26, 18).scale(1, 1.05, 0.9), C, 0, 6, 
 const SOLIDS = { bear: () => bear(BROWN) };
 const KINDS = {
   book: (Q) => [S(rbox(Q.w, 5, Q.d, 0.8, 2), CORAL, 0, 2.6, 0), S(rbox(Q.w - 2, 3.8, Q.d - 1.2, 0.4, 1), { c: 0xf6f0e0, r: 0.9, g: 'paper' }, 1.6, 2.7, 0.8), S(slab(range(10, (i) => { const a = (i / 10) * TAU + HALF, q = i % 2 ? 4 : 9; return [Math.cos(a) * q, Math.sin(a) * q]; }), 0.3, 0.1, 1).rotateX(-HALF), { c: 0xffd86a, r: 0.5 }, 0, 5.1, 0)],
-  lamp: (Q) => [S(lathe([[0, 0], [9, 0], [9, 2], [2.4, 4], [2, 22], [0, 22]], 40), WHITE), S(lathe([[Q.r - 1, 0], [Q.r - 7, 20], [Q.r - 7.6, 20], [Q.r - 1.8, 0]], 44), { c: 0xffe2a8, r: 0.8, e: 0.7 }, 0, 22, 0), S(ball(4, 16, 10), { c: 0xfff0c8, r: 0.5, e: 2 }, 0, 29, 0)],
+  lamp: (Q) => [S(lathe([[0, 0], [9, 0], [9, 2], [2.4, 4], [2, 22], [0, 22]], 40), WHITE), S(lathe([[Q.r - 1, 0], [Q.r - 7, 20], [Q.r - 7.6, 20], [Q.r - 1.8, 0]], 44), { c: 0xffe2a8, r: 0.8, e: GLOW.sign }, 0, 22, 0), S(ball(4, 16, 10), { c: 0xfff0c8, r: 0.5, e: GLOW.lamp }, 0, 29, 0)],
   rabbit: () => { const C = { c: 0xf2ece4, r: 1, g: 'fur' }; return [S(ball(9, 28, 18).scale(1, 0.95, 0.9), C, 0, 8.6, 0), S(ball(6.6, 28, 18), C, 0, 19.6, 1), S(ball(0.9, 10, 7), CORAL, 0, 19.8, 7.6), ...[-1, 1].flatMap((s) => [S(ball(2, 18, 12).scale(1, 3.6, 0.7), C, s * 3.2, 28, -1, 0, 0, -s * 0.18), S(ball(1.1, 16, 10).scale(1, 4.6, 0.5), CORAL, s * 3.2, 28, 0.6, 0, 0, -s * 0.18), S(ball(0.8, 10, 7), INK, s * 2.6, 21, 6.8), S(ball(3, 16, 11).scale(1, 0.9, 1.7), C, s * 6, 3, 8)])]; },
   clock: (Q) => [S(rod(10, 6, 10, 40).rotateX(HALF), CORAL, 0, 12, 0), S(rod(8.6, 6.4, 8.6, 40).rotateX(HALF), { c: 0xfaf8f0, r: 0.5 }, 0, 12, 0.1), S(rbox(1, 6.4, 0.6, 0.2, 1), INK, 0, 14.6, 3.6), S(rbox(4.6, 1, 0.6, 0.2, 1), INK, 1.8, 12, 3.6), ...[-1, 1].flatMap((s) => [S(new THREE.SphereGeometry(4, 22, 10, 0, TAU, 0, HALF), GOLD, s * 6, 20.6, 0, 0, 0, -s * 0.6), S(rod(1, 5, 0.7, 12), GOLD, s * 6, 2, 0, 0, 0, s * 0.3)]), S(tube([[-3, 24, 0], [0, Q.h, 0], [3, 24, 0]], 0.7, 16, 8), GOLD)],
   mug: (Q) => [S(lathe([[0, 0], [Q.r - 1, 0], [Q.r, 1.4], [Q.r, Q.h], [Q.r - 1.4, Q.h], [Q.r - 1.8, 2], [0, 2]], 44), NAVY), S(ring(5, 1.4, 30, 10), NAVY, Q.r + 3.4, Q.h * 0.5, 0), S(rod(Q.r - 1.6, 0.4, Q.r - 1.6, 40), { c: 0x7a4a2c, r: 0.2 }, 0, Q.h - 3, 0), ...range(5, (k) => S(rbox(3, 2.2, 3, 0.8, 3), WHITE, Math.cos(k * 2.4) * 5, Q.h - 2.2, Math.sin(k * 2.4) * 5, 0.2, k, 0.1))],

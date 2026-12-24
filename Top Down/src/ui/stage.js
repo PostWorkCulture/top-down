@@ -35,7 +35,7 @@ export class Stage {
       depthTest: false, depthWrite: false, uniforms: u,
       vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: `uniform sampler2D tCar, tOld, tNew, tMirror; uniform vec2 uSize; uniform float uWipe, uGap, uMirror; uniform vec3 uFlood[2], uShade; varying vec2 v;
-        vec3 film(vec4 c){ vec3 x = c.rgb / max(c.a, .001) * .8; return pow(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14), 0., 1.), vec3(.4545)); }
+        vec3 film(vec4 c){ vec3 x = c.rgb / max(min(c.a, 1.), .001) * .8; return pow(clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14), 0., 1.), vec3(.4545)); }
         void main(){
           vec2 p = vec2(v.x, 1. - v.y) * uSize; float R = 1.25 * max(uSize.x, uSize.y), reach = R - sqrt(R * R - uSize.y * uSize.y * 1.103) + 60. * uGap;
           float edge = mix(-70. * uGap, uSize.x + reach + 4., uWipe), d = length(p - vec2(edge - R, uSize.y * 1.05)) - R;

@@ -1,4 +1,4 @@
-﻿// Draws the classroom: two pale desks in the sun, a chalkboard road, rulers that bend, and somebody's drawing that won't keep still.
+// Draws the classroom: two pale desks in the sun, a chalkboard road, rulers that bend, and somebody's drawing that won't keep still.
 import * as THREE from 'three';
 import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, TAU, HALF } from '../shapes.js';
 import { Stage, StageParty, wallsOf, tunnel, plank, under, surface, text, along, signal, frameAt, rolls } from '../stage-kit.js';
@@ -6,7 +6,7 @@ import { stack, book } from '../launch.js';
 import { STEEL, YEL, RED, BLUE, PINE, WAX, KINDS, SOLIDS, crayon, hexRod, crowd, crowdColors, frog, props, breaks, bits, stub, stapler } from './desk-things.js';
 
 export const look = {
-  background: 0x9fb8c4, env: 0.42, sunDir: [-0.55, 0.8, -0.24], hemi: [0xe8f3ff, 0xd8b48a, 0.8], sun: [0xfff0cf, 2.9],
+  background: 0x9fb8c4, exposure: 0.92, env: 0.42, sunDir: [-0.55, 0.8, -0.24], hemi: [0xe8f3ff, 0xd8b48a, 0.8], sun: [0xfff0cf, 2.9],
   // Tall classroom windows
   shade: `vec2 g = w.xz - uSunDir.xz / uSunDir.y * w.y, q = vec2(g.x * .9 + g.y * .43, g.y * .9 - g.x * .43) / vec2(150., 240.) + vec2(.35, .2), f = abs(fract(q) - .5);
           float pane = smoothstep(.33, .37, f.x) + smoothstep(.41, .44, f.y) + smoothstep(.022, .012, f.x) * .8 + smoothstep(.016, .008, abs(f.y - .14)) * .8; c *= mix(vec3(1.06,1.03,.95), vec3(.6,.66,.82), clamp(pane, 0., 1.) * .8);`,

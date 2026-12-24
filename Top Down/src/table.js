@@ -6,6 +6,7 @@ import { dishY } from './wild.js';
 import { runs, decal, arrowTexture } from './road.js';
 import { scatter } from './nature.js';
 import { shape, join, pill } from './shapes.js';
+import { ADDS } from './light.js';
 
 const C = (h) => new THREE.Color(h), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -304,7 +305,7 @@ export function spills(T, noise, uniforms) {
 export function dustMotes(uniforms, focus, count = 170) {
   const p = Float32Array.from({ length: count * 3 }, () => Math.random()), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const m = new THREE.Points(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime, uFocus: { value: focus } },
+    transparent: true, depthWrite: false, ...ADDS, uniforms: { uTime: uniforms.uTime, uFocus: { value: focus } },
     vertexShader: `uniform float uTime; uniform vec3 uFocus; varying float vA; void main(){
       vec3 s = vec3(130., 30., 110.), q = position * s + vec3(uTime * 1.1, sin(uTime * .4 + position.x * 40.) * 2., uTime * .7); q = mod(q - uFocus * vec3(1.,0.,1.), s) - s * .5; q.y += 17.;
       vec4 v = viewMatrix * vec4(q + uFocus, 1.); gl_Position = projectionMatrix * v; gl_PointSize = 260. / -v.z * (.5 + position.y); vA = (.5 + .5 * sin(uTime * .9 + position.z * 50.)) * smoothstep(.5, .4, abs(q.x) / s.x) * .32; }`,

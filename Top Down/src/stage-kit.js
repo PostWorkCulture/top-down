@@ -9,6 +9,7 @@ import { TableTop, tableRoad, spills, dustMotes } from './table.js';
 import { TableParty } from './table-party.js';
 import { along, arch, vault } from './arches.js';
 import { kitMaterial, shape as S, join, put, picture, range, rbox, ball, rod, ring, tube, TAU, HALF } from './shapes.js';
+import { GLOW } from './light.js';
 
 export const rand = (a, b) => a + Math.random() * (b - a), any = (l) => l[(Math.random() * l.length) | 0];
 export const text = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; };
@@ -206,7 +207,7 @@ export function signal(stage, H, lat, { zone = true, h = 5.4, w = H.D.w, l = H.D
   const { T } = stage, f = frameAt(T, H.i, lat), green = new THREE.MeshBasicMaterial(), red = new THREE.MeshBasicMaterial(), bulb = new THREE.SphereGeometry(0.62, 16, 12), a = new THREE.Mesh(bulb, red), b = new THREE.Mesh(bulb, green); a.position.set(0, h, 0.7); b.position.set(0, h - 1.5, 0.7);
   stage.add([S(rod(0.3, h - 1.6, 0.3, 10), { c: 0x3a3f46, r: 0.5, m: 0.6 }, 0, (h - 1.6) / 2, 0), S(rbox(2, 3.6, 1.3, 0.5, 3), { c: 0x22262b, r: 0.5 }, 0, h - 0.75, 0)], { parent: f }); f.add(a, b); stage.group.add(f);
   const patch = zone ? new THREE.Mesh(new THREE.PlaneGeometry(w * 2, l * 2).rotateX(-HALF), new THREE.MeshBasicMaterial({ color: 0xff2a14, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })) : null; if (patch) { const g = frameAt(T, H.i, at, 0.12); g.rotation.order = 'YXZ'; g.rotation.x = Math.atan(T.slope[H.i]); g.add(patch); patch.renderOrder = 2; stage.group.add(g); }
-  return (t) => { const bad = H.warn || H.k > 0.15; red.color.setRGB(...(bad ? [5, 0.35, 0.2] : [0.16, 0.02, 0.02])); green.color.setRGB(...(bad ? [0.02, 0.14, 0.05] : [0.3, 4, 0.8])); if (patch) patch.material.opacity = H.warn ? 0.22 + 0.2 * Math.sin(t * 22) : H.k > 0.15 ? 0.12 : 0; };
+  return (t) => { const bad = H.warn || H.k > 0.15; red.color.setRGB(...(bad ? [GLOW.flame, 0.18, 0.1] : [0.16, 0.02, 0.02])); green.color.setRGB(...(bad ? [0.02, 0.14, 0.05] : [0.12, GLOW.lamp, 0.32])); if (patch) patch.material.opacity = H.warn ? 0.22 + 0.2 * Math.sin(t * 22) : H.k > 0.15 ? 0.12 : 0; };
 }
 // The ground of a field (see wild.js) as a surface of its own, wherever it stands above the table
 export function land(stage, [x0, z0, x1, z1], step, code, o = {}, floor = -0.38) {

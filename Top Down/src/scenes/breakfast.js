@@ -5,6 +5,7 @@ import { CLOTH, sampleOf } from '../track.js';
 import { kitMaterial, join, put } from '../shapes.js';
 import { TableTop, tableCloth, kitchenFloor, tableRoad, spills } from '../table.js';
 import { launcher, jumpAt, pad, lite } from '../launch.js';
+import { GLOW } from '../light.js';
 import { frameAt, signal } from '../stage-kit.js';
 import { shape as S, rbox, rod, ring, ball, lathe, range, HALF } from '../shapes.js';
 import * as X from './breakfast-things.js';
@@ -43,7 +44,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
   }
   { // The toaster it takes to get back up to the table
     const J = jumpAt(T, 10), f = frameAt(T, J.lip); group.add(f); stage.add([S(rbox(31, 26, 22, 5, 6), CHROME, 0, -14.6, 9), S(rbox(32.4, 3, 23.4, 1.4, 4), { c: 0x22262b, r: 0.4 }, 0, -27, 9), S(rbox(1.4, 9, 3, 0.6, 3), { c: 0x22262b, r: 0.4 }, 16.2, -12, 9), S(rbox(4, 2, 4.4, 0.8, 3), { c: 0xe23a34, r: 0.3 }, 17.6, -8, 9), ...[-1, 1].map((s) => S(rbox(1.6, 1.2, 15, 0.5, 3), CHROME, s * 11.6, 0.3, 7.4))], { parent: f });
-    const hot = new THREE.Mesh(new THREE.PlaneGeometry(21, 12.6).rotateX(-HALF), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.75, 0.1), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); hot.position.set(0, 0.1, 7.4); f.add(hot); let h = 0; stage.ticks.push((dt) => { h += dt; const k = 0.75 + 0.25 * Math.sin(h * 3.1); hot.material.color.setRGB(3.4 * k, 0.75 * k * k, 0.1); });
+    const hot = new THREE.Mesh(new THREE.PlaneGeometry(21, 12.6).rotateX(-HALF), new THREE.MeshBasicMaterial({ color: new THREE.Color(GLOW.lamp, 0.35, 0.05), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); hot.position.set(0, 0.1, 7.4); f.add(hot); let h = 0; stage.ticks.push((dt) => { h += dt; const k = 0.75 + 0.25 * Math.sin(h * 3.1); hot.material.color.setRGB(GLOW.lamp * k, 0.35 * k * k, 0.05); });
     const piles = []; let y = FLOOR, q = 0; while (y < T.y[J.lip] - 29.4) { const t = Math.min(T.y[J.lip] - 28.4 - y, 7 + (q % 3)); piles.push(S(rbox(34 - (q % 3) * 1.6, t - 0.2, 25 - (q % 2) * 1.5, 0.5, 2), { c: [0x2f5fc0, 0xe23a34, 0xffc21e, 0x3fa85a, 0x8a4fd8][q % 5], r: 0.6 }, Math.sin(q * 2.1) * 1.2, y + t / 2 - T.y[J.lip], 9 + Math.cos(q * 1.7), 0, Math.sin(q * 2.7) * 0.1)); y += t; q++; } stage.add(piles, { parent: f });
     launcher(stage, 10, pad(stage, { w: 19.6, d: 11, rise: 11, at: 7.4, tilt: 0.3, coils: 2, top: (w, d) => [S(rbox(w, 1.3, d, 0.6, 4), { c: 0xa8672a, r: 0.9, g: 'crumb' }, 0, 0.3, 0), S(rbox(w - 1.8, 0.3, d - 1.8, 0.14, 2), { c: 0xf0c98a, r: 0.95, g: 'crumb' }, 0, 0.95, 0)] }),
       (e, { sound, near, pan, burst, race, shake, mine }) => { burst('ball', { ...e, y: e.y + 1 }, 12, 12, 9); if (race) { sound.one('toaster', 0.9 * near, pan, 1); if (mine) shake(0.8); } });
@@ -93,7 +94,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
       // Steam off the coffee and the teapot
       for (const [x, y, z, rate] of [[cup.x, 17, cup.z, 5], [pot.x + 27, 25, pot.z, 4]]) if (near(x, z, 110) && Math.random() < dt * rate) fx.emit('steam', x + rand(-3, 3), y, z + rand(-3, 3), 1.2, 0, 0.6);
       // Toast
-      const R = th.toaster, hot = R.glow ** 4; glowMat.color.setRGB(0.05 + hot * 4.5, hot * 1.15, hot * 0.16);
+      const R = th.toaster, hot = R.glow ** 4; glowMat.color.setRGB(0.05 + hot * GLOW.flame, hot * 0.66, hot * 0.09);
       R.slices.forEach((s, k) => {
         const m = slices[k], q = rings[k], fly = s.state === 'fly'; m.visible = s.state === 'lie' || (fly && s.f > 0); q.visible = fly;
         if (fly) { m.position.set(s.x, s.y + 0.8, s.z); m.rotation.set(-1.57 * Math.max(0, s.f) + s.f * 12.566, s.h, 0); const f = Math.max(0, s.f); q.position.set(s.tx, s.ty + 0.09, s.tz); q.scale.setScalar(2.3 - f * 1.3); q.material.opacity = 0.35 + 0.6 * f * (0.6 + 0.4 * Math.sin(t * 24)); if (f > 0.02 && Math.random() < dt * 30) fx.emit('crumb', s.x, s.y, s.z, 0, -4, 0, 0.8); }

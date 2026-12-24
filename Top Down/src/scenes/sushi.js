@@ -4,9 +4,10 @@ import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, T
 import { Stage, StageParty, wallsOf, plank, under, land, poster, text, rand, belt, slides, signal, frameAt } from '../stage-kit.js';
 import { NORI, RICE, SALMON, TUNA, CUKE, LACQ, BLACK, GOLD, BAMBOO, CHINA, KINDS, SOLIDS, crowd, crowdColors, prawn, props, breaks, bits, plate, cleaver } from './sushi-things.js';
 import { launcher, flap, stack, jumpAt, voice } from '../launch.js';
+import { GLOW } from '../light.js';
 
 export const look = {
-  background: 0x0d0a14, env: 0.5, sunDir: [-0.34, 0.9, 0.12], hemi: [0x7a86c8, 0x5a2a2a, 0.62], sun: [0xffd9a4, 2.7],
+  background: 0x0d0a14, mood: 'lamp', env: 0.5, sunDir: [-0.34, 0.9, 0.12], hemi: [0x7a86c8, 0x5a2a2a, 0.62], sun: [0xffd9a4, 2.7],
   // Paper lanterns overhead, and pink and blue neon from the far wall
   shade: `vec2 g = w.xz / 118. + vec2(.5, .12); vec2 q = fract(g) - .5; float pool = smoothstep(.62, .05, length(q)); vec3 warm = mix(vec3(.62,.58,.74), vec3(1.2,1.06,.86), pool); float up = smoothstep(120., -330., w.z); warm += up * vec3(.1,.04,.08); c *= warm;`,
 };
@@ -41,8 +42,8 @@ export async function build(ctx) {
 
 
   /* ---------- Neon on the far wall ---------- */
-  const neon = (pts, c, r = 0.9) => S(tube(pts, r, pts.length * 8, 8), { c, r: 0.3, e: 3.4 }), sign = new THREE.Group(); sign.position.set(6, 26, z0 - 26); sign.rotation.x = -0.5; stage.group.add(sign); stage.add([S(rbox(150, 44, 3, 2, 3), BLACK, 0, 0, -3)], { parent: sign });
-  const letters = picture(1500, 440, (g, w, h) => { g.fillStyle = '#0c0810'; g.fillRect(0, 0, w, h); g.lineJoin = 'round'; text(g, 330, 'italic 800'); for (const [l, c] of [[46, 'rgba(255,40,120,.16)'], [26, 'rgba(255,60,130,.4)'], [12, '#ff5a96'], [4, '#ffe6f0']]) { g.strokeStyle = c; g.lineWidth = l; g.strokeText('SUSHI', w * 0.5, h * 0.54); } }); sign.add(poster(letters, 128, 37.5, 0, 0, -1.3, 0, 0, 0, { emissive: 0xffffff, emissiveMap: letters, emissiveIntensity: 1.7 }));
+  const neon = (pts, c, r = 0.9) => S(tube(pts, r, pts.length * 8, 8), { c, r: 0.3, e: GLOW.lamp }), sign = new THREE.Group(); sign.position.set(6, 26, z0 - 26); sign.rotation.x = -0.5; stage.group.add(sign); stage.add([S(rbox(150, 44, 3, 2, 3), BLACK, 0, 0, -3)], { parent: sign });
+  const letters = picture(1500, 440, (g, w, h) => { g.fillStyle = '#0c0810'; g.fillRect(0, 0, w, h); g.lineJoin = 'round'; text(g, 330, 'italic 800'); for (const [l, c] of [[46, 'rgba(255,40,120,.16)'], [26, 'rgba(255,60,130,.4)'], [12, '#ff5a96'], [4, '#ffe6f0']]) { g.strokeStyle = c; g.lineWidth = l; g.strokeText('SUSHI', w * 0.5, h * 0.54); } }); sign.add(poster(letters, 128, 37.5, 0, 0, -1.3, 0, 0, 0, { emissive: 0xffffff, emissiveMap: letters, emissiveIntensity: GLOW.lamp }));
   stage.add([neon([[-72, -18, 0], [-72, 18, 0], [72, 18, 0], [72, -18, 0], [-72, -18, 0]].flatMap((p, k, l) => (l[k + 1] ? [p, p.map((v, j) => v + (l[k + 1][j] - v) * 0.5)] : [p])), 0x2fd8ff, 0.8), ...[-1, 1].map((s) => neon([[s * 96, -4, 0], [s * 104, 6, 0], [s * 116, 9, 0], [s * 128, 4, 0], [s * 134, -4, 0], [s * 126, -9, 0], [s * 112, -10, 0], [s * 100, -8, 0], [s * 88, 2, 0], [s * 86, -12, 0], [s * 96, -4, 0]], s < 0 ? 0xff8a2a : 0x46ff8a, 0.9))], { parent: sign, cast: false });
 
   /* ---------- Big air ---------- */

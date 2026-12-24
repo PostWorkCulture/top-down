@@ -4,6 +4,7 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COLOR } from './ui/icons.js';
 import { GEAR } from './gear.js';
+import { ADDS } from './light.js';
 
 const TILT = -0.8; // leans the signs back so they face the camera
 const flat = 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
@@ -51,7 +52,7 @@ export class GearView {
       const at = new THREE.Group(), coin = new THREE.Group();
       for (const [g, m] of parts) { const q = new THREE.Mesh(g, m); q.castShadow = true; coin.add(q); }
       const ring = new THREE.Mesh(glow, new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
+        transparent: true, depthWrite: false, ...ADDS, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
         uniforms: { uTime: uniforms.uTime, uC: { value: new THREE.Color(0xaab4d8) }, uPop: { value: 0 }, uOn: { value: 1 } }, vertexShader: flat,
         // A dashed ring that turns slowly. When taken, it bursts outwards.
         fragmentShader: `uniform float uTime, uPop, uOn; uniform vec3 uC; varying vec2 vU; void main(){
@@ -77,7 +78,7 @@ export class GearView {
     const ball = new THREE.SphereGeometry(1, 32, 20);
     this.shields = Array.from({ length: 9 }, () => {
       const m = new THREE.Mesh(ball, new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime, uK: { value: 0 } },
+        transparent: true, depthWrite: false, ...ADDS, uniforms: { uTime: uniforms.uTime, uK: { value: 0 } },
         vertexShader: 'varying vec3 vN, vV, vP; void main(){ vP = position; vec4 m = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
         fragmentShader: `uniform float uTime, uK; varying vec3 vN, vV, vP; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2), sweep = smoothstep(.12, 0., abs(vP.y - 1.3 + fract(uTime * .45) * 2.8));
           gl_FragColor = vec4(vec3(.1,1.1,.45) * (f * 1.5 + .03 + sweep * .25) * uK, 1.); }`,

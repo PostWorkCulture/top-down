@@ -4,9 +4,10 @@ import { shape as S, picture, range, rbox, ball, rod, ring, lathe, tube, slab, g
 import { Stage, StageParty, wallsOf, tunnel, vault, plank, under, along, poster, text, belt, surface, frameAt } from '../stage-kit.js';
 import { BRASS, CHROME, BLACK, TOLEX, WOOD, IVORY, GOLD, RED, KINDS, SOLIDS, cymbal, crowd, crowdColors, quaver, props, breaks, bits } from './music-things.js';
 import { launcher, pad, stack, hoop } from '../launch.js';
+import { GLOW } from '../light.js';
 
 export const look = {
-  background: 0x0b0716, env: 0.5, sunDir: [0.3, 0.92, 0.16], hemi: [0x9a8cff, 0x3a2050, 0.7], sun: [0xffe6d0, 2.5],
+  background: 0x0b0716, exposure: 1.43, mood: 'lamp', env: 0.5, sunDir: [0.3, 0.92, 0.16], hemi: [0x9a8cff, 0x3a2050, 0.7], sun: [0xffe6d0, 2.5],
   uniforms: { uLead: { value: new THREE.Vector3(0, 0, -9999) }, uBall: { value: new THREE.Vector4(0, 0, 0, 0) }, uBeat: { value: 0 } }, head: 'uniform vec3 uLead; uniform vec4 uBall; uniform float uBeat;',
   // Four coloured spotlights wander over the stage, a white one follows whoever is winning, and the mirror ball throws dots
   shade: `vec3 L = vec3(.66,.6,.86); for (int i = 0; i < 4; i++) { float f = float(i); vec2 q = vec2(sin(uTime * (.23 + f * .05) + f * 2.1) * 130., -40. + cos(uTime * (.19 + f * .04) + f * 1.3) * 190.); vec3 k = i == 0 ? vec3(.95,.12,.62) : i == 1 ? vec3(.1,.5,1.05) : i == 2 ? vec3(.5,.2,1.05) : vec3(.05,.8,.62); L += k * smoothstep(46., 14., length(w.xz - q)) * (.8 + uBeat * .35); }
@@ -15,7 +16,7 @@ export const look = {
 
 const TOP = -0.4, RUG = -24, FLOOR = -112;
 const walls = wallsOf((L) => {
-  const lamp = (c) => [S(rod(0.78, L - 1.1, 0.78, 16).rotateZ(HALF), { c, r: 0.3, e: 0.85 }, 0, 1, 0), ...[-1, 1].map((s) => S(rod(1.02, 0.7, 1.02, 16).rotateZ(HALF), CHROME, s * (L / 2 - 0.42), 1, 0)), S(rbox(L - 0.4, 0.5, 1.7, 0.2, 1), BLACK, 0, 0.2, 0)];
+  const lamp = (c) => [S(rod(0.78, L - 1.1, 0.78, 16).rotateZ(HALF), { c, r: 0.3, e: GLOW.sign }, 0, 1, 0), ...[-1, 1].map((s) => S(rod(1.02, 0.7, 1.02, 16).rotateZ(HALF), CHROME, s * (L / 2 - 0.42), 1, 0)), S(rbox(L - 0.4, 0.5, 1.7, 0.2, 1), BLACK, 0, 0.2, 0)];
   return { straight: [lamp(0x18a8d8)], bend: [...range(4, (k) => S(rbox(L / 4 - 0.08, 1.5, 2.1, 0.3, 2), IVORY, (k - 1.5) * (L / 4), 0.76, 0)), ...range(3, (k) => S(rbox(L / 8, 0.9, 1.3, 0.24, 2), BLACK, (k - 1) * (L / 4), 1.85, 0.4))], air: [S(rod(0.42, L, 0.42, 12).rotateZ(HALF), CHROME, 0, 2, 0), S(rod(0.42, L, 0.42, 12).rotateZ(HALF), CHROME, 0, 0.6, 0), S(rod(0.3, 1.9, 0.3, 8), CHROME, 0, 1.3, 0, 0, 0, 0.6)] };
 });
 
@@ -56,12 +57,12 @@ export async function build(ctx) {
 
   /* ---------- Lights and the graphic equaliser ---------- */
   const spots = [...range(touch ? 44 : 66, (k, n = touch ? 43 : 65) => [x0 + 10 + (k / n) * (x1 - x0 - 20), z0 + 3.4, 0]), ...range(touch ? 40 : 62, (k, n = touch ? 39 : 61) => [x0 + 3.4, z0 + 12 + (k / n) * (z1 - z0 - 30), 1])], bars = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 1, 2.6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), spots.length), M = new THREE.Matrix4(), K = new THREE.Color(); spots.forEach((q, k) => { M.makeTranslation(...q); bars.setMatrixAt(k, M); bars.setColorAt(k, K.setHSL((0.5 + (k / spots.length) * 0.9) % 1, 0.95, 0.52).multiplyScalar(1.25)); }); bars.frustumCulled = false; stage.group.add(bars);
-  { const y = 40, z = z0 - 22; stage.add([[0, 0], [6, 0], [3, 5]].map(([a, b]) => S(rod(0.7, x1 - x0 + 60, 0.7, 10).rotateZ(HALF), CHROME, 3, y + b, z + a)).concat(range(24, (k) => S(rod(0.36, 8, 0.36, 6), CHROME, x0 - 20 + k * 18, y + 2, z + 1.6, 0, 0, k % 2 ? 0.9 : -0.9)), range(12, (k) => { const x = x0 + 8 + k * 34, c = [0xff3aa0, 0x2f9cff, 0x8a4aff, 0x22e0b0][k % 4]; return [S(rod(4.4, 8, 3.4, 26), BLACK, x, y - 6, z + 5, 0.75), S(rod(3.8, 0.5, 3.8, 26), { c, r: 0.3, e: 3.2 }, x, y - 9, z + 7.9, 0.75)]; }).flat())); }
+  { const y = 40, z = z0 - 22; stage.add([[0, 0], [6, 0], [3, 5]].map(([a, b]) => S(rod(0.7, x1 - x0 + 60, 0.7, 10).rotateZ(HALF), CHROME, 3, y + b, z + a)).concat(range(24, (k) => S(rod(0.36, 8, 0.36, 6), CHROME, x0 - 20 + k * 18, y + 2, z + 1.6, 0, 0, k % 2 ? 0.9 : -0.9)), range(12, (k) => { const x = x0 + 8 + k * 34, c = [0xff3aa0, 0x2f9cff, 0x8a4aff, 0x22e0b0][k % 4]; return [S(rod(4.4, 8, 3.4, 26), BLACK, x, y - 6, z + 5, 0.75), S(rod(3.8, 0.5, 3.8, 26), { c, r: 0.3, e: GLOW.flame }, x, y - 9, z + 7.9, 0.75)]; }).flat())); }
 
   /* ---------- Big air ---------- */
   hoop(stage, 3, { r: 13.4, y: 6.5, tubeR: 1.2, look: { c: 0xe0a13a, r: 0.3, m: 0.6 }, extra: (R) => range(14, (k) => { const a = (k / 14) * TAU; return S(rod(1.7, 0.5, 1.7, 18).rotateX(HALF).rotateZ(a), CHROME, Math.cos(a) * R, Math.sin(a) * R, k % 2 ? 0.9 : -0.9); }) });
-  launcher(stage, 20, pad(stage, { rise: 6, tilt: 0.3, coils: 2, at: 6.6, top: () => [S(rod(9.6, 2, 9.6, 48), { c: 0xb81848, r: 0.2, m: 0.25 }, 0, -0.5, 0), S(rod(9, 0.3, 9, 48), { c: 0xe4dfd2, r: 0.6 }, 0, 0.6, 0), S(ring(9.5, 0.45, 48, 8).rotateX(HALF), CHROME, 0, 0.55, 0), S(ring(4.4, 0.16, 36, 6).rotateX(HALF), { c: 0xff3d8a, r: 0.4, e: 1.6 }, 0, 0.78, 0)] }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('note', { ...e, y: e.y + 2 }, 16, 12, 9); if (race) { sound.one('drumhead', 0.85 * near, pan, 1); if (mine) shake(0.8); } });
-  stack(stage, 21, 23, { high: 7, long: 19, looks: [TOLEX, { c: 0x2c2436, r: 0.7 }, { c: 0x4a1630, r: 0.6 }], layer: (w, h, d, look, k) => [S(rbox(w, h - 0.12, d - 0.2, 0.7, 2), look), ...[-1, 1].flatMap((s) => [S(rbox(0.3, h - 1.3, d - 2, 0.1, 1), { c: 0x17151d, r: 0.95 }, (s * w) / 2, 0, 0), ...[-1, 1].flatMap((q) => [S(ring(2.3, 0.3, 26, 6).rotateY(HALF), k % 2 ? { c: 0x4ad8ff, r: 0.3, e: 1.5 } : { c: 0xff3d8a, r: 0.3, e: 1.5 }, s * (w / 2 + 0.2), 0, q * d * 0.24), S(ball(1.5, 14, 9).scale(0.4, 1, 1), { c: 0x9a9eaa, r: 0.4 }, s * (w / 2 + 0.05), 0, q * d * 0.24)])])] });
+  launcher(stage, 20, pad(stage, { rise: 6, tilt: 0.3, coils: 2, at: 6.6, top: () => [S(rod(9.6, 2, 9.6, 48), { c: 0xb81848, r: 0.2, m: 0.25 }, 0, -0.5, 0), S(rod(9, 0.3, 9, 48), { c: 0xe4dfd2, r: 0.6 }, 0, 0.6, 0), S(ring(9.5, 0.45, 48, 8).rotateX(HALF), CHROME, 0, 0.55, 0), S(ring(4.4, 0.16, 36, 6).rotateX(HALF), { c: 0xff3d8a, r: 0.4, e: GLOW.lamp }, 0, 0.78, 0)] }), (e, { sound, near, pan, burst, race, shake, mine }) => { burst('note', { ...e, y: e.y + 2 }, 16, 12, 9); if (race) { sound.one('drumhead', 0.85 * near, pan, 1); if (mine) shake(0.8); } });
+  stack(stage, 21, 23, { high: 7, long: 19, looks: [TOLEX, { c: 0x2c2436, r: 0.7 }, { c: 0x4a1630, r: 0.6 }], layer: (w, h, d, look, k) => [S(rbox(w, h - 0.12, d - 0.2, 0.7, 2), look), ...[-1, 1].flatMap((s) => [S(rbox(0.3, h - 1.3, d - 2, 0.1, 1), { c: 0x17151d, r: 0.95 }, (s * w) / 2, 0, 0), ...[-1, 1].flatMap((q) => [S(ring(2.3, 0.3, 26, 6).rotateY(HALF), k % 2 ? { c: 0x4ad8ff, r: 0.3, e: GLOW.lamp } : { c: 0xff3d8a, r: 0.3, e: GLOW.lamp }, s * (w / 2 + 0.2), 0, q * d * 0.24), S(ball(1.5, 14, 9).scale(0.4, 1, 1), { c: 0x9a9eaa, r: 0.4 }, s * (w / 2 + 0.05), 0, q * d * 0.24)])])] });
 
   /* ---------- Through things ---------- */
   const of = (k) => T.covers.find((C) => C.kind === k), tuba = of('tuba'), pos = (s, lat, y) => along(T, s, lat, y);

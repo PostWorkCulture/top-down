@@ -5,6 +5,7 @@ import { fbm } from '../noise.js';
 import { spillEdge } from '../track.js';
 import { shape as S, join, picture, range, grid, rbox, ball, rod, tube, slab, TAU, HALF } from '../shapes.js';
 import { along, yaw, stand, arch, vault } from '../arches.js';
+import { GLOW } from '../light.js';
 
 const mix = (a, b, t) => a + (b - a) * t, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), WOOD = { r: 0.8, g: 'wood' }, any = (k, l) => l[((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) * l.length % l.length | 0], jit = (k) => ((Math.sin(k * 78.233) * 43758.5453) % 1 + 1) % 1 - 0.5;
 
@@ -82,7 +83,7 @@ export function wreck(walls) {
   out.push(lean(rod(0.62, H, 0.4, 12), { ...WOOD, c: 0x6b4529 }, H / 2), lean(rod(0.26, 13, 0.26, 8).rotateZ(HALF), { ...WOOD, c: 0x6b4529 }, H * 0.8), lean(rod(1.2, 1.3, 1.45, 16), { ...WOOD, c: 0x8a6540 }, H * 0.94));
   const sail = (flip) => grid(12, 20, (r, c) => { const u = c / 19 - 0.5, v = r / 11, torn = (0.55 + 0.45 * Math.abs(Math.sin(c * 1.9)) * (c % 5 === 2 ? 0.4 : 1)); return [u * (11.4 - v), -v * 7.4 * torn, Math.sin(v * 2.4) * 1.6 + Math.sin(c * 0.8) * 0.25 * v]; }, { flip }), cloth = { c: (x, y) => (Math.floor((y + 40) / 1.9) % 2 ? 0xf2e6cc : 0xc94638), r: 0.95 }; out.push(lean(sail(false), cloth, H * 0.8), lean(sail(true), cloth, H * 0.8));
   // Treasure tucked against the side, just inside
-  const T0 = frame(D)(6, 0, Math.sign((mid[0] - D.x) * Math.sin(D.turn || 0) + (mid[1] - D.z) * Math.cos(D.turn || 0)) * 2.3); out.push(S(rbox(2.4, 1.2, 1.5, 0.15, 2), { ...WOOD, c: 0x7a4a26 }, T0[0], T0[1] + 0.9, T0[2], 0, D.turn), S(rod(0.76, 2.4, 0.76, 16).rotateZ(HALF), { ...WOOD, c: 0x7a4a26 }, T0[0], T0[1] + 1.95, T0[2] + 0.7, -0.5, D.turn), ...range(16, (k) => S(rod(0.24, 0.08, 0.24, 10), { c: 0xffc83a, m: 0.7, r: 0.3, e: 0.15 }, T0[0] + jit(k) * 2.1, T0[1] + 1.5 + jit(k + 9) * 0.3, T0[2] + jit(k + 4) * 1.2, jit(k) * 2, k, 0)));
+  const T0 = frame(D)(6, 0, Math.sign((mid[0] - D.x) * Math.sin(D.turn || 0) + (mid[1] - D.z) * Math.cos(D.turn || 0)) * 2.3); out.push(S(rbox(2.4, 1.2, 1.5, 0.15, 2), { ...WOOD, c: 0x7a4a26 }, T0[0], T0[1] + 0.9, T0[2], 0, D.turn), S(rod(0.76, 2.4, 0.76, 16).rotateZ(HALF), { ...WOOD, c: 0x7a4a26 }, T0[0], T0[1] + 1.95, T0[2] + 0.7, -0.5, D.turn), ...range(16, (k) => S(rod(0.24, 0.08, 0.24, 10), { c: 0xffc83a, m: 0.7, r: 0.3, e: GLOW.inner }, T0[0] + jit(k) * 2.1, T0[1] + 1.5 + jit(k + 9) * 0.3, T0[2] + jit(k + 4) * 1.2, jit(k) * 2, k, 0)));
   return out;
 }
 
@@ -127,7 +128,7 @@ export function redTunnel(T, C) {
   const strata = (x, y, z) => { const q = y * 0.72 + fbm(x * 0.05, z * 0.05, 2, 0, 3) * 3, k = ((q % 4) + 4) % 4; return y > 18 + (fbm(x * 0.16, z * 0.16, 3, 0, 9) - 0.5) * 9 ? (k < 2 ? 0x6d8a2f : 0x7d9638) : k < 1 ? 0xa54a22 : k < 1.9 ? 0xbd6230 : k < 2.5 ? 0x74290f : k < 3.4 ? 0xb35628 : 0xd08a50; };
   const out = [arch(P, C.from, C.to, 1.5, IN, OUT, noise, { c: strata, r: 0.95, g: 'crumb' }, 7)];
   for (let k = 0; k < 26; k++) { const q = k % 2 ? 1 : -1, end = k < 10, s = end ? (k % 4 < 2 ? C.from - 1 - jit(k) * 3 : C.to + 1 + jit(k) * 3) : mix(C.from, C.to, jit(k * 1.7) + 0.5), r = 1 + (jit(k * 2.9) + 0.5) * 2; out.push(stand(T, s, q * ((end ? 15.5 : 20) + jit(k * 5.3) * 5), 0.2, new THREE.IcosahedronGeometry(r, 2).scale(1.2, 0.8, 1), { c: any(k, [0xa54a22, 0xbd6230, 0x8a3a1a]), r: 0.95, g: 'crumb' }, 0, k)); }
-  for (let s = C.from + 5, k = 0; s < C.to - 3; s += 9, k++) for (const q of [-1, 1]) out.push(stand(T, s, q * 9.4, 6.9, rbox(1.5, 0.7, 0.8, 0.2, 2), { c: 0x2c2d33, r: 0.5 }), stand(T, s, q * 9.1, 6.5, ball(0.42, 12, 8), { c: 0xffc46a, e: 3.2 }));
+  for (let s = C.from + 5, k = 0; s < C.to - 3; s += 9, k++) for (const q of [-1, 1]) out.push(stand(T, s, q * 9.4, 6.9, rbox(1.5, 0.7, 0.8, 0.2, 2), { c: 0x2c2d33, r: 0.5 }), stand(T, s, q * 9.1, 6.5, ball(0.42, 12, 8), { c: 0xffc46a, e: GLOW.lamp }));
   return out;
 }
 

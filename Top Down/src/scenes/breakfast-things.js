@@ -2,6 +2,7 @@
 // standing on y = 0, facing the camera (+z).
 import * as THREE from 'three';
 import { shape, join, put, picture, rbox, ball, rod, ring, pill, lathe, curvy, dense, tube, slab, TAU, HALF } from '../shapes.js';
+import { GLOW } from '../light.js';
 
 const K = new THREE.Color(), K2 = new THREE.Color(), soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, blend = (a, b, t) => K.set(a).lerp(K2.set(b), t);
 const S = shape, range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
@@ -24,7 +25,7 @@ export function toasterBody() {
   const out = [S(rbox(60, 26, 33, 7.5, 6), MINT, 0, 16.4, 0), S(rbox(61.4, 2.6, 34.4, 1.2, 3), CHROME, 0, 9.6, 0), S(rbox(58, 5, 31, 2, 3), BLACK, 0, 2.8, 0), S(rbox(51, 1.2, 23, 0.5, 2), CHROME, 0, 29.5, 0)];
   for (const z of [-5.6, 5.6]) out.push(S(rbox(45, 0.9, 6.2, 0.4, 2), { c: 0x0a0a0c, r: 0.9 }, 0, 29.95, z), ...[-1, 1].map((s) => S(rbox(45.6, 1, 0.7, 0.3, 2), CHROME, 0, 30.3, z + s * 3.3)));
   // Lever, dial and a speedy badge
-  out.push(S(rbox(0.8, 15, 3.4, 0.4, 2), BLACK, 30, 17, 0), S(rbox(5.4, 2.6, 8, 1.2, 3), BLACK, 32.4, 22, 0), S(rod(3.7, 1.8, 3.4, 30).rotateX(HALF), CHROME, 19, 17, 17), S(rod(2.7, 2.4, 2.4, 26).rotateX(HALF), BLACK, 19, 17, 17.4), S(rbox(0.6, 2.6, 0.5, 0.2, 2), { c: 0xff8a14, r: 0.4, e: 0.4 }, 19, 18, 18.7));
+  out.push(S(rbox(0.8, 15, 3.4, 0.4, 2), BLACK, 30, 17, 0), S(rbox(5.4, 2.6, 8, 1.2, 3), BLACK, 32.4, 22, 0), S(rod(3.7, 1.8, 3.4, 30).rotateX(HALF), CHROME, 19, 17, 17), S(rod(2.7, 2.4, 2.4, 26).rotateX(HALF), BLACK, 19, 17, 17.4), S(rbox(0.6, 2.6, 0.5, 0.2, 2), { c: 0xff8a14, r: 0.4, e: GLOW.indicator }, 19, 18, 18.7));
   for (let k = 0; k < 3; k++) out.push(S(rbox(22 - k * 6, 1.1, 0.8, 0.4, 2), CHROME, -9 - k * 3, 21 - k * 3.2, 16.6));
   return out;
 }
@@ -52,13 +53,13 @@ function teapot() {
     S(tube([[14, 10, 0], [20, 12, 0], [22.5, 18, 0], [26.4, 23.6, 0]], 2.5, 30, 16), RED), S(ring(2.4, 0.5, 24, 8).rotateY(HALF), CHINA, 26.3, 23.5, 0, 0, 0, -0.7), S(ring(7.6, 1.5, 36, 14, Math.PI * 1.1), RED, -15, 14.4, 0, 0, 0, HALF * 0.9)];
 }
 function honey() {
-  const glass = { c: (x, y) => (y > 12.6 ? 0xf6d18a : y > 11 ? 0xe89a20 : 0xd27a0c), r: 0.08, e: 0.08 };
+  const glass = { c: (x, y) => (y > 12.6 ? 0xf6d18a : y > 11 ? 0xe89a20 : 0xd27a0c), r: 0.08, e: GLOW.inner };
   return [S(lathe([[0, 0], [7.4, 0], [8.8, 1.4], [9.2, 6], [8.6, 11], [6.6, 13.6], [6.4, 15], [6.8, 15.4]], 6 * 10), glass), S(lathe([[0, 18.3], [6.6, 18.3], [7.2, 17.7], [7.2, 14.8], [6.6, 14.6]].reverse(), 48), { c: 0xe9b23a, m: 0.8, r: 0.3 }), S(new THREE.CylinderGeometry(9.25, 9.35, 5.4, 48, 1, true, -1, 2), { c: 0xfbf3df, r: 0.7, g: 'paper' }, 0, 6, 0), S(ball(1.6, 16, 10).scale(1.3, 1, 0.35), { c: 0xffb81c, r: 0.5 }, 0.6, 6.4, 9.4), ...[-0.5, 0.5].map((q) => S(new THREE.BoxGeometry(0.5, 2, 0.7), { c: 0x2a1a0c }, 0.6 + q * 1.4, 6.4, 9.6)), ...[-1, 1].map((q) => S(ball(1, 12, 8).scale(0.8, 1.1, 0.2), { c: 0xcfe6ee, r: 0.3 }, 0.6 + q * 0.9, 8.3, 9.2, 0, 0, -q * 0.5))];
 }
 function jam(red = 0xb0122a) {
   const chk = (x, y, z) => { const a = Math.floor((x + 40) / 1.5) % 2, b = Math.floor((z + 40) / 1.5) % 2; return a && b ? 0xf5f1e6 : a || b ? 0xe58a84 : 0xc8201c; };
   const frill = ball(1, 64, 20), p = frill.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), low = y < 0.25 ? 1.08 + Math.sin(a * 14) * 0.07 : 1; p.setXYZ(i, p.getX(i) * 8 * low, Math.max(-0.28, y) * 3.4, p.getZ(i) * 8 * low); } frill.computeVertexNormals();
-  return [S(lathe([[0, 0], [7, 0], [8, 1], [8.2, 9.6], [7, 11.6], [6.6, 13]], 48), { c: red, r: 0.08, e: 0.05 }), S(frill, { c: chk, r: 0.95 }, 0, 12.7, 0), S(ring(7, 0.45, 40, 8).rotateX(HALF), { c: 0xe9d9a8, r: 0.9 }, 0, 11.7, 0), S(new THREE.CylinderGeometry(8.35, 8.35, 5, 40, 1, true, -0.9, 1.8), { c: 0xfbf3df, r: 0.8, g: 'paper' }, 0, 5.4, 0), S(ball(1.5, 16, 10).scale(1, 1.1, 0.3), { c: 0xd8202a, r: 0.5 }, 0, 5.2, 8.4)];
+  return [S(lathe([[0, 0], [7, 0], [8, 1], [8.2, 9.6], [7, 11.6], [6.6, 13]], 48), { c: red, r: 0.08, e: GLOW.inner }), S(frill, { c: chk, r: 0.95 }, 0, 12.7, 0), S(ring(7, 0.45, 40, 8).rotateX(HALF), { c: 0xe9d9a8, r: 0.9 }, 0, 11.7, 0), S(new THREE.CylinderGeometry(8.35, 8.35, 5, 40, 1, true, -0.9, 1.8), { c: 0xfbf3df, r: 0.8, g: 'paper' }, 0, 5.4, 0), S(ball(1.5, 16, 10).scale(1, 1.1, 0.3), { c: 0xd8202a, r: 0.5 }, 0, 5.2, 8.4)];
 }
 function vase() {
   const out = [S(curvy([[0, 0], [7, 0], [8, 1], [11, 7], [11.4, 13], [8, 20], [5.4, 24], [5.6, 27], [7, 28.6], [6.4, 28.6], [4.8, 26.8], [0, 22]], 90, 110), { ...CHINA, c: (x, y, z) => { const a = Math.atan2(z, x); return y > 26.6 || y < 1.2 ? COBALT : blend(0xf5f1e6, COBALT, Math.max(soft(0.78, 0.97, Math.abs(Math.sin(a * 5 + Math.sin(y * 0.42) * 0.7))) * soft(3.6, 6, y) * soft(18.5, 15.5, y), soft(0.9, 0.3, Math.abs(y - 20.4)))); } })];
@@ -149,7 +150,7 @@ export function catParts() {
   const stripe = (x, y, z) => { const s = Math.sin(Math.abs(x) * 0.9 + z * 0.12 + y * 0.32) + Math.sin(y * 0.8 + z * 0.35); return y < -4 && z > 6 ? 0xfaeedd : s > 0.95 ? 0xb4581a : 0xe8923c; }, F = (c) => ({ c, r: 0.95, g: 'fur' }), PINK = { c: 0xe88a86, r: 0.6 };
   const head = [S(ball(14.5, 56, 40).scale(1.08, 0.92, 0.95), F(stripe)), S(ball(5.4, 30, 20).scale(1.05, 0.8, 0.75), F(0xfdf3e4), -4, -4.6, 11.6), S(ball(5.4, 30, 20).scale(1.05, 0.8, 0.75), F(0xfdf3e4), 4, -4.6, 11.6), S(ball(1.7, 18, 12).scale(1.25, 0.8, 0.8), PINK, 0, -1.6, 15.6)];
   for (const s of [-1, 1]) { const ear = new THREE.ConeGeometry(5.6, 11, 24).scale(1, 1, 0.55), inn = new THREE.ConeGeometry(3.7, 7.6, 20).scale(1, 1, 0.4); head.push(S(ear, F(0xdb8330), s * 9, 14.6, -1, 0, 0, -s * 0.34), S(inn, PINK, s * 8.9, 13.4, 1.4, 0, 0, -s * 0.34)); for (let k = 0; k < 3; k++) head.push(S(tube([[s * 7, -4 + k * 1.3, 13], [s * 15, -4.5 + k * 2.4, 14], [s * 24, -7 + k * 3.8, 11]], 0.13, 10, 4), { c: 0xffffff, r: 0.4 })); }
-  const eye = [S(ball(4.1, 28, 20).scale(1, 1.02, 0.6), { c: 0xb9d84a, r: 0.08, e: 0.12 })], pupil = [S(ball(2.1, 20, 14).scale(0.8, 1.35, 0.4), { c: 0x0a0a0c, r: 0.05 }), S(ball(0.62, 10, 8), { c: 0xffffff, r: 0.2, e: 0.25 }, 0.9, 1.5, 0.75)];
+  const eye = [S(ball(4.1, 28, 20).scale(1, 1.02, 0.6), { c: 0xb9d84a, r: 0.08, e: GLOW.inner })], pupil = [S(ball(2.1, 20, 14).scale(0.8, 1.35, 0.4), { c: 0x0a0a0c, r: 0.05 }), S(ball(0.62, 10, 8), { c: 0xffffff, r: 0.2, e: GLOW.inner }, 0.9, 1.5, 0.75)];
   const body = [S(ball(20, 40, 30).scale(0.92, 1.35, 1), F(stripe), 0, -34, -13)], paw = [S(ball(4.6, 26, 18).scale(1, 0.72, 1.35), F(0xfdf3e4)), S(pill(4, 14, 18).rotateX(HALF), F(0xe8923c), 0, -0.6, -8), ...[-1.6, 1.6].map((x) => S(rbox(0.3, 1.4, 2.4, 0.12, 2), { c: 0xb98a5a, r: 0.9 }, x, 0.9, 5))];
   const tail = [S(tube([[0, -44, -26], [12, -40, -36], [20, -20, -38], [18, 2, -34], [24, 12, -32]], 3.3, 40, 14), F((x, y) => (y > 8 ? 0xfdf3e4 : Math.sin(y * 0.6) > 0.4 ? 0xb4581a : 0xe8923c)))];
   return { head: join(head), eye: join(eye), pupil: join(pupil), body: join(body), paw: join(paw), tail: join(tail) };

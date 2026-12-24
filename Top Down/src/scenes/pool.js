@@ -12,7 +12,7 @@ import * as X from './pool-things.js';
 import * as G from './pool-course.js';
 
 export const look = {
-  background: 0x0b0706, env: 0.4, sunDir: [-0.42, 0.86, -0.3], hemi: [0xbfd2f0, 0x3f6a4a, 0.62], sun: [0xffe3b4, 3.3],
+  background: 0x0b0706, exposure: 1.33, mood: 'lamp', env: 0.4, sunDir: [-0.42, 0.86, -0.3], hemi: [0xbfd2f0, 0x3f6a4a, 0.62], sun: [0xffe3b4, 3.3],
   // Three pools of warm light under the table lamp, a standard lamp by the chair, and dusk everywhere else.
   shade: `float lit = 0.; for (int i = -1; i < 2; i++) { vec2 q = (w.xz - vec2(0., float(i) * 205.)) / vec2(215., 190.); lit += exp(-dot(q, q) * 1.15); }
           vec2 q2 = (w.xz - vec2(4., 458.)) / vec2(175., 115.); float chair = exp(-dot(q2, q2) * 1.1) * smoothstep(-90., -20., w.y), table = min(1.25, lit * 1.02) * smoothstep(-105., 0., w.y);

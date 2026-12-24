@@ -9,6 +9,7 @@ import { tunnel } from '../stage-kit.js';
 import { shape as S, join, put, picture, range, grid, rbox, ball, rod, ring, pill, lathe, tube, TAU, HALF } from '../shapes.js';
 import { MAHOGANY, BRASS, LEATHER, PEARL, outward } from './pool-table.js';
 import { chalk, cueRest } from './pool-things.js';
+import { GLOW } from '../light.js';
 
 const font = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Barlow Condensed", sans-serif`; };
 
@@ -117,7 +118,7 @@ export class PoolParty extends TableParty {
     // Dice cups full of confetti, with the dice beside them
     this.poppers = [[20, 16.4], posts[2]].map(([k, lat]) => { const [x, z] = at(k, lat), lean = z < T.z[LINE] ? 0.42 : -0.3; fixed.push(put([S(lathe([[0, 0], [2.1, 0], [2.3, 0.5], [2.6, 5.6], [2.9, 5.9], [2.5, 6], [2.2, 5.4], [0, 1.4]], 36), { c: (a, b) => (b > 5.5 || Math.abs(b - 1) < 0.35 ? 0xe0ad4a : 0x5c1f12), r: 0.4 })].map((g) => g.rotateX(lean)), x, Y + 0.4, z)); for (const [q, c] of [[-4.4, 0xf4f0e4], [4.2, 0xd8202a]]) fixed.push(put([S(rbox(2, 2, 2, 0.35, 3), { c, r: 0.25 }, 0, 1, 0), ...[[-0.5, -0.5], [0.5, 0.5], [0, 0]].map(([a, b]) => S(rod(0.2, 0.05, 0.2, 10), { c: c === 0xd8202a ? 0xffffff : 0x17171a }, a, 2, b))], x + q, Y, z + 1, q)); this.spots.push({ x, z, r: 6 }); const i = (LINE + k) % T.n; return { x, y: Y + 6, z, side: Math.sign(lat), n: [T.nx[i], T.nz[i]] }; });
     // Bottles of pop
-    const pop = { c: (x, y) => (y > 9.6 ? 0xd8ecd8 : 0x5a2410), r: 0.06, e: 0.05 };
+    const pop = { c: (x, y) => (y > 9.6 ? 0xd8ecd8 : 0x5a2410), r: 0.06, e: GLOW.inner };
     this.bottles = [[-24, 17.5], [-30, 17]].map(([k, lat], n) => { const [x, z] = at(k, lat), g = mesh(join(S(lathe([[0, 0], [2.3, 0], [2.6, 0.5], [2.2, 3.4], [2.6, 7], [1.2, 10.6], [1, 13], [1.3, 13.2], [1.3, 13.8], [0.9, 13.8]], 40), pop), S(new THREE.CylinderGeometry(2.5, 2.4, 2.6, 40, 1, true), { c: [0xc4202c, 0x1d3f7a][n], r: 0.6, g: 'paper' }, 0, 5.4, 0), S(rod(1.45, 0.7, 1.45, 20), BRASS, 0, 14, 0))); g.position.set(x, Y, z); this.spots.push({ x, z, r: 3.4 }); return { g, x, z, wait: 0, pour: 0, ph: n * 2 }; });
     // A gold cup, spitting sparks
     const [cx, cz] = at(34, 18.4); fixed.push(put([S(rbox(6, 2.4, 6, 0.4, 3), { c: 0x2a1712, r: 0.3, g: 'wood' }, 0, 1.2, 0), S(lathe([[0, 2.4], [2.2, 2.4], [2, 3], [0.6, 4], [0.7, 5.4], [2.6, 7], [3.6, 9.6], [3.9, 12], [3.6, 12], [3, 9.4], [0, 8]], 40), { c: 0xf0bc48, m: 0.95, r: 0.16 }), ...[-1, 1].map((s) => S(tube([[s * 3.4, 11, 0], [s * 5.6, 11.2, 0], [s * 5.4, 8.6, 0], [s * 2.9, 7.6, 0]], 0.36, 22, 8), { c: 0xf0bc48, m: 0.95, r: 0.16 })), S(rbox(3.4, 1, 0.2, 0.1, 2), { c: 0xf0bc48, m: 0.9, r: 0.3 }, 0, 1.2, 3)], cx, Y, cz)); this.spark = { x: cx, y: Y + 12.4, z: cz }; this.spots.push({ x: cx, z: cz, r: 6 });

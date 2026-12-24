@@ -4,9 +4,10 @@ import { shape as S, join, put, picture, range, rbox, ball, rod, ring, lathe, tu
 import { Stage, StageParty, wallsOf, plank, under, tunnel, surface, poster, text, rand, land, falling, signal, frameAt } from '../stage-kit.js';
 import { STEEL, DARK, RED, YEL, PINE, OAK, tin, KINDS, SOLIDS, crowd, crowdColors, mouse, props, breaks, bits, claw, handle, blade, jaw } from './workbench-things.js';
 import { launcher, jumpAt } from '../launch.js';
+import { GLOW } from '../light.js';
 
 export const look = {
-  background: 0x2c2018, env: 0.34, sunDir: [-0.42, 0.86, -0.3], hemi: [0xffd9b0, 0x3a4a62, 0.62], sun: [0xffdcae, 3],
+  background: 0x2c2018, mood: 'lamp', env: 0.34, sunDir: [-0.42, 0.86, -0.3], hemi: [0xffd9b0, 0x3a4a62, 0.62], sun: [0xffdcae, 3],
   // One warm lamp over the bench, and cold daylight coming in under the garage door
   shade: `float hi = smoothstep(-30., -6., w.y); vec2 q = w.xz - vec2(20., -70.); float pool = smoothstep(330., 60., length(q * vec2(1.1, .8)));
           vec3 lamp = mix(vec3(.62,.56,.6), vec3(1.16,1.04,.86), pool); float beam = smoothstep(.1, .5, abs(fract((w.x * .8 + w.z) / 130.) - .5)) * smoothstep(420., 60., length(w.xz - vec2(-260., 260.))); vec3 day = mix(vec3(.5,.6,.78), vec3(1.02,1.14,1.3), beam);
@@ -40,7 +41,7 @@ export async function build(ctx) {
 
   stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
   // The lamp's arm reaches in over the bench, and tools hang on the wall behind
-  stage.add([S(tube([[150, 9, -96], [154, 60, -110], [120, 104, -140], [84, 112, -150]], 1.7, 40, 12), { c: 0xff7a1e, r: 0.3 }), S(lathe([[2, 12], [4, 10], [18, -8], [17, -8], [3, 8]], 40), { c: 0xff7a1e, r: 0.3 }, 80, 106, -151, 0, 0, 0.35), S(ball(6, 24, 16), { c: 0xffe2a8, e: 6 }, 78, 99, -151)]);
+  stage.add([S(tube([[150, 9, -96], [154, 60, -110], [120, 104, -140], [84, 112, -150]], 1.7, 40, 12), { c: 0xff7a1e, r: 0.3 }), S(lathe([[2, 12], [4, 10], [18, -8], [17, -8], [3, 8]], 40), { c: 0xff7a1e, r: 0.3 }, 80, 106, -151, 0, 0, 0.35), S(ball(6, 24, 16), { c: 0xffe2a8, e: GLOW.flame }, 78, 99, -151)]);
   stage.add([S(rbox(420, 150, 4, 1, 2), { c: 0x6e4a2a, r: 0.85, g: 'wood' }, 0, 58, -338), ...range(6, (k) => put([S(rbox(3.4, 46, 2.4, 1, 3), k % 2 ? RED : PINE, 0, 0, 0), ...(k % 3 === 0 ? [S(ring(9, 2, 30, 10, TAU * 0.82), STEEL, 0, 32, 0, 0, 0, HALF * 1.2)] : k % 3 === 1 ? [S(rbox(22, 9, 7, 2, 3), STEEL, 0, 26, 0)] : [S(rbox(13, 40, 1.2, 0.4, 2), STEEL, 0, 40, 0)])], -150 + k * 60, 46, -332)).flat()]);
 
   /* ---------- Big air ---------- */
@@ -51,7 +52,7 @@ export async function build(ctx) {
   }
   launcher(stage, 28, (f) => { // a mousetrap the size of the road
     const bar = new THREE.Group(); f.add(bar); bar.position.set(0, 1.1, 2.4); const WIRE = { c: 0xd0d6da, m: 0.9, r: 0.22 };
-    stage.add([S(rbox(20.6, 0.7, 25, 0.3, 2), { c: 0xd8a860, r: 0.7, g: 'wood' }, 0, 0, 12), S(rbox(5.4, 0.5, 4.4, 0.2, 2), { c: 0xffcf2e, r: 0.4, e: 0.2 }, 0, 0.5, 10.5), ...[[-1.4, 9.6, 0.7], [1.2, 11.4, 0.9], [0.4, 9.8, 0.5]].map(([a, b, q]) => S(rod(q, 0.1, q, 16), { c: 0xd89a10, r: 0.6 }, a, 0.78, b)), S(tube(range(120, (k) => { const a = (k / 119) * TAU * 14; return [-8.6 + (k / 119) * 17.2, 1.1 + Math.cos(a) * 0.9, 2.4 + Math.sin(a) * 0.9]; }), 0.24, 300, 6), WIRE), S(ring(6.4, 0.9, 30, 8).rotateX(HALF).scale(1, 0.12, 1), RED, 0, 0.36, 18)], { parent: f });
+    stage.add([S(rbox(20.6, 0.7, 25, 0.3, 2), { c: 0xd8a860, r: 0.7, g: 'wood' }, 0, 0, 12), S(rbox(5.4, 0.5, 4.4, 0.2, 2), { c: 0xffcf2e, r: 0.4, e: GLOW.inner }, 0, 0.5, 10.5), ...[[-1.4, 9.6, 0.7], [1.2, 11.4, 0.9], [0.4, 9.8, 0.5]].map(([a, b, q]) => S(rod(q, 0.1, q, 16), { c: 0xd89a10, r: 0.6 }, a, 0.78, b)), S(tube(range(120, (k) => { const a = (k / 119) * TAU * 14; return [-8.6 + (k / 119) * 17.2, 1.1 + Math.cos(a) * 0.9, 2.4 + Math.sin(a) * 0.9]; }), 0.24, 300, 6), WIRE), S(ring(6.4, 0.9, 30, 8).rotateX(HALF).scale(1, 0.12, 1), RED, 0, 0.36, 18)], { parent: f });
     stage.add([...[-1, 1].map((s) => S(rod(0.42, 19, 0.42, 10).rotateX(HALF), WIRE, s * 9, 0, 9.5)), S(rod(0.5, 18.8, 0.5, 12).rotateZ(HALF), WIRE, 0, 0, 19)], { parent: bar }); let shut = 0;
     const draw = (k, t, dt) => { const L = T.jumps && stage.launchers?.find((q) => q.draw === draw), hot = L && L.t < 0.9; shut += ((hot ? 1 : 0) - shut) * Math.min(1, dt * (hot ? 26 : 5)); bar.rotation.x = -shut * 2.9 - (hot ? Math.max(0, k) * 0.12 : 0); }; draw.always = true; return draw;
   }, (e, { sound, near, pan, burst, race, shake, mine }) => { burst('sawdust', { ...e, y: e.y + 1 }, 16, 12, 6); if (race) { sound.one('mousetrap', 0.85 * near, pan, 1); if (mine) shake(1); } });

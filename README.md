@@ -12,13 +12,15 @@ npm run dev
 
 Then open http://localhost:5189.
 
-`npm test` runs the tests. `npm run build` makes the finished game in `Top Down/dist`.
+`npm test` runs the tests. `npm run build` makes the finished game in `Top Down/dist`. `npm run measure` goes round every track and prints how bright the picture is and how long a frame takes.
 
 ## What is where
 
 - `Top Down/src`: the game
 - `Top Down/test`: the tests
+- `Top Down/tools`: the measuring command
 - `MAPS.md` and `MAPS-NEXT.md`: how each track was planned
+- `LIGHT.md`: the rules for light and glow, which every track follows
 
 ## Put a change online
 

@@ -7,7 +7,7 @@ import { easyParty, folk, bridge, evening, inGap, GOLD } from './warm-kit.js';
 
 const eve = evening('vec3(1.06,1.03,.94)', 'vec3(1.14,.84,.56)'), CREAM = { c: 0xf2e8d0, r: 0.8 }, RED = { c: 0xd8382e, r: 0.35 }, YEL = { c: 0xf2b632, r: 0.5 }, CRUST = { c: 0xc98a46, r: 0.85, g: 'crumb' }, WICKER = { c: 0xb98548, r: 0.9, g: 'wood' }, LEAF = { c: 0x4f9a3a, r: 0.6 }, DARK = { c: 0x1c1a1e, r: 0.3 };
 export const look = {
-  background: 0x8fb86a, env: 0.45, sunDir: [-0.46, 0.82, 0.3], hemi: [0xeaf6ff, 0x9bb06a, 0.95], sun: [0xfff3d6, 2.8], uniforms: eve.U, head: eve.head,
+  background: 0x8fb86a, exposure: 0.69, env: 0.45, sunDir: [-0.46, 0.82, 0.3], hemi: [0xeaf6ff, 0x9bb06a, 0.95], sun: [0xfff3d6, 2.8], uniforms: eve.U, head: eve.head,
   // Soft leaf shadows from a tree near by
   shade: `vec2 s = w.xz - uSunDir.xz / uSunDir.y * w.y; float l = texture2D(uNoise, s * .0042 + vec2(sin(uTime * .3) * .004, 0.)).r * .7 + texture2D(uNoise, s * .013).g * .3; float d = length((s - vec2(-250., -260.)) / vec2(230., 260.)); c *= mix(vec3(1.), vec3(.66,.74,.7), smoothstep(.42, .56, l) * smoothstep(1.25, .8, d)); ${eve.shade}`,
 };

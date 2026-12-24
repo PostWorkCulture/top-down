@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { rng } from './noise.js';
 import { shape as S, join, put, range, rbox, rod, ring, tube, ball, TAU, HALF } from './shapes.js';
 import { frameAt } from './stage-kit.js';
+import { GLOW } from './light.js';
 
 // For scenes that are not built on Stage: the same helpers on a plain group. Call update every frame, and pass on flings and happen
 export const lite = ({ T, group, kit, seed = 3 }) => {
@@ -44,7 +45,7 @@ export function flap(stage, { w = 19, d = 13, shapes, turn = 0.85, y = 0.1, at =
 }
 
 // Columns of water, lava or foam that shoot up each side of the road and out of a grating across it
-export function jet(stage, { look = { c: 0x9fe4ff, r: 0.1, e: 0.4 }, base = { c: 0x59636b, r: 0.4, m: 1 }, high = 24, sides = [-14.6, 14.6], r = 1.6, idle = 0.1, grate = true, at = 5 } = {}) {
+export function jet(stage, { look = { c: 0x9fe4ff, r: 0.1, e: GLOW.indicator }, base = { c: 0x59636b, r: 0.4, m: 1 }, high = 24, sides = [-14.6, 14.6], r = 1.6, idle = 0.1, grate = true, at = 5 } = {}) {
   return (f) => {
     const cols = []; if (grate) stage.add([S(rbox(18.4, 0.5, 7.4, 0.2, 1), base, 0, 0.02, at), ...range(8, (k) => S(rbox(1.2, 0.12, 6, 0.05, 1), { c: 0x14181b, r: 0.8 }, -7.7 + k * 2.2, 0.32, at))], { parent: f });
     for (const s of sides) { stage.add([S(rod(r * 1.5, 2.6, r * 1.9, 24), base, s, 0.9, at), S(ring(r * 1.45, 0.3, 24, 7).rotateX(HALF), base, s, 2.2, at)], { parent: f }); }

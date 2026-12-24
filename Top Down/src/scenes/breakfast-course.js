@@ -6,6 +6,7 @@ import { dishY } from '../wild.js';
 import { shape as S, join, put, picture, range, grid, rbox, ball, rod, ring, pill, lathe, curvy, tube, slab, TAU, HALF } from '../shapes.js';
 import { TableParty } from '../table-party.js';
 import { hoop, orange } from './breakfast-things.js';
+import { GLOW } from '../light.js';
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const CHINA = { c: 0xf5f1e6, r: 0.2, g: 'glaze' }, COBALT = 0x2450a8, STEEL = { c: 0xcfd3da, m: 0.9, r: 0.26, g: 'steel' };
@@ -200,7 +201,7 @@ export class Party extends TableParty {
     // Party poppers aimed over the line
     this.poppers = [[20, -15.4], [13, 14.2]].map(([k, lat]) => { const [x, z] = at(k, lat), lean = lat < 0 ? 0.42 : -0.3; fixed.push(put([S(lathe([[0.9, 0], [1, 0.4], [2.5, 5.4], [2.7, 5.7], [2.3, 5.6], [0, 2]], 36), { c: (a, b, c) => (Math.sin(Math.atan2(c, a) * 4 + b * 1.6) > 0 ? 0xe0402c : 0xf6efe2), r: 0.35 }), S(ring(2.6, 0.22, 36, 8).rotateX(HALF), { c: 0xe0b040, m: 0.8, r: 0.3 }, 0, 5.6, 0)].map((g) => g.rotateX(lean)), x, Y + 0.4, z)); this.spots.push({ x, z, r: 4 }); return { x, y: Y + 6, z, side: Math.sign(lat), n: [T.nx[(LINE + k) % T.n], T.nz[(LINE + k) % T.n]] }; });
     // Fizzy lemonade
-    const glass = { c: (x, y) => (y > 9.4 ? 0xe9f2d8 : 0xffe07a), r: 0.08, e: 0.06 };
+    const glass = { c: (x, y) => (y > 9.4 ? 0xe9f2d8 : 0xffe07a), r: 0.08, e: GLOW.inner };
     this.bottles = [[-22, -17], [-28, -16.4]].map(([k, lat], n) => { const [x, z] = at(k, lat), g = mesh(join(S(lathe([[0, 0], [2.3, 0], [2.6, 0.4], [2.6, 7], [1.2, 10.4], [1.05, 13], [1.3, 13.2], [1.3, 13.8], [0.9, 13.8]], 40), glass), S(new THREE.CylinderGeometry(2.66, 2.66, 3.2, 40, 1, true), { c: [0xe0402c, 0x2c8f5a][n], r: 0.6, g: 'paper' }, 0, 4, 0), S(rod(1.25, 0.9, 1.1, 18), { c: 0xf6efe2, r: 0.4 }, 0, 14.2, 0))); g.position.set(x, Y, z); this.spots.push({ x, z, r: 3.4 }); return { g, x, z, wait: 0, pour: 0, ph: n * 2 }; });
     // A cupcake with a sparkler
     const [cx, cz] = at(32, -17.6); fixed.push(put([S(lathe([[0, 0], [3.6, 0], [5, 5], [4.6, 5]], 40), { c: (a, b, c) => (Math.sin(Math.atan2(c, a) * 20) > 0 ? 0xe86a96 : 0xf5bcd0), r: 0.7 }), ...range(4, (k) => S(ring(3.7 - k * 1.05, 1.25 - k * 0.12, 40, 12).rotateX(HALF), { c: 0xfff3dc, r: 0.4 }, 0, 5.6 + k * 1.35, 0)), ...range(16, (k) => S(pill(0.17, 0.6, 6).rotateZ(k), { c: [0xe0202a, 0x2c6fb0, 0xffc21e, 0x2c8f5a][k % 4], r: 0.4 }, Math.cos(k * 2.4) * (4 - (k % 4) * 0.95), 6.8 + (k % 4) * 1.35, Math.sin(k * 2.4) * (4 - (k % 4) * 0.95))), S(rod(0.12, 7, 0.12, 8), { c: 0x8a8d94, m: 0.6, r: 0.4 }, 0, 13, 0)], cx, Y, cz)); this.spark = { x: cx, y: Y + 16.4, z: cz }; this.spots.push({ x: cx, z: cz, r: 6 });

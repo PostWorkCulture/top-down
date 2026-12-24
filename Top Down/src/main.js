@@ -19,6 +19,7 @@ import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
+import { ownLight, halo } from './light.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
@@ -75,12 +76,13 @@ async function boot() {
   document.body.style.background = `#${L0.background.toString(16).padStart(6, '0')}`;
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = L0.exposure ?? 1; // one measured exposure for each track: see light.js
   renderer.shadowMap.autoUpdate = false;
   let dpr = 1, level = 0;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(L0.background);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false;
+  const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(); scene.environment = pm.fromScene(room, 0.04).texture; pm.dispose(); room.dispose(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false;
+  ownLight(); // the rules for glow (light.js) start here: after the room that things reflect, whose lamps are far brighter than anything on a track
   const camera = new THREE.PerspectiveCamera(35, 1, 8, 420);
   const sunDir = new THREE.Vector3(...L0.sunDir).normalize();
   const uniforms = { uTime: { value: 0 }, uSun: { value: sunDir }, uWake: { value: null }, uWakeBox: { value: new THREE.Vector4() } };
@@ -116,7 +118,7 @@ async function boot() {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
   const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry });
   composer.addPass(world);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); halo(bloom); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, uBoost: { value: 0 } },
@@ -371,7 +373,7 @@ async function boot() {
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, get level() { return level; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, get level() { return level; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.
@@ -388,7 +390,7 @@ async function boot() {
   if (params.has('level')) setLevel(+params.get('level')); else if (settings.graphics !== 'auto') setLevel(FIXED[settings.graphics]); else for (let n = 0; n < LEVELS.length; n++) { setLevel(n); const ms = time(); (stats.bench ||= []).push(+ms.toFixed(1)); if (ms < (touch ? 20 : 7.8)) break; }
   draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare();
   if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
-  requestAnimationFrame((t) => { last = t; frame(t); });
+  window.__game.ready = true; requestAnimationFrame((t) => { last = t; frame(t); });
 }
 
 boot().catch((e) => { console.error(e); $('loading-text').textContent = `The game could not start: ${e.message}. Try updating your browser or turning on hardware acceleration.`; });

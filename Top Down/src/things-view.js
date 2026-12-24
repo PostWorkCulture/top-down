@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { spot } from './things.js';
 import { sampleOf } from './track.js';
+import { GLOW } from './light.js';
 
 export const HALF = Math.PI / 2;
 const rand = (a, b) => a + Math.random() * (b - a), any = (l) => l[(Math.random() * l.length) | 0];
@@ -234,7 +235,7 @@ export class ThingsView {
     if (th.train) {
       const R = th.train, f = R.front(), warn = R.warning, d = Math.hypot(R.x - focus.x, R.z - focus.z);
       this.carsOf.forEach((m, k) => { const x = f - 4.4 - k * 8.7; m.position.x = x; m.position.y = Math.sin(t * 19 + k) * 0.03; m.visible = R.running && Math.abs(x) < R.D.reach + 6.4; });
-      for (const [m, s] of this.lamps) m.material.color.setHex(warn && Math.sin(t * 9) * s > 0 ? 0xffffff : 0x401010).multiply(COL.setRGB(4, 0.25, 0.15));
+      for (const [m, s] of this.lamps) m.material.color.setHex(warn && Math.sin(t * 9) * s > 0 ? 0xffffff : 0x401010).multiply(COL.setRGB(GLOW.flame, 0.16, 0.1));
       if (d < 85) { N.bell = warn ? 1 - d / 85 : 0; if (R.running) { const x = Math.max(-R.D.reach, Math.min(R.D.reach, f)); N.train = Math.max(0, 1 - Math.hypot(R.x + R.ax * x - focus.x, R.z + R.az * x - focus.z) / 80); if (Math.abs(f - 1.1) < R.D.reach && Math.random() < dt * 22) fx.emit('smoke', R.x + R.ax * (f - 1.1), R.y + 4.8, R.z + R.az * (f - 1.1), R.ax * 6, 3, R.az * 6); } }
     }
     if (th.boulder) {

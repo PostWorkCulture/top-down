@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { shape as S, join, put, range, rbox, ball, rod, ring, pill, lathe, curvy, tube, slab, grid, TAU, HALF } from '../shapes.js';
 import { people, arms, face } from '../stage-kit.js';
+import { GLOW } from '../light.js';
 
 export const PINK = { c: 0xff8fb8, r: 0.38 }, CREAM = { c: 0xf2e6d0, r: 0.5 }, WHITE = { c: 0xe2ded8, r: 0.4 }, CHOC = { c: 0x4a2416, r: 0.34 }, SPONGE = { c: 0xe8b765, r: 0.95, g: 'crumb' }, JAM = { c: 0xc4142c, r: 0.16 }, WAFER = { c: 0xf0a9b8, r: 0.8, g: 'crumb' }, MINT = { c: 0x6fd6bc, r: 0.4 }, GOLD = { c: 0xf2b63a, m: 0.9, r: 0.26 }, SILVER = { c: 0xd4dae2, m: 0.92, r: 0.2 }, INKY = { c: 0x1b1620, r: 0.3 }, BLUE = { c: 0x4a9ae8, r: 0.4 }, LEMON = { c: 0xffd95a, r: 0.4 }, PAPERY = { c: 0xe8e4dc, r: 0.8, g: 'paper' };
 export const HUES = [0xff5d8f, 0xffc93a, 0x3fc8b4, 0x5a9cff, 0xb07aff, 0xff8a4a];
-export const glow = (c, e = 1.6) => ({ c, r: 0.5, e });
+export const glow = (c, e = GLOW.lamp) => ({ c, r: 0.5, e });
 // Two colours twisted round anything standing up
 export const barber = (a, b, k = 0.8, r = 0.3) => ({ c: (x, y, z) => (Math.sin(y * k + Math.atan2(z, x)) > 0 ? a : b), r });
 export const starShape = (R, r, n = 5) => range(n * 2, (k) => { const a = (k / (n * 2)) * TAU + HALF, q = k % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q]; });
@@ -41,7 +42,7 @@ export const breaks = { cupcakes: [12, [0xff8fb8, 0xe8b765, 0xf2e6d0, 0x7ae0c4],
 
 /* ---------- Candles, hats, jelly ---------- */
 const TWIST = [[0xff5d8f, 0xfff0e4], [0x3f9ef0, 0xfff0e4], [0xffb52e, 0xfff0e4], [0x35c4a4, 0xfff0e4], [0xa06ff0, 0xfff0e4]];
-export const wax = (r, h, k = 0) => { const [a, b] = TWIST[k % 5]; return [S(new THREE.CylinderGeometry(r * 0.94, r, h, 22, 26), barber(a, b, 1.1, 0.32), 0, h / 2, 0), S(ball(r * 0.95, 20, 8).scale(1, 0.24, 1), { c: a, r: 0.25, e: 0.35 }, 0, h, 0), ...range(5, (q) => S(pill(r * 0.17, r * (0.5 + ((q * 7 + k) % 4) * 0.4), 8), { c: a, r: 0.25, e: 0.2 }, Math.cos(q * 1.3 + k) * r * 0.93, h - r * (0.45 + ((q * 7 + k) % 4) * 0.2), Math.sin(q * 1.3 + k) * r * 0.93)), S(rod(r * 0.09, r * 0.8, r * 0.07, 6), INKY, 0, h + r * 0.45, 0)]; };
+export const wax = (r, h, k = 0) => { const [a, b] = TWIST[k % 5]; return [S(new THREE.CylinderGeometry(r * 0.94, r, h, 22, 26), barber(a, b, 1.1, 0.32), 0, h / 2, 0), S(ball(r * 0.95, 20, 8).scale(1, 0.24, 1), { c: a, r: 0.25, e: GLOW.indicator }, 0, h, 0), ...range(5, (q) => S(pill(r * 0.17, r * (0.5 + ((q * 7 + k) % 4) * 0.4), 8), { c: a, r: 0.25, e: GLOW.inner }, Math.cos(q * 1.3 + k) * r * 0.93, h - r * (0.45 + ((q * 7 + k) % 4) * 0.2), Math.sin(q * 1.3 + k) * r * 0.93)), S(rod(r * 0.09, r * 0.8, r * 0.07, 6), INKY, 0, h + r * 0.45, 0)]; };
 export const holder = (r) => [S(lathe([[0, 0], [r * 1.7, 0], [r * 1.75, 0.4], [r * 1.25, 1.1], [r * 1.12, 2.4], [0, 2.4]], 24), { c: 0xfff0e4, r: 0.4, g: 'sugar' }), ...range(8, (k) => put([kiss(r * 0.5, r * 0.62, k % 2 ? PINK : { c: 0xf6ecdc, r: 0.4 }, 5, 6)], Math.cos((k / 8) * TAU) * r * 1.65, 0, Math.sin((k / 8) * TAU) * r * 1.65)).flat()];
 export const partyHat = (r, h, k = 0) => { const [a, b] = [[0xff5d8f, 0xffd95a], [0x3f8ef0, 0xffffff], [0x35c4a4, 0xff8f5a]][k % 3]; return [S(new THREE.CylinderGeometry(0.2, r, h, 34, 18), { c: (x, y, z) => { const t = Math.atan2(z, x) / TAU + y / h * 0.4; return ((t * 10) % 1 + 1) % 1 < 0.5 ? a : b; }, r: 0.35 }, 0, h / 2, 0), ...range(12, (q) => S(new THREE.IcosahedronGeometry(r * 0.17, 1), { c: b, r: 1, g: 'fur' }, Math.cos((q / 12) * TAU) * r, r * 0.12, Math.sin((q / 12) * TAU) * r)), S(new THREE.IcosahedronGeometry(r * 0.3, 2), { c: a, r: 1, g: 'fur' }, 0, h, 0)]; };
 // A jelly turned out of a fluted mould, about 1 across the bottom and 1 high
