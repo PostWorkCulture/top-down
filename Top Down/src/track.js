@@ -158,6 +158,7 @@ export function buildTrack(map, shapeOnly = false) {
   }
   // Rows of BMX jumps: [where, which ones, size] (see bmx.js)
   T.lump = new Uint8Array(n); T.pop = new Float32Array(n); T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
+  cambers(T, map.camber || []);
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
     if (T.gap[b] && !T.gap[i]) T.slope[i] = (T.y[i] - T.y[a]) / step;
@@ -208,7 +209,8 @@ export function buildRacingLine(T) {
     let dh = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
     dh = Math.abs(Math.atan2(Math.sin(dh), Math.cos(dh)));
     const k = dh / Math.max(1, Math.hypot(c[0] - a[0], c[1] - a[1]) / 2);
-    v[i] = Math.min(T.cap ? T.cap[i] : 56, Math.sqrt(62 / Math.max(k, 1e-3)));
+    const lean = T.lean ? -T.lean[i] * Math.sign(T.k[i]) * LEAN_GRIP : 0; // road that leans into the bend can be taken faster, and the other way slower
+    v[i] = Math.min(T.cap ? T.cap[i] : 56, Math.sqrt(Math.max(34, 62 + lean) / Math.max(k, 1e-3)));
   }
   for (let pass = 0; pass < 2; pass++) {
     for (let i = n - 1; i >= 0; i--) {
@@ -217,6 +219,22 @@ export function buildRacingLine(T) {
     }
   }
   T.speed = v;
+}
+
+// Cambers: stretches where the whole road leans to one side. In a map file: camber: [[from, to, how much]]. How much is the
+// height gained for every step across: 0.2 is gentle, 0.3 steep. Above 0 the right side is the high one, below 0 the left.
+// The low edge never sinks into the ground: on the flat the whole road rises with the high side, and up on a hill it leans about its middle. It eases in and out, and never leans near a jump, open ground
+// or a row of bumps, as cars leave and land by the middle of the road. T.lean: how much, for every sample. T.high: height across it.
+export const CAMBER_EASE = 40, LEAN_GRIP = 45;
+function cambers(T, list) {
+  const { n } = T; T.lean = new Float32Array(n); T.high = function (i, lat) { return this.y[i] + this.lean[i] * lat; };
+  for (const [u0, u1, much] of list) {
+    const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n, ease = Math.min(CAMBER_EASE / T.step, len / 2);
+    for (let k = 0; k <= len; k++) {
+      const i = (a + k) % n, f = Math.min(1, k / ease, (len - k) / ease), s = much * f * f * (3 - 2 * f); if (T.gap[i] || T.wild[i] || T.lump?.[i]) continue;
+      T.lean[i] = s; T.y[i] += Math.abs(s) * 12.6 * (1 - Math.min(1, (T.lift?.[i] || 0) / 8)); if (T.fill) T.fill[i] = 1;
+    }
+  }
 }
 
 // How the road rises and falls round the lap, on top of the heights of its points: heights: [[where, how high], ...] in the

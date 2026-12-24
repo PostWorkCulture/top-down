@@ -15,7 +15,7 @@ export function layoutView(T, uniforms) {
   if (T.spec.reverse) {
     const tex = arrowTexture(), plain = (i) => { for (let k = -4; k < 14; k++) { const j = T.next(i, k); if (T.surf[j] !== 'tarmac' || T.gap[j] || T.wild[j] || T.closed[j] || T.limit[j] < 9) return false; } return true; };
     for (const at of [14, ...T.marks.map((m) => m.at)]) if (plain(at)) root.add(decal(T, at, 9, 6, tex));
-    const at = [], put = (i, lat) => { for (const [k, o] of [[0, -1.7], [0, 1.7], [1, -1.7], [1, 1.7], [1, -1.7], [0, 1.7]]) { const j = (i + k + T.n) % T.n; at.push(T.x[j] + T.nx[j] * (lat + o), T.y[j] + 0.05, T.z[j] + T.nz[j] * (lat + o)); } };
+    const at = [], put = (i, lat) => { for (const [k, o] of [[0, -1.7], [0, 1.7], [1, -1.7], [1, 1.7], [1, -1.7], [0, 1.7]]) { const j = (i + k + T.n) % T.n; at.push(T.x[j] + T.nx[j] * (lat + o), T.high(j, lat + o) + 0.05, T.z[j] + T.nz[j] * (lat + o)); } };
     for (let slot = 0; slot < 9; slot++) put(-5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3 + 3, slot % 2 ? 3.6 : -3.6);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.receiveShadow = true; root.add(m);
   }
@@ -30,7 +30,7 @@ function barriers(T, root) {
     let j = i, x = 1e9, z = 1e9;
     for (let k = 0; k < T.n && has.has(j * 2 + bit); k++) {
       const o = s * (T.limit[j] + 0.75), px = T.x[j] + T.nx[j] * o, pz = T.z[j] + T.nz[j] * o;
-      if (Math.hypot(px - x, pz - z) >= SPACE - 0.45) { spots.push([px, T.y[j], pz, Math.atan2(T.tz[j], T.tx[j]), Math.atan(T.slope[j])]); x = px; z = pz; }
+      if (Math.hypot(px - x, pz - z) >= SPACE - 0.45) { spots.push([px, T.high(j, o), pz, Math.atan2(T.tz[j], T.tx[j]), Math.atan(T.slope[j])]); x = px; z = pz; }
       const q = j < T.n ? (j + 1) % T.n : j + 1; if (T.path[q] !== T.path[j]) break; j = q;
     }
   }

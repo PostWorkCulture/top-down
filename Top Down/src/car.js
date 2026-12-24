@@ -212,7 +212,7 @@ export class Fleet {
     M.lift += ((burn ? S.wheelie * Math.min(1, c.boost * 2.4) : 0) - M.lift) * Math.min(1, dt * (burn ? 9 : 5));
     const z = (c.size || 1) * (c.sizeT > 0 && c.sizeT < 1.3 ? 1 + 0.08 * Math.sin(c.sizeT * 30) : 1), flat = Math.min(1, (c.flat || 0) * 4); root.scale.set(SIZE * z * (1 + flat * 0.25), SIZE * z * (1 - flat * 0.75), SIZE * z * (1 + flat * 0.35)); // tiny, huge or squashed flat: see size.js
     const rear = S.wheels[1].x * SIZE * z, idle = S.shake * Math.max(0, 1 - Math.abs(c.speed) / 14);
-    root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set(c.roll || 0, -c.h + (c.whirl || 0), c.pitch + M.lift);
+    root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0), -c.h + (c.whirl || 0), c.pitch + M.lift);
     if (c.roll) { const up = 0.85 * z, a = -c.h + (c.whirl || 0), s = Math.sin(c.roll); root.position.x -= up * s * Math.sin(a); root.position.z -= up * s * Math.cos(a); root.position.y += up * (1 - Math.cos(c.roll)) + 0.5 * Math.abs(s); } // rolls about its middle, clear of the ground
     body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
     body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);

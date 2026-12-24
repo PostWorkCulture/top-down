@@ -7,16 +7,15 @@ const RED = C(0xe0202a), WHITE = C(0xd9d6cf), LINE = C(0xb4b4b2), CAP = C(0x9293
 // Collects strips that run along the track between two cross-section points.
 class Strips {
   constructor(T) { this.T = T; this.p = []; this.nrm = []; this.c = []; this.uv = []; this.idx = []; this.dust = []; }
-  point(i, o, h) { const T = this.T; if (Math.abs(o) > 7.25) o += Math.sign(o) * T.wide[i]; /* the edges move out where the road is wider */ return [T.x[i] + T.nx[i] * o, T.y[i] + h, T.z[i] + T.nz[i] * o]; }
+  point(i, o, h) { const T = this.T; if (Math.abs(o) > 7.25) o += Math.sign(o) * T.wide[i]; /* the edges move out where the road is wider */ return [T.x[i] + T.nx[i] * o, T.y[i] + h + T.lean[i] * o, T.z[i] + T.nz[i] * o]; }
   add(from, len, o1, h1, o2, h2, color, uv) {
     const T = this.T;
-    // Outward normal of the cross-section, tilted with the slope.
-    const l = Math.hypot(o2 - o1, h2 - h1) || 1, a = -(h2 - h1) / l, b = (o2 - o1) / l;
+    // Each point gets the outward normal of the cross-section, tilted with the slope.
     for (let k = 0; k < len; k++) {
       const i = from >= T.n ? from + k : (from + k) % T.n, j = from >= T.n ? i + 1 : (i + 1) % T.n, base = this.p.length / 3;
       for (const [q, o, h] of [[i, o1, h1], [i, o2, h2], [j, o1, h1], [j, o2, h2]]) {
         this.p.push(...this.point(q, o, h));
-        const s = T.slope[q];
+        const s = T.slope[q], rise = h2 - h1 + T.lean[q] * (o2 - o1), l = Math.hypot(o2 - o1, rise) || 1, a = -rise / l, b = (o2 - o1) / l;
         this.nrm.push(T.nx[q] * a - T.tx[q] * s * b, b, T.nz[q] * a - T.tz[q] * s * b);
         const col = color(q, k, o === o1 && h === h1 ? 0 : 1); this.c.push(col.r, col.g, col.b);
         if (uv) uv(this.uv, q === i ? k : k + 1, o); else this.uv.push(q === i ? k : k + 1, o);

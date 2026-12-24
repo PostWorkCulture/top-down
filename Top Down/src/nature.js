@@ -134,7 +134,7 @@ function buildProps(T, terrain, g, r, crowded) {
   const tyres = [], T2 = (x, y, z) => tyres.push({ x, y, z, r: r() * 3, rx: Math.PI / 2 + (r() - 0.5) * 0.16, s: 0.95 + r() * 0.12 });
   for (const [s, len] of runs(T, (i) => T.edge[i] === 'tyres')) for (const side of [-1, 1]) for (let k = 0; k < len; k += 1.75) {
     const i = (s + Math.floor(k)) % T.n; if (T.cut[i] & (side > 0 ? 2 : 1)) continue; const o = (10.5 + r() * 0.25) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o;
-    for (let h = 0; h < 2; h++) T2(x + (r() - 0.5) * 0.2, T.y[i] + 0.15 + h * 0.62, z + (r() - 0.5) * 0.2);
+    for (let h = 0; h < 2; h++) T2(x + (r() - 0.5) * 0.2, T.high(i, o) + 0.15 + h * 0.62, z + (r() - 0.5) * 0.2);
   }
   for (const J of T.jumps) for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
     if (at >= T.n && T.bridge[at]) continue; const i = T.next(at, dir * (1 + k * 1.9 | 0)), o = (at < T.n ? 8.8 : 5.3) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o;

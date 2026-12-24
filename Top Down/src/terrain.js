@@ -63,7 +63,7 @@ export class Terrain {
       const snowW = ws ? wSnow / ws : 0, sandW = ws ? wSand / ws : 0;
       if (ig >= 0 && ws > 0) {
         const tar = T.surf[ig] === 'tarmac';
-        const roadH = T.y[ig] - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
+        const leant = T.lean[ig] ? T.lean[ig] * Math.max(-12.6, Math.min(12.6, (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig])) - Math.abs(T.lean[ig]) : 0, roadH = T.y[ig] + leant - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
         const wide = wh / ws + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
         const inner = tar ? 12 : 14;
         h = lerp(roadH, wide, smooth(inner, inner + 16, dg));

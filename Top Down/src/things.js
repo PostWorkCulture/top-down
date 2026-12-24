@@ -146,7 +146,7 @@ export class Things {
     const T = (this.T = play.T), M = T.map; this.play = play; this.solid = [];
     this.props = (M.smash || []).flatMap((S) => Array.from({ length: S.n || 1 }, (_, k) => {
       const i = T.next(spot(T, S), Math.round(k * (S.gap || 3))), lat = S.lat;
-      return { kind: S.kind, i, lat, x: T.x[i] + T.nx[i] * lat, y: T.wild[i] ? T.lay(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : T.y[i], z: T.z[i] + T.nz[i] * lat, h: Math.atan2(T.tz[i], T.tx[i]) + (K0(S.kind) || S.kind === 'stall' ? 0 : (k * 1.7) % 0.7 - 0.35), side: Math.sign(lat) || 1, t: 0 };
+      return { kind: S.kind, i, lat, x: T.x[i] + T.nx[i] * lat, y: T.wild[i] ? T.lay(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : T.high(i, lat), z: T.z[i] + T.nz[i] * lat, h: Math.atan2(T.tz[i], T.tx[i]) + (K0(S.kind) || S.kind === 'stall' ? 0 : (k * 1.7) % 0.7 - 0.35), side: Math.sign(lat) || 1, t: 0 };
     }));
     this.cow = M.cow ? { i: spot(T, M.cow), t: 0, lat: 0, x: 0, y: 0, z: 0, h: 0, moo: 0 } : null;
     this.train = M.train ? new Train(T, M.train) : null; this.boulder = M.boulder ? new Boulder(T, M.boulder, play) : null; this.tree = M.tree ? new Tree(T, M.tree) : null; this.toaster = M.toaster ? new Toaster(T, M.toaster) : null;

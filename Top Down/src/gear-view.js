@@ -22,7 +22,7 @@ function flip(g) { const p = g.attributes, n = p.position.count; for (const k of
 // L: half its length, H: half its width
 export function strip(T, at, lat, L, H, uniforms, color = 'vec3(1.5,.42,.03)') {
   const pos = [], uv = [], idx = [], N = Math.round(L * 2);
-  for (let k = 0; k <= N; k++) for (const s of [-1, 1]) { const i = T.next(at, k - (N >> 1)), l = lat + s * H, x = T.x[i] + T.nx[i] * l, z = T.z[i] + T.nz[i] * l; const y = T.wild[i] ? T.lay(x, z) : T.y[i]; pos.push(x, (y > -Infinity ? y : T.y[i]) + 0.07, z); uv.push(k / N, s * 0.5 + 0.5); }
+  for (let k = 0; k <= N; k++) for (const s of [-1, 1]) { const i = T.next(at, k - (N >> 1)), l = lat + s * H, x = T.x[i] + T.nx[i] * l, z = T.z[i] + T.nz[i] * l; const y = T.wild[i] ? T.lay(x, z) : T.high(i, l); pos.push(x, (y > -Infinity ? y : T.y[i]) + 0.07, z); uv.push(k / N, s * 0.5 + 0.5); }
   for (let k = 0; k < N; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 2, k * 2 + 1, k * 2 + 3);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -61,7 +61,7 @@ export class GearView {
           float pool = smoothstep(.62, 0., d) * .34 * (1. - uPop);
           gl_FragColor = vec4(uC * uC * (band * dash * 2.1 + pool) * uOn * (1. - uPop * uPop), 1.); }`,
       }));
-      ring.position.y = 0.09; ring.renderOrder = 3; at.rotation.order = 'YZX'; at.rotation.set(0, -Math.atan2(T.tz[b.i], T.tx[b.i]), Math.atan(T.slope[b.i])); at.position.set(b.x, b.y, b.z); at.add(ring);
+      ring.position.y = 0.09; ring.renderOrder = 3; at.rotation.order = 'YZX'; at.rotation.set(-Math.atan(T.lean[b.i]), -Math.atan2(T.tz[b.i], T.tx[b.i]), Math.atan(T.slope[b.i])); at.position.set(b.x, b.y, b.z); at.add(ring);
       coin.position.set(b.x, b.y, b.z); coin.rotation.order = 'XYZ'; this.root.add(at, coin);
       return { b, coin, ring: ring.material.uniforms, size: 1, v: 0, gone: 9, had: true };
     });

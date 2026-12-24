@@ -131,7 +131,7 @@ export class ThingsView {
   solid(geo, mat = this.mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; this.root.add(m); return m; }
   inst(geo, n) { const m = new THREE.InstancedMesh(geo, this.mat, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(m); return m; }
   // Matrix for something standing on the road, following its slope
-  on(i, lat = 0, up = 0, T = this.T) { return new THREE.Matrix4().compose(new THREE.Vector3(T.x[i] + T.nx[i] * lat, T.y[i] + up, T.z[i] + T.nz[i] * lat), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]), 'YZX')), new THREE.Vector3(1, 1, 1)); }
+  on(i, lat = 0, up = 0, T = this.T) { return new THREE.Matrix4().compose(new THREE.Vector3(T.x[i] + T.nx[i] * lat, T.high(i, lat) + up, T.z[i] + T.nz[i] * lat), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan(T.lean[i]), -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]), 'YZX')), new THREE.Vector3(1, 1, 1)); }
 
   buildRailway(D) {
     const R = this.th.train, L = D.reach + 9, P = [], S = 0.85; this.rail = new THREE.Group(); this.rail.position.set(R.x, R.y, R.z); this.rail.rotation.y = -Math.atan2(R.az, R.ax); this.root.add(this.rail);

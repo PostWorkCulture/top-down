@@ -63,6 +63,7 @@ export default {
   bmx: [[4.98, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[-158.9, 201.5, 0.74, 'table', 0.8], [-184.1, 112.2, 1.5, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xdcc088, 0xb0905a], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
+  camber: [[21.12, 23.13, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   wide: [[4.55, 6.3, 3.2]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.2, lat: 4 }, { u: 6.27, lat: -4 }, { u: 13.2, lat: -4 }, { u: 18.3, lat: -6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.82 }, { route: 0, at: 0.26 }, { route: 1, at: 0.6 }],
   boosts: [{ u: 1.35, lat: 5 }, { u: 9.6, lat: -5 }, { route: 0, at: 0.62, lat: 2.3 }],

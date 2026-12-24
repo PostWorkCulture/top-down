@@ -32,7 +32,7 @@ export class Play {
       const behind = !brave || (!T.bridge[i] && k % 5 < (hard ? 3 : 2));
       const lat = s * (behind ? lim + rand(2.7, 6.2) : rand(hard ? 7.5 : 7.2, lim - 0.5));
       const x = T.x[i] + T.nx[i] * lat, z = T.z[i] + T.nz[i] * lat;
-      people.push({ behind, i, hx: x, hz: z, hy: T.y[i], hh: Math.atan2(T.z[i] - z, T.x[i] - x) + rand(-0.35, 0.35) });
+      people.push({ behind, i, hx: x, hz: z, hy: T.high(i, lat), hh: Math.atan2(T.z[i] - z, T.x[i] - x) + rand(-0.35, 0.35) });
     }
     this.groups.push({ x: T.x[c], y: T.y[c], z: T.z[c], people, busy: false, near: 0 });
   }
@@ -42,7 +42,7 @@ export class Play {
     const T = this.T, c = spot(T, H), people = [];
     for (let k = 0; k < H.n; k++) {
       const i = T.next(c, Math.round(rand(-H.spread, H.spread))), w = T.limit[i] - 1.2, lat = (k % 2 ? 1 : -1) * rand(w * 0.8, w);
-      people.push({ kind: H.kind, behind: false, i, hx: T.x[i] + T.nx[i] * lat, hz: T.z[i] + T.nz[i] * lat, hy: T.y[i], hh: rand(-3, 3) });
+      people.push({ kind: H.kind, behind: false, i, hx: T.x[i] + T.nx[i] * lat, hz: T.z[i] + T.nz[i] * lat, hy: T.high(i, lat), hh: rand(-3, 3) });
     }
     this.groups.push({ kind: H.kind, x: T.x[c], y: T.y[c], z: T.z[c], people, busy: false, near: 0 });
   }
@@ -65,12 +65,12 @@ export class Play {
   // Height underfoot at a point, including walking over the top of the walls.
   floor(x, z, p) {
     const T = this.T, i = (p.i = locate(T, x, z, p.i)); if (T.wild[i]) return Math.max(-999, T.lay(x, z));
-    const lat = Math.abs((x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i]);
+    const across = (x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i], lat = Math.abs(across), road = T.high(i, Math.max(-12.6, Math.min(12.6, across)));
     const hard = T.edge[i] === 'wall' || T.edge[i] === 'tyres';
-    if (hard && lat > 9.8 && lat < 11.2) return T.y[i] + 1.55;
+    if (hard && lat > 9.8 && lat < 11.2) return road + 1.55;
     const sea = T.dry ? -999 : -0.5;
     if (this.ground && T.bridge[i] && lat > T.limit[i] + 2.2 && !T.cut[i]) return Math.max(sea, this.ground(x, z)); // over the side
-    if (!this.ground || T.bridge[i] || (hard && lat <= 9.8 + T.wide[i]) || T.surf[i] === 'tarmac' && lat <= T.limit[i]) return T.y[i];
+    if (!this.ground || T.bridge[i] || (hard && lat <= 9.8 + T.wide[i]) || T.surf[i] === 'tarmac' && lat <= T.limit[i]) return road;
     return Math.max(sea, this.ground(x, z));
   }
 
@@ -117,7 +117,7 @@ export class Play {
   spill(c) {
     const x = c.x - Math.cos(c.h) * 4.4, z = c.z - Math.sin(c.h) * 4.4, T = this.T, i = locate(T, x, z, c.i);
     const lat = (x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i];
-    const s = { id: ++this.ids, owner: c.id, x, z, i, lat, y: T.wild[i] ? T.lay(x, z) : T.y[i], age: 0, hits: 0 };
+    const s = { id: ++this.ids, owner: c.id, x, z, i, lat, y: T.wild[i] ? T.lay(x, z) : T.high(i, lat), age: 0, hits: 0 };
     this.slicks.push(s); if (this.slicks.length > PLAY.slickMax) this.slicks.shift();
     this.emit('oil', s, { car: c.id });
   }

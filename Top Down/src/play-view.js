@@ -88,7 +88,7 @@ export class PlayView {
     this.slicks.forEach((m, k) => {
       const s = this.play.slicks[k]; m.visible = !!s; if (!s) return;
       const i = s.i, u = m.material.uniforms;
-      m.position.set(s.x, s.y + 0.09, s.z); m.rotation.set(0, -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]));
+      m.position.set(s.x, s.y + 0.09, s.z); m.rotation.order = 'YZX'; m.rotation.set(-Math.atan(T.wild[i] ? 0 : T.lean[i]), -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]));
       u.uSeed.value = (s.id * 0.37) % 1; u.uFade.value = Math.min(1, s.age * 5, (26 - s.age) * 0.7) * (1 - s.hits * 0.17);
     });
     for (const w of this.waves) if (w.visible) { w.userData.t += dt; const k = w.userData.t / 0.5; w.material.uniforms.uT.value = 1 - (1 - Math.min(1, k)) ** 2; w.visible = k < 1; }

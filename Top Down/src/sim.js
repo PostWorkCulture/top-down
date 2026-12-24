@@ -14,7 +14,7 @@ import { hop, SMOOTH, HARD } from './bmx.js';
 export const PACE = 1.3;
 export const TUNE = {
   maxSpeed: 42, engine: 36, straight: 9, rival: 0.4, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
-  gravity: GRAVITY, climb: 0.45, // climb: how much of it you feel on a hill
+  gravity: GRAVITY, climb: 0.45, camber: 2.2, // climb: how much of it you feel on a hill. camber: and on road that leans to one side
   turn: 1.85, driftTurn: 0.8, grip: 8, driftGrip: 4.6,
   boostSpeed: 8, boostPush: 26,
 };
@@ -72,7 +72,7 @@ export function makeCar(id) {
     id, style: id, ...DRIVERS[id], skill: SKILL[id],
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, yaw: 0,
     i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, boost: 0,
-    slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, wobble: Math.random() * 100, bias: 0,
+    slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, tilt: 0, tip: 0, wobble: Math.random() * 100, bias: 0,
     lag: 0.07, chase: 0.06, eager: 1, // computer drivers: how much they ease off ahead of you and hurry behind you, and seconds before they will use a pickup
     held: 0, heldX: 0, heldZ: 0, // how long it has been driving without getting anywhere, and where
     safe: 0, stuck: 0, invuln: 0, aim: null, arc: null, hit: 0, by: -1, landed: 0, respawned: 0, splash: 0,
@@ -137,6 +137,7 @@ export function step(T, c, input, dt) {
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
     else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
+    if (T.lean[c.i]) { const a = TUNE.gravity * TUNE.camber * T.lean[c.i] * dt; vl -= a * (cs * T.nz[c.i] - sn * T.nx[c.i]); vf -= a * 0.4 * (cs * T.nx[c.i] + sn * T.nz[c.i]); } // pulled towards the low side
     if (!T.wild[c.i]) vf -= TUNE.gravity * TUNE.climb * T.slope[c.i] * (cs * T.tx[c.i] + sn * T.tz[c.i]) * dt; // slower uphill, faster down
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road
   c.boost = Math.max(0, c.boost - dt);
@@ -163,13 +164,13 @@ export function step(T, c, input, dt) {
   const short = i < T.n ? T.apron[i] : -1, wild = T.wild[i] > 0 || short >= 0, lay = wild ? T.lay(c.x, c.z) : 0; // open ground has its own height, or none past its edges
   const bit = c.lat < 0 ? 1 : 2, open = T.cut[i] & bit, off = pitted(T, c, i) || (T.lost && T.lost[i] * c.lat > T.lostAt) || (wild ? lay === -Infinity : !!(T.drop[i] & bit) && !open && Math.abs(c.lat) > T.limit[i] + 0.3); // lost: half the road has fallen away
   const gap = (T.gap[i] === 1 && short < 0) || off; // off the side of a pier counts as a gap
-  const ground = gap ? -Infinity : wild ? lay : Math.max(T.y[i] + T.slope[i] * along, T.sea.y > -900 ? T.afloat(c.x, c.z) : -Infinity);
+  const ground = gap ? -Infinity : wild ? lay : Math.max(T.y[i] + T.slope[i] * along + T.lean[i] * c.lat, T.sea.y > -900 ? T.afloat(c.x, c.z) : -Infinity);
   const lim = T.limit[short >= 0 ? short : i] - (c.size > 1 && !wild ? (c.size - 1) * 1.1 : 0); // a huge car needs more room
 
   // Edges
   if (gap && !off && !wild && c.loose >= 0 && missed(T, c, i, Math.abs(c.lat) - lim)) return; // open ground that ends in a ramp, and you went past the side of it
   if (c.over && (!c.air || c.y < (gap ? T.y[i] - 1.5 : ground + 0.4))) { if (Math.abs(c.lat) > lim) { burst(c, i, rerun(T, c), 'over'); return; } c.over = 0; } // flew over the barrier and came down off the road
-  if (c.air && !c.fell && !gap && !wild && T.edge[i] !== 'open' && !T.closed[i] && Math.abs(c.lat) > lim && c.y > T.y[i] + HIT.over) c.over = 1;
+  if (c.air && !c.fell && !gap && !wild && T.edge[i] !== 'open' && !T.closed[i] && Math.abs(c.lat) > lim && c.y > T.high(i, c.lat) + HIT.over) c.over = 1;
   if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > lim) {
     const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
     if (c.air && c.y < ground - 1.5) return respawn(T, c);
@@ -234,7 +235,8 @@ export function step(T, c, input, dt) {
     else if (T.pop[i] && !wild && along2 > 16) { c.y = Math.max(c.y, ground); hop(T, c, i, along2, input.manual); }
     else {
       const free = c.y + (c.vy - TUNE.gravity * dt) * dt, held = wild ? c.vy < 2 && T.moundAt(c.x, c.z) > 0 : T.lump[i] || (T.lift[i] > 0 && along2 * along2 * T.bow[i] < TUNE.gravity * 2.4); // held: a BMX jump only lets go of you at its lip, not as you roll over its far edge, and the springs keep the wheels down over the top of a hill
-      if (free > ground + 0.05 && along2 > 16 && !held) c.air = true;
+      if (T.lean[i]) { c.vy = clamp(T.slope[i] * along2 + T.lean[i] * (c.vx * T.nx[i] + c.vz * T.nz[i]), -12, 12); c.y = ground; } // on road that leans, the wheels stay down
+      else if (free > ground + 0.05 && along2 > 16 && !held) c.air = true;
       else if (!wild && !held && along2 > 16 && along2 * along2 * T.bow[i] > TUNE.gravity * 1.1) { c.air = true; c.y = Math.max(c.y, ground); c.vy = clamp(T.slope[i] * along2, -14, 14); c.aim = Math.atan2(c.vz, c.vx); } // over a crest, the way the road was pointing
       else {
         c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(T.slope[i] * along2, -12, 12); c.y = ground;
@@ -242,12 +244,15 @@ export function step(T, c, input, dt) {
       }
     }
   }
+  { // leaning with the road: side to side, and nose up or down when you point across it
+    const over = c.air || gap || wild ? 0 : T.lean[i]; c.tilt += (Math.atan(over * (c2 * T.nz[i] - s2 * T.nx[i])) - c.tilt) * Math.min(1, dt * (c.air ? 4 : 16)); c.tip = Math.atan(over * (c2 * T.nx[i] + s2 * T.nz[i]));
+  }
   if (!c.air && !gap) {
     c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf;
     if (Math.abs(c.lat) < lim * 0.8 && (i >= T.n || T.clear[i])) c.safe = i;
     const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
     if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);
-    else c.pitch += (Math.atan(T.slope[i]) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) - c.pitch) * Math.min(1, dt * 16);
+    else c.pitch += (Math.atan(T.slope[i]) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) + c.tip - c.pitch) * Math.min(1, dt * 16);
   } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(Math.atan2(c.vy, Math.max(20, Math.hypot(c.vx, c.vz))) * 0.85, -0.42, 0.6)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 5)); // follows the flight, and goes nose first over an edge
 }
 

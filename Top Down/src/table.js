@@ -104,7 +104,7 @@ function footOf(T, i, o) { const deep = T.fill?.[i] ? 60 : 2.6; if (!T.map.table
 // for a height above the ground instead of the road. Either can be a function of the sample.
 export class Loft {
   constructor(T) { this.T = T; this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; }
-  at(i, [o, h, fixed]) { const T = this.T; o = typeof o === 'function' ? o(i) : o; h = typeof h === 'function' ? h(i) : h; return [T.x[i] + T.nx[i] * o, fixed ? h : T.y[i] + h, T.z[i] + T.nz[i] * o, this.plain(i, o)]; }
+  at(i, [o, h, fixed]) { const T = this.T; o = typeof o === 'function' ? o(i) : o; h = typeof h === 'function' ? h(i) : h; return [T.x[i] + T.nx[i] * o, fixed ? h : T.y[i] + h + T.lean[i] * o, T.z[i] + T.nz[i] * o, this.plain(i, o)]; }
   plain(i, o) { const w = this.T.wide[i], a = Math.abs(o); return !w ? o : a >= 7 + w ? o - Math.sign(o) * w : (o * 7) / (7 + w); } // the pattern as if the road were its usual width, so the edges keep their stitching
   add(from, len, A, B, color) {
     const T = this.T, main = from < T.n;
@@ -276,7 +276,7 @@ function biscuitWalls(T, kit, group) {
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && T.edge[i] !== 'drop' && !(T.cut[i] & bit) && !(T.drop[i] & bit), true)) {
     const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
     for (let k = 0; k < len; k++) {
-      const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.y[i], T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; }
+      const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.high(i, e), T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; }
       if (gone < LEN) continue;
       const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), mid = from[3], bend = Math.abs(T.k[mid]) > 0.0105;
       const air = p[1] < -1.5; lists[air ? 'crayon' : bend ? 'candy' : 'short'].push({ c: air ? WAX[2] : undefined, x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2 + R - 0.08, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx), rz: Math.atan2(dy, l), s: 1, sx: (l - 0.22) / LEN });

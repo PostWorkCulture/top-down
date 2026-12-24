@@ -16,7 +16,7 @@ export const GEAR = {
 
 export class Gear {
   constructor(play) {
-    const T = play.T, at = (S) => { const i = spot(T, S), lat = S.lat || 0; return { i, lat, x: T.x[i] + T.nx[i] * lat, y: T.wild[i] ? T.lay(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : T.y[i], z: T.z[i] + T.nz[i] * lat }; };
+    const T = play.T, at = (S) => { const i = spot(T, S), lat = S.lat || 0; return { i, lat, x: T.x[i] + T.nx[i] * lat, y: T.wild[i] ? T.lay(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : T.high(i, lat), z: T.z[i] + T.nz[i] * lat }; };
     this.play = play; this.T = T; this.rockets = []; this.shots = 0;
     this.boxes = (T.map.pickups || []).map((S, k) => { const side = S.route !== undefined, q = typeof S === 'number' ? { u: S, lat: k % 2 ? 4 : -4 } : S; return { ...at(q), side, t: 0 }; });
     this.pads = (T.map.boosts || []).map((S) => ({ ...at(S), hit: 0 }));
@@ -72,7 +72,7 @@ export class Gear {
       if (T.path[r.i] >= 0 && road !== T.path[r.i] && r.i === T.branches[T.path[r.i]].start) r.target = null;
       r.over += (R.speed * dt) / T.step; const n = Math.floor(r.over); r.over -= n; if (n) r.i = T.next(r.i, n, road);
       const close = p ? T.ahead(r.i, p.i) : 1e9, lim = T.limit[r.i] - 1; r.lat += ((p && close < 60 ? p.lat : r.lat * 0.98) - r.lat) * Math.min(1, dt * 7); r.lat = Math.max(-lim, Math.min(lim, r.lat));
-      const x = T.x[r.i] + T.tx[r.i] * r.over + T.nx[r.i] * r.lat, z = T.z[r.i] + T.tz[r.i] * r.over + T.nz[r.i] * r.lat, y = (p && close < 14 ? p.y : T.y[r.i]) + 1;
+      const x = T.x[r.i] + T.tx[r.i] * r.over + T.nx[r.i] * r.lat, z = T.z[r.i] + T.tz[r.i] * r.over + T.nz[r.i] * r.lat, y = (p && close < 14 ? p.y : T.high(r.i, r.lat)) + 1;
       if (Math.hypot(x - r.x, z - r.z) > 0.01) r.h = Math.atan2(z - r.z, x - r.x); r.x = x; r.z = z; r.y += (y - r.y) * Math.min(1, dt * 12);
       if ((r.puff -= dt) < 0) { r.puff = 0.022; play.emit('trail', r, { h: r.h }); }
       for (const c of cars) if (c.id !== r.owner && !c.invuln && !c.out && Math.hypot(c.x - r.x, c.z - r.z) < R.reach && Math.abs(c.y + 1 - r.y) < 3) { this.bang(r, c); break; }

@@ -2,6 +2,7 @@
 // Everything is drawn twice, first only its depth, so you never see the insides of the car.
 import * as THREE from 'three';
 import { Fleet, STYLES } from './car.js';
+import { locate } from './track.js';
 
 const CLOSE = 3, CLEAR = 9; // it fades away when it is right on top of you
 
@@ -31,6 +32,7 @@ export class GhostView {
     const G = this.car, on = !!trial && c.lap >= 0 && trial.pose(c.lapTime, G) && STYLES[G.style]; this.root.visible = !!on; if (!on) { this.k.value = 0; return; }
     const near = Math.hypot(G.x - c.x, G.y - c.y, G.z - c.z), goal = Math.max(0.12, Math.min(1, (near - CLOSE) / (CLEAR - CLOSE))) * Math.max(0, G.fade);
     this.k.value += (goal - this.k.value) * Math.min(1, dt * 6);
+    const T = trial.T, i = (this.at = locate(T, G.x, G.z, this.at || 0, 60)); G.tilt = G.air || Math.abs(G.y - T.high(i, (G.x - T.x[i]) * T.nx[i] + (G.z - T.z[i]) * T.nz[i])) > 1 ? 0 : Math.atan(T.lean[i] * (Math.cos(G.h) * T.nz[i] - Math.sin(G.h) * T.nx[i])); // leaning with the road
     this.fleet.update(0, G, dt); this.fleet.glow.visible = false; for (const [mesh, first] of this.pairs) { first.geometry = mesh.geometry; if (mesh.isInstancedMesh) first.count = mesh.count; }
   }
 }
