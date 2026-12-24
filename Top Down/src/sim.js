@@ -134,7 +134,7 @@ export function step(T, c, input, dt) {
     vf += (before - Math.abs(vl)) * 0.42; // sliding keeps most of its speed
     if (input.throttle < 0.1 && !input.brake) vf -= vf * 0.55 * dt;
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
-    else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (vf / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
+    else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road
   c.boost = Math.max(0, c.boost - dt);
