@@ -21,7 +21,7 @@ const CREAM = 0xf0e8d2, INK = 0x101116, COAL = 0x16171b;
 
 export const STYLES = [
   car({
-    name: 'Dirt Trax', color: 0xeae4d4, flop: 0x9ab4d8, rim: 0xd08c10, wheelie: 0.07, shake: 0.5,
+    name: 'Trax', color: 0xeae4d4, flop: 0x9ab4d8, rim: 0xd08c10, wheelie: 0.07, shake: 0.5,
     body: {
       lift: 0.15, wheels: [{ x: 1.38, r: 0.49, ra: 0.555, flare: 0.03, haunch: 0.07, w: 1.15, out: 0.06 }, { x: -1.3, r: 0.49, ra: 0.555, flare: 0.04, haunch: 0.06, w: 1.25, out: 0.07 }],
       W: [[2.2, 0.8], [2.1, 0.9], [1.8, 0.97], [1.4, 1.0], [0.4, 0.95], [-0.6, 0.95], [-1.35, 1.02], [-1.95, 0.97], [-2.15, 0.88]], S: [[2.2, 0.36], [1.9, 0.26], [0, 0.24], [-1.8, 0.28], [-2.15, 0.4]],

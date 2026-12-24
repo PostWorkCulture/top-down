@@ -65,7 +65,7 @@ function sub(len, f0, f1, k, decay) { const d = blank(len); let p = 0; for (let 
 //  hybrid: electric motor [times firing rate, amount], as loud off the throttle as on it
 //  turbo: size of the blow-off   pops: chance of a bang when you lift off   shift: chance of one on a gear change
 export const ENGINES = [
-  { beat: [1, 0.8, 0.95, 0.74], late: [0, 0.07, 0, 0.06], bank: [0, 1, 1, 0], pipe: [1.15, 1.45], grit: 0.5, bright: 0.9, whine: [6.2, 0.05], pitch: 1.0, pops: 0.7, turbo: 1 }, // Dirt Trax: turbo flat-four
+  { beat: [1, 0.8, 0.95, 0.74], late: [0, 0.07, 0, 0.06], bank: [0, 1, 1, 0], pipe: [1.15, 1.45], grit: 0.5, bright: 0.9, whine: [6.2, 0.05], pitch: 1.0, pops: 0.7, turbo: 1 }, // Trax: turbo flat-four
   { beat: [1, 0.72, 0.9, 1, 0.66, 0.95, 0.7, 0.84], late: [0, 0.05, -0.04, 0, 0.06, 0, -0.05, 0.03], bank: [0, 1, 0, 0, 1, 0, 1, 1], pipe: [1.9, 2.25], grit: 0.55, bright: 0.75, whine: [5.1, 0.11], pitch: 0.76, pops: 0.6 }, // Mustwang: supercharged V8
   { beat: [1, 0.95, 0.98, 0.93, 1, 0.94, 0.97, 0.95], late: [0, 0, 0.01, 0, 0, 0.01, 0, 0], bank: [0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.75, 0.8], grit: 0.24, bright: 1.1, bang: 0.66, whine: [12.4, 0.06], hybrid: [5.3, 0.11], pitch: 1.5, pops: 0.15, turbo: 0.7 }, // Le Mental: endurance race V8, turbo and hybrid
   { beat: [1, 0.62, 0.9, 0.56], late: [0, 0.1, 0.02, 0.08], bank: [0, 1, 0, 1], pipe: [0.8, 0.86], grit: 0.55, bright: 0.85, pitch: 0.94, pops: 0.8 }, // Stag: air-cooled flat-four

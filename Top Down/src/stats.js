@@ -10,7 +10,7 @@ export const STATS = [['speed', 'Speed'], ['launch', 'Launch'], ['grip', 'Grip']
 // In the same order as STYLES in cars/models.js
 //  speed, launch, grip, turbo
 const CARS = [
-  [3, 3, 3, 3], // Dirt Trax: good at everything
+  [3, 3, 3, 3], // Trax: good at everything
   [5, 3, 1, 2], // Mustwang: flat out in a straight line, wide in the bends
   [5, 2, 4, 2], // Le Mental: fast and planted, once it is rolling
   [2, 4, 4, 2], // Stag: quick out of corners

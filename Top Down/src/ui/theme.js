@@ -7,7 +7,7 @@ export const INK = '#151a3a';
 const WHITE = '#ffffff';
 
 export const CARS = {
-  'Dirt Trax': { flood: '#2459dd', type: '#ffc63d', on: WHITE, shade: '#1a43b4', art: 'tread', bar: '#ffc63d', line: 'Rally legend. Allergic to car washes.' },
+  Trax: { flood: '#2459dd', type: '#ffc63d', on: WHITE, shade: '#1a43b4', art: 'tread', bar: '#ffc63d', line: 'Rally legend. Allergic to car washes.' },
   Mustwang: { flood: '#12a79f', type: WHITE, on: INK, shade: '#0b857f', art: 'burst', bar: '#ff5b4a', line: 'More engine than car.' },
   'Le Mental': { flood: '#ffc52b', type: '#1b3fd0', on: INK, shade: '#e9a50c', art: 'loop', bar: '#ffc52b', line: 'Built for 24 hours. Give it two laps.' },
   Stag: { flood: '#7fdcae', type: '#0c5b48', on: INK, shade: '#57c08d', art: 'pines', bar: '#7fdcae', line: 'Big horns, short temper.' },
