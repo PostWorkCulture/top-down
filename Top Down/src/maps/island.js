@@ -113,10 +113,10 @@ export default {
   // Each open stretch has a way through the middle and a way round either side.
   solids: [
     // Snowfield: an igloo you can drive through, and pines
-    { kind: 'igloo', x: 89, z: -413.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -392.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', x: 50, z: -419, r: 1.5, h: 14, y: 16.986216154289405 }, { kind: 'pine', x: 62, z: -377, r: 1.5, h: 13, y: 16.793911354564976 }, { kind: 'pine', x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
-    { kind: 'pine', x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', x: 102, z: -424, r: 1.5, h: 11, y: 17.534281796626146 }, { kind: 'pine', x: 69, z: -384, r: 1.5, h: 12, y: 16.299252179641492 }, { kind: 'pine', x: 135, z: -383, r: 1.5, h: 13, y: 18.146463583026815 }, { kind: 'pine', x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
+    { kind: 'igloo', x: 89, z: -413.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -392.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', x: 62, z: -377, r: 1.5, h: 13, y: 16.793911354564976 }, { kind: 'pine', x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
+    { kind: 'pine', x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', x: 102, z: -424, r: 1.5, h: 11, y: 17.534281796626146 }, { kind: 'pine', x: 69, z: -384, r: 1.5, h: 12, y: 16.299252179641492 }, { kind: 'pine', x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
     // Beach: the wreck lies across the way, broken open at both ends
-    { kind: 'hull', x: 490, z: 40.4, w: 23, d: 2.6, h: 12, turn: 0.42, y: 0.45719063748451844 }, { kind: 'hull', x: 469, z: 44.6, w: 22, d: 2.6, h: 12, turn: -0.02, y: 0.3723612553410462 }, { kind: 'hull', x: 496, z: 56.4, w: 23, d: 2.6, h: 11, turn: 0.42, y: -0.13479811292449312 }, { kind: 'hull', x: 473, z: 63.4, w: 26, d: 2.6, h: 11, turn: 0.12, y: 0.6940730872770279 }, { kind: 'stack', x: 538, z: 16, r: 5, h: 15, y: 0.5716945450187934 }, { kind: 'stack', x: 523, z: 70, r: 4.4, h: 10, y: -0.3004030610222037 },
+    { kind: 'hull', x: 490, z: 40.4, w: 23, d: 2.6, h: 12, turn: 0.42, y: 0.45719063748451844 }, { kind: 'hull', x: 469, z: 44.6, w: 22, d: 2.6, h: 12, turn: -0.02, y: 0.3723612553410462 }, { kind: 'hull', x: 496, z: 56.4, w: 23, d: 2.6, h: 11, turn: 0.42, y: -0.13479811292449312 }, { kind: 'hull', x: 473, z: 63.4, w: 26, d: 2.6, h: 11, turn: 0.12, y: 0.6940730872770279 }, { kind: 'stack', x: 523, z: 70, r: 4.4, h: 10, y: -0.3004030610222037 },
     { kind: 'stack', x: 506, z: 8, r: 3.6, h: 9, y: 1.6362667755946672 }, { kind: 'stack', x: 412, z: 65, r: 3, h: 6, y: 1.2350825237385434 }, { kind: 'stack', x: 471, z: 19, r: 4.6, h: 12, y: 0.8123732203127145 }, { kind: 'stack', x: 441, z: 66, r: 3.6, h: 8, y: 0.9411923413170197 }, { kind: 'boat', x: 438, z: 28, w: 13, d: 5, h: 3.4, turn: 0.5, y: 1.0792215211961456 },
   ],
   spills: [{ surf: 'ice', x: 98, z: -379, rx: 17, rz: 9, seed: 0.7 }],
@@ -140,31 +140,26 @@ export default {
       points: [[172, -39, 2], [162, -29, 2.2], [158, -16, 2.6, { jump: true, edge: 'drop' }], [158, 0, 2.3, { edge: 'fence' }], [163, 15, 2.1], [175, 30, 2]] },
   ],
   // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
+  wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 5.6, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.4, lat: 4 }, { u: 71.6, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
   boosts: [{ u: 6.6, lat: -5 }, { u: 27.6, lat: 5 }, { u: 41.2, lat: 5 }, { u: 61, lat: -5 }],
   // Things that break: lat is how far right of the middle
   smash: [
-    { u: 1.5, kind: 'stall', lat: 8.1 }, { u: 1.74, kind: 'stall', lat: 8.1 }, { u: 3.25, kind: 'hay', lat: -9.4, n: 3, gap: 4 }, { u: 4.07, kind: 'barndoors', lat: 0 }, { u: 4.55, kind: 'hay', lat: -7.5, n: 2, gap: 4 },
-    { u: 5.45, kind: 'hay', lat: 9.2, n: 3, gap: 4 }, { u: 9.3, kind: 'crates', lat: -8.4, n: 3, gap: 4.5 }, { u: 20.8, kind: 'barrel', lat: 8.2, n: 4, gap: 2.6 }, { u: 22.9, kind: 'hay', lat: 9.4, n: 3, gap: 4 }, { u: 31.5, kind: 'barrel', lat: -8.2, n: 4, gap: 2.6 },
-    { u: 41.9, kind: 'stall', lat: 8.1, n: 2, gap: 8 }, { u: 49.4, kind: 'crates', lat: 8.2, n: 2, gap: 4.5 }, { u: 56, kind: 'barrel', lat: -8.2, n: 5, gap: 2.6 }, { u: 72.1, kind: 'crates', lat: 8.2, n: 3, gap: 4.5 },
-    { u: 74.7, kind: 'cone', lat: 7.6, n: 6, gap: 3 }, { u: 79.1, kind: 'stall', lat: 8.1, n: 2, gap: 8 }, { u: 82.2, kind: 'crates', lat: -8.2, n: 2, gap: 4.5 }, { u: 13.01, kind: 'snowman', lat: 16.4 }, { u: 14.36, kind: 'snowman', lat: -22.6 },
-    { u: 14.64, kind: 'snowman', lat: 6 }, { u: 39.93, kind: 'castle', lat: -10.8 }, { u: 37.17, kind: 'castle', lat: -13.8 }, { u: 36.63, kind: 'castle', lat: 12.6 }, { u: 39.7, kind: 'parasol', lat: -23.4, n: 2, gap: 7 },
-    { u: 36.78, kind: 'parasol', lat: -24.6, n: 2, gap: 8 }, { route: 0, at: 0.545, kind: 'doors', lat: 0 }, { route: 0, at: 0.84, kind: 'hay', lat: -3.4 }, { route: 1, at: 0.2, kind: 'barrel', lat: 3.2 },
+    { u: 4.07, kind: 'barndoors', lat: 0 }, { u: 13.01, kind: 'snowman', lat: 17 }, { u: 22.9, kind: 'hay', lat: 9.4, n: 2, gap: 4 }, { u: 36.63, kind: 'castle', lat: 17 }, { u: 39.7, kind: 'parasol', lat: -23.4, n: 2, gap: 7 }, { u: 41.9, kind: 'stall', lat: 8.1, n: 2, gap: 8 }, { u: 49.4, kind: 'crates', lat: 8.2, n: 2, gap: 4.5 }, { u: 56, kind: 'barrel', lat: -8.2, n: 2, gap: 2.6 }, { u: 74.7, kind: 'cone', lat: 8, n: 2, gap: 3 },
+    { route: 0, at: 0.545, kind: 'doors', lat: 0 }, { route: 0, at: 0.84, kind: 'hay', lat: -3.4 }, { route: 1, at: 0.2, kind: 'barrel', lat: 3.2 },
   ],
-  herds: [{ u: 23.4, kind: 'sheep', n: 11, spread: 9 }, { u: 5.95, kind: 'sheep', n: 9, spread: 8 }, { route: 0, at: 0.7, kind: 'chicken', n: 7, spread: 6 }, { u: 2.6, kind: 'chicken', n: 8, spread: 6 }],
-  cow: { u: 71.4 },
+  herds: [{ u: 23.4, kind: 'sheep', n: 6, spread: 9 }, { route: 0, at: 0.7, kind: 'chicken', n: 5, spread: 6 }, { u: 2.6, kind: 'chicken', n: 5, spread: 6 }],
   train: { u: 3.35, reach: 46, period: 17, speed: 25 },
-  boulder: { u: 13.03, name: 'Snowball', side: -1, from: 34, to: 34, period: 12, r: 3.2 },
   tree: { u: 47.9, side: 1, root: 15.5 },
-  toys: [{ u: 37, lat: 4, kind: 'ball' }, { u: 39.8, lat: -3.5, kind: 'ball' }, { u: 39.24, lat: 9.2, kind: 'ball' }, { u: 38.79, lat: 14, kind: 'ring' }, { u: 38.22, lat: 17.8, kind: 'ring' }],
+  toys: [{ u: 39.24, lat: 11, kind: 'ball' }],
   barn: { route: 0, at: 0.605, length: 14 },
   // Spectators: side is 'out' (outside of the bend), 'both', -1 (left) or 1 (right)
   arrows: 'dark', // the hints across open ground, see hints.js
   calm: 0.45, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.45, side: 1, n: 24, spread: 13 }, { u: 2, side: 'both', n: 24, spread: 10 }, { u: 3.75, side: 'both', n: 14, spread: 7 }, { u: 5.3, side: 'both', n: 16, spread: 10 },
-    { u: 11, n: 24 }, { u: 19, n: 24 }, { u: 24.9, n: 22 }, { u: 41.6, side: -1, n: 24, spread: 9 },
+    { u: 11, n: 24, brave: true }, { u: 19, n: 24 }, { u: 24.9, n: 22 }, { u: 41.6, side: -1, n: 24, spread: 9 },
     { u: 50.2, n: 24 }, { u: 58, n: 26 }, { u: 73.4, n: 26 }, { u: 80.6, n: 24 },
   ],
   waterfall: { x: 214, z: -155, y: 15, width: 13 },

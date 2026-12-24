@@ -53,7 +53,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
     const s = 0.75 + fbm(px * 0.05, pz * 0.05, 2, 0, 31) * 0.75 + r() * 0.25;
     grass.push({ x: px, y: y - 0.08, z: pz, r: r() * 6.28, s: s * quality.grassScale });
     const patch = fbm(px * 0.028, pz * 0.028, 3, 0, 44);
-    if (patch > 0.52 && r() < (patch - 0.5) * 1.9 * (step / 1.5)) {
+    if (patch > 0.52 && r() < (patch - 0.5) * 0.3 * (step / 1.5)) {
       const kind = Math.floor(fbm(px * 0.009, pz * 0.009, 2, 0, 63) * 9) % 4;
       flowers.push({ x: px, y: y, z: pz, r: r() * 6.28, s: (0.9 + r() * 0.35) * quality.grassScale, c: FC[kind] });
     }
@@ -71,7 +71,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
     for (let d = 3; d < h * 0.72; d += 3) if (A(terrain.road, x, z - d) < 10.5) return false;
     return true;
   };
-  for (let i = 0; i < quality.trees; i++) {
+  for (let i = 0; i < quality.trees * 0.45; i++) { // woods here and there with open grass between, so the road is easy to pick out
     const x = terrain.x0 + r() * (X1 - terrain.x0), z = terrain.z0 + r() * (Z1 - terrain.z0), y = terrain.height(x, z);
     if (y < 1.3 || A(terrain.rock, x, z) > 0.35 || A(terrain.sand, x, z) > 0.6 || A(terrain.dirt, x, z) > 0.2) continue;
     const snow = A(terrain.snow, x, z) > 0.4, forest = fbm(x * 0.018, z * 0.018, 3, 0, 15);
@@ -88,7 +88,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
     place[kind].push({ x, y: y - 0.15, z, r: r() * 6.28, s, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1, c: new THREE.Color().setHSL(0, 0, 0.82 + r() * 0.18).lerp(new THREE.Color(r() < 0.5 ? 0xffe9a0 : 0xa8e0ff), r() * 0.35) });
   }
   // Undergrowth around the feet of the trees and along the grass edges
-  for (let i = 0; i < quality.trees * 0.9; i++) {
+  for (let i = 0; i < quality.trees * 0.2; i++) {
     const x = terrain.x0 + r() * (X1 - terrain.x0), z = terrain.z0 + r() * (Z1 - terrain.z0), y = terrain.height(x, z);
     if (y < 1.2 || A(terrain.road, x, z) < 13.2 || feet.has(cellOf(x, z)) || A(terrain.snow, x, z) > 0.3) continue;
     const k = grassy(x, z);
@@ -115,7 +115,7 @@ function buildProps(T, terrain, g, r, crowded) {
   for (const [s, len] of runs(T, (i) => T.edge[i] === 'fence' && !T.gap[i], true)) for (const side of [-1, 1]) {
     let prev = null;
     for (let k = 0; k <= len; k += 5) {
-      const j = s + Math.min(k, len - 1), i = s < T.n ? j % T.n : j, pier = s >= T.n && T.bridge[i], o = (s < T.n ? 13 : T.limit[i] + (pier ? 0.5 : 1)) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, y = pier ? T.y[i] - 0.1 : terrain.height(x, z);
+      const j = s + Math.min(k, len - 1), i = s < T.n ? j % T.n : j, pier = s >= T.n && T.bridge[i], o = (s < T.n ? 13 + T.wide[i] : T.limit[i] + (pier ? 0.5 : 1)) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, y = pier ? T.y[i] - 0.1 : terrain.height(x, z);
       if (T.cut[i] & (side > 0 ? 2 : 1) || onRail(x, z)) { prev = null; continue; }
       const p = V(x, y, z);
       posts.push({ x, y: y + 0.75, z, r: r() * 0.4, rz: (r() - 0.5) * 0.12, s: 1 });

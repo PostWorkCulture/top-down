@@ -58,36 +58,36 @@ export default {
     // The sponge: four legs with three ways through
     { kind: 'leg', x: -10.6, z: 71.8, y: TUB, w: 25, d: 15, h: 17, turn: -0.464 }, { kind: 'leg', x: 9.1, z: 38.4, y: TUB, w: 25, d: 9, h: 17, turn: -0.464 }, { kind: 'leg', x: 22.9, z: 11.6, y: TUB, w: 25, d: 9, h: 17, turn: -0.464 }, { kind: 'leg', x: 39.4, z: -22, y: TUB, w: 25, d: 15, h: 17, turn: -0.464 },
     { kind: 'soap', x: 20, z: 88, y: TUB, w: 26, d: 15, h: 8, turn: 0.5 }, { kind: 'submarine', x: 76, z: 128, y: TUB, w: 40, d: 14, h: 15, turn: 1.1 },
-    // On the mat: a pair of slippers, a loo-roll tube to drive through, and the scales
+    // On the mat: a pair of slippers, a loo roll well to the side, and the scales
     { kind: 'slipper', x: -36, z: 385, w: 48, d: 19, h: 10, turn: -0.9 }, { kind: 'slipper', x: 18, z: 344, w: 48, d: 19, h: 10, turn: -0.75 },
-    { kind: 'tube', x: 54, z: 421.5, w: 38, d: 3, h: 20, turn: -0.02, wall: true }, { kind: 'tube', x: 54, z: 390.5, w: 38, d: 3, h: 20, turn: -0.02, wall: true },
+    { kind: 'tube', x: 54, z: 465.5, w: 38, d: 3, h: 20, turn: -0.02, wall: true }, { kind: 'tube', x: 54, z: 434.5, w: 38, d: 3, h: 20, turn: -0.02, wall: true },
     { kind: 'brush', x: 78, z: 366, w: 40, d: 9, h: 6, turn: 0.35 },
   ],
-  roofs: [{ kind: 'sponge', x: 16, z: 25, w: 27, d: 108, turn: -0.464 }, { kind: 'loo', x: 54, z: 406, w: 38, d: 32, turn: -0.02 }],
+  roofs: [{ kind: 'sponge', x: 16, z: 25, w: 27, d: 108, turn: -0.464 }, { kind: 'loo', x: 54, z: 450, w: 38, d: 32, turn: -0.02 }],
   covers: [{ kind: 'curtain', u: [9.55, 10.7], open: true, hoops: 3 }],
   routes: [
     { name: 'Bath rack', from: 2.04, to: 7.19, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'tile', look: 'rack', bridge: true, ai: 0.25,
       points: [[98.3, -64.8, 1], [76.7, -141.5, 2.6], [52.5, -201.7, 2.6], [41.1, -258.1, 1]] },
-    { name: 'Plughole dash', from: 7.45, to: 12.37, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'tile', look: 'rack', bridge: true, retry: true, ai: 0.25,
-      points: [[-44.5, -262.2, -1], [-57.4, -218.7, -4.4], [-75.3, -171, -4.4, { drop: false }], [-93.1, -143.2, -1]] },
+    { name: 'Plughole dash', from: 7.02, to: 12.43, width: 4.6, surf: 'tarmac', edge: 'drop', land: 'tile', look: 'rack', bridge: true, retry: true, ai: 0.25,
+      points: [[-41, -258, -1], [-53, -218, -4.4], [-77, -173, -4.4, { drop: false }], [-96, -137, -1]] },
   ],
   hazards: [
     { kind: 'flood', levels: [TUB + 1.5, TUB + 6.5, TUB - 1.5], floor: TUB, box: [-99, -242, 99, 220], surf: ['water', 'foam', 'enamel'] }, // shallow, bubbles, and then somebody pulls the plug
     { kind: 'pull', look: 'plug', x: -40, z: -190, r: 62, pull: 62, swirl: 26 },
     { kind: 'ripple', look: 'drip', x: 0, z: -218, r: 330, speed: 46, period: 9, up: 3.4, push: 5, floor: TUB },
   ],
-  toys: [{ u: 14.9, lat: -15, kind: 'duck', r: 4.2 }, { u: 16.75, lat: -14, kind: 'duck', r: 4.2 }, { u: 18.5, lat: 16, kind: 'duck', r: 4.2 }],
+  toys: [{ u: 16.75, lat: -16, kind: 'duck', r: 4.2 }],
+  wide: [[29.8, 32.25, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.4, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 31.3, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 1, lat: 5 }, { u: 30.6, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],
   smash: [
-    { u: 1.5, kind: 'soaps', lat: 8, n: 2, gap: 6 }, { u: 5.3, kind: 'suds', lat: 7, n: 3, gap: 5 }, { u: 8.4, kind: 'soaps', lat: -8, n: 2, gap: 6 }, { u: 11.7, kind: 'pearls', lat: -8, n: 3, gap: 4 },
-    { u: 25.4, kind: 'pearls', lat: -9, n: 4, gap: 4 }, { u: 28.2, kind: 'soaps', lat: 14, n: 2, gap: 5 }, { u: 31.7, kind: 'soaps', lat: -8, n: 2, gap: 6 }, { u: 32.6, kind: 'suds', lat: 8, n: 3, gap: 5 },
+    { u: 5.3, kind: 'suds', lat: 8, n: 2, gap: 5 }, { u: 11.7, kind: 'pearls', lat: -8, n: 2, gap: 4 }, { u: 28.2, kind: 'soaps', lat: 17, n: 2, gap: 5 }, { u: 32.6, kind: 'suds', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.4, kind: 'pearls', lat: 2.6, n: 2, gap: 4 }, { route: 1, at: 0.6, kind: 'suds', lat: -2 },
   ],
-  herds: [{ u: 4.7, kind: 'frog', n: 8, spread: 8 }, { u: 11.2, kind: 'frog', n: 8, spread: 8 }, { u: 32.2, kind: 'frog', n: 8, spread: 8 }],
+  herds: [{ u: 11.2, kind: 'frog', n: 5, spread: 7 }],
   things: [
-    { kind: 'shampoo', x: 124, z: -330, y: -0.4, r: 9, h: 31 }, { kind: 'candle', x: -122, z: -326, y: -0.4, r: 9, h: 18 }, { kind: 'dish', x: -72, z: -336, y: -0.4, r: 10, h: 8 }, { kind: 'cup', x: 68, z: -336, y: -0.4, r: 8, h: 28 },
-    { kind: 'basket', x: 218, z: -120, y: FLOOR, r: 46, h: 78 }, { kind: 'plant', x: 224, z: 210, y: FLOOR, r: 30, h: 84 }, { kind: 'scales', x: -222, z: 120, y: FLOOR, w: 84, d: 84, h: 10, turn: 0.2 }, { kind: 'boat', x: 172, z: 456, y: FLOOR, r: 27, h: 29, turn: 0.6 }, { kind: 'loorolls', x: -126, z: 420, y: FLOOR, r: 28, h: 44 }, { kind: 'stool', x: -236, z: -150, y: FLOOR, r: 40, h: 54 },
+    { kind: 'shampoo', x: 124, z: -330, y: -0.4, r: 9, h: 31 }, { kind: 'cup', x: 68, z: -336, y: -0.4, r: 8, h: 28 },
+    { kind: 'basket', x: 218, z: -120, y: FLOOR, r: 46, h: 78 }, { kind: 'plant', x: 224, z: 210, y: FLOOR, r: 30, h: 84 }, { kind: 'scales', x: -222, z: 120, y: FLOOR, w: 84, d: 84, h: 10, turn: 0.2 }, { kind: 'boat', x: 172, z: 456, y: FLOOR, r: 27, h: 29, turn: 0.6 }, 
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
   calm: 0.4, // how far the colours soften away from the road, see calm.js

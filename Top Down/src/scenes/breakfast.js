@@ -1,10 +1,9 @@
 // Draws the breakfast table: a sunny kitchen, a gingham cloth and a very late breakfast.
 import * as THREE from 'three';
 import { rng } from '../noise.js';
-import { scatter } from '../nature.js';
 import { CLOTH, sampleOf } from '../track.js';
 import { kitMaterial, join, put } from '../shapes.js';
-import { TableTop, tableCloth, kitchenFloor, tableRoad, spills, dustMotes } from '../table.js';
+import { TableTop, tableCloth, kitchenFloor, tableRoad, spills } from '../table.js';
 import { launcher, jumpAt, pad, lite } from '../launch.js';
 import { frameAt, signal } from '../stage-kit.js';
 import { shape as S, rbox, rod, ring, ball, lathe, range, HALF } from '../shapes.js';
@@ -55,13 +54,6 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
     return (dt) => { t += dt; const k = H.k, w = H.warn && k === 0 ? Math.abs(Math.sin(t * 16)) * 0.6 : 0; p.position.set(s * (far - d * k), 1.3 + Math.sin(k * Math.PI) * 11 + w - k * 0.6, 0); p.rotation.z = s * k * Math.PI * 3; lamp(t); };
   } };
 
-  // Crumbs, stray hoops and sugar, wherever there is room
-  const crumbs = [], hoops = [], K = new THREE.Color(), [x0, z0, x1, z1] = map.table;
-  for (let i = 0; i < (touch ? 900 : 1700); i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), s = 0.12 + r() ** 3 * 0.42; if (top.free(x, z, 0.4)) crumbs.push({ x, y: CLOTH + s * 0.4, z, r: r() * 6, rx: r() * 3, s, c: K.clone().set([0xc98a45, 0xe0b070, 0x8a5426, 0xf0d9b0][(r() * 4) | 0]) }); }
-  for (let i = 0; i < 900 && hoops.length < 130; i++) { const near = r() < 0.6, a = r() * 6.28, d = 34 + r() * 26, x = near ? milk.x + Math.cos(a) * d : x0 + r() * (x1 - x0), z = near ? milk.z + Math.sin(a) * d : z0 + r() * (z1 - z0); if (top.free(x, z, 1.6)) hoops.push({ x, y: CLOTH + 0.4, z, r: r() * 6, s: 1 }); }
-  scatter(group, new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.2 }), crumbs, { cell: 120 });
-  scatter(group, X.hoop(), kit, hoops, { cell: 120, cast: true });
-
   // Toaster: slots that heat up before it fires, slices, and a ring where each will land
   const TT = T.map.toaster, glowMat = new THREE.MeshBasicMaterial({ color: 0x000000 }), glow = new THREE.Mesh(X.toasterGlow(), glowMat), body = map.things.find((q) => q.kind === 'toaster'), cup = map.things.find((q) => q.kind === 'mug'), pot = map.things.find((q) => q.kind === 'teapot'); glow.position.set(body.x, CLOTH, body.z); group.add(glow);
   const sliceGeo = X.toast(), slices = [], rings = [], ringGeo = new THREE.RingGeometry(3.9, 4.7, 40).rotateX(-Math.PI / 2);
@@ -72,7 +64,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
   for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * 5.7, 2.6, 11.3); add(parts.eye, e).castShadow = false; const p = add(parts.pupil, e); p.castShadow = false; head.add(e); eyes.push(e); pupils.push(p); }
   const paws = [-1, 1].map((s) => { const p = add(parts.paw, cat); p.position.set(s * 9, 0.6, 25); return p; }); cat.add(head); group.add(cat);
 
-  const focus = new THREE.Vector3(); if (!touch) group.add(dustMotes(uniforms, focus));
+  const focus = new THREE.Vector3();
   // Cereal that falls out of the box, which stands here until then
   const bi = sampleOf(T, T.map.tree.u), boxAt = { x: T.x[bi] + T.nx[bi] * T.map.tree.side * (T.map.tree.root + 7), z: T.z[bi] + T.nz[bi] * T.map.tree.side * (T.map.tree.root + 7) };
   const tree = T.map.tree, wide = Math.abs(T.tx[bi]) > 0.7 ? [21, 11] : [11, 21], heap = new THREE.InstancedMesh(X.hoop(0xe2a24a, 1.05), kit, 46); heap.castShadow = heap.receiveShadow = true; heap.frustumCulled = false; heap.visible = false; group.add(heap); let boxTop = null, spread = 0;

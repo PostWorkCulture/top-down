@@ -45,8 +45,8 @@ export default {
     { box: [-310, 30, 230, 330], y: RUG },
   ],
   solids: [
-    { kind: 'house', x: -166, z: -165, w: 19, d: 15, h: 15, turn: 0.3 }, { kind: 'house', x: -232, z: -186, w: 17, d: 14, h: 14, turn: -0.5 }, { kind: 'fir', x: -196, z: -207, r: 4.6, h: 15 }, { kind: 'snowman', x: -198, z: -152, r: 4.4, h: 11 },
-    { kind: 'dog', x: -116, z: 190, w: 58, d: 27, h: 17, turn: 0.12 }, { kind: 'slipper', x: -212, z: 172, w: 14, d: 27, h: 9, turn: 0.35 }, { kind: 'slipper', x: -164, z: 238, w: 14, d: 27, h: 9, turn: -0.9 },
+    { kind: 'house', x: -166, z: -165, w: 19, d: 15, h: 15, turn: 0.3 }, { kind: 'house', x: -235, z: -188, w: 17, d: 14, h: 14, turn: -0.5 }, { kind: 'snowman', x: -198, z: -152, r: 4.4, h: 11 },
+    { kind: 'dog', x: -111, z: 170, w: 58, d: 27, h: 17, turn: 0.12 }, { kind: 'slipper', x: -212, z: 172, w: 14, d: 27, h: 9, turn: 0.35 }, { kind: 'slipper', x: -164, z: 238, w: 14, d: 27, h: 9, turn: -0.9 },
   ],
   covers: [{ kind: 'present', u: [1.4, 2.25], open: true }, { kind: 'bough', u: [8.5, 8.9], open: true }, { kind: 'cracker', u: [25.2, 25.95], open: true }],
   routes: [
@@ -60,22 +60,22 @@ export default {
     { kind: 'gift', u: 7.3, lap: 1, room: 84 },
     { kind: 'gift', u: 11.9, back: 12.3, lap: 2, room: 76 },
     { kind: 'gift', what: 'bang', u: 25.97, l: 0.8 }, // the end of the cracker
-    ...[[9, 1.9], [16, 2.1], [23, 2.4]].map(([dist, r]) => ({ kind: 'mover', way: 'wag', look: 'tail', x: -146, z: 187, dist, mid: Math.PI, swing: 0.8, period: 2.8, r, tall: 5, soft: true, push: 0.5 })),
-    ...[[2.55, 0], [3.0, 2.6], [3.45, 1.2]].map(([u, at]) => ({ kind: 'mover', way: 'cross', look: 'bauble', last: true, u, at, side: 1, from: 34, to: 34, period: 6.5, speed: 15, r: 2.7, soft: true })),
+    ...[[9, 1.9], [16, 2.1], [23, 2.4]].map(([dist, r]) => ({ kind: 'mover', way: 'wag', look: 'tail', x: -141, z: 167, dist, mid: Math.PI, swing: 0.8, period: 2.8, r, tall: 5, soft: true, push: 0.5 })),
+    ...[[2.55, 0], [3.4, 2.6]].map(([u, at]) => ({ kind: 'mover', way: 'cross', look: 'bauble', last: true, u, at, side: 1, from: 34, to: 34, period: 6.5, speed: 15, r: 2.7, soft: true })),
     { kind: 'last', name: 'string' }, // the last lap: a string of baubles snaps
   ],
+  wide: [[17.5, 19.2, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.6, lat: 5 }, { u: 7.4, lat: -4 }, { u: 12.3, lat: 5 }, { u: 16.1, lat: -5 }, { u: 22.4, lat: 14 }, { route: 0, at: 0.8 }, { route: 1, at: 0.72 }, { route: 0, at: 0.28 }, { route: 1, at: 0.3 }],
   boosts: [{ u: 0.7, lat: -5 }, { u: 17.9, lat: -5 }],
   smash: [
-    { u: 0.9, kind: 'baubles', lat: 8, n: 2, gap: 5 }, { u: 3.6, kind: 'candy', lat: -8, n: 3, gap: 5 }, { u: 6.1, kind: 'chocs', lat: 8, n: 2, gap: 6 }, { u: 7.8, kind: 'baubles', lat: 8, n: 3, gap: 5 }, { u: 9, kind: 'candy', lat: 8, n: 2, gap: 5 }, { u: 11.6, kind: 'chocs', lat: 8, n: 2, gap: 6 },
-    { u: 14.6, kind: 'baubles', lat: 8, n: 3, gap: 5 }, { u: 15.9, kind: 'candy', lat: -12, n: 3, gap: 6 }, { u: 17.8, kind: 'candy', lat: -8, n: 2, gap: 5 }, { u: 19.3, kind: 'chocs', lat: 8, n: 2, gap: 5 }, { u: 21.6, kind: 'baubles', lat: 10, n: 3, gap: 6 }, { u: 23.5, kind: 'chocs', lat: 12, n: 3, gap: 6 }, { u: 26.7, kind: 'candy', lat: -8, n: 3, gap: 5 },
+    { u: 6.1, kind: 'chocs', lat: 8, n: 2, gap: 6 }, { u: 11.6, kind: 'chocs', lat: 8, n: 2, gap: 6 }, { u: 21.6, kind: 'baubles', lat: 17, n: 2, gap: 6 }, { u: 26.7, kind: 'candy', lat: -8, n: 2, gap: 5 },
     { route: 0, at: 0.66, kind: 'candy', lat: 2.6 }, { route: 1, at: 0.5, kind: 'baubles', lat: -2.4 },
   ],
-  herds: [{ u: 5.6, kind: 'mouse', n: 6, spread: 6 }, { u: 16.4, kind: 'mouse', n: 7, spread: 13 }, { u: 22.9, kind: 'mouse', n: 8, spread: 14 }],
+  herds: [{ u: 5.6, kind: 'mouse', n: 5, spread: 7 }],
   things: [
-    { kind: 'tree', x: -57, z: -95, r: 31, h: 20, top: 74, slices: [[25, 50], [14, 74]] } /* a cone: narrower the higher you go, [half width, height] */, { kind: 'globe', x: 62, z: -50, r: 22, h: 40 }, { kind: 'gifts', x: 32, z: 22, w: 62, d: 44, h: 26, seed: 3 }, { kind: 'gifts', x: -150, z: -40, w: 40, d: 44, h: 22, seed: 8 }, { kind: 'gifts', x: -62, z: -218, w: 60, d: 40, h: 24, seed: 5 }, { kind: 'gifts', x: 62, z: -178, w: 26, d: 18, h: 16, seed: 11 },
-    { kind: 'nutcracker', x: -140, z: 30, r: 11, h: 44 }, { kind: 'teddy', x: 81, z: 46, r: 15, h: 34 }, { kind: 'ginger', x: -62, z: 40, w: 38, d: 30, h: 32, turn: 0.2 }, { kind: 'candle', x: 154, z: -166, r: 9, h: 30 }, { kind: 'candle', x: -246, z: 40, r: 9, h: 34 }, { kind: 'cookies', x: 46, z: -118, r: 14, h: 6 },
-    { kind: 'horse', x: 56, z: 278, y: RUG, w: 56, d: 26, h: 46, turn: 0.4 }, { kind: 'logs', x: -266, z: 292, y: RUG, r: 20, h: 26 }, { kind: 'mug', x: -34, z: 268, y: RUG, r: 11, h: 18 }, { kind: 'bigball', x: 176, z: 262, y: RUG, r: 13, h: 26 },
+    { kind: 'tree', x: -57, z: -95, r: 31, h: 20, top: 74, slices: [[25, 50], [14, 74]] } /* a cone: narrower the higher you go, [half width, height] */, { kind: 'globe', x: 62, z: -50, r: 22, h: 40 }, { kind: 'gifts', x: 32, z: 22, w: 62, d: 44, h: 26, seed: 3 }, { kind: 'gifts', x: -150, z: -40, w: 40, d: 44, h: 22, seed: 8 }, 
+    { kind: 'nutcracker', x: -140, z: 30, r: 11, h: 44 }, { kind: 'teddy', x: 81, z: 46, r: 15, h: 34 }, 
+    { kind: 'horse', x: 56, z: 278, y: RUG, w: 56, d: 26, h: 46, turn: 0.4 }, { kind: 'logs', x: -266, z: 292, y: RUG, r: 20, h: 26 }, 
   ],
   arrows: { darkAbove: -8 }, // the hints across open ground, see hints.js
   calm: 0.65, // how far the colours soften away from the road, see calm.js

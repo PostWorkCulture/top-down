@@ -37,8 +37,8 @@ export async function build(ctx) {
     vec2 q = abs(p - vec2(-206., 262.)) - vec2(140., 150.); float box = max(q.x, q.y); float ln = line(box, 3.2) * step(.24, b.b + c.g * .2); col = mix(col, vec3(.75,.5,.05), ln * .8);`, { env: 0.25 });
   stage.add([[-150, 176], [150, 176], [-150, -296], [150, -296]].map(([x, z]) => S(rbox(30, 34, 30, 2, 2), OAK, x, -29, z)).concat(S(rbox(320, 14, 10, 1.6, 2), OAK, 0, -21, 186), S(rbox(10, 14, 440, 1.6, 2), OAK, -164, -21, -50)));
   land(stage, [-70, -190, 140, 104], touch ? 3 : 2, `float a = n(p * .035).r, b = n(p * .3).g, c = n(p * 1.1).r; col = mix(vec3(.62,.36,.15), vec3(.86,.6,.31), a * .5 + b * .5) * (.7 + c * .55); rough = 1.; gH = b * 1.1 + c * .5 * show; float edge = smoothstep(-.36, .3, vWp.y + b * .3); if (edge < .18) discard;`, { env: 0.15 });
-  const curl = new THREE.TorusGeometry(1, 0.34, 5, 12, TAU * 0.75).scale(1, 1, 1.6); stage.litter([0xf2c98a, 0xe0ac66, 0xd59a52, 0xffdca8], 900, [0.35, 0.95], { box: [-60, -180, 130, 96], geo: curl, on: (x, z) => T.lay(x, z) > -0.2 }); stage.litter([0xf2c98a, 0xe0ac66, 0xb98044], 700, [0.25, 0.8], { geo: curl });
-  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(180);
+
+  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
   // The lamp's arm reaches in over the bench, and tools hang on the wall behind
   stage.add([S(tube([[150, 9, -96], [154, 60, -110], [120, 104, -140], [84, 112, -150]], 1.7, 40, 12), { c: 0xff7a1e, r: 0.3 }), S(lathe([[2, 12], [4, 10], [18, -8], [17, -8], [3, 8]], 40), { c: 0xff7a1e, r: 0.3 }, 80, 106, -151, 0, 0, 0.35), S(ball(6, 24, 16), { c: 0xffe2a8, e: 6 }, 78, 99, -151)]);
   stage.add([S(rbox(420, 150, 4, 1, 2), { c: 0x6e4a2a, r: 0.85, g: 'wood' }, 0, 58, -338), ...range(6, (k) => put([S(rbox(3.4, 46, 2.4, 1, 3), k % 2 ? RED : PINE, 0, 0, 0), ...(k % 3 === 0 ? [S(ring(9, 2, 30, 10, TAU * 0.82), STEEL, 0, 32, 0, 0, 0, HALF * 1.2)] : k % 3 === 1 ? [S(rbox(22, 9, 7, 2, 3), STEEL, 0, 26, 0)] : [S(rbox(13, 40, 1.2, 0.4, 2), STEEL, 0, 40, 0)])], -150 + k * 60, 46, -332)).flat()]);

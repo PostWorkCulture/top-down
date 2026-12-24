@@ -57,9 +57,9 @@ export default {
   ],
   solids: [
     // Pegs in the open corner
-    { kind: 'peg', x: 126, z: -132, r: 2.4, h: 8, kick: 20, k: 0 }, { kind: 'peg', x: 96, z: -132, r: 2.4, h: 8, kick: 20, k: 1 }, { kind: 'peg', x: 111, z: -164, r: 2.4, h: 8, kick: 20, k: 2 },
+    { kind: 'peg', x: 111, z: -164, r: 2.4, h: 8, kick: 20, k: 2 },
     // What has rolled off the board: fluff, a remote control, a toy brick
-    { kind: 'fluff', x: -128, z: 204, r: 7, h: 9, kick: 13, k: 0 }, { kind: 'fluff', x: -84, z: 214, r: 6, h: 8, kick: 13, k: 1 }, { kind: 'remote', x: -96, z: 258, w: 44, d: 13, h: 5, turn: 0.16 }, { kind: 'brick', x: -150, z: 236, w: 16, d: 9, h: 10, turn: 0.5 },
+    { kind: 'fluff', x: -121, z: 192, r: 7, h: 9, kick: 13, k: 0 }, { kind: 'fluff', x: -83, z: 209, r: 6, h: 8, kick: 13, k: 1 }, { kind: 'remote', x: -99, z: 269, w: 44, d: 13, h: 5, turn: 0.16 }, { kind: 'brick', x: -150, z: 236, w: 16, d: 9, h: 10, turn: 0.5 },
   ],
   covers: [{ kind: 'box', u: [1.6, 2.5], open: true }],
   routes: [
@@ -68,22 +68,22 @@ export default {
   ],
   hazards: [
     { kind: 'tilt', look: 'board', floor: -3, push: 24, period: 5.8, lean: 3.9, rolling: [
-      { u: 1.2, r: 2.5, back: 14 }, { u: 5.5, r: 2.5, back: 26 }, { u: 9.4, r: 2.5, back: 24 }, { u: 13.6, r: 2.5, back: 24 }, { u: 25.0, r: 2.5, back: 26 }, { u: 31.1, r: 2.5, back: 24 }, { u: 34.2, r: 2.5, back: 22 },
-      { u: 25.5, r: 2.5, back: 40, last: true, n: 5 }, { u: 33.6, r: 2.5, back: 40, last: true, n: 4 },
-    ], loose: [{ box: [-46, 206, 34, 268], n: 13, r: 2.6 }, { box: [84, -174, 160, -98], n: 5, r: 2.5, board: true }] },
-    { kind: 'pit', u: 5.6, lat: 5, r: 3.2 }, { kind: 'pit', u: 10.6, lat: -6.2, r: 2.6 }, { kind: 'pit', u: 12.9, lat: -5, r: 3.2 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
+      { u: 5.5, r: 2.5, back: 26 }, { u: 13.6, r: 2.5, back: 24 }, { u: 31.1, r: 2.5, back: 24 },
+      { u: 25.5, r: 2.5, back: 40, last: true, n: 3 }, { u: 33.6, r: 2.5, back: 40, last: true, n: 2 },
+    ], loose: [{ box: [-46, 206, 34, 268], n: 6, r: 2.6 }, { box: [84, -174, 160, -98], n: 2, r: 2.5, board: true }] },
+    { kind: 'pit', u: 10.6, lat: -6.2, r: 2.6 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
     { kind: 'last', name: 'spill', u: 23.6 },
   ],
+  wide: [[20.55, 22.4, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 3.9, lat: 5 }, { u: 13.2, lat: 5 }, { u: 18.6, lat: -14 }, { u: 24.6, lat: 4 }, { u: 31.4, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.24 }, { route: 1, at: 0.24 }],
   boosts: [{ u: 0.75, lat: 5 }, { u: 20.3, lat: -5 }],
   smash: [
-    { u: 4.4, kind: 'dice', lat: 8, n: 2, gap: 6 }, { u: 1.15, kind: 'dominoes', lat: -8, n: 4, gap: 4 }, { u: 8.4, kind: 'pegpeople', lat: -8, n: 2, gap: 6 }, { u: 10.3, kind: 'dominoes', lat: -8, n: 4, gap: 4 }, { u: 15.3, kind: 'dice', lat: 8, n: 2, gap: 6 },
-    { u: 17.6, kind: 'pegpeople', lat: 16, n: 3, gap: 6 }, { u: 19.4, kind: 'dice', lat: -16, n: 3, gap: 7 }, { u: 21.4, kind: 'dominoes', lat: 8, n: 4, gap: 4 }, { u: 29.3, kind: 'pegpeople', lat: 12, n: 2, gap: 6 }, { u: 33.6, kind: 'dominoes', lat: 8, n: 4, gap: 4 }, { u: 34.6, kind: 'dice', lat: 8, n: 2, gap: 6 },
+    { u: 4.4, kind: 'dice', lat: 8, n: 2, gap: 6 }, { u: 10.3, kind: 'dominoes', lat: -8, n: 2, gap: 4 }, { u: 17.6, kind: 'pegpeople', lat: 17, n: 2, gap: 6 }, { u: 34.6, kind: 'dice', lat: 8, n: 2, gap: 6 },
     { route: 0, at: 0.55, kind: 'dice', lat: 2.6 }, { route: 1, at: 0.62, kind: 'pegpeople', lat: -2.6 },
   ],
-  herds: [{ u: 9.9, kind: 'mouse', n: 7, spread: 6 }, { u: 18.2, kind: 'mouse', n: 9, spread: 15 }, { u: 30.7, kind: 'mouse', n: 6, spread: 6 }],
+  herds: [{ u: 9.9, kind: 'mouse', n: 5, spread: 7 }],
   things: [
-    { kind: 'sofa', x: -252, z: 236, y: LOW, w: 92, d: 190, h: 60 }, { kind: 'cushion', x: -218, z: 110, y: LOW, r: 16, h: 14 }, { kind: 'tower', x: 37, z: 44, r: 16, h: 23 }, { kind: 'jar', x: 206, z: 212, y: LOW, r: 17, h: 34 }, { kind: 'books', x: 214, z: 60, y: LOW, w: 46, d: 60, h: 22 }, { kind: 'mug', x: 212, z: -40, y: LOW, r: 15, h: 26 }, { kind: 'cards', x: 70, z: 292, y: LOW, w: 60, d: 40, h: 8 }, { kind: 'robot', x: 214, z: -140, y: LOW, r: 14, h: 34 }, { kind: 'plane', x: -40, z: 300, y: LOW, w: 50, d: 30, h: 12 }, { kind: 'blocks', x: -224, z: 40, y: LOW, w: 40, d: 40, h: 26 }, { kind: 'yarn', x: -222, z: -60, y: LOW, r: 18, h: 30 },
+    { kind: 'sofa', x: -252, z: 236, y: LOW, w: 92, d: 190, h: 60 }, { kind: 'tower', x: 37, z: 44, r: 16, h: 23 }, { kind: 'books', x: 214, z: 60, y: LOW, w: 46, d: 60, h: 22 }, { kind: 'robot', x: 214, z: -140, y: LOW, r: 14, h: 34 }, { kind: 'plane', x: -40, z: 300, y: LOW, w: 50, d: 30, h: 12 }, { kind: 'yarn', x: -222, z: -60, y: LOW, r: 18, h: 30 },
   ],
   arrows: { darkAbove: -8 }, // the hints across open ground, see hints.js
   calm: 0.6, // how far the colours soften away from the road, see calm.js

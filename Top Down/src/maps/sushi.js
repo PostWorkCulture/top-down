@@ -48,7 +48,7 @@ export default {
     { box: [-190, 268, 90, 440], y: BOARD },
   ],
   solids: [
-    { kind: 'fish', x: 50, z: -48, w: 50, d: 15, h: 10, turn: 0.9 }, { kind: 'lemon', x: 74, z: -140, r: 8, h: 6 }, { kind: 'lettuce', x: -20, z: -104, r: 10, h: 7 }, { kind: 'ice', x: 36, z: -132, w: 11, d: 11, h: 10, turn: 0.5 }, { kind: 'ice', x: -38, z: -34, w: 11, d: 11, h: 10, turn: 1 },
+    { kind: 'fish', x: 50, z: -48, w: 50, d: 15, h: 10, turn: 0.9 }, { kind: 'lemon', x: 73, z: -145, r: 8, h: 6 }, { kind: 'lettuce', x: -20, z: -104, r: 10, h: 7 }, { kind: 'ice', x: -38, z: -34, w: 11, d: 11, h: 10, turn: 1 },
     { kind: 'knife', x: -62, z: 304, w: 74, d: 13, h: 4, turn: -0.12 }, { kind: 'onigiri', x: 30, z: 362, w: 24, d: 14, h: 20, turn: 0.5 }, { kind: 'salmon', x: -30, z: 408, w: 40, d: 20, h: 11, turn: 0.15 }, { kind: 'cucumber', x: 42, z: 312, r: 8, h: 5 },
   ],
   routes: [
@@ -59,25 +59,22 @@ export default {
     { kind: 'belt', look: 'belt', span: [1.1, 2.5], lat: [0.5, 8.8], v: 15, keep: 4.6, fast: 2 }, { kind: 'belt', look: 'belt', span: [1.1, 2.5], lat: [-8.8, -0.5], v: -10, fast: 2 },
     { kind: 'belt', look: 'belt', span: [7.85, 8.62], lat: [-8.8, -0.5], v: 15, keep: -4.6, fast: 2 }, { kind: 'belt', look: 'belt', span: [7.85, 8.62], lat: [0.5, 8.8], v: -5, fast: 2 },
     { kind: 'belt', look: 'belt', span: [19.5, 20.9], lat: [0.5, 8.8], v: 15, keep: 4.6, fast: 2 }, { kind: 'belt', look: 'belt', span: [19.5, 20.9], lat: [-8.8, -0.5], v: -10, fast: 2 },
-    { kind: 'mover', way: 'ride', look: 'plate', span: [1.1, 2.5], lat: 4.6, speed: 15, fast: 2, r: 2.7, tall: 4, soft: true, at: 1 }, { kind: 'mover', way: 'ride', look: 'plate', span: [1.1, 2.5], lat: -4.6, speed: -10, fast: 2, r: 2.7, tall: 4, soft: true },
-    { kind: 'mover', way: 'ride', look: 'plate', span: [7.85, 8.62], lat: -4.6, speed: 15, fast: 2, r: 2.7, tall: 4, soft: true, at: 3 }, { kind: 'mover', way: 'ride', look: 'plate', span: [7.85, 8.62], lat: 4.6, speed: -5, fast: 2, r: 2.7, tall: 4, soft: true, at: 2 },
-    { kind: 'mover', way: 'ride', look: 'plate', span: [19.5, 20.9], lat: -4.6, speed: -10, fast: 2, r: 2.7, tall: 4, soft: true, at: 4 },
-    { kind: 'press', look: 'cleaver', u: 24.35, lat: 9, w: 2.2, l: 9, period: 2.2 },
+    { kind: 'mover', way: 'ride', look: 'plate', span: [1.1, 2.5], lat: 4.6, speed: 15, fast: 2, r: 2.7, tall: 4, soft: true, at: 1 }, 
+    { kind: 'mover', way: 'ride', look: 'plate', span: [7.85, 8.62], lat: -4.6, speed: 15, fast: 2, r: 2.7, tall: 4, soft: true, at: 3 }, 
     { kind: 'last', name: 'chef' }, // the last lap: the belts go twice as fast
   ],
-  spills: [{ surf: 'ink', look: 'sauce', x: -58, z: 356, rx: 15, rz: 11, seed: 2.4 }, { surf: 'ink', look: 'sauce', x: 12, z: 330, rx: 9, rz: 12, seed: 5.2 }],
+  spills: [{ surf: 'ink', look: 'sauce', x: -58, z: 356, rx: 15, rz: 11, seed: 2.4 }],
+  wide: [[26.6, 27.8, 4], [28.2, 29.3, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.55, lat: 4 }, { u: 12.6, lat: 5 }, { u: 17.2, lat: -4 }, { u: 25.3, lat: 5 }, { route: 0, at: 0.88 }, { route: 1, at: 0.82 }, { route: 0, at: 0.18 }, { route: 1, at: 0.4 }],
   boosts: [{ u: 6.3, lat: 5 }, { u: 28.2, lat: -5 }],
   smash: [
-    { u: 0.8, kind: 'soy', lat: 8, n: 2, gap: 5 }, { u: 2.75, kind: 'maki', lat: 8, n: 3, gap: 5 }, { u: 6.5, kind: 'soy', lat: 8, n: 2, gap: 5 }, { u: 9.5, kind: 'maki', lat: 8, n: 2, gap: 5 }, { u: 12.4, kind: 'ricepile', lat: -12, n: 3, gap: 5 }, { u: 14.5, kind: 'maki', lat: 11, n: 3, gap: 6 },
-    { u: 17.4, kind: 'soy', lat: 8, n: 3, gap: 4 }, { u: 21.2, kind: 'ricepile', lat: -8, n: 2, gap: 5 }, { u: 24.9, kind: 'ricepile', lat: -10, n: 4, gap: 5 }, { u: 26.5, kind: 'maki', lat: 8, n: 2, gap: 5 }, { u: 29.1, kind: 'soy', lat: -8, n: 2, gap: 5 },
+    { u: 6.5, kind: 'soy', lat: 8, n: 2, gap: 5 }, { u: 14.5, kind: 'maki', lat: 17, n: 2, gap: 6 }, { u: 21.2, kind: 'ricepile', lat: -8, n: 2, gap: 5 }, { u: 29.1, kind: 'soy', lat: -10, n: 2, gap: 5 },
     { route: 0, at: 0.2, kind: 'ricepile', lat: -2.6 }, { route: 1, at: 0.22, kind: 'maki', lat: 2.6 },
   ],
-  herds: [{ u: 6.6, kind: 'prawn', n: 7, spread: 7 }, { u: 13.6, kind: 'prawn', n: 9, spread: 13 }, { u: 25.0, kind: 'prawn', n: 8, spread: 11 }],
+  herds: [{ u: 6.6, kind: 'prawn', n: 5, spread: 7 }],
   things: [
-    { kind: 'cat', x: -58, z: 76, r: 16, h: 38 }, { kind: 'bento', x: 30, z: 98, w: 74, d: 46, h: 9, turn: -0.1 }, { kind: 'soypot', x: -66, z: 2, r: 9, h: 28 }, { kind: 'sake', x: -72, z: -58, r: 13, h: 26 }, { kind: 'cups', x: -58, z: 142, r: 13, h: 18 }, { kind: 'dishes', x: -44, z: 206, r: 17, h: 14 },
-    { kind: 'menu', x: 144, z: 206, w: 34, d: 20, h: 32, turn: -0.3 }, { kind: 'ginger', x: 40, z: -210, r: 17, h: 10 }, { kind: 'bonsai', x: 74, z: -182, r: 13, h: 28 }, { kind: 'cups', x: -8, z: -208, r: 13, h: 18 }, { kind: 'lamp', x: -144, z: -292, r: 9, h: 30 }, { kind: 'lamp', x: 152, z: -284, r: 9, h: 30 },
-    { kind: 'towels', x: 98, z: 224, w: 40, d: 24, h: 8, turn: 0.15 }, { kind: 'grater', x: 70, z: 420, y: BOARD, w: 24, d: 34, h: 5, turn: 0.3 }, { kind: 'bowl', x: -164, z: 412, y: BOARD, r: 20, h: 14 },
+    { kind: 'cat', x: -58, z: 76, r: 16, h: 38 }, { kind: 'bento', x: 30, z: 98, w: 74, d: 46, h: 9, turn: -0.1 }, { kind: 'sake', x: -72, z: -58, r: 13, h: 26 }, 
+    { kind: 'menu', x: 144, z: 206, w: 34, d: 20, h: 32, turn: -0.3 }, { kind: 'bonsai', x: 74, z: -182, r: 13, h: 28 }, { kind: 'lamp', x: -144, z: -292, r: 9, h: 30 }, { kind: 'lamp', x: 152, z: -284, r: 9, h: 30 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
   calm: 0.6, // how far the colours soften away from the road, see calm.js

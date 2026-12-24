@@ -77,7 +77,7 @@ export default {
       points: [[-112, -272, 1], [-146, -252, 7], [-178, -226, 10, { drop: 'right' }], [-188, -190, 10], [-184, -155, 9.8], [-190, -118, 9.5]] },
   ],
   balls: {
-    rack: [73, -4], cue: [107, -10], spread: [-150, -75, 85, 75], keep: [[-126, -34, 34], [-164, -62, 30], [44, 50, 26]],
+    count: 10, rack: [73, -4], cue: [107, -10], spread: [-150, -75, 85, 75], keep: [[-126, -34, 34], [-164, -62, 30], [44, 50, 26]],
     alley: { route: 0, from: 0.32, to: 0.84, speed: 15 }, loose: { u: 1.2, speed: 34 },
     posts: [[-6, -14.6, 2.6], [6, -14.6, 2.6], [12, -15, 6]], // two flags and a dice cup by the start line: how far past it, how far to the side, how big
   },
@@ -87,14 +87,14 @@ export default {
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: 124, z: 170, rx: 8, rz: 13, seed: 3.1 }],
+  wide: [[23.5, 26, 4.5], [37.3, 39.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 25.4, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 38.6, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],
   smash: [
-    { u: 1.5, kind: 'cubes', lat: -8, n: 2, gap: 6 }, { u: 6.9, kind: 'nuts', lat: 7, n: 4, gap: 3 }, { u: 12.7, kind: 'coins', lat: 8, n: 3, gap: 4 },
-    { u: 20, kind: 'cubes', lat: -16, n: 2, gap: 7 }, { u: 24.7, kind: 'coins', lat: 8, n: 3, gap: 4 }, { u: 32, kind: 'nuts', lat: 9, n: 5, gap: 4 }, { u: 32.9, kind: 'nuts', lat: -11, n: 4, gap: 4 }, { u: 33.5, kind: 'coins', lat: 8, n: 2, gap: 5 }, { u: 37.9, kind: 'cubes', lat: 8, n: 2, gap: 6 }, { u: 40.4, kind: 'coins', lat: 8, n: 3, gap: 4 },
+    { u: 6.9, kind: 'nuts', lat: 8, n: 2, gap: 3 }, { u: 20, kind: 'cubes', lat: -17, n: 2, gap: 7 }, { u: 32, kind: 'nuts', lat: 17, n: 2, gap: 4 }, { u: 40.4, kind: 'coins', lat: 8, n: 2, gap: 4 },
     { route: 0, at: 0.1, kind: 'cubes', lat: 3.2 }, { route: 1, at: 0.44, kind: 'coins', lat: -2.6 }, { route: 1, at: 0.6, kind: 'cubes', lat: 2.6 },
   ],
-  herds: [{ u: 6.2, kind: 'bunny', n: 8, spread: 8 }, { u: 13.6, kind: 'bunny', n: 9, spread: 9 }, { u: 32.6, kind: 'bunny', n: 8, spread: 8 }],
+  herds: [{ u: 13.6, kind: 'bunny', n: 5, spread: 7 }],
   calm: 0.35, // how far the colours soften away from the road, see calm.js
   hazards: [{ kind: 'tilt', push: 14, period: 17, lean: 3.4, floor: -4 }], // somebody leans on the table to take a shot
   crowds: [

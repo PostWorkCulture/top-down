@@ -10,6 +10,7 @@ export const PLAY = {
   blast: 17, blastPush: 17, // shockwave radius and shove
   drag: 0.975, // speed kept for each spectator you hit
 };
+const CROWD = 0.4; // small groups, so the road stays the thing you look at
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export class Play {
@@ -20,15 +21,15 @@ export class Play {
     for (const C of T.map.crowds || []) this.gather(C, crowd);
   }
 
-  // Stands a group beside the road. Some are on the track side of the wall.
-  gather({ side = 'out', n = 22, spread = 13, ...where }, density) {
+  // Stands a small group behind the wall, off the road. brave: true puts some of them on the track side.
+  gather({ side = 'out', n = 22, spread = 13, brave = false, ...where }, density) {
     const T = this.T, c = spot(T, where), people = [];
     let bend = 0; for (let k = -14; k <= 14; k++) bend += T.k[T.next(c, k)];
     const sides = side === 'both' ? [-1, 1] : [side === 'out' ? -Math.sign(bend) || 1 : side];
-    for (const s of sides) for (let k = 0; k < Math.round((n * density) / sides.length); k++) {
-      const i = T.next(c, Math.round(rand(-spread, spread))), lim = T.limit[i], hard = T.edge[i] === 'wall' || T.edge[i] === 'tyres';
-      if (T.gap[i] || T.wild[i] || T.closed[i] || T.cut[i] || T.drop[i] & (s < 0 ? 1 : 2)) continue;
-      const behind = !T.bridge[i] && k % 5 < (hard ? 3 : 2);
+    for (const s of sides) for (let k = 0; k < Math.round((n * density * CROWD) / sides.length); k++) {
+      const free = (q) => !(T.gap[q] || T.wild[q] || T.closed[q] || T.cut[q] || T.drop[q] & (s < 0 ? 1 : 2) || (T.bridge[q] && !brave)); let i = c, tries = 0; do i = T.next(c, Math.round(rand(-spread, spread) * (1 + tries / 10))); while (!free(i) && tries++ < 30); if (!free(i)) continue; // looks a little further along for somewhere to stand
+      const lim = T.limit[i], hard = T.edge[i] === 'wall' || T.edge[i] === 'tyres';
+      const behind = !brave || (!T.bridge[i] && k % 5 < (hard ? 3 : 2));
       const lat = s * (behind ? lim + rand(2.7, 6.2) : rand(hard ? 7.5 : 7.2, lim - 0.5));
       const x = T.x[i] + T.nx[i] * lat, z = T.z[i] + T.nz[i] * lat;
       people.push({ behind, i, hx: x, hz: z, hy: T.y[i], hh: Math.atan2(T.z[i] - z, T.x[i] - x) + rand(-0.35, 0.35) });
@@ -36,11 +37,11 @@ export class Play {
     this.groups.push({ x: T.x[c], y: T.y[c], z: T.z[c], people, busy: false, near: 0 });
   }
 
-  // Animals stand about on the road itself.
+  // Animals stand along both edges of the road. The middle stays clear.
   herd(H) {
     const T = this.T, c = spot(T, H), people = [];
     for (let k = 0; k < H.n; k++) {
-      const i = T.next(c, Math.round(rand(-H.spread, H.spread))), w = T.limit[i] - 1.5, lat = rand(-w, w);
+      const i = T.next(c, Math.round(rand(-H.spread, H.spread))), w = T.limit[i] - 1.2, lat = (k % 2 ? 1 : -1) * rand(w * 0.8, w);
       people.push({ kind: H.kind, behind: false, i, hx: T.x[i] + T.nx[i] * lat, hz: T.z[i] + T.nz[i] * lat, hy: T.y[i], hh: rand(-3, 3) });
     }
     this.groups.push({ kind: H.kind, x: T.x[c], y: T.y[c], z: T.z[c], people, busy: false, near: 0 });
@@ -69,7 +70,7 @@ export class Play {
     if (hard && lat > 9.8 && lat < 11.2) return T.y[i] + 1.55;
     const sea = T.dry ? -999 : -0.5;
     if (this.ground && T.bridge[i] && lat > T.limit[i] + 2.2 && !T.cut[i]) return Math.max(sea, this.ground(x, z)); // over the side
-    if (!this.ground || T.bridge[i] || (hard && lat <= 9.8) || T.surf[i] === 'tarmac' && lat <= T.limit[i]) return T.y[i];
+    if (!this.ground || T.bridge[i] || (hard && lat <= 9.8 + T.wide[i]) || T.surf[i] === 'tarmac' && lat <= T.limit[i]) return T.y[i];
     return Math.max(sea, this.ground(x, z));
   }
 

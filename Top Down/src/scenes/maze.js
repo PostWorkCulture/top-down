@@ -53,13 +53,13 @@ export async function build(ctx) {
   }
 
   /* ---------- Everything standing about ---------- */
-  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(110);
+  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
   { // things lost under the sofa: coins, jigsaw pieces, buttons, and what has fallen off the board
     const jig = [[-5, -5], [-1.6, -5], [-2.2, -6.8], [0, -8], [2.2, -6.8], [1.6, -5], [5, -5], [5, -1.6], [6.8, -2.2], [8, 0], [6.8, 2.2], [5, 1.6], [5, 5], [1.6, 5], [1.9, 3.4], [0, 2.4], [-1.9, 3.4], [-1.6, 5], [-5, 5], [-5, 1.6], [-3.4, 1.9], [-2.4, 0], [-3.4, -1.9], [-5, -1.6]], out = [];
     for (const [x, z, a, s, c] of [[-168, 210, 0.4, 1.25, 0x3f9f6a], [-112, 190, 1.9, 1.15, 0xd8602a], [-62, 256, 2.6, 1.2, 0x2f6fc4], [70, 262, 0.9, 1.2, 0xf0b428]]) out.push(...put([S(slab(jig, 0.7, 0.18, 2).rotateX(-HALF), { c, r: 0.6 }), S(slab(jig.map(([u, v]) => [u * 0.97, v * 0.97]), 0.06, 0.02, 1).rotateX(-HALF), { c: (u, y, v) => (Math.sin(u * 0.7 + v * 0.5) > 0 ? 0xe8e0cc : c), r: 0.5 }, 0, 0.42, 0)], x, LOW + 0.2, z, a, s));
     for (const [x, z, R, look] of [[-140, 176, 6.4, BRASS], [-20, 196, 5, STEEL], [-104, 238, 5.4, { c: 0xb8683a, m: 0.9, r: 0.35 }], [60, 214, 6, BRASS]]) out.push(S(rod(R, 0.7, R, 44), look, x, LOW + 0.4, z), S(ring(R * 0.92, 0.22, 44, 7).rotateX(HALF), look, x, LOW + 0.78, z), S(slab(range(10, (k) => { const a = (k / 10) * TAU, q = (k % 2 ? 0.28 : 0.6) * R; return [Math.cos(a) * q, Math.sin(a) * q]; }), 0.2, 0.05, 1).rotateX(-HALF), look, x, LOW + 0.8, z));
     for (const [x, z, c] of [[-118, 246, 0xc8372c], [44, 190, 0x2f9a5a], [-170, 260, 0xe6d6b4]]) out.push(S(lathe([[0, 0], [2.6, 0], [3, 0.5], [2.7, 0.8], [2.2, 0.5], [0, 0.5]], 26), { c, r: 0.4 }, x, LOW + 0.02, z), ...range(4, (k) => S(rod(0.4, 0.1, 0.4, 10), DARK, x + Math.cos(k * HALF + 0.8) * 0.9, LOW + 0.56, z + Math.sin(k * HALF + 0.8) * 0.9))); stage.add(out);
-    stage.litter([0xb8b4c4, 0x9a96a6, 0x7a86a8], 90, [0.5, 1.5], { box: [-196, 128, 200, 330], y: LOW, lift: 0.4 }); stage.litter([0xe2c890, 0xc8a468], 70, [0.3, 0.7], { box: main, y: BOARD, lift: 0.25 });
+
   }
 
   /* ---------- Big air ---------- */

@@ -123,7 +123,7 @@ export function cushionWalls(T, kit, group) {
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && !(T.cut[i] & bit) && !(T.drop[i] & bit), true)) {
     const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
     for (let k = 0; k < len; k++) {
-      const i = a < T.n ? (a + k) % T.n : a + k, p = [T.x[i] + T.nx[i] * o, T.y[i], T.z[i] + T.nz[i] * o, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; } if (gone < LEN) continue;
+      const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.y[i], T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; } if (gone < LEN) continue;
       const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), back = s < 0; count++;
       lists[Math.abs(T.k[from[3]]) > 0.0105 ? 'red' : 'green'].push({ x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx) + (back ? Math.PI : 0), rz: Math.atan2(dy, l) * (back ? -1 : 1), s: 1, sx: (l - 0.1) / LEN }); from = p; gone = 0;
     }

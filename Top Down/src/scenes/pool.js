@@ -1,13 +1,12 @@
 // Draws the pool table: a dark room, one long lamp over green cloth, and a leather armchair at the end.
 import * as THREE from 'three';
 import { rng } from '../noise.js';
-import { scatter } from '../nature.js';
 import { CLOTH } from '../track.js';
 import { kitMaterial, join, put } from '../shapes.js';
 import { launcher, jumpAt, pad, stack, lite } from '../launch.js';
 import { frameAt } from '../stage-kit.js';
 import { shape as S, range, ball, rbox, tube, HALF } from '../shapes.js';
-import { TableTop, tableRoad, spills, dustMotes } from '../table.js';
+import { TableTop, tableRoad, spills } from '../table.js';
 import * as P from './pool-table.js';
 import * as X from './pool-things.js';
 import * as G from './pool-course.js';
@@ -39,11 +38,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
     (e, { sound, near, pan, burst, race, shake, mine }) => { burst('ball', { ...e, y: e.y + 1 }, 10, 11, 8); if (race) { sound.one('armchair', 0.85 * near, pan, 1); if (mine) shake(0.7); } }); void HALF;
   const cue = new G.Cue(map.balls, kit); group.add(cue.mesh);
 
-  // Flecks of chalk, wherever there is room
-  const flecks = [], K = new THREE.Color(), [x0, z0, x1, z1] = map.table;
-  for (let i = 0; i < (touch ? 500 : 1000); i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), s = 0.1 + r() ** 4 * 0.42; if (top.free(x, z, 0.4)) flecks.push({ x, y: CLOTH + s * 0.3, z, r: r() * 6, rx: r() * 3, s, c: K.clone().set([0x5f9fe0, 0x3a78c0, 0xd8d2c0, 0x8a6a4a][(r() * 4) | 0]) }); }
-  scatter(group, new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.2 }), flecks, { cell: 120 });
-  const focus = new THREE.Vector3(); if (!touch) group.add(dustMotes(uniforms, focus, 130));
+  const focus = new THREE.Vector3();
 
   const models = {
     mat: kit, ownRoads: true, post: 0xe0ad4a, props: X.props, breaks: X.breaks, bits: X.bits, herds: { bunny: [X.bunny, 0.9] }, crowd: X.pawns, crowdColors: X.crowdColors,

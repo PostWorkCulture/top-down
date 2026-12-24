@@ -43,7 +43,7 @@ export class Balls {
     const [x, z] = this.D.rack, order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 6, 13, 7, 14, 15]; let n = 0;
     for (const b of this.list) Object.assign(b, { y: 0, vx: 0, vy: 0, vz: 0, dx: 0, dz: 0, state: 'on', by: -1, i: this.mid });
     const c = this.list[CUE]; [c.x, c.z] = this.D.cue; const l = Math.hypot(x - c.x, z - c.z), ux = (x - c.x) / l, uz = (z - c.z) / l; // the rack points at the cue ball
-    for (let r = 0; r < 5; r++) for (let k = 0; k <= r; k++) { const b = this.list[order[n++]], a = r * R * 1.74, s = (k - r / 2) * R * 2.01; b.x = x + ux * a - uz * s; b.z = z + uz * a + ux * s; }
+    for (let r = 0; r < 5; r++) for (let k = 0; k <= r; k++) { const b = this.list[order[n]], out = n++ >= (this.D.count ?? 15), a = r * R * 1.74, s = (k - r / 2) * R * 2.01; b.x = x + ux * a - uz * s; b.z = z + uz * a + ux * s; if (out) Object.assign(b, { state: 'potted', x: 0, y: -400, z: 0 }); } // the balls left out of a smaller rack
   }
   reset() {
     this.rack(); this.time = 0; this.acc = 0; this.lost = null; this.alleyT = 0; if (this.broke !== false) { this.shot = this.pick(); this.planned = false; } this.broke = false; // a break nobody has seen yet is kept

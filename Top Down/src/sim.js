@@ -177,7 +177,8 @@ export function step(T, c, input, dt) {
     } else {
       const push = Math.abs(c.lat) - lim;
       if (missed(T, c, i, push) || breach(T, c, side, vn, ground)) return;
-      c.x -= ox * push; c.z -= oz * push; c.lat = side * lim;
+      const fix = push > 1 ? Math.max(0.6, push * 0.15) : push; // from well outside you slide back on over a few steps, not all at once
+      c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (lim + push - fix);
       if (vn > 0) {
         const back = 1.35 + (T.map.bounce ? T.map.bounce - 0.35 : 0); c.vx -= ox * vn * back; c.vz -= oz * vn * back; if (T.map.bounce && vn > 7) c.bounced = vn;
         const keep = 1 - clamp(vn * (T.map.bounce ? 0.006 : 0.012), 0, 0.3);
@@ -274,10 +275,10 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   const open = c.i < T.n && T.wild[c.i], look = Math.round((AI.base + c.speed * AI.look) * (open ? 0.62 : 1));
   const t = T.next(c.i, look, c.route);
   // Ease around slower cars ahead.
-  let dodge = 0;
+  let dodge = 0; const wide = T.wide[t]; // a wider stretch is for overtaking: pull out sooner and further, and spread over three lanes
   for (const o of cars) if (o !== c) {
     const ahead = T.ahead(c.i, o.i);
-    if (ahead > 0 && ahead < 14 && Math.abs(o.lat - c.lat) < 3.4) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / 14) * 4;
+    const see = 14 + wide * 3; if (ahead > 0 && ahead < see && Math.abs(o.lat - c.lat) < 3.4) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / see) * (4 + wide);
   }
   // A few like to lean on whoever is alongside, where the road has sides.
   if (c.id % 3 === 1 && c.i < T.n && !T.wild[c.i] && !T.drop[c.i] && !c.daze && Math.sin(time * 1.1 + c.wobble) > 0.2) for (const o of cars) if (o !== c && !o.out) {
@@ -290,13 +291,13 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
     if (ahead > 0 && ahead < 32 && Math.abs(s.lat - c.lat) < 3.6 && (s.id * 7 + c.id * 3) % 10 < 5) dodge += (c.lat >= s.lat ? 1 : -1) * (1 - ahead / 40) * 6;
   }
   c.bias += (dodge + Math.sin(time * 0.35 + c.wobble) * 1.3 * (c.wander || 1) - c.bias) * 0.03;
-  const room = Math.min(7, T.limit[t] - 1.7); let off = clamp(goal === null ? T.line[t] + c.bias : goal + dodge * 0.5, -room, room);
+  const room = Math.min(7 + wide, T.limit[t] - 1.7); let off = clamp(goal === null ? T.line[t] + ((c.id % 3) - 1) * wide * 1.3 + c.bias : goal + dodge * 0.5, -room, room);
   // Line up early for a side road.
   const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null; if (J && (J.from - c.i + T.n) % T.n < 80) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
   // Open ground: each driver takes one of the planned lines, a different one each lap.
   const W = t < T.n ? T.wayOf[t] : -1; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[(c.id * 5 + Math.max(0, c.lap) + W) % 3][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
   // Coming off open ground: line up with the way back onto the road.
-  const G = c.i < T.n && !(J && (J.from - c.i + T.n) % T.n < 110) ? T.gateIn[c.i] : 0; if (G) off *= G > 50 ? 1 : 0.55;
+  const G = c.i < T.n && (T.wild[c.i] || !(J && (J.from - c.i + T.n) % T.n < 110)) ? T.gateIn[c.i] : 0; if (G) off *= G > 50 ? 1 : 0.55;
   // Solid things in the road: aim for whichever side has space.
   for (const s of avoid) if (s.w) {
     const ahead = T.ahead(c.i, s.i), need = s.w + 1.9;
@@ -326,15 +327,15 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
 export const ASSIST = { settle: 0.4, trim: 0.5, hold: 0.5 };
 export function setHelp(k) { ASSIST.settle = 0.4 * k; ASSIST.trim = 0.5 * k; ASSIST.hold = 1 - 0.5 * k; } // 1 is the tuned amount, 0 is none
 export function assist(T, c, input) {
-  const t = T.next(c.i, Math.round(8 + c.speed * 0.4)), free = T.wild[c.i] > 0, room = Math.min(free ? 60 : 6, T.limit[t] - 1.6);
+  const t = T.next(c.i, Math.round(8 + c.speed * 0.4)), free = T.wild[c.i] > 0, room = Math.min(free ? 60 : 6 + T.wide[t], T.limit[t] - 1.6);
   const off = clamp(c.lat, -room, room);
   const px = T.x[t] + T.nx[t] * off, pz = T.z[t] + T.nz[t] * off;
   const vh = c.speed > 6 ? Math.atan2(c.vz, c.vx) : c.h, dir = wrap(vh + wrap(c.h - vh) * 0.5);
   const err = clamp(wrap(Math.atan2(pz - c.z, px - c.x) - dir), -1.5, 1.5);
   const need = clamp((2 * Math.sin(err) * Math.max(8, c.speed)) / Math.hypot(px - c.x, pz - c.z) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
-  const s = input.steer;
-  if (Math.abs(s) < 0.1) return { ...input, manual: true, steer: need * ASSIST.settle * (free ? 0.3 : 1) };
-  if (free) return { ...input, manual: true, steer: s * (0.5 + ASSIST.hold * 0.4) }; // you choose the way on open ground
+  const s = input.steer, gate = free ? T.gateIn[c.i] || 0 : 0, near = gate ? Math.min(1, (75 - gate) / 45) : 0; // near the way back on to the road, the same help as on the road lines you up with it
+  if (Math.abs(s) < 0.1) return { ...input, manual: true, steer: need * ASSIST.settle * (free ? 0.3 + 0.7 * near : 1) };
+  if (free && near < 0.3) return { ...input, manual: true, steer: s * (0.5 + ASSIST.hold * 0.4) }; // you choose the way on open ground
   // The car always answers the way you press, even against the bend.
   const side = Math.sign(s), pull = Math.max(0.4 * Math.abs(s), side * (s * ASSIST.hold + need * ASSIST.trim));
   return { ...input, manual: true, steer: side * Math.min(1, pull) };

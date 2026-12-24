@@ -33,9 +33,9 @@ export async function build(ctx) {
     const wet = new THREE.Mesh(new THREE.CircleGeometry(1, 60).rotateX(-HALF), surface(noise, uniforms, `vec2 q = (p - vec2(142., 142.)) / 25.; float d = length(q) + (n(p * .02).r - .5) * .7; if (d > .92) discard; col = mix(vec3(.1,.2,.24), vec3(.22,.32,.35), n(p * .03).g); rough = .04; gH = smoothstep(.92, .8, d) * .4;`, { env: 1.1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); wet.scale.set(32, 1, 32); wet.position.set(142, LOW + 0.06, 142); wet.receiveShadow = true; stage.group.add(wet);
     const page = picture(512, 700, (g, w, h) => { g.fillStyle = '#c9c4b2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8fb0c0'; g.lineWidth = 3; for (let y = 90; y < h; y += 38) { g.beginPath(); g.moveTo(30, y); g.lineTo(w - 30, y); g.stroke(); } g.fillStyle = '#a83020'; text(g, 74, 'italic 800'); g.fillText('DO NOT TOUCH', w / 2, 200); g.fillText('THE RAYS', w / 2, 270); g.strokeStyle = '#a83020'; g.lineWidth = 9; g.beginPath(); g.moveTo(60, 316); g.lineTo(w - 60, 306); g.stroke(); g.fillStyle = '#2a4a90'; text(g, 58, 'italic 700'); g.fillText('ok, touch the rays', w / 2, 420); g.beginPath(); g.arc(w / 2, 540, 62, 0, 7); g.lineWidth = 7; g.strokeStyle = '#2a4a90'; g.stroke(); g.beginPath(); g.arc(w / 2, 545, 34, 0.3, 2.84); g.stroke(); g.beginPath(); g.arc(w / 2 - 22, 520, 7, 0, 7); g.arc(w / 2 + 22, 520, 7, 0, 7); g.fill(); });
     stage.group.add(poster(page, 34, 46, 58, LOW + 0.16, 176, -HALF, 0, 0.35, { roughness: 0.9 })); stage.add([S(rbox(37, 0.14, 50, 0.05, 1), { c: 0x8a5a30, r: 0.7, g: 'wood' }, 58, LOW + 0.05, 176, 0, 0.35), S(rbox(12, 0.9, 4, 0.4, 2), STEEL, 58 - Math.sin(0.35) * 23, LOW + 0.5, 176 - Math.cos(0.35) * 23, 0, 0.35)]);
-    stage.litter([0xc4c0b0, 0xb4c0cc], 60, [0.7, 1.5], { box: [-250, 80, 300, 330], y: LOW, lift: 0.5 }); stage.litter([0x3fe07a, 0xb04af0, 0x2fb8ff, 0xff7a2a], 60, [0.35, 0.7], { box: main, y: BENCH, lift: 0.3 });
+
   }
-  stage.motes(60);
+
 
   /* ---------- Spills on the road ---------- */
   // A strip along the road from u a to b, w each side of the middle

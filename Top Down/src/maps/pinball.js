@@ -51,28 +51,28 @@ export default {
   covers: [{ kind: 'clown', u: [1.5, 1.66] }, { kind: 'scoreboard', u: [30.1, 30.95], open: 5 }],
   routes: [
     { name: 'Wire ramp', from: 2.68, to: 6.54, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'field', look: 'wire', bridge: true, ai: 0.25, points: [[110.8, -184.3, 4], [100.4, -225.6, 10, { drop: 'right' }], [77.9, -256.5, 13], [32.5, -308.5, 14]] },
-    { name: 'Flipper gap', from: 17.32, to: 21.04, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'field', look: 'flipper', ai: 0.25, points: [[-112, 70, 0.6], [-102, 96, 3, { jump: true }], [-92, 124, 1], [-80, 151, 0.6]] },
+    { name: 'Flipper gap', from: 17.12, to: 21.09, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'field', look: 'flipper', ai: 0.25, points: [[-108, 73, 0.6], [-104, 96, 3, { jump: true }], [-91, 121, 1], [-80, 150, 0.6]] },
   ],
   hazards: [
     { kind: 'tilt', push: 15, period: 15, lean: 3.4, floor: -3 }, // TILT! Somebody shoves the table
     { kind: 'shove', look: 'plunger', u: 27.55, push: 12, start: true },
     { kind: 'keys', look: 'rollovers', span: [9.2, 11.0], size: 8 },
     { kind: 'drum', look: 'pad', x: -36, z: 352, r: 7, up: 8 }, { kind: 'drum', look: 'pad', x: 34, z: 336, r: 7, up: 8 },
-    { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 44, sway: 6, r: 4.2, tall: 9, soft: true }, { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 45, sway: 6, r: 4.2, tall: 9, soft: true, at: -46 }, { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 46, sway: 6, r: 4.2, tall: 9, soft: true, at: -92 },
+    { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 44, sway: 6, r: 4.2, tall: 9, soft: true }, { kind: 'mover', way: 'chase', look: 'multiball', from: 0, speed: 45, sway: 6, r: 4.2, tall: 9, soft: true, at: -46 },
     { kind: 'last', name: 'multiball' },
   ],
+  wide: [[4.45, 5.85, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 5.1, lat: 4 }, { u: 9.0, lat: -4 }, { u: 14.0, lat: 5 }, { u: 19.0, lat: -4 }, { u: 25.2, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.87 }, { route: 0, at: 0.4 }, { route: 1, at: 0.2 }],
   boosts: [{ u: 0.9, lat: -5 }, { u: 5.9, lat: -5 }],
   smash: [
-    { u: 5.4, kind: 'targets', lat: 8, n: 4, gap: 4 }, { u: 9.6, kind: 'tokens', lat: 8, n: 3, gap: 5 }, { u: 12.2, kind: 'targets', lat: 8, n: 3, gap: 4 }, { u: 10.8, kind: 'tokens', lat: -8, n: 2, gap: 5 }, { u: 12.9, kind: 'targets', lat: 12, n: 4, gap: 4 }, { u: 14.7, kind: 'tokens', lat: -11, n: 3, gap: 5 },
-    { u: 18.4, kind: 'targets', lat: 8, n: 4, gap: 4 }, { u: 20.4, kind: 'targets', lat: 8, n: 4, gap: 4 }, { u: 24.4, kind: 'bulbs', lat: -9, n: 3, gap: 6 }, { u: 25.8, kind: 'bulbs', lat: 9, n: 3, gap: 6 }, { u: 29.7, kind: 'tokens', lat: -8, n: 3, gap: 5 },
+    { u: 5.4, kind: 'targets', lat: 11.5, n: 2, gap: 4 }, { u: 12.9, kind: 'targets', lat: 17, n: 2, gap: 4 }, { u: 24.4, kind: 'bulbs', lat: -17, n: 2, gap: 6 }, { u: 29.7, kind: 'tokens', lat: -8, n: 2, gap: 5 },
     { route: 0, at: 0.6, kind: 'tokens', lat: 2.4 }, { route: 1, at: 0.27, kind: 'targets', lat: -2.6 },
   ],
-  herds: [{ u: 24.8, kind: 'spring', n: 8, spread: 14 }, { u: 13.6, kind: 'spring', n: 6, spread: 14 }],
+  herds: [{ u: 24.8, kind: 'spring', n: 5, spread: 7 }],
   things: [
-    { kind: 'slingshot', x: 40, z: 150, w: 40, d: 34, h: 6 }, { kind: 'saucer', x: 84, z: 110, r: 15, h: 9 }, { kind: 'spinner', x: 96, z: -44, r: 7, h: 12 }, { kind: 'rocketship', x: 78, z: 34, r: 10, h: 36 }, { kind: 'dice', x: -36, z: 96, r: 10, h: 12 }, { kind: 'planet', x: 26, z: -224, r: 16, h: 24 },
-    { kind: 'dice', x: -76, z: -230, r: 10, h: 12 }, { kind: 'planet', x: -164, z: -110, r: 8, h: 14 }, { kind: 'star', x: -146, z: 24, r: 10, h: 8 }, { kind: 'star', x: 96, z: 200, r: 11, h: 8 }, { kind: 'flipper', x: -76, z: 224, w: 40, d: 9, h: 6, turn: -0.42 }, { kind: 'flipper', x: 30, z: 220, w: 40, d: 9, h: 6, turn: 3.56 }, { kind: 'star', x: -30, z: -180, r: 10, h: 8 },
-    { kind: 'motor', x: -98, z: 398, y: INSIDE, r: 14, h: 16 }, { kind: 'relay', x: -100, z: 348, y: INSIDE, w: 22, d: 14, h: 9 }, { kind: 'transformer', x: -92, z: 288, y: INSIDE, w: 34, d: 18, h: 16 },
+    { kind: 'slingshot', x: 40, z: 150, w: 40, d: 34, h: 6 }, { kind: 'saucer', x: 84, z: 110, r: 15, h: 9 }, { kind: 'rocketship', x: 78, z: 34, r: 10, h: 36 }, { kind: 'planet', x: 26, z: -224, r: 16, h: 24 },
+    { kind: 'flipper', x: -76, z: 224, w: 40, d: 9, h: 6, turn: -0.42 }, { kind: 'flipper', x: 30, z: 220, w: 40, d: 9, h: 6, turn: 3.56 }, 
+    { kind: 'motor', x: -98, z: 398, y: INSIDE, r: 14, h: 16 }, { kind: 'transformer', x: -92, z: 288, y: INSIDE, w: 34, d: 18, h: 16 },
   ],
   calm: 0.7, // how far the colours soften away from the road, see calm.js
   crowds: [

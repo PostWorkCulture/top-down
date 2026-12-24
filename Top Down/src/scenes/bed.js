@@ -48,7 +48,7 @@ export async function build(ctx) {
   // Mattress, headboard and the pillows against it, then the bedroom floor a long way down
   stage.add([S(rbox(x1 - x0 + 4, 34, z1 - z0 + 4, 8, 5), { c: 0xe8ecf4, r: 0.95 }, (x0 + x1) / 2, -18.4, (z0 + z1) / 2), S(rbox(x1 - x0 + 24, 70, 12, 5, 4), PINE, (x0 + x1) / 2, -8, z0 - 12), ...[-104, 6, 116].map((x) => S(rbox(96, 17, 34, 8, 6), WHITE, x, 7, z0 + 13, -0.24))]);
   stage.floor(`vec2 q = vP / 40., f = abs(fract(q) - .5); float a = n(vP * .006).r, b = n(vP * .09).g; c = mix(vec3(.3,.34,.42), vec3(.38,.43,.52), a * .7 + b * .3); vec2 r = (vP - vec2(-60., 420.)) / vec2(230., 130.); c = mix(c, vec3(.56,.3,.27) * (.85 + b * .3), smoothstep(1.02, .98, length(r)));`, { y: -96 });
-  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(140);
+  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
   stack(stage, 6.95, 9, { high: 4.2, long: 30, wide: 28, slack: 0.7, ground: -0.4, looks: [WHITE, SKY, { c: 0xf6cfc4, r: 0.95 }], layer: (w, h, d, L) => [S(rbox(w, h - 0.1, d - 0.3, 1.7, 4), L), S(rbox(w + 0.2, 0.5, d - 0.2, 0.2, 1), L, 0, 0, 0)] });
 
   /* ---------- The pillow: sat on hard, and up you go ---------- */

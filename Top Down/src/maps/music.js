@@ -45,7 +45,7 @@ export default {
   ],
   ground: [{ box: [-120, 262, 200, 440], y: RUG }],
   solids: [
-    { kind: 'cymbal', x: 86, z: -34, r: 9, h: 12, kick: 17 }, { kind: 'cymbal', x: -2, z: -58, r: 8, h: 12, kick: 17 }, { kind: 'cymbal', x: 80, z: 24, r: 8, h: 12, kick: 17 }, { kind: 'stick', x: 25, z: -12, w: 34, d: 4, h: 4, turn: 0.95 }, { kind: 'stick', x: 26, z: -15, w: 34, d: 4, h: 4, turn: 0.55 },
+    { kind: 'cymbal', x: 86, z: -34, r: 9, h: 12, kick: 17 }, { kind: 'cymbal', x: -2, z: -58, r: 8, h: 12, kick: 17 }, { kind: 'cymbal', x: 80, z: 24, r: 8, h: 12, kick: 17 }, { kind: 'stick', x: 18, z: -17, w: 34, d: 4, h: 4, turn: 0.95 },
     { kind: 'spindle', x: -76, z: -196, r: 3.4, h: 6 },
     { kind: 'pedal', x: -72, z: 318, w: 22, d: 30, h: 8, turn: 0.2, tone: 0 }, { kind: 'pedal', x: 34, z: 326, w: 22, d: 30, h: 8, turn: -0.25, tone: 1 }, { kind: 'pedal', x: 6, z: 402, w: 30, d: 22, h: 8, turn: 0.1, tone: 2 }, { kind: 'phones', x: 72, z: 330, r: 14, h: 10 }, { kind: 'mic', x: -58, z: 384, w: 52, d: 11, h: 11, turn: 0.35 },
   ],
@@ -61,18 +61,17 @@ export default {
     { kind: 'drum', look: 'drum', x: 26, z: -92, r: 11, up: 6, note: 1.5 }, { kind: 'drum', look: 'drum', x: 60, z: -62, r: 13, up: 6.5, note: 1 }, { kind: 'drum', look: 'drum', x: 34, z: -50, r: 9, up: 5.5, note: 1.9 }, { kind: 'drum', look: 'drum', x: 60, z: -12, r: 14, up: 6.5, note: 0.8 }, { kind: 'drum', look: 'drum', x: 4, z: -30, r: 12, up: 6, note: 1.15 },
     { kind: 'last', name: 'encore' }, // the last lap: the turntable spins twice as fast
   ],
+  wide: [[28.7, 29.8, 4]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 5.65, lat: -4 }, { u: 12.6, lat: 4 }, { u: 17.2, lat: -6 }, { u: 21.6, lat: 4 }, { u: 26.4, lat: 6 }, { route: 0, at: 0.86 }, { route: 1, at: 0.84 }, { route: 0, at: 0.3 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 6.05, lat: 5 }, { u: 28.7, lat: -5 }],
   smash: [
-    { u: 0.7, kind: 'cups', lat: 8, n: 3, gap: 5 }, { u: 5.45, kind: 'records', lat: 8, n: 2, gap: 5 }, { u: 6.3, kind: 'picks', lat: 8, n: 2, gap: 5 }, { u: 13.6, kind: 'cups', lat: 8, n: 3, gap: 5 }, { u: 15.4, kind: 'records', lat: 14, n: 3, gap: 6 }, { u: 17.4, kind: 'picks', lat: 8, n: 2, gap: 6 },
-    { u: 19.3, kind: 'cups', lat: -8, n: 3, gap: 5 }, { u: 25.0, kind: 'records', lat: -10, n: 4, gap: 5 }, { u: 26.6, kind: 'picks', lat: 11, n: 2, gap: 5 }, { u: 30.8, kind: 'cups', lat: 8, n: 2, gap: 5 },
+    { u: 6.3, kind: 'picks', lat: 8, n: 2, gap: 5 }, { u: 15.4, kind: 'records', lat: 17, n: 2, gap: 6 }, { u: 25, kind: 'records', lat: -17, n: 2, gap: 5 }, { u: 30.8, kind: 'cups', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.72, kind: 'records', lat: 2.6 }, { route: 1, at: 0.6, kind: 'picks', lat: -2.6 },
   ],
-  herds: [{ u: 7.9, kind: 'quaver', n: 6, spread: 6 }, { u: 16.4, kind: 'quaver', n: 8, spread: 14 }, { u: 25.6, kind: 'quaver', n: 9, spread: 13 }],
+  herds: [{ u: 7.9, kind: 'quaver', n: 5, spread: 7 }],
   things: [
-    { kind: 'piano', x: 161, z: -40, w: 44, d: 156, h: 16 }, { kind: 'boombox', x: 38, z: 152, w: 98, d: 32, h: 34 }, { kind: 'mixer', x: -132, z: -42, w: 82, d: 60, h: 10, turn: 0.06 }, { kind: 'metronome', x: 82, z: 66, r: 11, h: 34 }, { kind: 'trumpet', x: 6, z: 206, w: 50, d: 18, h: 14, turn: 0.2 }, { kind: 'violin', x: 72, z: 208, w: 64, d: 26, h: 8, turn: -0.15 },
-    { kind: 'gramophone', x: -162, z: 196, r: 18, h: 36 }, { kind: 'bongos', x: -168, z: -104, r: 15, h: 16 }, { kind: 'crate', x: -166, z: -294, r: 14, h: 18 }, { kind: 'tonearm', x: 6, z: -196, r: 12, h: 12 }, { kind: 'micstand', x: 166, z: -286, r: 12, h: 36 }, { kind: 'amp', x: 166, z: 150, w: 38, d: 24, h: 30, turn: -0.12 },
-    { kind: 'tambourine', x: -96, z: 398, y: RUG, r: 16, h: 6 }, { kind: 'score', x: 156, z: 416, y: RUG, w: 40, d: 26, h: 2, turn: 0.2 }, { kind: 'capo', x: -98, z: 286, y: RUG, r: 10, h: 6 },
+    { kind: 'piano', x: 161, z: -40, w: 44, d: 156, h: 16 }, { kind: 'boombox', x: 38, z: 152, w: 98, d: 32, h: 34 }, { kind: 'mixer', x: -132, z: -42, w: 82, d: 60, h: 10, turn: 0.06 }, { kind: 'metronome', x: 82, z: 66, r: 11, h: 34 }, 
+    { kind: 'gramophone', x: -162, z: 196, r: 18, h: 36 }, { kind: 'tonearm', x: 6, z: -196, r: 12, h: 12 }, { kind: 'amp', x: 166, z: 150, w: 38, d: 24, h: 30, turn: -0.12 },
   ],
   calm: 0.6, // how far the colours soften away from the road, see calm.js
   crowds: [

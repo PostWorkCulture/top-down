@@ -43,8 +43,8 @@ export function wallsOf(make, LEN = 7.1, skip = null) {
     for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && !(T.cut[i] & bit) && !(T.drop[i] & bit) && !skip?.(T, i, s) && !(T.path[i] >= 0 && T.map.routes[T.path[i]].look === 'none'), true)) {
       const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
       for (let k = 0; k < len; k++) {
-        const i = a < T.n ? (a + k) % T.n : a + k, p = [T.x[i] + T.nx[i] * o, T.y[i], T.z[i] + T.nz[i] * o, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; } if (gone < LEN) continue;
-        const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), back = s < 0, kind = kinds.air && p[1] < -1.5 ? 'air' : kinds.bend && Math.abs(T.k[from[3]]) > 0.0105 ? 'bend' : count++ % kinds.straight.length;
+        const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.y[i], T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; } if (gone < LEN) continue;
+        const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), back = s < 0, kind = kinds.air && p[1] < -1.5 ? 'air' : kinds.bend && Math.abs(T.k[from[3]]) > 0.0105 ? 'bend' : (count++, 0); // one plain piece all along the straights, stripes only where the road bends
         (lists[kind] ||= []).push({ x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx) + (back ? Math.PI : 0), rz: Math.atan2(dy, l) * (back ? -1 : 1), s: 1, sx: (l - 0.08) / LEN }); from = p; gone = 0;
       }
     }
@@ -140,7 +140,7 @@ export class Stage {
       fragmentShader: `uniform sampler2D uNoise; uniform float uTime; varying vec2 vP; float h(vec2 q) { return fract(sin(dot(q, vec2(91.7, 37.3))) * 4375.5); } float h(float q) { return fract(sin(q * 91.7) * 4375.5); } vec4 n(vec2 q) { return texture2D(uNoise, q); } ${head} void main(){ vec3 c = vec3(.1); ${code} gl_FragColor = vec4(c, 1.); }` })); m.position.set(x, y, z); this.group.add(m); return m;
   }
   covers(kinds) { const out = this.T.covers.filter((C) => kinds[C.kind]).map((C) => kinds[C.kind](C)); if (out.length) this.add(out); }
-  // Small bits lying about wherever there is room: colours, how many, how big
+  // Small bits lying about wherever there is room: colours, how many, how big. Only for what the ground is made of, such as grass: loose bits beside the road just look busy
   litter(colors, count, [lo, hi], { box = this.top.box, y = null, geo = new THREE.IcosahedronGeometry(1, 0), lift = 0.35, mat, on = null, cast = false } = {}) {
     const { r, T } = this, out = [], [x0, z0, x1, z1] = box, K = new THREE.Color(); for (let i = 0; i < count * (this.touch ? 0.5 : 1); i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), s = lo + r() ** 3 * (hi - lo), g = y ?? T.lay(x, z); if (g < -900 || this.top.road(x, z) < 0.6 || this.top.blocked(x, z, 0.5) || (on && !on(x, z)) || T.solids.some((q) => (q.r ? Math.hypot(x - q.x, z - q.z) < q.r + s : Math.abs(x - q.x) < q.w / 2 + s && Math.abs(z - q.z) < q.d / 2 + s))) continue; out.push({ x, y: g + s * lift, z, r: r() * 6, rx: geo.userData.flat ? 0 : r() * 3, s, c: K.clone().set(colors[(r() * colors.length) | 0]) }); }
     scatter(this.group, geo, mat || new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.2 }), out, { cell: 120, cast });

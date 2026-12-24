@@ -10,7 +10,7 @@ const ZONE = 75; // how far from a junction a car may swap between the two roads
 
 export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
   const n = T.n;
-  T.total = n; T.branches = []; T.path = new Int16Array(n).fill(-1); T.inset = new Float32Array(n);
+  T.total = n; T.branches = []; T.path = new Int16Array(n).fill(-1); T.inset = T.wide.map((w) => -w);
   T.jumpOf = new Array(n).fill(null);
   for (const J of T.jumps) for (let k = 0; k <= J.len; k++) T.jumpOf[(J.lip + k) % n] = J;
 
@@ -60,7 +60,7 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
     for (let i = len - 2; i >= 0; i--) S.speed[i] = Math.min(S.speed[i], Math.sqrt(S.speed[i + 1] ** 2 + 48));
 
     for (const k of KEYS) T[k] = ArrayBuffer.isView(T[k]) ? T[k].constructor.from([...T[k], ...S[k]]) : [...T[k], ...S[k]];
-    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]);
+    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...new Array(len).fill(0)]);
     T.jumpOf.push(...new Array(len).fill(null)); for (const J of jumps) { T.jumps.push(J); for (let i = J.lip; i <= J.land; i++) T.jumpOf[i] = J; }
     T.branches.push({ id, side: sideOf(T, a, start, len), retry: !!R.retry, name: R.name, start, len, from: a, to: b, span: (b - a + n) % n, ai: R.ai ?? 0.25 }); T.total += len;
   });

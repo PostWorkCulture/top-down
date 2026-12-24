@@ -29,7 +29,7 @@ export default {
   ],
   ground: [{ box: [-300, -320, 260, 340], y: -0.4 }],
   solids: [
-    { kind: 'apple', x: -134, z: 158, r: 7, h: 13, kick: 13 },
+    { kind: 'apple', x: -127, z: 157, r: 7, h: 13, kick: 13 },
   ],
   covers: [],
   routes: [
@@ -37,19 +37,19 @@ export default {
     { name: 'Tablecloth hem', from: 8.6, to: 13.3, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'ribbon', ai: 0.25, points: [[-86, -58, 0.6], [-92, 0, 0.6], [-82, 48, 0.6]] },
   ],
   hazards: [
-    { kind: 'mover', way: 'cross', look: 'orange', u: 6.6, side: -1, from: 26, to: 26, period: 6, speed: 12, r: 3, tall: 6, soft: true, push: 0.5 },
     { kind: 'mover', way: 'swing', look: 'ladybird', u: 18.2, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4 },
     { kind: 'last', name: 'sunset' },
   ],
+  wide: [[5.1, 7.1, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.4, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3 }, { route: 1, at: 0.32 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 4.2, lat: -5 }],
   smash: [
-    { u: 1.4, kind: 'cherries', lat: 8, n: 3, gap: 5 }, { u: 4.1, kind: 'crisps', lat: 8, n: 3, gap: 5 }, { u: 9.4, kind: 'cherries', lat: -8, n: 3, gap: 5 }, { u: 11.4, kind: 'crisps', lat: 8, n: 3, gap: 5 }, { u: 14.7, kind: 'daisies', lat: -14, n: 3, gap: 6 }, { u: 16.2, kind: 'daisies', lat: 13, n: 3, gap: 6 }, { u: 18.8, kind: 'cherries', lat: 8, n: 3, gap: 5 },
+    { u: 4.1, kind: 'crisps', lat: 8, n: 2, gap: 5 }, { u: 11.4, kind: 'crisps', lat: 8, n: 2, gap: 5 }, { u: 14.7, kind: 'daisies', lat: -17, n: 2, gap: 6 }, { u: 18.8, kind: 'cherries', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.7, kind: 'crisps', lat: 2.6 }, { route: 1, at: 0.75, kind: 'cherries', lat: -2.6 },
   ],
-  herds: [{ u: 4.8, kind: 'ant', n: 9, spread: 6 }, { u: 12.6, kind: 'ant', n: 9, spread: 6 }],
+  herds: [{ u: 4.8, kind: 'ant', n: 5, spread: 7 }],
   things: [
-    { kind: 'hamper', x: -6, z: 146, w: 74, d: 40, h: 26 }, { kind: 'melon', x: 78, z: -16, r: 17, h: 18 }, { kind: 'plate', x: -26, z: 24, r: 20, h: 5 }, { kind: 'flask', x: 164, z: -60, r: 9, h: 36 }, { kind: 'cake', x: 56, z: 96, r: 18, h: 18 }, { kind: 'cups', x: -126, z: -150, r: 12, h: 20 },
+    { kind: 'hamper', x: -6, z: 146, w: 74, d: 40, h: 26 }, { kind: 'melon', x: 78, z: -16, r: 17, h: 18 }, { kind: 'plate', x: -26, z: 24, r: 20, h: 5 }, { kind: 'flask', x: 164, z: -60, r: 9, h: 36 }, { kind: 'cake', x: 56, z: 96, r: 18, h: 18 }, 
   ],
   arrows: { darkBelow: -90 }, // the hints across open ground, see hints.js
   trail: { c: [0.2, 0.33, 0.07], a: 0.55, w: 8 }, // a mown path, see hints.js

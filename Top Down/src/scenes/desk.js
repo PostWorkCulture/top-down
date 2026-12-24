@@ -35,8 +35,8 @@ export async function build(ctx) {
   stage.add([S(rbox(W + 0.6, 0.3, D + 0.6, 0.1, 1), { c: 0xd8d2c4, r: 0.95 }, (PB[0] + PB[2]) / 2, TOP + 0.02, (PB[1] + PB[3]) / 2)], { cast: false });
   stage.sheet(PB, TOP + 0.19, `vec2 q = (p - uAt.xy) / uAt.zw; float beat = floor(uTime * 5.); vec2 boil = (soft(p * .021 + beat * .37).rg - .5) * .02; vec4 d = texture2D(uArt, vec2(q.x, 1. - q.y) + boil * .55); float f = n(p * .12).r, k = n(p * .7).g; col = mix(vec3(.9,.88,.84), d.rgb, .5) * vec3(.68,.66,.62) * (.93 + f * .1); rough = .95; gH = (f * .5 + k * .35) * show;
     float crease = smoothstep(.5, .0, abs(p.x - uAt.x - uAt.z * .5)) + smoothstep(.5, .0, abs(p.y - uAt.y - uAt.w * .5)); col *= 1. - crease * .14;`, { extra: { uArt: { value: art }, uAt: { value: new THREE.Vector4(PB[0], PB[1], W, D) } }, head: 'uniform sampler2D uArt; uniform vec4 uAt;', env: 0.2 });
-  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(150);
-  stage.litter([0xf0c890, 0xf4d6a4], 160, [0.3, 0.8], { geo: new THREE.ConeGeometry(1, 0.5, 9, 1, true, 0, TAU * 0.7), mat: new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.2 }) });
+  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
+
 
   /* ---------- Through things ---------- */
   const P = { w: 13.2, h: 11.6 };

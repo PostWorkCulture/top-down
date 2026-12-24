@@ -33,7 +33,7 @@ export function layout(T, spec) {
   const { reverse = false, via = [] } = spec, s = reverse ? -1 : 1, { main, sides, open } = order(T, spec), n = main.length, all = [...main, ...sides.flat()], total = all.length;
   const D = Object.create(T), pick = (a, f = (v) => v) => (ArrayBuffer.isView(a) ? a.constructor.from(all, (b) => f(a[b])) : all.map((b) => f(a[b])));
   Object.assign(D, { base: T, spec, n, total, of: new Int32Array(T.total).fill(-1) }); all.forEach((b, i) => { if (D.of[b] < 0) D.of[b] = i; });
-  for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset']) D[k] = pick(T[k]);
+  for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset', 'wide']) D[k] = pick(T[k]);
   for (const k of ['tx', 'tz', 'nx', 'nz', 'k', 'slope']) D[k] = pick(T[k], (v) => v * s);
   D.drop = pick(T.drop, reverse ? swap : undefined); D.closed = pick(T.closed, (v) => v || 0); D.hold = main.map((b) => T.hold[b] || null); D.clear = Uint8Array.from(main, (b) => (b < T.n ? T.clear[b] : 1));
 

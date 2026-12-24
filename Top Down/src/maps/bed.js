@@ -37,7 +37,7 @@ export default {
   ],
   ground: [{ box: [-200, -270, 210, 290], y: -0.4 }],
   solids: [
-    { kind: 'bear', x: -124, z: 150, r: 9, h: 22, kick: 13 },
+    { kind: 'bear', x: -118, z: 153, r: 9, h: 22, kick: 13 },
   ],
   covers: [],
   routes: [
@@ -46,18 +46,18 @@ export default {
   ],
   hazards: [
     { kind: 'tilt', push: 9, period: 18, lean: 4.2, floor: -3 }, // the mattress
-    { kind: 'mover', way: 'swing', look: 'sock', u: 24.4, lat: 0, reach: 5.6, period: 6.5, r: 2.2, tall: 4, soft: true, push: 0.4 },
     { kind: 'last', name: 'lullaby' },
   ],
+  wide: [[1.2, 3.6, 4.5], [23.2, 25.2, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.2, lat: -4 }, { u: 8.0, lat: 4 }, { u: 16.2, lat: -4 }, { u: 23.6, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 12.0, lat: -5 }],
   smash: [
-    { u: 1.5, kind: 'slippers', lat: 8, n: 2, gap: 7 }, { u: 3.0, kind: 'socks', lat: 8, n: 3, gap: 5 }, { u: 8.4, kind: 'blocks', lat: -8, n: 3, gap: 5 }, { u: 12.2, kind: 'socks', lat: 8, n: 3, gap: 5 }, { u: 16.6, kind: 'blocks', lat: -8, n: 3, gap: 5 }, { u: 20.2, kind: 'slippers', lat: -13, n: 2, gap: 8 }, { u: 25.2, kind: 'socks', lat: -8, n: 3, gap: 5 },
+    { u: 3, kind: 'socks', lat: 12.5, n: 2, gap: 5 }, { u: 8.4, kind: 'blocks', lat: -8, n: 2, gap: 5 }, { u: 20.2, kind: 'slippers', lat: -17, n: 2, gap: 8 }, { u: 25.2, kind: 'socks', lat: -8, n: 2, gap: 5 },
     { route: 0, at: 0.78, kind: 'blocks', lat: 2.6 }, { route: 1, at: 0.8, kind: 'socks', lat: -2.6 },
   ],
-  herds: [{ u: 4.8, kind: 'sheep', n: 7, spread: 6 }, { u: 23.2, kind: 'sheep', n: 7, spread: 6 }],
+  herds: [{ u: 4.8, kind: 'sheep', n: 5, spread: 7 }],
   things: [
-    { kind: 'book', x: 82, z: 84, w: 54, d: 44, h: 8, turn: 0.2 }, { kind: 'lamp', x: 176, z: -214, r: 18, h: 46 }, { kind: 'rabbit', x: 92, z: -60, r: 16, h: 32 }, { kind: 'clock', x: -176, z: -212, r: 14, h: 26 }, { kind: 'mug', x: -170, z: 44, r: 13, h: 20 }, { kind: 'cushion', x: -76, z: 30, w: 50, d: 40, h: 14, turn: 0.3 },
+    { kind: 'book', x: 82, z: 84, w: 54, d: 44, h: 8, turn: 0.2 }, { kind: 'lamp', x: 176, z: -214, r: 18, h: 46 }, { kind: 'rabbit', x: 92, z: -60, r: 16, h: 32 }, { kind: 'clock', x: -176, z: -212, r: 14, h: 26 }, { kind: 'cushion', x: -76, z: 30, w: 50, d: 40, h: 14, turn: 0.3 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
   trail: { c: [0.07, 0.12, 0.3], a: 0.4, w: 7 }, // a crease in the sheet, see hints.js

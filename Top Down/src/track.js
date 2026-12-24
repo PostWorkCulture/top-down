@@ -160,6 +160,8 @@ export function buildTrack(map, shapeOnly = false) {
     T.k[i] = dh / (2 * step);
   }
   T.limit = smoothLoop(T.edge.map((e) => EDGE_LIMIT[e]), 8); wildLimits(T);
+  // Wider stretches for overtaking, in a map file: wide: [[from, to, how much wider each side]]. The road eases out and back in.
+  T.wide = new Float32Array(n); for (const [u0, u1, extra = 4] of map.wide || []) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n; const ease = Math.min(26, len / 3); for (let k = 0; k <= len; k++) { const f = Math.min(1, k / ease, (len - k) / ease), i = (a + k) % n; T.wide[i] = extra * f * f * (3 - 2 * f); T.limit[i] += T.wide[i]; } }
 
   attrs.forEach((a, i) => a.mark && T.marks.push({ kind: a.mark, at: sampleOf(T, i) }));
   aprons(T); if (shapeOnly) { T.line = new Float32Array(n); T.speed = new Float32Array(n).fill(40); T.ways = []; } else { buildRacingLine(T); planWays(T); }

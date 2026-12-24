@@ -1,14 +1,14 @@
-// Keeps the eye on the road. Away from it, colours get a little softer, darker and flatter, so the road, the cars and the
-// way across open ground stand out on even the most colourful map. In a map file, calm: 0 to 1 sets how much (0.5 if left out).
+// Keeps the eye on the road. Away from it, patterns fade into one another and colours get softer and darker, so the road, the
+// cars and the way across open ground stand out on even the most colourful map. In a map file, calm: 0 to 1 sets how much (0.5 if left out).
 // The distance to the road is worked out once, as a small picture seen from above, and read in world-pass.js.
 import * as THREE from 'three';
 
-const SIZE = 256, NEAR = 5, FAR = 36; // full colour until NEAR units past the edge of the road, at its calmest from FAR
+const SIZE = 256, NEAR = 1, FAR = 15; // full colour until NEAR units past the edge of the road, at its calmest from FAR
 
 // How far each spot is from the nearest road or way through, 0 beside it to 1 far off: { data, box: [west, north, width, depth] }
 export function distances(T) {
-  const total = T.x.length, at = []; // [x, z, half width]
-  for (let i = 0; i < total; i += 2) { const Y = i < T.n && T.wayOf?.[i] >= 0 ? T.ways[T.wayOf[i]] : null, off = Y ? Y.lat[0][(i - Y.from + T.n) % T.n] : 0; if (Number.isFinite(T.x[i])) at.push([T.x[i] + T.nx[i] * off, T.z[i] + T.nz[i] * off, Y ? 9 : i < T.n ? 8.5 : 5]); }
+  const total = T.x.length, at = []; // [x, z, half width]. On open ground, all three of the rivals' lines and well to each side, so nobody driving fades away
+  for (let i = 0; i < total; i += 2) { const Y = i < T.n && T.wayOf?.[i] >= 0 ? T.ways[T.wayOf[i]] : null; if (!Number.isFinite(T.x[i])) continue; for (const off of Y ? [0, ...Y.lat.map((l) => l[(i - Y.from + T.n) % T.n])] : [0]) at.push([T.x[i] + T.nx[i] * off, T.z[i] + T.nz[i] * off, Y ? 14 : i < T.n ? 8.5 + (T.wide?.[i] || 0) : 5]); }
   let w = 1e9, e = -1e9, n = 1e9, s = -1e9; for (const [x, z] of at) { w = Math.min(w, x); e = Math.max(e, x); n = Math.min(n, z); s = Math.max(s, z); }
   const m = FAR + 24, box = [w - m, n - m, e - w + m * 2, s - n + m * 2], dx = box[2] / SIZE, dz = box[3] / SIZE, best = new Float32Array(SIZE * SIZE).fill(1e9);
   for (const [x, z, half] of at) {
@@ -21,7 +21,7 @@ export function distances(T) {
 
 export function calm(T) {
   const { data, box } = distances(T), tex = new THREE.DataTexture(data, SIZE, SIZE, THREE.RedFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
-  return { uCalm: { value: tex }, uCalmBox: { value: new THREE.Vector4(...box) }, uCalmBy: { value: T.map.calm ?? 0.5 } };
+  return { uCalm: { value: tex }, uCalmBox: { value: new THREE.Vector4(...box) }, uCalmBy: { value: 0.5 + 0.5 * (T.map.calm ?? 0.5) } };
 }
 export const CALM_HEAD = 'uniform sampler2D uCalm; uniform vec4 uCalmBox; uniform float uCalmBy;';
-export const CALM = `{ float off = texture2D(uCalm, (w.xz - uCalmBox.xy) / uCalmBox.zw).r * uCalmBy, grey = dot(c, vec3(.2126,.7152,.0722)); c = mix(c, mix(vec3(grey), vec3(.2), .22), off * .62) * (1. - off * .3); }`;
+export const CALM = `{ float off = texture2D(uCalm, (w.xz - uCalmBox.xy) / uCalmBox.zw).r * uCalmBy; c = mix(c, textureLod(tColor, vUv, log2(uRes.y / 14.)).rgb * .94, off * .8); /* towards the colour of the whole area: a check or a stripe nearly disappears */ float grey = dot(c, vec3(.2126,.7152,.0722)); c = mix(c, mix(vec3(grey), vec3(.2), .22), off * .45) * (1. - off * .26); }`;

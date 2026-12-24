@@ -23,6 +23,9 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 15. **Big jumps, up as well as down.** Every lap has at least three, all different. At least one throws you up on to something higher, off a thing that belongs on that map and moves when it fires: a toaster, a whale, a see-saw. Each has its own sound, and the landing is in view before you leave the ground. The four warm-up tracks need only one.
 16. **You always know where to go.** Nobody should ever stop and wonder. Open ground has one clear way across, marked with faint arrows, and nothing on it that looks like road but isn't.
 17. **Let it tilt.** On flat table tops the whole table can lean now and then, view and all. It is worth more than a tunnel.
+18. **Keep the way clear.** The middle of the road stays empty, and open ground has a wide lane with nothing on it. A map gets one signature hazard on the main road, and at most five pairs of things to knock over a lap, at the edges. Animals keep to the edges too. The risky side roads can hold more. `test/clear.mjs` checks this.
+19. **Room to overtake.** At least once a lap the road opens out to about one and a half times its width for a second or two. In a map file: `wide: [[from, to, how much wider each side]]`.
+20. **Quiet surroundings.** The road is what you look at. Beside it go a few big landmarks and plain ground: no scattered bits, no floating dust, small crowds behind the wall only. The road's edge is one plain piece on the straights, with stripes only where it bends. Patterns fade away from the road (`calm.js`).
 
 ## The maps, in build order
 
@@ -31,11 +34,11 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Big idea:** breakfast is the racetrack, and the table has an edge.
 - **Race through:** the fruit bowl, a plate of sausage and egg, a newspaper tent and a loaf of bread. The table rocks as you go.
 - **Big jumps:** off the table on to the bench. A giant toaster on a pile of books pops you back up to the table. Then over a stack of pancakes.
-- **Leave the road:** you jump off the table on to the bench and find your way round a school bag, a ball of wool and building blocks. The fruit bowl and the plate have no road either.
+- **Leave the road:** you jump off the table on to the bench and find your way past a school bag, a toy dinosaur and building blocks. The fruit bowl and the plate have no road either.
 - **Look:** low sun through a window, red gingham cloth, steam off a mug, long soft shadows.
 - **Surfaces:** the road, spilt milk (slides and splashes), butter on the knives (slippery).
 - **Side roads:** *Rim run*, along the table edge with no rail. *Knife bridge*, up one butter knife, over the cereal bowl and down another. Miss and you land in the milk.
-- **Hazards:** a frying pan flips a pancake on to one side of the road and back again. The toaster on the table fires toast on to the road. The cat just watches.
+- **Hazards:** somebody leans on the table and it tips. The toaster on the table fires a slice of toast on to the road. The cat just watches.
 - **Smash and scatter:** sugar cubes, biscuits, blueberries and building blocks.
 - **Last lap:** the cereal box topples, blocks half the road and spills hoops everywhere.
 - **Start and finish:** fried-egg lights on a griddle, then party poppers, fizzing lemonade and a cupcake sparkler.
@@ -61,11 +64,11 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Big idea:** the water changes every lap. Lap 1 is a splashy shallow bottom, lap 2 is deep in bubbles, and on lap 3 someone pulls the plug.
 - **Race through:** the holes in a giant sponge, and behind the shower curtain.
 - **Big jumps:** over a soap dish with a clockwork duck going round it, off a diving board into the bath, off a flat rubber duck that squeaks and throws you up on to the rim, then a dive to the bath mat.
-- **Leave the road:** the bath floor has no road, just water, foam and ducks, and it changes every lap. Then over the side on to the shaggy bath mat, between the slippers, through a loo-roll tube and back up a leaning towel.
+- **Leave the road:** the bath floor has no road, just water, foam and ducks, and it changes every lap. Then over the side on to the shaggy bath mat, between the slippers, past a giant loo roll and back up a leaning towel.
 - **Look:** bright white enamel, turquoise water, pink foam and rainbow bubbles. It shows off the water effects the game already has.
 - **Surfaces:** wet enamel (slippery), water (slower, big splashes), foam (hides what's under it, puffs up when hit).
 - **Side roads:** *Bath rack*, a narrow wooden rack across the tub with no rails. *Plughole dash*, past the plughole while the whirlpool pulls at you.
-- **Hazards:** bobbing rubber ducks you can knock into rivals; a dripping tap that sends out waves.
+- **Hazards:** a dripping tap that sends out waves, and one rubber duck you can knock into rivals.
 - **Last lap:** the water drains in a whirlpool and leaves a fast, dry floor.
 - **Watch:** at 49 seconds this is the longest lap. Shorten the rim if it drags.
 
@@ -91,7 +94,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Look:** sunny classroom, blue ink, yellow pencils. The crowd are stick-figure doodles drawn on the paper, jumping about as you pass.
 - **Surfaces:** wood, paper (grippy, crinkles), wet ink (slippery, leaves blue tracks).
 - **Side roads:** *Ruler edge*, a thin line inside the big bend. *Glue bridge*, no rail, with sticky glue if you slip.
-- **Hazards:** pencils rolling across; a stapler that snaps.
+- **Hazards:** a stapler that snaps.
 - **Last lap:** the bell rings, the globe falls off its stand and rolls across the desk.
 
 ### 6. Crazy golf (built)
@@ -103,7 +106,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Look:** candy colours, bunting, blue sky, painted shark and lighthouse. It reuses the island's grass, water and trees, so it should be one of the cheaper maps.
 - **Surfaces:** fake grass, sand bunkers, water.
 - **Side roads:** *Windmill*, straight through the middle of it. *Water hop*, a jump across the pond.
-- **Hazards:** golf balls being putted across the road.
+- **Hazards:** a golf ball being putted across the road.
 - **Smash and scatter:** gnomes, flags, holidaymakers with ice creams.
 - **Last lap:** a giant golf ball chases the pack to the finish.
 - **Laps:** four, because this is the shortest lap at 32 seconds.
@@ -142,7 +145,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Look:** blue moonlight, warm lamps, giant daisies, glowing snail trails. It reuses the island's grass and flowers.
 - **Surfaces:** path, lawn, mud.
 - **Side roads:** *Hosepipe*, squeezing along beside the hose. *Flowerpot jump*, off a broken pot.
-- **Hazards:** a robot mower on a fixed loop with its own light; a hedgehog that ambles across the road and won't hurry for anyone.
+- **Hazards:** a robot mower on a fixed loop with its own light.
 - **Last lap:** the sprinklers come on and the wet road reflects everything.
 
 ### 10. Pinball (built)
@@ -184,7 +187,7 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Big jumps:** over a row of candle-lit cupcakes, a marshmallow that bounces you up on to the sponge, and the party popper, the longest jump on any map.
 - **Leave the road:** the icing on top, in and out of the candles. Then a party popper fires you off the cake on to the children's table, between cups, a party hat and jellies that bounce you.
 - **Side roads:** *Candle row*, along a wafer past candles that flare up. *Jam layer*, straight through the middle of the cake.
-- **Hazards:** the candles, party blowers that shoot out across the road, and a whoopee cushion.
+- **Hazards:** the candles, and a party blower that shoots out across the road.
 - **Last lap:** the candles are blown out, the lights dim, and the last slice goes.
 
 ### 14. Marble maze (built)
@@ -192,9 +195,9 @@ Black is the main road, orange is a risky side road, red is the start line. All 
 - **Big idea:** somebody is playing the maze. Every few seconds the whole board leans, the view leans with it, and cars and marbles slide to the low side.
 - **Race through:** the maze's own box.
 - **Big jumps:** off the edge on to the rug, a see-saw that throws you back up on to blocks, down on to the open corner, and over a marble run with marbles in it.
-- **Leave the road:** off the edge on to the rug by the sofa, across a tray of loose marbles, then an open corner of the board with pegs in it.
+- **Leave the road:** off the edge on to the rug by the sofa, across a tray of loose marbles, then an open corner of the board.
 - **Side roads:** *Between the holes*, flat out past the drops. *Over the wall*, along the top of the maze wall.
-- **Hazards:** six holes that swallow you and put you back, and the marbles.
+- **Hazards:** a few holes that swallow you and put you back, and the marbles.
 - **Last lap:** the tin tips over and more marbles pour across the road.
 
 ### 15. Science lab (built)

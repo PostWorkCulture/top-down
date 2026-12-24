@@ -15,7 +15,7 @@ export class WorldPass extends Pass {
     super();
     this.scene = scene; this.camera = camera; this.ao = true; this.needsSwap = true;
     const depth = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthTexture: depth });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthTexture: depth, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); // the small copies are for calm.js
     this.rtAO = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
     const common = `varying vec2 vUv; uniform sampler2D tDepth; uniform mat4 uInv;

@@ -4,7 +4,7 @@
 // Somebody is eating the cake: two slices of the road are lifted out on the second lap and another on the last (see Slice in
 // hazards.js). Same format as pool.js.
 const LOW = -14.5, TIER = 12, TOP = 28, BEAT = 2.4;
-const CANDLES = [[-30, -53], [-52, -65], [-31, -27], [-55, -18], [-18, 4], [-40, 17]];
+const CANDLES = [[-27, -51], [-55, -67], [-28, -28], [-58, -17], [-15, 2], [-43, 19]];
 export default {
   id: 'cake',
   name: 'Birthday cake',
@@ -51,7 +51,7 @@ export default {
     // Candles in the icing, in pairs either side of the way through
     ...CANDLES.map(([x, z], k) => ({ kind: 'candle', x, z, r: 2.6, h: 13, k: k >> 1 })),
     // On the children's table: wobbling jellies that bounce you, paper cups and a hat
-    { kind: 'jelly', x: 4, z: 199, r: 10, h: 12, kick: 24, k: 0 }, { kind: 'jelly', x: 58, z: 212, r: 8.5, h: 11, kick: 22, k: 1 }, { kind: 'cup', x: -34, z: 200, r: 6, h: 15, k: 0 }, { kind: 'cup', x: 18, z: 250, r: 6, h: 15, k: 1 }, { kind: 'hat', x: 38, z: 178, r: 8, h: 19, k: 0 },
+    { kind: 'jelly', x: 60, z: 208, r: 8.5, h: 11, kick: 22, k: 1 }, { kind: 'cup', x: -34, z: 200, r: 6, h: 15, k: 0 }, { kind: 'cup', x: 18, z: 250, r: 6, h: 15, k: 1 }, { kind: 'hat', x: 38, z: 178, r: 8, h: 19, k: 0 },
   ],
   covers: [{ kind: 'cakebox', u: [1.5, 2.4], open: true }],
   routes: [
@@ -66,21 +66,19 @@ export default {
     { kind: 'press', look: 'flare', route: 0, at: 0.36, lat: 2.5, w: 2, l: 3.4, period: BEAT, fall: 0.16, down: 0.55, lift: 0.3 },
     { kind: 'press', look: 'flare', route: 0, at: 0.6, lat: 2.5, w: 2, l: 3.4, period: BEAT, phase: BEAT / 2, fall: 0.16, down: 0.55, lift: 0.3 },
     { kind: 'press', look: 'blower', u: 3.4, lat: 5.2, w: 4.6, l: 1.5, period: 3.4, fall: 0.22, down: 0.55, lift: 0.5 },
-    { kind: 'press', look: 'blower', u: 6.4, lat: -5.2, w: 4.6, l: 1.5, period: 3.4, phase: 1.7, fall: 0.22, down: 0.55, lift: 0.5 },
-    { kind: 'drum', look: 'whoopee', x: -14, z: 232, r: 7.5, up: 12 },
     { kind: 'last', name: 'blow' }, // the last lap: somebody blows out the candles
   ],
+  wide: [[9.5, 10.85, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.75, lat: -5 }, { u: 6.9, lat: 4 }, { u: 10.45, lat: 4 }, { u: 15.7, lat: 4 }, { u: 23.1, lat: -15 }, { route: 0, at: 0.8 }, { route: 1, at: 0.84 }, { route: 0, at: 0.24 }, { route: 1, at: 0.25 }],
   boosts: [{ u: 0.7, lat: -5 }, { u: 13.35, lat: 5 }],
   smash: [
-    { u: 1.0, kind: 'cupcakes', lat: 8, n: 2, gap: 6 }, { u: 3.4, kind: 'dolly', lat: 8, n: 3, gap: 5 }, { u: 9.9, kind: 'dolly', lat: 8, n: 3, gap: 5 },
-    { u: 11.9, kind: 'cupcakes', lat: 8, n: 2, gap: 6 }, { u: 15.2, kind: 'dolly', lat: 8, n: 3, gap: 5 }, { u: 22.7, kind: 'partycups', lat: 18, n: 3, gap: 6 }, { u: 23.7, kind: 'dolly', lat: -14, n: 3, gap: 6 }, { u: 24.5, kind: 'cupcakes', lat: 12, n: 2, gap: 6 }, { u: 26.7, kind: 'partycups', lat: -8, n: 2, gap: 6 },
+    { u: 3.4, kind: 'dolly', lat: 8, n: 2, gap: 5 }, { u: 11.9, kind: 'cupcakes', lat: 8, n: 2, gap: 6 }, { u: 22.7, kind: 'partycups', lat: 18, n: 2, gap: 6 }, { u: 26.7, kind: 'partycups', lat: -8, n: 2, gap: 6 },
     { route: 0, at: 0.48, kind: 'dolly', lat: -2.6 }, { route: 1, at: 0.64, kind: 'cupcakes', lat: -2.6 },
   ],
-  herds: [{ u: 3.8, kind: 'mouse', n: 7, spread: 6 }, { u: 10.2, kind: 'mouse', n: 7, spread: 6 }, { u: 23.4, kind: 'mouse', n: 9, spread: 15 }],
+  herds: [{ u: 10.2, kind: 'mouse', n: 5, spread: 7 }],
   things: [
-    { kind: 'jug', x: 140, z: -6, r: 13, h: 32 }, { kind: 'plates', x: -168, z: 68, r: 19, h: 11 }, { kind: 'gifts', x: -168, z: -206, w: 40, d: 34, h: 24, seed: 3 }, { kind: 'icecream', x: 142, z: 66, r: 16, h: 16 }, { kind: 'bottle', x: 198, z: -196, r: 9, h: 40 }, { kind: 'partyhat', x: 140, z: -68, r: 9, h: 21 }, { kind: 'card', x: 26, z: -233, w: 34, d: 4, h: 26 }, { kind: 'cups', x: -178, z: 8, r: 9, h: 18 },
-    { kind: 'crisps', x: -112, z: 176, y: LOW, r: 26, h: 12 }, { kind: 'bigjelly', x: -106, z: 262, y: LOW, r: 22, h: 22 }, { kind: 'sandwiches', x: 92, z: 290, y: LOW, r: 20, h: 13 }, { kind: 'partyhat', x: 104, z: 184, y: LOW, r: 10, h: 24 },
+    { kind: 'jug', x: 140, z: -6, r: 13, h: 32 }, { kind: 'plates', x: -168, z: 68, r: 19, h: 11 }, { kind: 'gifts', x: -168, z: -206, w: 40, d: 34, h: 24, seed: 3 }, { kind: 'icecream', x: 142, z: 66, r: 16, h: 16 }, 
+    { kind: 'bigjelly', x: -106, z: 262, y: LOW, r: 22, h: 22 }, { kind: 'sandwiches', x: 92, z: 290, y: LOW, r: 20, h: 13 }, { kind: 'partyhat', x: 104, z: 184, y: LOW, r: 10, h: 24 },
   ],
   arrows: { darkBelow: 20 }, // the hints across open ground, see hints.js
   calm: 0.6, // how far the colours soften away from the road, see calm.js

@@ -33,7 +33,7 @@ export default {
   ],
   ground: [{ box: [-230, -300, 210, 320], y: -0.4 }],
   solids: [
-    { kind: 'ball', x: 14, z: 250, r: 8, h: 16, kick: 15 },
+    { kind: 'ball', x: 13, z: 268, r: 8, h: 16, kick: 15 },
   ],
   covers: [],
   routes: [
@@ -41,19 +41,19 @@ export default {
     { name: 'Lolly stick lane', from: 14.3, to: 18.5, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'wood', look: 'stick', ai: 0.25, points: [[-94, 114, 0.6], [-104, 152, 0.6], [-84, 190, 0.6]] },
   ],
   hazards: [
-    { kind: 'mover', way: 'swing', look: 'crab', u: 8.4, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4 },
     { kind: 'mover', way: 'swing', look: 'crab', u: 16.6, lat: 0, reach: 5.6, period: 6, r: 2.2, tall: 3, soft: true, push: 0.4, at: 2 },
     { kind: 'last', name: 'tide' },
   ],
+  wide: [[1.4, 3.4, 3], [6.6, 8.8, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 1.0, lat: -4 }, { u: 5.0, lat: 4 }, { u: 10.6, lat: -4 }, { u: 17.4, lat: 4 }, { route: 0, at: 0.6 }, { route: 1, at: 0.62 }, { route: 0, at: 0.35 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 0.7, lat: 5 }, { u: 4.4, lat: -5 }],
   smash: [
-    { u: 1.4, kind: 'pies', lat: 8, n: 3, gap: 5 }, { u: 5.2, kind: 'shells', lat: -8, n: 3, gap: 5 }, { u: 7.8, kind: 'pies', lat: -8, n: 3, gap: 5 }, { u: 10.8, kind: 'flags', lat: -8, n: 3, gap: 5 }, { u: 15.6, kind: 'shells', lat: 8, n: 3, gap: 5 }, { u: 19.6, kind: 'pies', lat: 13, n: 3, gap: 6 }, { u: 22.4, kind: 'shells', lat: -8, n: 3, gap: 5 },
+    { u: 1.4, kind: 'pies', lat: 8, n: 2, gap: 5 }, { u: 10.8, kind: 'flags', lat: -8, n: 2, gap: 5 }, { u: 15.6, kind: 'shells', lat: 8, n: 2, gap: 5 }, { u: 22.4, kind: 'shells', lat: -8, n: 2, gap: 5 },
     { route: 0, at: 0.78, kind: 'pies', lat: 2.6 }, { route: 1, at: 0.8, kind: 'shells', lat: -2.6 },
   ],
-  herds: [{ u: 6.6, kind: 'duckling', n: 7, spread: 6 }, { u: 21.8, kind: 'duckling', n: 7, spread: 6 }],
+  herds: [{ u: 6.6, kind: 'duckling', n: 5, spread: 7 }],
   things: [
-    { kind: 'castle', x: 14, z: -106, w: 40, d: 34, h: 26 }, { kind: 'bucket', x: 130, z: -10, r: 18, h: 30 }, { kind: 'digger', x: 40, z: 150, w: 60, d: 36, h: 26, turn: 0.3 }, { kind: 'can', x: -112, z: -14, r: 16, h: 24 }, { kind: 'rake', x: -176, z: -120, w: 20, d: 90, h: 6 }, { kind: 'moulds', x: 160, z: -150, r: 14, h: 10 },
+    { kind: 'castle', x: 14, z: -106, w: 40, d: 34, h: 26 }, { kind: 'bucket', x: 130, z: -10, r: 18, h: 30 }, { kind: 'digger', x: 40, z: 150, w: 60, d: 36, h: 26, turn: 0.3 }, { kind: 'can', x: -112, z: -14, r: 16, h: 24 }, { kind: 'rake', x: -176, z: -120, w: 20, d: 90, h: 6 }, 
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
   trail: { c: [0.2, 0.11, 0.045], a: 0.5, w: 8 }, // a wet path, see hints.js

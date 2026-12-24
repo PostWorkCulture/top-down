@@ -12,7 +12,7 @@ export const HIT = {
   ram: 1.35, // a car on turbo hits as if it were this much heavier
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
-  miss: 2.2, far: 5, wait: 1.25, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone
+  miss: 5, far: 5, wait: 1.25, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
 // By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex

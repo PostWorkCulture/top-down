@@ -46,7 +46,7 @@ export async function build(ctx) {
     const mark = (t) => picture(128, 128, (g, w, h) => { g.fillStyle = '#d8b46a'; text(g, 104, '700'); g.fillText(t, w / 2, h / 2 + 6); }), add = (t, x, z) => stage.group.add(poster(mark(t), 9, 9, x, -0.2, z, -HALF, 0, 0, { transparent: true, roughness: 0.5 })); for (let k = 0; k < 8; k++) { add('ABCDEFGH'[k], B[0] + SQ * (k + 0.5), B[3] + 13); add(String(8 - k), B[0] - 13, B[1] + SQ * (k + 0.5)); add(String(8 - k), B[2] + 13, B[1] + SQ * (k + 0.5)); }
   }
   stage.floor(`float a = n(vP * vec2(.004, .02)).r, g = n(vP * vec2(.01, .12)).g; c = mix(vec3(.12,.07,.045), vec3(.2,.12,.075), a * .7 + g * .3); vec2 s = vP / vec2(1., 46.); c *= 1. - .5 * smoothstep(.47, .5, abs(fract(s.y) - .5));`, { y: -90 });
-  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS); stage.motes(110);
+  stage.place(map.things, KINDS); stage.place(T.solids, SOLIDS);
   for (const k of [0, 1]) bridge(stage, T.branches[k], { c: 0x26242a, mark: 0xf0e2c0, every: 16, r: 0.35, g: 'polish', leg: k ? RED : IVORY });
 
   /* ---------- The chess clock: its lever flicks you over the pieces already taken ---------- */

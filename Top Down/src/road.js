@@ -7,7 +7,7 @@ const RED = C(0xe0202a), WHITE = C(0xd9d6cf), LINE = C(0xb4b4b2), CAP = C(0x9293
 // Collects strips that run along the track between two cross-section points.
 class Strips {
   constructor(T) { this.T = T; this.p = []; this.nrm = []; this.c = []; this.uv = []; this.idx = []; this.dust = []; }
-  point(i, o, h) { const T = this.T; return [T.x[i] + T.nx[i] * o, T.y[i] + h, T.z[i] + T.nz[i] * o]; }
+  point(i, o, h) { const T = this.T; if (Math.abs(o) > 7.25) o += Math.sign(o) * T.wide[i]; /* the edges move out where the road is wider */ return [T.x[i] + T.nx[i] * o, T.y[i] + h, T.z[i] + T.nz[i] * o]; }
   add(from, len, o1, h1, o2, h2, color, uv) {
     const T = this.T;
     // Outward normal of the cross-section, tilted with the slope.

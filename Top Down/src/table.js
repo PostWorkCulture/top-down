@@ -19,7 +19,7 @@ export class TableTop {
   // Distance from the edge of the nearest road (negative when on it)
   road(x, z) {
     const { T } = this; let best = 60;
-    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const i of this.hash.get(this.key(x + a * 20, z + b * 20)) || []) best = Math.min(best, Math.hypot(T.x[i] - x, T.z[i] - z) - (i < T.n ? 12.5 : 6.5));
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const i of this.hash.get(this.key(x + a * 20, z + b * 20)) || []) best = Math.min(best, Math.hypot(T.x[i] - x, T.z[i] - z) - (i < T.n ? 12.5 + T.wide[i] : 6.5));
     return best;
   }
   on(x, z, pad = 0) { const [a, b, c, d] = this.box; return x > a + pad && x < c - pad && z > b + pad && z < d - pad; }
@@ -102,7 +102,8 @@ function footOf(T, i, o) { if (!T.map.table) { const x = T.x[i] + T.nx[i] * o, z
 // for a height above the ground instead of the road. Either can be a function of the sample.
 export class Loft {
   constructor(T) { this.T = T; this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; }
-  at(i, [o, h, fixed]) { const T = this.T; o = typeof o === 'function' ? o(i) : o; h = typeof h === 'function' ? h(i) : h; return [T.x[i] + T.nx[i] * o, fixed ? h : T.y[i] + h, T.z[i] + T.nz[i] * o, o]; }
+  at(i, [o, h, fixed]) { const T = this.T; o = typeof o === 'function' ? o(i) : o; h = typeof h === 'function' ? h(i) : h; return [T.x[i] + T.nx[i] * o, fixed ? h : T.y[i] + h, T.z[i] + T.nz[i] * o, this.plain(i, o)]; }
+  plain(i, o) { const w = this.T.wide[i], a = Math.abs(o); return !w ? o : a >= 7 + w ? o - Math.sign(o) * w : (o * 7) / (7 + w); } // the pattern as if the road were its usual width, so the edges keep their stitching
   add(from, len, A, B, color) {
     const T = this.T, main = from < T.n;
     for (let k = 0; k <= len; k++) {
@@ -176,11 +177,12 @@ export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls)
   const group = new THREE.Group(), top = new Loft(T), paint = new Loft(T), sides = new Loft(T), n = T.n, bitOf = (s) => (s > 0 ? 2 : 1);
   const solid = (i) => !T.gap[i] && !T.wild[i], foot = (o) => (i) => footOf(T, i, typeof o === 'function' ? o(i) : o); // no road on open ground
   // Half-width each side: room for the biscuits, or a bare edge where you can fall off.
-  const wide = [1, 2].map((bit) => { const raw = Array.from({ length: n }, (_, i) => (T.drop[i] & bit ? 9.85 : 12.6)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -5; k <= 5; k++) s += raw[(i + k + n) % n]; out[i] = s / 11; } return out; });
+  const wide = [1, 2].map((bit) => { const raw = Array.from({ length: n }, (_, i) => (T.drop[i] & bit ? 9.85 : 12.6)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -5; k <= 5; k++) s += raw[(i + k + n) % n]; out[i] = s / 11 + T.wide[i]; } return out; });
   const wL = (i) => -wide[0][i], wR = (i) => wide[1][i], K = new THREE.Color(), wood = (i, k, e) => (e ? WOOD : WOOD2);
   for (const [s, len] of runs(T, solid)) {
     const L = len === n ? n : len - 1;
-    top.add(s, L, [wL, 0], [wR, 0], (i) => K.setRGB(T.cut[i] & 1 ? 1 : 0, T.cut[i] & 2 ? 1 : 0, 0));
+    const tone = (i) => K.setRGB(T.cut[i] & 1 ? 1 : 0, T.cut[i] & 2 ? 1 : 0, 0), inL = (i) => -7 - T.wide[i], inR = (i) => 7 + T.wide[i];
+    if (!T.wide.some(Boolean)) top.add(s, L, [wL, 0], [wR, 0], tone); else for (const [a, b] of [[wL, inL], [inL, inR], [inR, wR]]) top.add(s, L, [a, 0], [b, 0], tone);
     sides.add(s, L, [wR, 0], [wR, foot(wR), true], wood); sides.add(s, L, [wL, foot(wL), true], [wL, 0], wood);
     if (len < n) { if (!T.wild[(s - 1 + n) % n]) sides.cap(s, 12.4, WOOD2); if (!T.wild[(s + L + 1) % n]) sides.cap((s + L) % n, 12.4, WOOD2); }
   }
@@ -255,10 +257,10 @@ function biscuitWalls(T, kit, group) {
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && T.edge[i] !== 'drop' && !(T.cut[i] & bit) && !(T.drop[i] & bit), true)) {
     const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
     for (let k = 0; k < len; k++) {
-      const i = a < T.n ? (a + k) % T.n : a + k, p = [T.x[i] + T.nx[i] * o, T.y[i], T.z[i] + T.nz[i] * o, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; }
+      const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.y[i], T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; }
       if (gone < LEN) continue;
       const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), mid = from[3], bend = Math.abs(T.k[mid]) > 0.0105;
-      const air = p[1] < -1.5; lists[air ? 'crayon' : bend ? 'candy' : count++ % 3 === 2 ? 'short' : 'choc'].push({ c: air ? WAX[count++ % 5] : undefined, x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2 + R - 0.08, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx), rz: Math.atan2(dy, l), s: 1, sx: (l - 0.22) / LEN });
+      const air = p[1] < -1.5; lists[air ? 'crayon' : bend ? 'candy' : 'short'].push({ c: air ? WAX[2] : undefined, x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2 + R - 0.08, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx), rz: Math.atan2(dy, l), s: 1, sx: (l - 0.22) / LEN });
       from = p; gone = 0;
     }
   }
