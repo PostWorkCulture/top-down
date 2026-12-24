@@ -158,7 +158,7 @@ async function boot() {
   /* ---------- Flow ---------- */
   const bestKey = `drift-best-${COURSE}`;
   let side = -1, best = loadRecords(COURSE, parseFloat(localStorage.getItem(bestKey))).you.lap, startBest = best, record = false, lastCount = 9, shake = 0, doneAt = 0;
-  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, hud, camera, focus });
+  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus });
   if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
   function setState(s) { state = s; document.body.dataset.state = s; }
   function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
@@ -179,13 +179,12 @@ async function boot() {
   // Options apply at once, whether changed from the menu or mid-race.
   const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100, music: settings.music / 100 });
   onChange((key, value) => {
-    if (key === 'announcer') sound.announcer = value;
     if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts' || key === 'music') { volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
     if (key === 'help') setHelp(value / 100); if (key === 'autogo') document.body.classList.toggle('autogo', value);
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'graphics' && !params.has('level')) { if (value === 'auto') { failed.clear(); settle = 2; good = 0; } else setLevel(FIXED[value]); }
   });
-  volumes(); document.body.classList.toggle('autogo', settings.autogo); sound.announcer = settings.announcer; setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
+  volumes(); document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
   const ui = new Menus({
     layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
@@ -270,7 +269,7 @@ async function boot() {
       land.happen?.(e, { mine, k, pan, sound, fx, burst, race: state === 'race', shake: (v) => { shake = Math.max(shake, v); }, buzz });
       if (e.type === 'strike') { burst(map.bits?.strike || 'spark', e, 14, 8, 3); if (!own) sound.one(map.bits?.hammer || 'clunk', 0.7 * (state === 'race' ? Math.max(0, 1 - d / 95) : 0), pan, 0.55); if (state === 'race') shake = Math.max(shake, 0.8 - d / 60); }
       if (e.type === 'nudge') { sound.one('thump', Math.min(0.5, e.v * 0.03) * k, pan, 1.2); if (mine) { shake = Math.max(shake, 0.4); buzz(25); } }
-      if (e.type === 'bumper') { burst('neon', e, 14, 11, 3); if (!own) { sound.one('boing', 0.4 * k, pan, 1.5 + Math.random() * 0.4); sound.tone(660 + ((e.x * 7 + 400) % 5) * 110, 0.18, 0.1 * k); } if (mine) { shake = Math.max(shake, 0.5); buzz(30); } }
+      if (e.type === 'bumper') { burst('neon', e, 14, 11, 3); if (!own) { sound.one('boing', 0.4 * k, pan, 1.5 + Math.random() * 0.4); } if (mine) { shake = Math.max(shake, 0.5); buzz(30); } }
       if (e.type === 'drum') { burst('note', { ...e, y: e.y + 0.4 }, 8, 8, 2); if (!own) sound.one('thump', 0.75 * k, pan, e.note || 1); if (mine) buzz(25); }
       if (e.type === 'shove') { burst('spark', e, 14, 9, 3); sound.one('pad', 0.6 * k, pan, 0.7); if (state === 'race' && (mine || e.car === undefined)) { sound.one('boom', 0.5, pan, 1.3); shake = Math.max(shake, 0.9); buzz(70); } }
       if (e.type === 'bowl' && e.kind) { burst(e.kind === 'chicken' ? 'snow' : e.kind === 'ant' ? 'crumb' : e.kind === 'bunny' ? 'fluff' : 'shard', e, e.kind === 'bunny' ? 12 : 6, 4, 1); sound.animal(e.kind, k, pan); if (mine) buzz(20); }
@@ -293,11 +292,11 @@ async function boot() {
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
-        if (c.newLap && race.trial) { if (!trial.over) { const last = trial.go === GOES; sound.sting(last ? 'final' : 'lap', 0.5); if (last) sound.speak('final', 0.9); } } // the end of it is below
+        if (c.newLap && race.trial) { if (!trial.over) { sound.sting(trial.go === GOES ? 'final' : 'lap'); } } // the end of it is below
         else if (c.newLap) {
           const before = best;
           if (c.lastLap > 0 && c.lastLap < best && !race.autopilot) { best = c.lastLap; record = true; localStorage.setItem(bestKey, best); }
-          if (c.lap < race.laps) { const last = c.lap === race.laps - 1, pb = c.lastLap < before; sound.sting(last ? 'final' : pb ? 'best' : 'lap', 0.5); if (last || pb) sound.speak(last ? 'final' : 'best', last ? 0.9 : 0.4); }
+          if (c.lap < race.laps) sound.sting(c.lap === race.laps - 1 ? 'final' : c.lastLap < before ? 'best' : 'lap');
         }
       }
       if (near && c.landed > 4 && wrecked(c) && state === 'race') sound.slam(c.landed, c === p ? 1 : Math.max(0, 0.6 - Math.hypot(c.x - focus.x, c.z - focus.z) / 130), (c.x - focus.x) / 40);
@@ -314,11 +313,11 @@ async function boot() {
       const n = Math.ceil(race.count - 0.6);
       if (race.count > 0 && n !== lastCount && n <= 3) {
         lastCount = n;
-        if (n > 0) { hud.say(String(n)); sound.sting('count', 0.5); } else { hud.say('Go!', 'go'); sound.sting('go', 0.6); }
+        if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go!', 'go'); sound.sting('go'); }
       }
       if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
-        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(race.trial && (won ? 'best' : 'finish')); hud.say(!won ? 'Finish!' : race.trial ? 'Beat it!' : 'You won!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); }
-      const hunted = race.human(p) && play.gear.hunting(p); if (hunted && !(hud.beep > uniforms.uTime.value)) { hud.beep = uniforms.uTime.value + 0.24; sound.tone(988, 0.09, 0.14); } hud.hunted = hunted;
+        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish!' : race.trial ? 'Beat it!' : 'You won!', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); }
+      const hunted = race.human(p) && play.gear.hunting(p); hud.hunted = hunted; // audio.js plays the rocket coming
     }
   }
 

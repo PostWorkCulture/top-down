@@ -4,7 +4,6 @@ export default {
   id: 'picnic',
   name: 'Picnic blanket',
   laps: 3,
-  calmTalk: true, // the announcer calls out fewer crashes
   clean: true, dry: true, fall: -24, bits: { cherries: 'paint', crisps: 'crumb', daisies: 'petal' },
   points: [
     [122, 150, 0, { surf: 'tarmac', edge: 'wall', land: 'cloth', bridge: false, drop: false }],

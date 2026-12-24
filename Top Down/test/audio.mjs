@@ -1,7 +1,7 @@
 // Measures every generated sound: no clipping, no silence, clean loop joins, no clicks at the end.
 import assert from 'node:assert/strict';
 import * as S from '../src/synth.js';
-import { EVENTS, BREAKS, NEAR } from '../src/audio.js';
+import { EVENTS, BREAKS, NEAR, STING } from '../src/audio.js';
 
 const stats = (d, rate) => { let p = 0, e = 0, z = 0, dc = 0; for (let i = 0; i < d.length; i++) { if (!Number.isFinite(d[i])) assert.fail('not a number'); p = Math.max(p, Math.abs(d[i])); e += d[i] ** 2; dc += d[i]; if (i && d[i] * d[i - 1] < 0) z++; } return { peak: p, rms: Math.sqrt(e / d.length), dc: dc / d.length, bright: (z * rate) / d.length / 2 }; };
 // A loop's join must be no rougher than the sound itself. Engines start on a firing, their steepest
@@ -13,7 +13,7 @@ const check = (name, sides, { loop, rate = S.RATE }, floor = 0.015) => {
   assert(all.some((s) => s.rms > floor), `${name} is too quiet`); return all[0];
 };
 
-for (const [what, [name]] of [...Object.entries(EVENTS), ...Object.entries(BREAKS), ...Object.keys(NEAR).map((k) => [k, [k]])]) assert(S.SOUNDS[name], `${what} asks for a sound that does not exist: ${name}`);
+for (const [what, [name]] of [...Object.entries(EVENTS), ...Object.entries(BREAKS), ...[...Object.keys(NEAR), ...Object.keys(STING), ...['turbo', 'oil', 'shock', 'rocket', 'shield'].map((k) => `got-${k}`), 'chase'].map((k) => [k, [k]])]) assert(S.SOUNDS[name], `${what} asks for a sound that does not exist: ${name}`);
 let total = 0, bytes = 0; const slow = [];
 for (const name in S.SOUNDS) {
   const t = performance.now(), all = S.build(name), ms = performance.now() - t; total += ms; slow.push([ms, name]);

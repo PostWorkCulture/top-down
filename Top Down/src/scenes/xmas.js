@@ -151,16 +151,15 @@ export async function build(ctx) {
     for (const k in P) { P[k].count = n[k]; P[k].visible = n[k] > 0; if (n[k]) P[k].instanceMatrix.needsUpdate = true; } };
 
   /* ---------- Playing it ---------- */
-  let t = 0, snapped = false, end = 0, snd = null, was = {}, flash = 0; const CHIME = [1046.5, 1318.5, 1568, 2093, 2637], jingle = (v = 0.06, d = 0) => { for (const [f, q] of [[2349, 0], [2637, 0.02], [2349, 0.16], [2794, 0.18]]) snd?.tone(f, 0.16, v, d + q); };
+  let t = 0, snapped = false, end = 0, snd = null, was = {}, flash = 0; const jingle = (v = 0.06, d = 0) => { for (const [f, q] of [[2349, 0], [2637, 0.02], [2349, 0.16], [2794, 0.18]]) snd?.tone(f, 0.16, v, d + q); };
   void HIDE; void CHOC; void GINGER;
   return stage.scene({
     party, machines, models: { post: 0xc4141f, props, breaks, bits: {}, herds: { mouse: [mouse, 0.75] }, crowd, crowdColors },
     happen(e, { mine, k, pan, sound, race, burst, shake }) {
       snd = race ? sound : null; const near = Math.max(0.25, k);
-      if (e.type === 'unwrap') { flash = 1; if (e.look === 'bang') { burst('star1', { ...e, y: e.y + 7 }, 16, 17, 6); burst('star0', { ...e, y: e.y + 4 }, 14, 12, 8); burst('paper2', { ...e, y: e.y + 6 }, 18, 13, 7); if (race) { sound.unwrap('bang', near, pan); sound.one('firework', 0.3 * near, pan, 1.2); if (mine) shake(0.8); } } else { burst('paper0', { ...e, y: e.y + 5 }, 16, 13, 7); burst('paper3', { ...e, y: e.y + 3 }, 14, 16, 5); burst('star1', { ...e, y: e.y + 4 }, 10, 9, 8); if (race) { sound.unwrap(e.look, near, pan); sound.one('whoosh', 0.25 * near, pan, 1.2); if (e.look !== 'paper' && e.look !== 'jack') CHIME.forEach((f, n) => sound.tone(f, 0.34, 0.05 * near, 0.04 + n * 0.055)); if (mine) shake(0.45); } } }
+      if (e.type === 'unwrap') { flash = 1; if (e.look === 'bang') { burst('star1', { ...e, y: e.y + 7 }, 16, 17, 6); burst('star0', { ...e, y: e.y + 4 }, 14, 12, 8); burst('paper2', { ...e, y: e.y + 6 }, 18, 13, 7); if (race) { sound.unwrap('bang', near, pan); sound.one('firework', 0.3 * near, pan, 1.2); if (mine) shake(0.8); } } else { burst('paper0', { ...e, y: e.y + 5 }, 16, 13, 7); burst('paper3', { ...e, y: e.y + 3 }, 14, 16, 5); burst('star1', { ...e, y: e.y + 4 }, 10, 9, 8); if (race) { sound.unwrap(e.look, near, pan); sound.one('whoosh', 0.25 * near, pan, 1.2); if (mine) shake(0.45); } } }
       if (e.type === 'landed' && race && k > 0.1) sound.landed(e.look, k, pan);
-      if (e.type === 'sweet') { burst('star1', { ...e, y: e.y + 1 }, 7, 6, 3); if (mine && race) sound.tone(CHIME[(e.n || 0) % 5], 0.3, 0.1); }
-      if (e.type === 'smash' && e.kind === 'baubles' && race) for (const f of [2093, 2489, 3136]) sound.tone(f * (0.96 + Math.random() * 0.08), 0.4, 0.045 * near, Math.random() * 0.1);
+      if (e.type === 'sweet') { burst('star1', { ...e, y: e.y + 1 }, 7, 6, 3); if (mine && race) sound.one('sweetie', 0.16, 0, 0.8 + Math.random() * 0.2); }
       if (e.type === 'lastlap') { snapped = true; flash = 1; if (race) [2637, 2349, 2093, 1760, 1568, 1318.5, 1046.5].forEach((f, n) => sound.tone(f, 0.3, 0.1, n * 0.07)); }
     },
     update(dt, { race, fx, focus }) {

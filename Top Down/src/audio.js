@@ -22,6 +22,9 @@ export const BREAKS = { baubles: ['glass', 0.75, 1], beakers: ['glass', 0.75, 0.
 // Things you hear as you get near them: how loud
 export const NEAR = { roller: 0.3, bubbling: 0.3, whirr: 0.35, hum: 0.25, mower: 0.3, rollers: 0.2, sails: 0.4, crackle: 0.22 };
 
+// How loud each callout is, and whether the engines make room for it
+export const STING = { count: [0.38, 1], go: [0.45, 1], win: [0.5, 1], finish: [0.48, 1], got: [0.54, 0], ouch: [0.75, 0], lead: [0.46, 0], lost: [0.42, 0], final: [0.48, 0], lap: [0.36, 0], best: [0.42, 0] };
+
 export class Sound {
   constructor() {
     this.ctx = null; this.muted = localStorage.getItem('drift-muted') === '1'; this.raw = []; this.b = {}; this.rev = 0; this.gear = 0; this.load = 0; this.shift = 0; this.live = 0; this.at = {}; this.vol = { volume: 0.8, engines: 1, effects: 1, callouts: 1, music: 0.6 };
@@ -49,7 +52,7 @@ export class Sound {
   /* ---------- The mixing desk ---------- */
   // engines -> motors \
   // everything else -> noises  > out -> glue -> limiter. Both dip when a callout or a wreck needs room.
-  // callouts and voice -> calls /   music -> tunes, see score.js
+  // callouts and menus -> calls /   music -> tunes, see score.js
   build(x, dest) {
     this.x = x; for (const m of this.raw) this.load1(m); this.raw = null; const { b } = this, gain = (v = 1) => { const g = x.createGain(); g.gain.value = v; return g; };
     this.out = gain(); this.motors = gain(); this.noises = gain(); this.calls = gain(); this.dipM = gain(); this.dipN = gain();
@@ -62,10 +65,10 @@ export class Sound {
       const lp = x.createBiquadFilter(), pan = x.createStereoPanner(), g = gain(0), wet = gain(0.12); lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = 0.4; lp.connect(g).connect(pan).connect(this.motors); g.connect(wet).connect(verb); return { lp, pan, g, style: -1, id: -1, v: 0, d: 0, set: null, idle: Math.random() * 9 };
     };
     this.me = voice(); this.others = Array.from({ length: RIVALS }, voice);
-    this.fire = loop('flame', this.motors); this.squeal = loop('squeal'); this.scrub = loop('scrub'); this.tar = loop('tarmac'); this.air = loop('wind'); this.wall = loop('grind');
+    this.fire = loop('flame', this.motors); this.squeal = loop('squeal'); this.scrub = loop('scrub'); this.tar = loop('tarmac'); this.air = loop('wind'); this.wall = loop('grind'); this.hunt = loop('chase');
     this.ground = Object.fromEntries(Object.keys(GROUND).map((k) => [k, loop(k)])); this.hazard = { train: loop('train'), bell: loop('bell', this.noises, 0), rock: loop('rock') };
     this.close = Object.fromEntries(Object.keys(NEAR).filter((k) => b[k]).map((k) => [k, { ...loop(k), v: 0, rate: 1 }]));
-    this.sea = loop('surf'); this.fans = loop('crowd'); const send = gain(0.35); this.fans.g.connect(send).connect(verb); if (this.speech) this.decode();
+    this.sea = loop('surf'); this.fans = loop('crowd'); const send = gain(0.35); this.fans.g.connect(send).connect(verb);
   }
   toggle() { this.muted = !this.muted; localStorage.setItem('drift-muted', this.muted ? '1' : '0'); this.mix(); return this.muted; }
   // Volumes from 0 to 1. 0.8 overall is the level the game was balanced at.
@@ -134,6 +137,8 @@ export class Sound {
     // Bodywork along a wall
     const T = race.T, rub = !c.air && !(T.wild?.[c.i] > 0) && T.edge[c.i] !== 'open' && !((T.cut[c.i] | T.drop[c.i]) & (c.lat < 0 ? 1 : 2)) && Math.abs(c.lat) > T.limit[c.i] - 0.12 && v > 5 ? 1 : 0;
     set(this.wall.g.gain, on * rub * (T.edge[c.i] === 'tyres' ? 0.08 : 0.24) * Math.min(1, v / 22), rub ? 0.02 : 0.07); set(this.wall.s.playbackRate, 0.7 + v * 0.014, 0.06);
+    // A rocket after you: rushing air that builds as it closes in
+    let hot = 0; if (race.human?.(c)) for (const r of race.play?.gear?.rockets || []) if (r.target === c && r.owner !== c.id) hot = Math.max(hot, clamp(1 - Math.hypot(r.x - c.x, r.z - c.z) / 90, 0.25, 1)); set(this.hunt.g.gain, on * hot * 0.4, hot ? 0.09 : 0.16); set(this.hunt.s.playbackRate, 0.85 + hot * 0.4, 0.1);
     for (const k in this.hazard) { const q = danger[k] || 0; set(this.hazard[k].g.gain, on * q * q * { train: 0.6, bell: 0.2, rock: 0.75 }[k], 0.08); }
     for (const k in this.close) { const q = this.close[k]; set(q.g.gain, on * q.v * NEAR[k], 0.1); set(q.s.playbackRate, q.rate, 0.12); }
     this.near = crowd; set(this.fans.g.gain, on * crowd * crowd * 0.34, 0.15); set(this.sea.g.gain, sea * (active ? 0.12 : 0.07), 0.4);
@@ -152,12 +157,12 @@ export class Sound {
   }
   // Stops the same kind of sound stacking up within a moment
   ready(kind, gap) { const t = this.x?.currentTime; if (t === undefined || t - (this.at[kind] ?? -9) < gap) return false; this.at[kind] = t; return true; }
-  // Bell-like note, for anything without its own tune
+  // A soft, round note, for tracks that play tunes of their own
   tone(freq, len, vol = 0.2, delay = 0) {
     if (!this.x) return; const { x } = this, t = x.currentTime + delay;
-    for (const [m, a] of [[1, 1], [2, 0.35], [3.01, 0.16], [5.4, 0.06]]) {
+    for (const [m, a] of [[1, 0.6], [2, 0.12], [3.01, 0.03]]) {
       const o = x.createOscillator(), g = x.createGain(); o.frequency.value = freq * m;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + len / Math.sqrt(m));
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0008, t + len / Math.sqrt(m));
       o.connect(g); g.connect(this.calls); g.connect(this.send); o.start(t); o.stop(t + len);
     }
   }
@@ -176,7 +181,7 @@ export class Sound {
   }
   boost() { this.play(this.b.ignite, 0.62); this.play(this.b.whoosh, 0.3); }
   splash(k = 1, pan = 0) { this.play(this.b.splash, 0.6 * k, 0.85 + Math.random() * 0.3, pan, 0.3); }
-  pickup(kind) { this.play(this.b[`got-${kind}`] || this.b.up, 0.36, 1, 0, 0.12, 0, this.calls); }
+  pickup(kind) { this.play(this.b[`got-${kind}`], 0.42, 0.95 + Math.random() * 0.1, 0, 0.1, 0, this.calls); }
   oil(k, pan = 0) { this.play(this.b.squelch, 0.6 * k, 1, pan); }
   spin(k, pan = 0) { if (this.ready('spin', 0.12)) this.play(this.b.screech, 0.4 * k, 0.9 + Math.random() * 0.2, pan, 0.25, clamp(1 - k, 0, 0.7)); }
   shock(k, pan = 0) { this.play(this.b.boom, 0.95 * k, 1, pan, 0.45); if (k > 0.5) this.dip(0.5, 0.3); }
@@ -212,18 +217,9 @@ export class Sound {
   // The celebration at the finish line
   party(what, pan = 0) { if (this.ready(what, 0.14)) this.play(this.b[what], what === 'cork' ? 0.3 : 0.2 + Math.random() * 0.14, 0.85 + Math.random() * 0.3, pan, 0.5); }
   one(name, vol, pan = 0, rate = 1) { this.play(this.b[name], vol, rate, pan, 0.3); }
-  ui(kind = 'move') { this.play(this.b[kind], kind === 'move' ? 0.12 : 0.24, 1, 0, 0.05, 0, this.calls); }
+  ui(kind = 'move') { this.play(this.b[kind], kind === 'move' ? 0.2 : 0.3, 1, 0, 0.05, 0, this.calls); }
 
   /* ---------- Callouts ---------- */
-  sting(name, vol = 0.5) { if (!this.b[name]) return; this.play(this.b[name], vol, 1, 0, 0.14, 0, this.calls); if (vol > 0.4) this.dip(0.3, 0.4); }
-  fanfare(won) { this.sting(won ? 'win' : 'finish', 0.62); this.play(this.b.cheer, won ? 0.6 : 0.35, 1, 0, 0.4); }
-  // The announcer: one file of recorded lines, and a list of where each one starts
-  async voices(url, lines) { try { this.lines = lines; this.speech = await (await fetch(url)).arrayBuffer(); if (this.x) this.decode(); } catch (e) { console.warn('No announcer:', e.message); } }
-  async decode() { const d = this.speech; this.speech = null; try { this.talk = await this.x.decodeAudioData(d); } catch (e) { console.warn('No announcer:', e.message); } }
-  // Says a line if there is one and nobody is mid-sentence. Returns how long it takes, or 0.
-  speak(line, delay = 0) {
-    const L = this.lines?.[line], { x } = this; if (!L || !this.talk || !this.announcer || x.currentTime < (this.busy || 0)) return 0;
-    const s = x.createBufferSource(), g = x.createGain(), e = x.createGain(), at = x.currentTime + delay; s.buffer = this.talk; g.gain.value = 0.9; e.gain.value = 0.22 * this.vol.callouts ** 1.5; s.connect(g).connect(this.calls); g.connect(e).connect(this.send);
-    s.start(at, L[0], L[1]); this.busy = at + L[1] + 0.25; this.dip(0.4, delay + L[1]); return delay + L[1];
-  }
+  sting(name) { if (!this.b[name] || !STING[name]) return; const [vol, room] = STING[name]; this.play(this.b[name], vol, 1, 0, 0.14, 0, this.calls); if (room) this.dip(0.3, 0.4); }
+  fanfare(won) { this.sting(won ? 'win' : 'finish'); this.play(this.b.cheer, won ? 0.6 : 0.35, 1, 0, 0.4); }
 }

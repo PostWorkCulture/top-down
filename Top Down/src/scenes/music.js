@@ -93,7 +93,7 @@ export async function build(ctx) {
   stage.add([S(tube([[6, 9, -197.6], [-14, 8, -198], [-34, 6, -196], [-40, 4.4, -193]], 1, 60, 12), CHROME), S(rbox(8, 2.4, 5, 0.8, 3), { c: 0x22212a, r: 0.3 }, -43, 3, -191.4, 0, 0.5), S(rbox(6, 0.6, 1, 0.2, 1), CHROME, -46, 4, -187.6, 0, 0.5), S(new THREE.ConeGeometry(0.7, 2, 8).rotateX(Math.PI), CHROME, -45, 1.2, -190)]);
 
   /* ---------- Machines and moving bits ---------- */
-  let t = 0, tune = 0, energy = 0, snd = null, was = {}, encore = false, lastNote = 0;
+  let t = 0, tune = 0, energy = 0, snd = null, was = {}, encore = false;
   const cymbals = T.solids.filter((q) => q.kind === 'cymbal').map((Q) => { const g = new THREE.Group(); g.position.set(Q.x, 6.2, Q.z); stage.group.add(g); stage.add(cymbal(Q.r), { parent: g }); return { Q, g }; });
   const met = map.things.find((q) => q.kind === 'metronome'), arm = new THREE.Group(); arm.position.set(met.x, 5, met.z + 8.6); arm.rotation.x = -0.235; stage.group.add(arm); const wand = new THREE.Group(); arm.add(wand); stage.add([S(rod(0.36, 26, 0.36, 10), CHROME, 0, 13, 0.6), S(slab([[-2, 0], [2, 0], [2.8, 4], [-2.8, 4]], 1.2, 0.3, 2), GOLD, 0, 17, 0.6)], { parent: wand });
   const bm = map.things.find((q) => q.kind === 'boombox'), cones = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(bm.x + s * bm.w * 0.32, bm.h * 0.48, bm.z + bm.d / 2 + 0.7); stage.group.add(g); stage.add([S(lathe([[0, 2.2], [3.4, 1.6], [3.8, 0.4], [11, 3.4], [11.8, 3]], 48).rotateX(HALF), { c: (x, y) => (Math.hypot(x, y) < 3.9 ? 0xb8bcc6 : 0x25242c), r: 0.6 }, 0, 0, -1.6)], { parent: g }); return g; });
@@ -110,7 +110,7 @@ export async function build(ctx) {
     party, machines, models: { post: 0x8a4aff, props, breaks, bits, herds: { quaver: [quaver, 0.8] }, crowd, crowdColors },
     happen(e, { mine, k, pan, sound, race, burst }) {
       snd = race ? sound : null; if (e.type === 'lastlap') { encore = true; if (race) [523.3, 659.3, 784, 1046.5].forEach((f, n) => sound.tone(f, 0.5, 0.12, n * 0.09)); }
-      if (e.type === 'key') { energy = Math.min(1, energy + (mine ? 0.3 : 0.05)); if (mine && race) { sound.tone(note(e.n), 0.55, 0.13); if (encore) sound.tone(note(e.n) * 2, 0.3, 0.04); if (e.n % 2 === 0) burst('note', { ...e, y: e.y + 0.4 }, 2, 3, 2); } else if (race && t - lastNote > 0.09 && k > 0.2) { lastNote = t; sound.tone(note(e.n) * 2, 0.25, 0.03 * k); } }
+      if (e.type === 'key') { energy = Math.min(1, energy + (mine ? 0.3 : 0.05)); if (mine && race) { sound.tone(note(e.n), 0.55, 0.13); if (encore) sound.tone(note(e.n) * 2, 0.3, 0.04); if (e.n % 2 === 0) burst('note', { ...e, y: e.y + 0.4 }, 2, 3, 2); } } // only your own car plays the floor
       if (e.type === 'drum') energy = 1; if (e.type === 'bumper') { energy = 1; if (race) sound.one('ding', 0.35 * k, pan, 0.55); }
     },
     update(dt, { race, play }) {

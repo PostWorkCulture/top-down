@@ -100,7 +100,7 @@ export async function build(ctx) {
     party, machines, models: { post: 0xffc21e, props, breaks, bits, herds: { spring: [spring, 0.9] }, crowd, crowdColors },
     happen(e, { mine, k, pan, sound, race }) {
       const P = { bumper: 1000, key: 100, drum: 500, smash: 250, nudge: 1500, shove: mine ? 2000 : 0 }[e.type]; if (P) score.add(P * (multi ? 3 : 1));
-      if (e.type === 'key' && race && k > 0.2) sound.tone([523.3, 587.3, 659.3, 784, 880][e.n % 5] * (mine ? 1 : 2), 0.22, mine ? 0.11 : 0.02 * k); if (e.type === 'bumper') { flash = Math.max(flash, 0.5 * k); if (mine) near = 1; }
+      if (e.type === 'key' && race && mine) sound.tone([523.3, 587.3, 659.3, 784, 880][e.n % 5], 0.22, 0.11); if (e.type === 'bumper') { flash = Math.max(flash, 0.5 * k); if (mine) near = 1; }
       if (e.type === 'lean') { score.word('TILT', 3); flash = Math.max(flash, 0.6); }
       if (e.type === 'lastlap') { multi = true; score.word('MULTIBALL', 4); if (race) [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, n) => sound.tone(f, 0.24, 0.12, n * 0.07)); } if (e.type === 'loose' && race) sound.one('clack', 0.5 * Math.max(0.3, k), pan, 0.5);
     },

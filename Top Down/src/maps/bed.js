@@ -5,7 +5,6 @@ export default {
   id: 'bed',
   name: 'Bedtime',
   laps: 3,
-  calmTalk: true, // the announcer calls out fewer crashes
   clean: true, dry: true, fall: -30, bits: { slippers: 'fluff', socks: 'fluff', blocks: 'crumb' },
   points: [
     [156, 146, 0, { surf: 'tarmac', edge: 'wall', land: 'cloth', bridge: false, drop: false }],

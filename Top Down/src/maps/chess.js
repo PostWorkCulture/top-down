@@ -4,7 +4,6 @@ export default {
   id: 'chess',
   name: 'Chess board',
   laps: 3,
-  calmTalk: true, // the announcer calls out fewer crashes
   clean: true, dry: true, fall: -24, bits: { draughts: 'crumb', dominoes: 'crumb', dice: 'shard' },
   points: [
     [-146, 160, 0, { surf: 'tarmac', edge: 'wall', land: 'wood', bridge: false, drop: false }],

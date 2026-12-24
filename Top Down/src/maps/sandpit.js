@@ -4,7 +4,6 @@ export default {
   id: 'sandpit',
   name: 'Sandpit',
   laps: 3,
-  calmTalk: true, // the announcer calls out fewer crashes
   clean: true, dry: true, fall: -24, bits: { pies: 'sand', shells: 'shell', flags: 'paper' },
   points: [
     [168, 150, 0, { surf: 'tarmac', edge: 'wall', land: 'dirt', bridge: false, drop: false }],

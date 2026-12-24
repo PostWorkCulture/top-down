@@ -229,9 +229,9 @@ export function rocket() { // launch: a kick, then a tearing hiss heading away
   const w = blank(1.2); let p = 0; for (let i = 0; i < w.length; i++) { const t = i / RATE; p += (TAU * (420 + 900 * Math.min(1, t * 5) - 520 * t)) / RATE; w[i] = Math.sin(p + 0.7 * Math.sin(p * 1.98)) * Math.min(1, t * 20) * Math.exp(-t * 4) * 0.35; } place(S, w, 0); place(S, sub(0.4, 170, 60, 22, 12), 0, 0.9); return tail(level(S.map((d) => drive(d, 1.3))), 0.2);
 }
 export function whoosh() { return tail(level(two(() => { const a = band(noise(secs(0.95)), 620, 0.8), b = band(noise(a.length), 2500, 1); return a.map((v, i) => { const t = i / RATE; return mix(v, b[i] * 1.3, Math.min(1, t * 2.4)) * Math.min(1, t * 20) * Math.exp(-t * 4.4); }); }))); }
-export function pad() { const S = whoosh(); for (let k = 0; k < 3; k++) { const d = blank(0.16); let p = 0; for (let i = 0; i < d.length; i++) { const t = i / RATE; p += (TAU * (380 + k * 170 + 2600 * t)) / RATE; d[i] = (Math.sin(p) + 0.4 * Math.sin(2 * p) + 0.2 * Math.sin(3 * p)) * Math.sin(Math.PI * Math.min(1, t / 0.16)) ** 1.5; } place(S, d, k * 0.075, 0.42, k * 0.5 - 0.5); } return level(S); }
-export function shield() { const S = two(() => blank(1.2)); [523, 784, 1047, 1568, 2093].forEach((f, k) => { for (const m of [1, 1.006, 2.76]) place(S, shape(ping(f * m, 4.2, m > 2 ? 0.12 : 0.3), (t) => Math.min(1, t * 24) * (0.75 + 0.25 * Math.sin(t * 34 + k))), k * 0.04, 1, k * 0.4 - 0.8); }); const w = whoosh(); return tail(level(S.map((d, s) => sum(d.length, [d, 1], [w[s], 0.25]))), 0.2); }
-export function block() { const S = two(() => blank(1.1)); for (const [f, k, a] of [[310, 7, 0.8], [823, 9, 0.6], [1521, 12, 0.5], [2490, 16, 0.35], [3720, 22, 0.25]]) place(S, ping(f, k, a), 0, 1, rnd(-0.4, 0.4)); for (let k = 0; k < 46; k++) place(S, ping(rnd(2600, 8200), rnd(60, 200), rnd(0.03, 0.18)), R() ** 2 * 0.5, 1, rnd(-1, 1)); place(S, sub(0.4, 160, 70, 25, 13), 0, 0.8); return tail(level(S)); }
+export const pad = () => { const S = whoosh(); air(S, 0, 0.6, 300, 1500, 0.8); place(S, sub(0.3, 90, 150, 9, 12), 0, 0.5); return tail(level(S.map((d) => low(d, 5200)), 0.6), 0.15); }; // boost arrows: a shove of air
+export const shield = () => level(moment(1, (S) => { S.forEach((d, s) => ends(d, 0, shape(sweep(1, 240, 1500, 3.2), (t) => Math.min(1, t * 9) * Math.exp(-Math.max(0, t - 0.3) * 6) * (0.8 + 0.2 * Math.sin(t * 30 + s * 1.6))), 3)); place(S, sub(0.5, 80, 130, 6, 7), 0, 0.35); }), 0.6); // a bubble blowing up round the car
+export const block = () => moment(0.7, (S) => { tap(S, 0, 170, 1.2); tap(S, 0.03, 300, 0.6); for (let k = 0; k < 12; k++) place(S, ping(rnd(1100, 2600), rnd(120, 260), rnd(0.02, 0.08)), 0.01 + R() ** 2 * 0.25, 1, rnd(-0.9, 0.9)); }); // and taking a hit
 export function squelch() { const d = blank(0.6); let p = 0; for (let i = 0; i < d.length; i++) { const t = i / RATE; p += (TAU * (110 + 460 * Math.abs(Math.sin(t * 21)) * Math.exp(-t * 5))) / RATE; d[i] = Math.sin(p + Math.sin(p * 0.5) * 1.6) * Math.exp(-t * 6.5) + N() * 0.16 * Math.exp(-t * 14); } const S = two(() => low(d, 1900)); for (let k = 0; k < 14; k++) place(S, blub(), 0.05 + R() * 0.35, 0.5, rnd(-0.9, 0.9)); return tail(level(S)); }
 export function splash() {
   const S = two(() => { const n = secs(1.7), a = band(noise(n), 760, 0.5), b = band(noise(n), 3400, 0.6); return a.map((v, i) => { const t = i / RATE; return v * Math.exp(-t * 5.6) * 1.7 + b[i] * Math.min(1, t * 16) * Math.exp(-t * 3.6); }); });
@@ -333,9 +333,9 @@ export function horn() { // two steam whistle blasts
 export const chug = () => { const len = secs(1.2); return level(two(() => { const n = noise(len), a = band(n, 520, 0.6, true), b = low(n, 120, true), c = high(n, 3000, true); return a.map((v, i) => { const u = ((i / len) * 4) % 1, e = Math.exp(-u * 5) * Math.min(1, u * 30); return v * e * 1.3 + b[i] * 1.2 + c[i] * e * 0.25; }); })); };
 const strike = (parts, len) => { const d = blank(len); for (const [f, k, a] of parts) { const g = ping(f, k, a); ends(d, 0, g, 1); } return d; };
 export const bell = () => { const d = strike([[1180, 8, 1], [1187, 8, 0.4], [2390, 11, 0.5], [3560, 16, 0.3], [5210, 26, 0.15]], 0.8); return level(shape(d, (t) => Math.min(1, (0.8 - t) * 22))); };
-export const ding = () => { const d = strike([[2093, 5, 1], [2099, 5, 0.4], [4210, 7, 0.4], [6300, 11, 0.2]], 1.1), s = boing(); return tail(level(sum(d.length, [d, 1], [s, 1.6]))); }; // toaster
+export const ding = () => { const d = strike([[620, 38, 1], [1650, 72, 0.4], [2750, 130, 0.16]], 0.6), s = boing(); return tail(level(sum(d.length, [d, 1], [s, 0.4]))); }; // a wooden tap on a spring: the toaster
 
-/* ---------- Tunes: short phrases that go with the callouts ---------- */
+/* ---------- Tunes: only for the start and the finish ---------- */
 const note = (m) => 440 * 2 ** ((m - 69) / 12);
 const pluck = (m, v = 1) => { const f = note(m), d = strike([[f, 6.5, 1], [f * 2.001, 9, 0.3], [f * 3.99, 17, 0.26], [f * 9.1, 40, 0.1]], 0.9); ends(d, 0, shape(band(noise(400), 2600, 0.8), (t) => Math.exp(-t * 700)), 0.5); for (let i = 0; i < d.length; i++) d[i] *= v; return tail(d, 0.1); };
 // Three slightly different horns, bright at the front of the note
@@ -354,25 +354,32 @@ const plucks = (len, notes, gap, v = 1) => tune(len, (S) => notes.forEach((m, k)
 export const TUNES = {
   count: () => tune(0.55, (S) => { brass(S, 60, 0, 0.16, 1); brass(S, 67, 0, 0.16, 0.7); place(S, pluck(84), 0, 0.6); drum(S, 0, 0.6); }),
   go: () => tune(1.5, (S) => { for (const m of [60, 67, 72, 76, 79]) brass(S, m, 0, 0.62, 0.8); place(S, pluck(96), 0, 0.5); drum(S, 0); clash(S, 0); }),
-  lead: () => tune(1.7, (S) => { [67, 72, 76].forEach((m, k) => { brass(S, m, k * 0.085, 0.07, 1); drum(S, k * 0.085, 0.45); }); for (const m of [67, 72, 76, 79, 84]) brass(S, m, 0.27, 0.6, 0.75); drum(S, 0.27); clash(S, 0.27); }), // you take the lead
-  lost: () => tune(1.1, (S) => { [75, 72].forEach((m, k) => brass(S, m, k * 0.13, 0.1, 0.9)); brass(S, 68, 0.26, 0.45, 1, 0.12); brass(S, 60, 0.26, 0.45, 0.7, 0.12); drum(S, 0.26, 0.7); }), // you lose it
-  got: () => tune(1.1, (S) => { for (const [at, l, v] of [[0, 0.06, 0.8], [0.115, 0.3, 1]]) { for (const m of [60, 67, 72, 76]) brass(S, m, at, l, v * 0.85); drum(S, at, v); } clash(S, 0.115, 0.6); }), // your pickup hits someone
-  ouch: () => tune(1.0, (S) => { drum(S, 0); [66, 65].forEach((m, k) => { brass(S, m, 0.02 + k * 0.12, 0.09, 1); brass(S, m - 6, 0.02 + k * 0.12, 0.09, 0.8); }); brass(S, 63, 0.26, 0.42, 1, 0.5); brass(S, 57, 0.26, 0.42, 0.8, 0.5); }), // someone's hits you
-  crashed: () => tune(1.3, (S) => { drum(S, 0); drum(S, 0.14, 0.7); for (const m of [48, 55, 58, 63]) brass(S, m, 0, 0.5, 1, 0.25); clash(S, 0, 0.8); }), // big crash
-  final: () => tune(2.1, (S) => { for (let k = 0; k < 7; k++) place(S, strike([[1244, 4.6, 0.8], [1250, 4.6, 0.3], [2520, 7, 0.45], [3730, 11, 0.28], [5900, 20, 0.14]], 1), k * 0.135, k % 2 ? 0.6 : 0.8, k % 2 ? 0.35 : -0.35); for (const m of [60, 67, 72]) brass(S, m, 0.95, 0.4, 0.8); drum(S, 0.95); }), // the last-lap bell
-  lap: () => tune(1, (S) => { place(S, pluck(79), 0, 0.9, -0.3); place(S, pluck(84), 0.09, 1, 0.3); brass(S, 60, 0.09, 0.14, 0.5); brass(S, 67, 0.09, 0.14, 0.5); }),
-  best: () => tune(1.5, (S) => { [84, 88, 91, 96, 100, 103].forEach((m, k) => place(S, pluck(m), k * 0.055, 0.8, k * 0.32 - 0.8)); for (const m of [72, 76, 79]) brass(S, m, 0.33, 0.4, 0.5); }), // best lap
-  up: () => plucks(0.7, [76, 83], 0.07), down: () => plucks(0.7, [69, 62], 0.085, 0.8), // places gained and lost
-  closer: () => plucks(0.8, [79, 81, 84], 0.055), further: () => plucks(0.8, [76, 74, 71], 0.07, 0.8), // the gap to the leader
   win: () => tune(3.4, (S) => { [[60, 0], [64, 0.13], [67, 0.26], [72, 0.39]].forEach(([m, at]) => { brass(S, m, at, 0.1, 1); brass(S, m + 12, at, 0.1, 0.6); drum(S, at, 0.6); }); for (const m of [65, 69, 72, 77]) brass(S, m, 0.62, 0.3, 0.75); drum(S, 0.62); for (const m of [60, 67, 72, 76, 79, 84]) brass(S, m, 1.0, 1.25, 0.72); drum(S, 1.0); clash(S, 1.0); [84, 88, 91, 96].forEach((m, k) => place(S, pluck(m), 1.05 + k * 0.09, 0.7, k * 0.5 - 0.75)); }),
   finish: () => tune(2, (S) => { [[67, 0], [72, 0.14]].forEach(([m, at]) => { brass(S, m, at, 0.11, 0.9); drum(S, at, 0.5); }); for (const m of [60, 64, 69, 72]) brass(S, m, 0.3, 0.7, 0.7); drum(S, 0.3, 0.8); clash(S, 0.3, 0.5); }),
-  'got-turbo': () => { const S = plucks(0.9, [76, 83, 88], 0.05), z = pad(); return level(S.map((d, s) => sum(d.length, [d, 1], [z[s], 0.35]))); },
-  'got-oil': () => { const S = plucks(0.8, [64, 71], 0.08); for (let k = 0; k < 5; k++) place(S, ping(rnd(260, 480), 30, 0.45, 7), k * 0.055, 1, rnd(-0.6, 0.6)); return level(S); },
-  'got-shock': () => { const S = plucks(0.9, [71, 74, 83], 0.055); for (let k = 0; k < 26; k++) place(S, ping(rnd(1800, 5200), rnd(200, 600), rnd(0.08, 0.3), rnd(-5, 5)), R() * 0.3, 1, rnd(-1, 1)); return level(S); },
-  'got-rocket': () => { const S = plucks(0.9, [67, 79], 0.1); const c = clunk(); place(S, c, 0, 0.9, -0.4); place(S, c, 0.1, 1, 0.4); return level(S); },
-  'got-shield': () => { const S = plucks(0.9, [72, 79, 84], 0.06), z = shield(); return level(S.map((d, s) => sum(d.length, [d, 1], [z[s], 0.3]))); },
-  move: () => level(sum(secs(0.07), [strike([[1150, 70, 1], [2700, 120, 0.4]], 0.07), 1])), select: () => plucks(0.5, [72, 79], 0.05), back: () => plucks(0.5, [74, 67], 0.055, 0.8), // menus
+  move: () => moment(0.09, (S) => place(S, strike([[430, 95, 1], [980, 170, 0.25]], 0.08), 0), 2400), select: () => moment(0.24, (S) => tap(S, 0, 290)), back: () => moment(0.24, (S) => tap(S, 0, 215)), // menus: one soft tap each
 };
+
+/* ---------- Race moments: real things, not notes ---------- */
+// Chimes every few seconds grate, so nothing here has a tune: pops, knocks, air, cloth and people.
+const moment = (len, write, cut = 4200) => { const S = two(() => blank(len)); write(S); return tail(level(S.map((d) => low(d, cut))), len * 0.2); };
+const pop = (S, f, at, v = 1) => { const d = blank(0.09); let p = 0; for (let i = 0; i < d.length; i++) { const t = i / RATE; p += (TAU * f * (1 + 7 * t)) / RATE; d[i] = Math.sin(p) * Math.min(1, t * 500) * Math.exp(-t * 52); } place(S, d, at, v); };
+const air = (S, at, len, f0, f1, v = 1) => place(S, shape(sweep(len, f0, f1, 6), (t) => Math.min(1, t * 28) * Math.exp(-t * (4 / len))), at, v * 3); // brightness from f0 to f1
+const tap = (S, at, f, v = 1) => { place(S, sub(0.2, f * 1.5, f, 40, 26), at, v); place(S, shape(low(band(noise(secs(0.12)), f * 3.2, 0.7), 1200), (t) => Math.min(1, t * 400) * Math.exp(-t * 50)), at, v * 1.6); };
+const flutter = (n) => () => moment(0.45 + n * 0.08, (S) => { for (let k = 0; k < n; k++) place(S, shape(band(noise(secs(0.1)), rnd(420, 760), 0.8), (t) => Math.min(1, t * 90) * Math.exp(-t * 46)), k * 0.075, (1 - k / (n + 2)) * 1.3, k % 2 ? 0.3 : -0.3); }, 9000); // a flag shaken out
+const people = (len, count, make) => tail(level(mob(len, count, make).map((d) => shape(low(d, 2600, false, HALF), (t) => Math.min(1, t * 7) * Math.min(1, Math.max(0, (len - t) * 2.2)), HALF))), 0.1, HALF);
+const MOMENTS = {
+  got: () => moment(0.6, (S) => { tap(S, 0, 190); tap(S, 0.09, 260, 0.6); }), // your pickup hits someone
+  ouch: () => moment(0.6, (S) => { tap(S, 0, 140); air(S, 0.03, 0.5, 900, 180, 0.5); }), // someone's hits you
+  final: flutter(9), lap: flutter(4), best: flutter(6),
+  'got-turbo': () => moment(0.42, (S) => { pop(S, 330, 0); air(S, 0.02, 0.32, 1800, 400, 0.35); }),
+  'got-oil': () => moment(0.42, (S) => { pop(S, 250, 0); for (let k = 0; k < 3; k++) place(S, ping(rnd(210, 330), 34, 0.34, 5), 0.06 + k * 0.065, 1, k * 0.4 - 0.4); }),
+  'got-shock': () => moment(0.42, (S) => { pop(S, 360, 0); for (let k = 0; k < 14; k++) place(S, ping(rnd(800, 2200), rnd(260, 600), rnd(0.05, 0.16)), 0.03 + R() * 0.24, 1, rnd(-0.8, 0.8)); }),
+  'got-rocket': () => moment(0.42, (S) => { pop(S, 300, 0); tap(S, 0.075, 230, 0.7); }),
+  'got-shield': () => moment(0.5, (S) => { pop(S, 330, 0); air(S, 0.02, 0.42, 420, 1100, 0.5); }),
+};
+const hurrah = () => people(1.5, 44, () => { const f = person(); return [voice(rnd(0.5, 1), f, f * rnd(1.15, 1.5), 'ey', HALF, 0.12, 'ah'), R() ** 1.6 * 0.35, rnd(0.4, 1)]; }); // you take the lead
+const awww = () => people(1.3, 40, () => { const f = person() * 1.1; return [voice(rnd(0.7, 1.1), f * 1.1, f * rnd(0.62, 0.8), 'oo', HALF, 0.14, 'oh'), R() ** 1.4 * 0.2, rnd(0.5, 1)]; }); // you lose it
+export const chase = () => level(two(() => { const n = noise(RATE * 2), a = band(n, 520, 0.8, true), b = low(n, 160, true); return a.map((v, i) => (v + 1.4 * b[i]) * (0.75 + 0.25 * Math.sin((TAU * 30 * i) / (RATE * 2)))); })); // a rocket closing in on you
 
 // Echo of the place you are in: open air has a few late slaps, a kitchen is close and bright.
 export function echo(indoors) {
@@ -393,6 +400,7 @@ export const SOUNDS = {
   squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), sand: loop(hiss), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
   clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), scrap: one(scrap, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
   ...Object.fromEntries(Object.entries(TUNES).filter(([k]) => k !== 'count' && k !== 'go').map(([k, f]) => [k, one(f)])),
+  ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase),
   cheer: one(cheer, 2, half), gasp: one(gasp, 2, half), yell: one(yell, 6, half), moo: one(moo, 1, half), baa: one(baa, 3, half), cluck: one(cluck, 2, half), chirp: one(chirp, 3), boing: one(boing), horn: one(horn), ding: one(ding), rustle: one(rustle), creak: one(creak), firework: one(firework, 3), cork: one(cork),
   ...Object.fromEntries(Object.entries({ rip: [rip, 3], popout: [popout, 1], bounce: [bounce, 3], crank: [crank, 1], sproing: [sproing, 1], clockwork: [clockwork, 1], tin: [tin, 2], candy: [candy, 1], snap: [snap, 1] }).map(([k, [f, n]]) => [k, one(f, n, { only: 'gift' })])), sweetie: one(sweetie, 3, { only: ['gift', 'cake'] }), glass: one(glass, 3, { only: ['baubles', 'lab'] }),
   ...mapSounds(), ...jumpSounds(),
