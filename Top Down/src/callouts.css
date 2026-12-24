@@ -2,9 +2,8 @@
 :root { --good: #ffd84a; --bad: #ff5a4f; }
 
 /* Time gap to the leader, or back to second place, under your position */
-#gap { position: absolute; left: var(--l); top: calc(var(--t) + 6.75rem); display: flex; align-items: center; gap: .5rem; padding: .28rem .95rem .32rem .6rem; border-radius: 9em; background: var(--ink); color: var(--white); font: 700 1.05rem/1.2 'Gabarito', sans-serif; white-space: nowrap; opacity: 0; transition: opacity .25s; }
+#gap { position: absolute; left: var(--l); top: calc(var(--t) + 6.75rem); display: flex; align-items: center; gap: .5rem; padding: .28rem .95rem .32rem 1rem; border-radius: 9em; background: var(--ink); color: var(--white); font: 700 1.05rem/1.2 'Gabarito', sans-serif; white-space: nowrap; opacity: 0; transition: opacity .25s; }
 #gap.show { opacity: 1; }
-#gap i { width: .8rem; height: .8rem; border-radius: 50%; flex: none; }
 #gap b { min-width: 2.6em; font: 400 1.15rem/1.2 var(--show); font-variant-numeric: tabular-nums; transition: color .3s; }
 #gap.good b { color: #6fe39b; } #gap.bad b { color: #ff8c80; }
 /* a dash while the gap holds, an arrow up when it is going your way, down when it is not */

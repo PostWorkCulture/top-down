@@ -34,8 +34,8 @@ export const MAPS = {
   breakfast: { flood: '#ffbf3f', type: '#d23a2a', on: INK, shade: '#eca11a', line: 'Through the loaf, under the paper, off the table.' },
   golf: { flood: '#ff7fae', type: WHITE, on: INK, shade: '#e85f92', line: 'Mind the windmill. It minds you.' },
   sushi: { flood: '#b3202c', type: '#ffd76a', on: WHITE, shade: '#8a121e', line: 'The road is moving. So is dinner.' },
-  music: { flood: '#b026c9', type: WHITE, on: INK, shade: '#8a1b9e', line: 'The track is an instrument, and nine cars are playing it.' },
-  pinball: { flood: '#e6186e', type: '#ffe25a', on: WHITE, shade: '#b80f55', line: 'You are the ball.' },
+  music: { flood: '#a81fc0', type: WHITE, on: WHITE, shade: '#841796', line: 'The track is an instrument, and nine cars are playing it.' },
+  pinball: { flood: '#d4115f', type: '#ffe25a', on: WHITE, shade: '#a80c4a', line: 'You are the ball.' },
   workbench: { flood: '#ff8a3c', type: WHITE, on: INK, shade: '#e36d1e', line: 'Everything in Dad’s garage is switched on.' },
   pool: { flood: '#12985f', type: WHITE, on: INK, shade: '#0c7a4b', line: 'Fifteen balls that never land in the same place twice.' },
   desk: { flood: '#3aa5f2', type: WHITE, on: INK, shade: '#1f86d3', line: 'Two desks, one gap.' },
@@ -55,7 +55,7 @@ export const CUPS = {
   paper: { flood: '#8fd8b4', type: WHITE, on: INK, shade: '#6cbf98' },
   sippy: { flood: '#6cc6f2', type: WHITE, on: INK, shade: '#4aabdc' },
   egg: { flood: '#ffcb45', type: '#e2532a', on: INK, shade: '#eab128' },
-  tea: { flood: '#e5433d', type: '#ffe7c4', on: WHITE, shade: '#c22f2a' },
+  tea: { flood: '#cb322d', type: '#ffe7c4', on: WHITE, shade: '#a32420' },
   gold: { flood: '#5b22b5', type: '#ffcb3d', on: WHITE, shade: '#441788' },
 };
 export const cupTheme = (cup) => CUPS[cup?.id] || PLAIN;

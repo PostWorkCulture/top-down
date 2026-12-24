@@ -11,8 +11,8 @@ const wait = (o, k, secs, now) => { if (now - (o[k] ?? -99) < secs * PACE) retur
 // Times every car past points all round the track, so the gap between two cars is
 // how long ago the one in front was where the other is now.
 export class Gaps {
-  constructor(T, cars, laps) { this.T = T; this.per = Math.ceil(T.n / STEP); this.size = this.per * (laps + 2); this.at = cars.map(() => new Float32Array(this.size)); this.last = cars.map(() => 0); this.reset(); }
-  reset() { this.at.forEach((a) => a.fill(-1)); this.last.fill(-1); }
+  constructor(T, cars, laps) { this.T = T; this.per = Math.ceil(T.n / STEP); this.last = cars.map(() => 0); this.reset(laps); }
+  reset(laps) { const size = this.per * (laps + 2); if (Number.isFinite(size) && size !== this.size) { this.size = size; this.at = this.last.map(() => new Float32Array(size)); } this.at.forEach((a) => a.fill(-1)); this.last.fill(-1); } // time trials have no end, and no gaps either
   point(race, c) { return race.progress(c) / STEP + this.per; } // one lap spare for the grid, which is behind the line
   update(race) {
     race.cars.forEach((c, k) => { const p = Math.floor(this.point(race, c)); if (p <= this.last[k] || p < 0 || p >= this.size || c.finished && c.finished < race.time - 0.1) return; const a = this.at[k], from = this.last[k]; if (from < 0) a[p] = race.time; else for (let i = from + 1; i <= p; i++) a[i] = a[from] + ((race.time - a[from]) * (i - from)) / (p - from); this.last[k] = p; });
@@ -31,7 +31,7 @@ export const BIG = 17; // speed of a hit that counts as a big crash
 export class Caller {
   // out: big(call), feed(line), word(word), tune(name, volume), voice(line)
   constructor(race, out) { this.race = race; this.out = out; this.gaps = new Gaps(race.T, race.cars, race.laps); this.reset(); }
-  reset() { this.gaps.reset(); this.queue = []; this.free = 0; this.t = 0; this.cool = {}; this.mine = null; this.grudge = {}; this.struck = {}; this.smashes = []; this.popped = []; this.place = null; this.placeT = 0; this.leader = null; this.leaderT = 0; this.gap = null; this.check = null; this.lastGap = null; this.over = false; }
+  reset() { this.gaps.reset(this.race.laps); this.queue = []; this.free = 0; this.t = 0; this.cool = {}; this.mine = null; this.grudge = {}; this.struck = {}; this.smashes = []; this.popped = []; this.place = null; this.placeT = 0; this.leader = null; this.leaderT = 0; this.gap = null; this.check = null; this.lastGap = null; this.over = false; }
   name(c) { return this.race.cars[c]?.name; }
   hold(secs) { this.free = Math.max(this.free, this.t + secs); } // something else is using the big words
 

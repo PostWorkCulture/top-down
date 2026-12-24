@@ -1,13 +1,11 @@
 // Keyboard, gamepad and touch, merged into one set of inputs:
 // steer (-1..1), throttle, brake, use (the pickup you are holding).
 import { settings } from './settings.js';
+import { jobOf, keyOf } from './keys.js';
 
 const $ = (id) => document.getElementById(id);
-const KEYS = {
-  ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'go', w: 'go', ArrowDown: 'brake', s: 'brake',
-  ' ': 'use', e: 'use',
-};
-const PRESS = { Enter: 'enter', r: 'restart', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right' };
+const PRESS = { Enter: 'enter', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right' };
+const HOLD = { r: 'restart' }, LONG = 650; // these only count when held for this many milliseconds, so a slip costs nothing
 const REACH = 52; // how far the thumb moves for full lock, in pixels
 
 // Sensitivity bends the middle of the range. Full lock is always full lock, so
@@ -18,16 +16,16 @@ export class Controls {
   constructor({ touch, press, wake }) {
     this.keys = new Set(); this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
     this.stick = { id: null, x0: 0, y0: 0, x: 0 };
-    const key = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
-      const k = key(e); if (!e.repeat) wake(); // after changing track the race starts without a click, and browsers keep the sound off until a key is pressed
-      if (KEYS[k]) { this.keys.add(KEYS[k]); if (!e.repeat) this.taps.add(KEYS[k]); e.preventDefault(); }
+      const k = keyOf(e), job = jobOf(k); if (!e.repeat) wake(); // after changing track the race starts without a click, and browsers keep the sound off until a key is pressed
+      if (job) { this.keys.add(job); if (!e.repeat) this.taps.add(job); e.preventDefault(); }
       if (!e.repeat && PRESS[k] && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
+      if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
-    addEventListener('keyup', (e) => this.keys.delete(KEYS[key(e)]));
+    addEventListener('keyup', (e) => { this.keys.delete(jobOf(keyOf(e))); if (HOLD[keyOf(e)]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { this.keys.clear(); this.taps.clear(); this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.taps.clear(); this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -66,10 +64,11 @@ export class Controls {
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].includes(n); this.taps = new Set();
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = gp && Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0, b = (i) => gp?.buttons[i]?.value || 0;
+    const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5;
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
-      throttle: on('go') ? 1 : Math.max(b(7), b(0)), brake: on('brake') || b(6) > 0.2 || b(1) > 0.5, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5,
+      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5,
     };
   }
 }

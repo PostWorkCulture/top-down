@@ -24,7 +24,7 @@ export const NEAR = { roller: 0.3, bubbling: 0.3, whirr: 0.35, hum: 0.25, mower:
 
 export class Sound {
   constructor() {
-    this.ctx = null; this.muted = localStorage.getItem('drift-muted') === '1'; this.raw = []; this.b = {}; this.rev = 0; this.gear = 0; this.load = 0; this.shift = 0; this.live = 0; this.at = {}; this.vol = { volume: 0.8, engines: 1, effects: 1, callouts: 1 };
+    this.ctx = null; this.muted = localStorage.getItem('drift-muted') === '1'; this.raw = []; this.b = {}; this.rev = 0; this.gear = 0; this.load = 0; this.shift = 0; this.live = 0; this.at = {}; this.vol = { volume: 0.8, engines: 1, effects: 1, callouts: 1, music: 0.6 };
   }
   // Makes the samples ahead of time in the background. indoors: which echo to use. extra: kinds of thing on this map, for sounds only they need.
   prepare({ indoors = false, extra = [] } = {}) {
@@ -49,11 +49,11 @@ export class Sound {
   /* ---------- The mixing desk ---------- */
   // engines -> motors \
   // everything else -> noises  > out -> glue -> limiter. Both dip when a callout or a wreck needs room.
-  // callouts and voice -> calls /
+  // callouts and voice -> calls /   music -> tunes, see score.js
   build(x, dest) {
     this.x = x; for (const m of this.raw) this.load1(m); this.raw = null; const { b } = this, gain = (v = 1) => { const g = x.createGain(); g.gain.value = v; return g; };
     this.out = gain(); this.motors = gain(); this.noises = gain(); this.calls = gain(); this.dipM = gain(); this.dipN = gain();
-    this.motors.connect(this.dipM).connect(this.out); this.noises.connect(this.dipN).connect(this.out); this.calls.connect(this.out); this.mix(0);
+    this.tunes = gain(); this.dipT = gain(); this.tunes.connect(this.dipT).connect(this.out); this.motors.connect(this.dipM).connect(this.out); this.noises.connect(this.dipN).connect(this.out); this.calls.connect(this.out); this.mix(0);
     const shelf = (type, f, g) => { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; q.gain.value = g; return q; }, press = (t, r, a, l, k) => { const c = x.createDynamicsCompressor(); c.threshold.value = t; c.ratio.value = r; c.attack.value = a; c.release.value = l; c.knee.value = k; return c; };
     this.out.connect(shelf('lowshelf', 90, 1.5)).connect(press(-16, 2.2, 0.012, 0.2, 9)).connect(gain(0.6)).connect(press(-3, 18, 0.002, 0.09, 1)).connect(dest); // browsers turn a compressor's output up by themselves, so turn it back down between the two
     const verb = x.createConvolver(); verb.buffer = b.echo[0]; this.send = verb; verb.connect(gain(0.42)).connect(this.out);
@@ -71,13 +71,13 @@ export class Sound {
   // Volumes from 0 to 1. 0.8 overall is the level the game was balanced at.
   setVolumes(v) { Object.assign(this.vol, v); this.mix(); }
   mix(glide = 0.03) {
-    if (!this.out) return; const { volume, engines, effects, callouts } = this.vol, t = this.x.currentTime, set = (p, v) => { if (glide) p.setTargetAtTime(v, t, glide); else p.value = v; };
-    set(this.out.gain, this.muted ? 0 : 0.8 * (volume / 0.8) ** 1.5); set(this.motors.gain, engines ** 1.5); set(this.noises.gain, effects ** 1.5); set(this.calls.gain, callouts ** 1.5);
+    if (!this.out) return; const { volume, engines, effects, callouts, music } = this.vol, t = this.x.currentTime, set = (p, v) => { if (glide) p.setTargetAtTime(v, t, glide); else p.value = v; };
+    set(this.out.gain, this.muted ? 0 : 0.8 * (volume / 0.8) ** 1.5); set(this.motors.gain, engines ** 1.5); set(this.noises.gain, effects ** 1.5); set(this.calls.gain, callouts ** 1.5); set(this.tunes.gain, (music / 0.6) ** 1.5); // 0.6 is the level it was balanced at
   }
   // Turns the engines (and, by half as much, everything else) down for a moment
   dip(depth, secs) {
     if (!this.x) return; const t = this.x.currentTime; if (t < (this.dipEnd || 0) - 0.05 && depth < this.dipBy) secs = Math.max(secs, this.dipEnd - t), depth = this.dipBy; this.dipEnd = t + secs; this.dipBy = depth;
-    for (const [g, k] of [[this.dipM.gain, depth], [this.dipN.gain, depth * 0.5]]) { g.cancelScheduledValues(t); g.setTargetAtTime(1 - k, t, 0.025); g.setTargetAtTime(1, t + secs, 0.22); }
+    for (const [g, k] of [[this.dipM.gain, depth], [this.dipN.gain, depth * 0.5], [this.dipT.gain, depth]]) { g.cancelScheduledValues(t); g.setTargetAtTime(1 - k, t, 0.025); g.setTargetAtTime(1, t + secs, 0.22); }
   }
 
   /* ---------- Engines ---------- */

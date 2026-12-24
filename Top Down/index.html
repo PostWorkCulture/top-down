@@ -25,9 +25,9 @@
     </div>
     <svg id="minimap" aria-hidden="true"></svg>
     <div id="rig" aria-hidden="true">
-      <div id="held"></div><kbd id="held-key" class="wide">Space</kbd>
+      <div id="held"></div><kbd id="held-key" class="wide" data-job="use">Space</kbd>
     </div>
-    <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>↑</kbd><kbd>↓</kbd> go and brake</span><span><kbd class="wide">Space</kbd> use pickup</span><span><kbd>F</kbd> full screen</span></div>
+    <div id="keys"><span><kbd data-job="left">←</kbd><kbd data-job="right">→</kbd> steer</span><span><kbd data-job="go">↑</kbd><kbd data-job="brake">↓</kbd> go and brake</span><span><kbd class="wide" data-job="use">Space</kbd> use pickup</span><span><kbd>F</kbd> full screen</span></div>
   </div>
   <div id="pads" class="hud">
     <div id="stick-zone"></div>
@@ -38,6 +38,7 @@
   </div>
   <button id="pause" class="round hud" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12"/></svg></button>
   <div id="shout" role="status"><b></b><span></span></div>
+  <p id="note" role="status"></p>
 
   <!-- Menus -->
   <div id="sweep" aria-hidden="true"></div>
@@ -49,8 +50,9 @@
     <h1 class="logo"><span>Top</span><span>Down</span></h1>
     <nav>
       <button class="btn main wide" data-do="solo" type="button">Race</button>
-      <button class="btn main" data-do="tour" type="button">Tournament</button>
+      <button class="btn main" data-do="tour" type="button"><span>Tournament</span><small id="title-cup" hidden></small></button>
       <button class="btn main" data-do="trial" type="button">Time trial</button>
+      <button class="btn" data-go="records" type="button">Trophies</button>
       <button class="btn" data-go="help" type="button">How to play</button>
       <button class="btn" data-go="settings" type="button">Settings</button>
     </nav>
@@ -75,6 +77,12 @@
     <p id="gpu-tip" hidden>Not running smoothly? Your browser is using the built-in graphics. In Windows, open Settings, Display, Graphics and set your browser to High performance.</p>
   </section>
 
+  <section id="keyboard" class="screen side page" aria-label="Change keys">
+    <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Change keys</h2><button id="keys-reset" class="btn" data-do="keys-reset" type="button">Reset keys</button></header>
+    <p id="keys-say" class="lead" role="status"></p>
+    <div id="key-rows"></div>
+  </section>
+
   <section id="layout" class="screen" aria-label="Customise HUD">
     <div class="card">
       <div class="who"><button class="round" data-do="prev" type="button" aria-label="Previous item"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2 id="layout-name" aria-live="polite"></h2><button class="round" data-do="next" type="button" aria-label="Next item"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button></div>
@@ -89,13 +97,9 @@
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>How to play</h2></header>
     <div class="how">
     <p class="lead">Drive through a pickup for a random power. You can only hold one, so use it before you reach the next.</p>
-    <dl class="keys-list">
-      <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Steer</dd></div>
-      <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go and brake</dd></div>
-      <div><dt><kbd class="wide">Space</kbd></dt><dd>Use your pickup</dd></div>
-      <div><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
-    </dl>
+    <table class="keys-list" id="controls-list"></table>
     <p class="thumbs">Steer with your left thumb. Go and brake are under your right. Your pickup appears above them when you have one.</p>
+    <p class="thumbs">Want fewer buttons? Turn on Automatic go in Settings.</p>
     </div>
     <dl id="kinds"></dl>
   </section>
@@ -118,15 +122,14 @@
     <div id="track-cards" role="group" aria-label="Tracks"></div>
     <footer>
       <div class="facts"><div id="track-art" aria-hidden="true"></div><div><h3 id="track-title"></h3><p class="line" id="track-line"></p><p id="track-facts"></p></div></div>
-      <div class="go"><button class="round dice" data-do="random" type="button" aria-label="Random track" title="Random track"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM6.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM6.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z"/></svg></button><button class="btn main" data-do="race" type="button">Race</button></div>
+      <div class="go"><button id="rule-rivals" class="btn rule" data-do="rivals" data-pad="X" type="button"><small>Rivals</small><span></span></button><button id="rule-laps" class="btn rule" data-do="laps" data-pad="RT" type="button"><small>Laps</small><span></span></button><button class="round dice" data-do="random" type="button" aria-label="Random track" title="Random track"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM6.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM6.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z"/></svg></button><button class="btn main" data-do="race" type="button">Race</button></div>
     </footer>
     <p class="sr" id="track-name" aria-live="polite"></p>
   </section>
 
   <section id="cups" class="screen stage" aria-label="Tournament">
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Tournament</h2></header>
-    <button class="round arrow prev" data-do="prev" type="button" tabindex="-1" aria-label="Previous cup"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button>
-    <button class="round arrow next" data-do="next" type="button" tabindex="-1" aria-label="Next cup"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button>
+    <div id="cup-row" role="group" aria-label="Cups"></div>
     <footer>
       <div class="facts"><p class="line" id="cup-line"></p><p id="cup-facts"></p></div>
       <ol id="cup-races"></ol>
@@ -144,9 +147,17 @@
     </table>
     <nav>
       <button id="result-main" class="btn main" data-do="again" type="button">Race again</button>
-      <button id="result-other" class="btn" data-go="cars" type="button">Change car</button>
-      <button class="btn" data-do="home" type="button">Main menu</button>
+      <button id="result-other" class="btn" data-go="tracks" type="button">Change track</button>
+      <button id="result-car" class="btn" data-go="cars" type="button">Change car</button>
+      <button id="result-home" class="round" data-do="home" type="button" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M4.5 11.500 12 5l7.500 6.500M7 10v8.500h10V10"/></svg></button>
     </nav>
+  </section>
+
+  <section id="records" class="screen side page" aria-label="Trophies and records">
+    <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Trophies</h2><button id="wipe" class="btn" data-do="wipe" type="button">Clear all progress</button></header>
+    <ol id="shelf" aria-label="Cups"></ol>
+    <p id="tally"></p>
+    <div id="times"><table><thead><tr><th scope="col">Track</th><th scope="col">Best finish</th><th scope="col">Best lap</th><th scope="col">Time trial</th></tr></thead><tbody id="time-rows"></tbody></table></div>
   </section>
 
   <div id="fps" hidden></div>

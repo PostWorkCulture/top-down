@@ -57,7 +57,7 @@ export class Layout {
     const { hud } = this; this.open = true; const b = document.body, [n, th] = $('place').children; this.item = b.dataset.item || '';
     if (!n.textContent) { n.textContent = '1'; th.textContent = 'st'; hud.place = null; } if (!$('lap').textContent) { hud.set('lap', 'Lap 1/3'); hud.tick('0:12.34'); }
     if (!this.item) { b.dataset.item = 'rocket'; $('pad-use').firstElementChild.innerHTML = ICONS.rocket; }
-    if (!$('gap').classList.contains('show')) { const [dot, num, label] = $('gap').children; dot.style.background = '#ee4a35'; num.textContent = '0.8s'; label.textContent = 'behind Turbo Tina'; $('gap').className = 'show'; }
+    if (!$('gap').classList.contains('show')) { const [num, label] = $('gap').children; num.textContent = '0.8s'; label.textContent = 'behind Turbo Tina'; $('gap').className = 'show'; }
     document.querySelector('#layout .card').style.translate = '';
     if (!this.items.some((q) => q.id === this.at)) this.at = this.items[0].id; this.apply();
   }

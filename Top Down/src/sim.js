@@ -352,6 +352,8 @@ export class Race {
     this.reset();
   }
   human(c) { return c.id === 0 && !this.autopilot && !c.finished; }
+  // Other laps or rivals from the next reset on, see rules.js
+  rules(laps, level) { this.level = level; if (this.solo) this.full = laps; else this.laps = laps; }
   // A time trial: nobody else on the track, and laps for as long as you like. Reset afterwards.
   alone(on) { if (on === this.solo) return; this.solo = on; this.cars = on ? [this.all[0]] : this.all; if (on) { this.full = this.laps; this.laps = Infinity; } else this.laps = this.full; }
   reset() {

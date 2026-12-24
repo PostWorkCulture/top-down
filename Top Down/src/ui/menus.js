@@ -6,7 +6,11 @@ import { buildTrack } from '../track.js';
 import { Stage } from './stage.js';
 import { OPTIONS, settings, change, reset, onChange } from '../settings.js';
 import { ICONS, NAME, COLOR } from './icons.js';
-import { loadRecords, beat, saveRecords, playOut } from '../records.js';
+import { loadRecords, loadFor, saveFor, beat, playOut } from '../records.js';
+import { rules, rivals, lapsOn, oddLaps, nextRivals, nextLaps } from '../rules.js';
+import { loadPlaces, placed, beaten, finishOf, topOf, anything } from '../progress.js';
+import { cupPictures } from './cups.js';
+import { JOBS, chosen, bind, resetKeys, changed, keyName, keyOf } from '../keys.js';
 import { order } from '../layouts.js';
 import { CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, paint, ORD, hex, clock } from './theme.js';
@@ -17,7 +21,7 @@ import { loadTrial, GOES } from '../trial.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const KIND = { title: 'side', settings: 'side', help: 'side', paused: 'side', cars: 'stage', tracks: 'stage', cups: 'stage', results: 'stage' };
+const KIND = { title: 'side', settings: 'side', help: 'side', keyboard: 'side', records: 'side', paused: 'side', cars: 'stage', tracks: 'stage', cups: 'stage', results: 'stage' };
 const SWEEP = 560, SLOW = 1100, PARTY = 4400; // milliseconds: a screen change, slow motion over the line, and the celebration before the results
 const READ = 2.4; // seconds the race result stays up before it turns into the cup's standings
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,6 +42,7 @@ export class Menus {
       const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => this.choose(i - this.race.pick); return b;
     }));
     $('levels').replaceChildren(...LEVELS.map((L) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = L.name; b.dataset.level = L.id; b.onclick = () => this.level(L.id); return b; }));
+    $('cup-row').replaceChildren(...CUPS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cup'; b.tabIndex = -1; b.append(new Image(), document.createElement('span')); b.firstChild.alt = ''; b.firstChild.draggable = false; b.onclick = () => this.reach(i - this.shelf); return b; }));
     $('car-stats').innerHTML = STATS.map(([, label]) => `<div><dt>${label}</dt><dd>${'<i></i>'.repeat(5)}<span class="sr"></span></dd></div>`).join('');
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do]'); if (b && this.screen) { this.sound.start(); if (b.dataset.go) this.go(b.dataset.go); else this.act(b.dataset.do); } });
     addEventListener('keydown', (e) => this.key(e), true);
@@ -52,7 +57,7 @@ export class Menus {
       el.addEventListener('pointercancel', () => { swipe.id = null; });
     }
     v.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.options(); onChange(() => { if (!this.bulk) { this.undo = null; this.switches(); } });
+    this.options(); this.hints(); onChange(() => { if (!this.bulk) { this.undo = null; this.switches(); } });
     $('kinds').innerHTML = Object.keys(DOES).map((k) => `<div><dt><i style="background:${hex(COLOR[k])}">${ICONS[k]}</i>${NAME[k]}</dt><dd>${DOES[k]}</dd></div>`).join('');
     this.dress(); if (o.cup && waiting()) paint(cupTheme(o.cup.cup)); else if (sessionStorage.getItem('drift-go') === o.map.id) paint(mapTheme(o.map)); this.sweep('full', true); this.switches();
   }
@@ -87,7 +92,7 @@ export class Menus {
       ready();
     } else {
       if (this.on) { $('sweep').hidden = false; this.sweep('full', true); this.on = false; }
-      if (b === 'side') { if (!a && !from) this.sweep('left', true); requestAnimationFrame(() => { if (!stale()) this.sweep(name !== 'settings' && name !== 'help' ? 'side' : innerHeight < 480 || innerWidth < innerHeight * 0.9 ? 'full' : 'wide'); }); if (a !== 'side') await wait(calm ? 0 : 260); if (!stale()) ready(); } else { requestAnimationFrame(() => { if (!stale()) this.sweep(a === 'side' && from !== 'loading' ? 'left' : 'right'); }); ready(); }
+      if (b === 'side') { if (!a && !from) this.sweep('left', true); requestAnimationFrame(() => { if (!stale()) this.sweep(name === 'records' || name === 'help' ? 'full' : name !== 'settings' && name !== 'help' && name !== 'keyboard' ? 'side' : innerHeight < 480 || innerWidth < innerHeight * 0.9 ? 'full' : 'wide'); }); if (a !== 'side') await wait(calm ? 0 : 260); if (!stale()) ready(); } else { requestAnimationFrame(() => { if (!stale()) this.sweep(a === 'side' && from !== 'loading' ? 'left' : 'right'); }); ready(); }
     }
   }
   go(name) { this.chirp(true); if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help') this.cameFrom = this.screen; if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show(this.mode === 'cup' ? 'cups' : 'tracks'), calm ? 0 : 330); return; } this.show(name); }
@@ -101,21 +106,23 @@ export class Menus {
     if (what === 'trial') { this.mode = 'trial'; this.show('cars'); }
     if (what === 'tour') { this.mode = 'cup'; this.shelf = CUPS.indexOf(current(this.progress)); this.show(this.progress.runs[CUPS[this.shelf].id] ? 'cups' : 'cars'); } // part-way through a cup? Straight back to it
     if (what === 'cup') this.enter();
+    if (what === 'rivals' || what === 'laps') this.rule(what);
+    if (what === 'wipe') this.clear();
     if (what === 'fresh') { const b = $('cup-fresh'); if (b.dataset.sure) this.enter(true); else { b.dataset.sure = 1; b.textContent = 'Lose this run?'; } }
     if (what === 'again' && this.cup) return this.onward();
     if (what === 'restart' || what === 'again') { paint(mapTheme(this.map)); this.begin(); }
     if (what === 'quit' || what === 'home') { if (S === 'results') this.seal(); this.dress(); this.home(); }
     if (what === 'race') { const m = this.playable[this.track]; sessionStorage.setItem('drift-mode', this.mode); if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; document.body.dataset.screen = 'loading'; setTimeout(() => this.pickMap(m.id), 260); } }
     if (what === 'reset') this.defaults();
-    if (what === 'layout') this.show('layout');
+    if (what === 'layout') this.show('layout'); if (what === 'keyboard') this.show('keyboard'); if (what === 'keys-reset') { resetKeys(); this.keyboard(); }
     if (what === 'hud-reset') this.layout.reset();
     if (what === 'full') toggleFull();
   }
   back() {
     const S = this.screen;
-    if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout') this.show('settings'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); }
+    if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout' || S === 'keyboard') this.show('settings'); else if (S === 'records') this.show('title'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); }
   }
-  focus() { const el = this.screen && $(this.screen); if (!el || (document.body.classList.contains('touch') && !document.body.classList.contains('pad'))) { document.activeElement?.blur?.(); return; } (el.querySelector('.btn.main') || el.querySelector('.btn, input'))?.focus({ preventScroll: true }); }
+  focus() { const el = this.screen && $(this.screen); if (!el || (document.body.classList.contains('touch') && !document.body.classList.contains('pad'))) { document.activeElement?.blur?.(); return; } (el.querySelector('.btn.main') || el.querySelector(this.screen === 'records' ? '.round' : '.btn, input'))?.focus({ preventScroll: true }); }
 
   /* ---------- What each screen shows ---------- */
   dress() { // the menus take on the colours of your car
@@ -124,7 +131,10 @@ export class Menus {
   fill(name) {
     if (name === 'paused') { const { race } = this, p = race.player; paint(carTheme(this.style)); const solo = race.trial; for (const [what, a, b] of [['restart', 'Restart race', 'Start again'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = solo ? b : a;
       $('paused-info').textContent = solo ? `Time trial. ${solo.target === null ? 'Finish a lap to set a time.' : `Go ${solo.go} of ${GOES}. The time to beat is ${clock(solo.target)}.`}` : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}. ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
+    if (name === 'title') { const c = CUPS.find((q) => this.progress.runs[q.id]), el = $('title-cup'); el.hidden = !c; el.previousElementSibling.textContent = c ? 'Continue cup' : 'Tournament'; if (c) el.textContent = `${c.name}, race ${this.progress.runs[c.id].length + 1} of ${c.races.length}`; }
+    if (name === 'records') this.trophies();
     if (name === 'settings') { this.undo = null; this.switches(); }
+    if (name === 'keyboard') this.keyboard(); if (name === 'help') this.controls();
     if (name === 'cars') this.car();
     if (name === 'layout') this.layout.begin();
     if (name === 'tracks') this.map_();
@@ -134,6 +144,7 @@ export class Menus {
   options() {
     const groups = [...new Set(OPTIONS.map((o) => o.group))].map((g) => {
       const f = document.createElement('fieldset'); f.innerHTML = `<legend>${g}</legend>`; f.append(...OPTIONS.filter((o) => o.group === g).map((o) => this.option(o)));
+      if (g === 'Driving') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt keyboard-only'; b.dataset.do = 'keyboard'; b.innerHTML = '<span>Change keys</span><output>Steer, go, brake, pickup</output>'; f.append(b); }
       if (g === 'Screen') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'layout'; b.innerHTML = '<span>Customise HUD</span><output>Move, resize, fade</output>'; f.append(b); }
       if (g === 'Screen' && needsHomeScreen()) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'To play full screen on an iPhone, tap Share, then Add to Home Screen.'; f.append(p); }
       if (g === 'Screen' && document.fullscreenEnabled) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'full'; b.setAttribute('role', 'switch'); b.innerHTML = '<span>Full screen <kbd>F</kbd></span><i></i>'; f.append(b); } return f;
@@ -141,6 +152,22 @@ export class Menus {
     const list = $('options'); list.replaceChildren(...groups);
     // Shows there is more below, until you reach the end.
     const more = () => list.classList.toggle('more', list.scrollHeight - list.clientHeight - list.scrollTop > 6); list.addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe(list);
+  }
+  /* Choosing keys: pick a row, then press the key you want for it */
+  keyboard(say = 'Choose a row, then press the new key. The usual keys go on working too.') {
+    this.asking = null; $('keys-say').textContent = say; $('keys-reset').disabled = !changed(); const at = [...$('key-rows').children].indexOf(document.activeElement);
+    $('key-rows').replaceChildren(...JOBS.map((j) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.innerHTML = `<span>${j.name}</span><kbd></kbd>`; b.lastChild.textContent = keyName(chosen[j.id]); b.onclick = () => this.ask(j, b); return b; })); $('key-rows').children[at]?.focus({ preventScroll: true }); this.hints();
+  }
+  ask(j, b) { this.keyboard(`Press the new key for "${j.name}". Esc to leave it as it is.`); const row = $('key-rows').children[JOBS.indexOf(j)]; void b; row.classList.add('waiting'); row.lastChild.textContent = '?'; row.focus({ preventScroll: true }); this.asking = j; }
+  answer(e) { const k = keyOf(e), j = this.asking; if (k === 'Escape') return this.keyboard(); const no = bind(j.id, k); this.chirp(no ? 'back' : true); if (no) $('keys-say').textContent = no; else this.keyboard(`${keyName(k)} is now "${j.name}".`); }
+  // Your keys, wherever the game mentions them
+  hints() { for (const el of document.querySelectorAll('kbd[data-job]')) { const k = keyName(chosen[el.dataset.job]); el.textContent = k; el.classList.toggle('wide', k.length > 2); } }
+  // How to play: everything the keyboard and a controller can do
+  controls() {
+    const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ['Use pickup', key('use'), 'X, Y or right bumper'], ['Pause', is('Esc'), 'Start'], ['Restart the race', `hold ${is('R')}`, ''], ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+    ];
+    $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }
   option(o) {
     if (o.type === 'range') {
@@ -204,20 +231,31 @@ export class Menus {
     if (this.dealt === L.id) return; this.dealt = L.id; const maps = this.playable.filter((m) => levelOf(m) === L);
     $('track-cards').style.setProperty('--cols', maps.length > 6 ? 4 : 3); $('track-cards').scrollTop = 0;
     $('track-cards').replaceChildren(...maps.map((m) => {
-      const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'pick'; b.tabIndex = -1; b.dataset.map = m.id; s.textContent = m.name;
+      const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'pick'; b.tabIndex = -1; b.dataset.map = m.id; s.textContent = m.name; const tag = document.createElement('em');
       if (PICTURES[m.id]) { const im = new Image(); im.src = PICTURES[m.id]; im.alt = ''; im.draggable = false; b.append(im); } else { b.style.background = mapTheme(m).flood; b.innerHTML = this.art(m); }
-      b.append(s); b.onclick = () => this.pick(m); b.ondblclick = () => { this.pick(m); this.act('race'); }; return b;
+      b.append(s, tag); b.onclick = () => this.pick(m); b.ondblclick = () => { this.pick(m); this.act('race'); }; return b;
     }));
     if (!this.fetched) { this.fetched = true; setTimeout(() => { for (const m of this.playable) if (PICTURES[m.id]) new Image().src = PICTURES[m.id]; }, 600); } // the other two difficulties, ready for when they are asked for
   }
+  // How you have done, in the corner of each picture: your best finish, or your time in a time trial
+  tags() {
+    const S = loadPlaces(), solo = this.mode === 'trial';
+    for (const b of $('track-cards').children) {
+      const m = this.playable.find((q) => q.id === b.dataset.map), G = solo && loadTrial(m.best || m.id), p = solo ? 0 : finishOf(S, m.id, rules.rivals), el = b.querySelector('em');
+      el.textContent = G ? clock(G.t) : p ? ORD[p - 1] : ''; el.classList.toggle('gold', solo ? !!G && !!S.beaten[m.id] : p === 1);
+    }
+  }
+  // Rivals and laps, on the way into a race
+  rule(what) { if (this.screen !== 'tracks' || this.mode !== 'race') return; if (what === 'rivals') nextRivals(); else nextLaps(this.playable[this.track].data.laps); this.map_(); const el = $(`rule-${what}`).querySelector('span'); if (!calm) el.animate([{ transform: 'translateY(.5em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180 }); }
   map_() {
     const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap, L = levelOf(m); paint(t); this.left[L.id] = m; this.deal(L);
     for (const b of $('levels').children) { const on = b.dataset.level === L.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     for (const b of $('track-cards').children) { const on = b.dataset.map === m.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest' }); }
     $('track-line').textContent = t.line; $('track-title').textContent = m.name; $('track-name').textContent = `${m.name}, ${L.name}`; $('track-art').innerHTML = this.art(m);
+    this.tags(); const laps = lapsOn(m.data.laps); $('rule-rivals').lastElementChild.textContent = rivals().name; $('rule-laps').lastElementChild.textContent = laps; $('tracks').classList.toggle('solo', this.mode === 'trial');
     const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : 'Race';
     if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${this.styles[G.style] ? ` in ${this.styles[G.style].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
-    else $('track-facts').textContent = `${m.data.laps} laps. ${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` The record is ${clock(R.lap.t)} by ${R.lap.name}.` : R.lap ? ' That is the course record.' : ''}`;
+    else $('track-facts').textContent = `${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` Record ${clock(R.lap.t)}, ${R.lap.name}.` : R.lap ? ' That is the record.' : ''}`;
   }
   // The track lying flat, like a toy set, drawn from the map itself.
   art(m) {
@@ -230,13 +268,17 @@ export class Menus {
   }
 
   /* ---------- Tournament ---------- */
-  reach(d) { const n = CUPS.length; this.shelf = (this.shelf + d + n) % n; this.cup_(); this.look(); this.chirp(); }
+  // How a cup stands, in a word or two, and whether it is still locked
+  standing(c) { const S = this.progress, run = S.runs[c.id], best = S.best[c.id]; return [run ? `Race ${run.length + 1} of ${c.races.length}` : best ? ORD[best - 1] : isOpen(S, c.id) ? c.grade : 'Locked', !isOpen(S, c.id)]; }
+  reach(d) { if (!d) return; const n = CUPS.length; this.shelf = (this.shelf + d + n) % n; this.cup_(); this.look(); this.chirp(); }
   cup_() {
     const c = CUPS[this.shelf], S = this.progress, open = isOpen(S, c.id), run = S.runs[c.id], best = S.best[c.id], n = run?.length || 0, before = CUPS[this.shelf - 1], fresh = $('cup-fresh'), go = $('cup-go'); paint(cupTheme(c));
     let say = this.shelf === CUPS.length - 1 ? 'Win this one and you have won the lot.' : `Finish in the top three overall to open the ${nextCup(c.id).name}.`;
     if (!open) say = `Finish in the top three of the ${before.name} to open this.`; else if (run) { const T = standings(run), k = T.findIndex((p) => p.id === 0); say = `Race ${n + 1} of ${c.races.length} is next. You are ${ORD[k]} with ${T[k].points} ${T[k].points === 1 ? 'point' : 'points'}.`; } else if (best === 1) say = 'You have won this cup.'; else if (best) say = `Your best finish is ${ORD[best - 1]}.${best > PASS ? ' The top three go through.' : ''}`;
     $('cup-line').textContent = `${c.grade}. ${c.line}`; $('cup-facts').textContent = say; $('cup-name').textContent = `${c.name}${open ? '' : ', locked'}`;
     $('cup-races').innerHTML = c.races.map((R, i) => { const m = this.playable.find((q) => q.id === R.map); return `<li class="${i < n ? 'done' : run && i === n ? 'next' : ''}">${m ? this.route(m, R) : ''}<b>${m?.name || ''}</b><span>${i < n ? ORD[run[i].indexOf(0)] : `${R.laps} laps`}</span></li>`; }).join('');
+    this.photos ||= cupPictures(this.renderer, this.env, this.noise);
+    [...$('cup-row').children].forEach((b, i) => { const q = CUPS[i], [word, shut] = this.standing(q); b.firstChild.src = this.photos[q.id]; b.lastChild.textContent = word; b.classList.toggle('on', i === this.shelf); b.classList.toggle('shut', shut); b.setAttribute('aria-label', `${q.name}, ${word}`); b.setAttribute('aria-pressed', i === this.shelf); });
     delete fresh.dataset.sure; fresh.textContent = 'Start again'; fresh.hidden = !run; go.disabled = !open; go.textContent = !open ? 'Locked' : run ? 'Continue' : 'Start'; $('cups').classList.toggle('locked', !open);
     if (this.screen === 'cups' && document.body.dataset.screen === 'cups') this.focus();
   }
@@ -297,13 +339,30 @@ export class Menus {
       return beside ? { x: wide * 0.69, tx: wide * 0.28, y: top + room * (this.board.cup ? 0.62 : 0.52), size, words: wide * 0.42, high: room * 0.8, base: top + room * 0.74 } : { x: wide / 2, y: top + room * (this.board.cup ? 0.74 : 0.69), size, words: wide * 0.8, high: room * 0.44, base: top + room * 0.49 };
     }
     if (S === 'cups') { // the cup stands in the space above the races
-      const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#cups ${q}`).getBoundingClientRect(), top = tall ? 0.2 : low ? 0.03 : 0.2, end = at('footer').top / h, wide = tall ? 0.72 : low ? 0.36 : 0.5;
+      const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#cups ${q}`).getBoundingClientRect(), row = at('#cup-row').bottom / h, base = tall ? row + Math.min(0.16, (0.19 * w) / h) : low ? 0.47 : 0.48, top = tall ? base + 0.005 : low ? 0.03 : row + 0.02, end = at('footer').top / h, wide = tall ? 0.72 : low ? 0.36 : 0.5;
       const units = Math.max(5.9 / (end - top), 6.4 / ((w / h) * wide)), y = (top + end) / 2 + 1.05 / units, size = 6.6 / (units * (w / h));
-      return { y, size, split: false, ...(tall ? { x: 0.5, high: 0.16, base: 0.215 } : low ? { x: 0.765, tx: 0.31, words: 0.4, high: 0.3, base: 0.31 } : { x: 0.5, high: 0.36, base: 0.46 }) };
+      return { y, size, split: false, ...(tall ? { x: 0.5, high: 0.16, base } : low ? { x: 0.765, tx: 0.31, words: 0.44, high: 0.25, base } : { x: 0.5, high: 0.34, base }) };
     }
     if (S === 'tracks') return { x: 0.5, y: 0.5, size: 0.5 }; // nothing on show but the colour: the pictures are the page's own
     if (low && !tall) return { x: 0.35, y: 0.56, size: 0.38, words: 0.58, high: 0.3, base: 0.42 }; // the stats go on the right
     return tall ? { x: 0.5, y: 0.385, size: 0.76, split: false, high: 0.13, base: 0.235 } : { x: 0.39, tx: 0.5, y: 0.515, size: 0.44, base: 0.385 };
+  }
+
+  /* ---------- Trophies and records ---------- */
+  trophies() {
+    const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, solo = all.filter((m) => S.beaten[m.id]).length;
+    this.photos ||= cupPictures(this.renderer, this.env, this.noise); $('shelf').innerHTML = CUPS.map((c) => { const [word, shut] = this.standing(c), best = this.progress.best[c.id]; return `<li class="${best && best <= PASS ? '' : 'shut'}"><img src="${this.photos[c.id]}" alt=""><b>${c.name}</b><span>${best ? ORD[best - 1] : shut ? 'Locked' : word.startsWith('Race') ? word : 'Not won yet'}</span></li>`; }).join('');
+    this.said = `Won: ${cups} of ${CUPS.length} cups and ${won} of ${all.length} tracks. Time trials beaten: ${solo} of ${all.length}.`; $('tally').textContent = this.said;
+    $('time-rows').innerHTML = LEVELS.map((L) => `<tr class="grade"><th colspan="4" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => levelOf(m) === L).map((m) => {
+      const id = m.best || m.id, top = topOf(S, m.id), lap = loadRecords(id, parseFloat(localStorage.getItem(`drift-best-${id}`))).you.lap, G = loadTrial(id), gold = (on, text) => (on ? `<em class="gold">${text}</em>` : text);
+      return `<tr><th scope="row">${m.name}</th><td>${top ? `${gold(top.place === 1, ORD[top.place - 1])}<small>${top.who.name}</small>` : '-'}</td><td>${Number.isFinite(lap) ? clock(lap) : '-'}</td><td>${G ? gold(S.beaten[m.id], clock(G.t)) : '-'}</td></tr>`; }).join('')}`).join('');
+    const w = $('wipe'); delete w.dataset.sure; w.textContent = 'Clear all progress'; w.disabled = !anything(); $('times').scrollTop = 0;
+  }
+  // The first press says what will go, the second does it.
+  clear() {
+    const w = $('wipe'); clearTimeout(this.calmed); if (w.dataset.sure) { w.disabled = true; w.textContent = 'Cleared'; setTimeout(() => this.wipe(), 350); return; }
+    w.dataset.sure = 1; w.textContent = 'Press again to clear'; $('tally').textContent = 'This clears every cup, place, lap time and ghost for good. Settings stay as they are.';
+    this.calmed = setTimeout(() => { if (this.screen === 'records' && w.dataset.sure) { delete w.dataset.sure; w.textContent = 'Clear all progress'; $('tally').textContent = this.said; } }, 5000);
   }
 
   /* ---------- Results ---------- */
@@ -312,8 +371,8 @@ export class Menus {
     const p = race.player, at = race.order.indexOf(p), { bowled, animals, smashed, wrecked } = p, some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     $('result-title').textContent = VERDICT[at];
     this.board = { theme: carTheme(this.style), text: ORD[at], style: this.race.pick, party: at === 0 }; this.sealed = this.told = false; $('results').classList.remove('told');
-    $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; this.wire('result-main', !this.cup ? 'Race again' : this.cup.last ? 'Standings' : 'Next race', 'do', 'again'); this.wire('result-other', 'Change car', 'go', 'cars');
-    this.before = loadRecords(this.course, this.wasBest); this.counts = !race.autopilot; this.settle();
+    $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; this.wire('result-main', !this.cup ? 'Race again' : this.cup.last ? 'Standings' : 'Next race', 'do', 'again'); this.third(!this.cup);
+    this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.long = this.cup ? 0 : oddLaps(this.map.data.laps); this.before = loadFor(this.course, this.long, this.wasBest); this.counts = !race.autopilot; if (this.counts && !this.cup) placed(this.map.id, rules.rivals, at + 1); this.settle();
     const did = [wrecked && `wrecked ${some(wrecked, 'rival', 'rivals')}`, bowled && `sent ${some(bowled, 'spectator', 'spectators')} flying`, animals && `launched ${some(animals, 'animal', 'animals')}`, smashed && `smashed ${some(smashed, 'thing', 'things')}`].filter(Boolean);
     $('result-crowd').textContent = did.length ? `You ${did.length > 1 ? `${did.slice(0, -1).join(', ')} and ${did.at(-1)}` : did[0]}.` : 'You left everything exactly as you found it.';
     this.live = 0.01; this.table(); this.curtain();
@@ -323,6 +382,8 @@ export class Menus {
     paint(carTheme(this.style)); this.pace = 0.35;
     clearTimeout(this.end); clearTimeout(this.slow); this.slow = setTimeout(() => { this.pace = 1; }, SLOW); this.end = setTimeout(() => { if (!this.screen) this.show('results'); }, PARTY);
   }
+  // Changing track makes no sense in the middle of a cup
+  third(on, text = 'Change track', kind = 'go', what = 'tracks') { $('result-other').hidden = !on; this.wire('result-other', text, kind, what); }
   wire(id, text, kind, what) { const b = $(id); b.textContent = text; delete b.dataset.go; delete b.dataset.do; b.dataset[kind] = what; }
   // The end of a time trial. Beat the time and the next track is waiting; if not, another try is.
   tried({ goes, target, set, won }) {
@@ -330,12 +391,12 @@ export class Menus {
     $('result-title').textContent = won ? 'You beat it!' : best.by < 1 ? 'So close!' : 'Not this time'; $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = 'Gap'; this.rows = ''; $('result-rows').innerHTML = (set === null ? '' : row('', 'Lap to set the time', set, null)) + goes.map((g, i) => row(i + 1, ['First go', 'Second go'][i] || `Go ${i + 1}`, g.t, g.by, g === best)).join('');
     $('result-records').innerHTML = `<tr><td></td><th scope="row">${won ? 'New time to beat' : 'Time to beat'}</th><td><span class="${won ? 'new' : ''}">${clock(won ? best.t : target)}</span></td><td></td></tr>`;
-    if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.wire('result-other', 'Go again', 'do', 'again'); } else { this.wire('result-main', 'Try again', 'do', 'again'); this.wire('result-other', 'Change track', 'go', 'tracks'); }
+    if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.third(true, 'Go again', 'do', 'again'); beaten(this.map.id); } else { this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.wire('result-main', 'Try again', 'do', 'again'); this.third(true); }
     this.board = { theme: carTheme(this.style), text: clock(best.t), style: this.race.pick, party: won }; this.live = 0; this.sealed = true; this.curtain();
   }
   // Compares with the records from before this race. Runs again once every car is home.
   settle() {
-    const { race, before } = this, now = beat(before, this.counts ? race.cars.filter((c) => c.finished) : []); if (this.counts) saveRecords(this.course, now);
+    const { race, before } = this, now = beat(before, this.counts ? race.cars.filter((c) => c.finished) : []); if (this.counts) saveFor(this.course, this.long, now);
     const clean = (t) => (Number.isFinite(t) ? clock(t) : '-'), cell = (t, fresh, name) => `<td><span class="${fresh ? 'new' : ''}">${clean(t)}</span>${name ? `<small>${name}</small>` : ''}</td>`;
     const KEYS = ['race', 'lap'], fresh = (k) => !!now[k] && now[k].t !== before[k]?.t, better = (k) => now.you[k] < before.you[k], mine = KEYS.every((k) => now[k]?.name === 'You');
     const course = `<tr><td></td><th scope="row">${KEYS.some(fresh) ? 'New course record' : mine ? 'Your course record' : 'Course record'}</th>${KEYS.map((k) => cell(now[k]?.t, fresh(k), mine ? '' : now[k]?.name)).join('')}</tr>`;
@@ -355,7 +416,8 @@ export class Menus {
     if (this.sound.ui) return this.sound.ui(big === 'back' ? 'back' : big ? 'select' : 'move');
     if (big === true) { this.sound.tone(660, 0.18, 0.07); this.sound.tone(990, 0.3, 0.07, 0.06); } else this.sound.tone(784, 0.14, 0.05); }
   key(e) {
-    document.body.classList.remove('pad'); if (!this.screen || this.screen === 'loading' || e.ctrlKey || e.metaKey || e.altKey) return;
+    document.body.classList.remove('pad'); if (this.asking && this.screen === 'keyboard') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.answer(e); return; }
+    if (!this.screen || this.screen === 'loading' || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', p: 'pause' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!k) return; e.preventDefault(); e.stopPropagation(); this.sound.start(); if (!(e.repeat && (k === 'ok' || k === 'back' || k === 'pause'))) this.press(k);
   }
@@ -364,7 +426,8 @@ export class Menus {
     if (k === 'pause') { if (S === 'paused') this.resume(); return; }
     if (k === 'back') { this.chirp('back'); this.back(); return; }
     if (k === 'ok') { const f = document.activeElement; if (f?.matches?.('input')) return; const b = f?.closest?.('.screen button') || $(S).querySelector('.btn.main'); b?.click(); return; }
-    if (k === 'random') return this.act('random');
+    if (k === 'random') return this.act('random'); if (k === 'rivals' || k === 'laps') return S === 'tracks' ? this.act(k) : undefined;
+    if (S === 'records' && (k === 'up' || k === 'down')) return $('times').scrollBy({ top: (k === 'up' ? -1 : 1) * $('times').clientHeight * 0.4, behavior: calm ? 'auto' : 'smooth' });
     if (k === 'less' || k === 'more') { if (S === 'tracks') { const at = LEVELS.indexOf(levelOf(this.playable[this.track])) + (k === 'less' ? -1 : 1); if (LEVELS[at]) this.level(LEVELS[at].id); } return; }
     if (S === 'tracks' && (k === 'up' || k === 'down')) return this.climb(k === 'up' ? -1 : 1);
     if ((S === 'cars' || S === 'tracks' || S === 'cups') && (k === 'left' || k === 'right')) return this.act(k === 'left' ? 'prev' : 'next');
@@ -374,7 +437,7 @@ export class Menus {
   }
   gamepad() {
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean), was = this.pads; if (!g) return;
-    const b = (i) => (g.buttons[i]?.value || 0) > 0.5, now = { left: b(14) || g.axes[0] < -0.6, right: b(15) || g.axes[0] > 0.6, up: b(12) || g.axes[1] < -0.6, down: b(13) || g.axes[1] > 0.6, ok: b(0), back: b(1), pause: b(9), random: b(3), less: b(4), more: b(5) }; this.pads = now;
+    const b = (i) => (g.buttons[i]?.value || 0) > 0.5, now = { left: b(14) || g.axes[0] < -0.6, right: b(15) || g.axes[0] > 0.6, up: b(12) || g.axes[1] < -0.6, down: b(13) || g.axes[1] > 0.6, ok: b(0), back: b(1), pause: b(9), random: b(3), less: b(4), more: b(5), rivals: b(2), laps: b(7) }; this.pads = now;
     for (const k in now) if (now[k] && !was[k]) { document.body.classList.add('pad'); if (this.screen) this.press(k); else if (k === 'pause') this.stop(); }
   }
   update(dt) {

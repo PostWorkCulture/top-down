@@ -2,7 +2,6 @@
 // the gap to the leader. Pop-ups over the race were taken out because they hid the road.
 import './callouts.css';
 import { Caller } from './callouts.js';
-import { hex } from './ui/theme.js';
 import lines from './announcer/lines.js';
 import voice from './announcer/announcer.mp3?url';
 
@@ -12,7 +11,7 @@ export class Callouts {
   constructor({ race, sound, hud, camera, focus }) {
     Object.assign(this, { race, sound, hud, camera, focus }); this.jolt = 0;
     const root = document.getElementById('hud') || document.body;
-    this.gapEl = make('div', 'gap', root); this.gapEl.innerHTML = '<i></i><b></b><span></span>';
+    this.gapEl = make('div', 'gap', root); this.gapEl.innerHTML = '<b></b><span></span>';
     this.gapEl.setAttribute('aria-hidden', 'true');
     this.caller = new Caller(race, {
       big() {}, feed() {}, word() {},
@@ -38,6 +37,6 @@ export class Callouts {
   update(dt) {
     this.jolt = Math.max(0, this.jolt - dt * 2.8);
     const G = this.race.trial ? this.race.trial.label(this.race) : this.caller.gap, key = G ? `${G.show.toFixed(G.digits || 1)}|${G.other.id}|${G.leading}|${G.trend}` : ''; if (key === this.shown) return; this.shown = key; if (!G) { this.gapEl.className = ''; return; }
-    const [dot, num, label] = this.gapEl.children; dot.style.background = hex(G.other.color); num.textContent = `${G.show.toFixed(G.digits || 1)}s`; label.textContent = `${G.leading ? 'ahead of' : 'behind'} ${G.other.name}`; this.gapEl.className = `show ${G.trend > 0 ? 'good' : G.trend < 0 ? 'bad' : ''}`;
+    const [num, label] = this.gapEl.children; num.textContent = `${G.show.toFixed(G.digits || 1)}s`; label.textContent = `${G.leading ? 'ahead of' : 'behind'} ${G.other.name}`; this.gapEl.className = `show ${G.trend > 0 ? 'good' : G.trend < 0 ? 'bad' : ''}`;
   }
 }

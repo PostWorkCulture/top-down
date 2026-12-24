@@ -68,6 +68,8 @@ export class Hud {
     if (p.item !== this.item) { this.item = p.item; B.dataset.item = p.item || ''; if (p.item) { $('held').innerHTML = $('pad-use').firstElementChild.innerHTML = ICONS[p.item]; $('pad-use').setAttribute('aria-label', `Use ${NAME[p.item]}`); } }
   }
 
+  // A few words at the foot of the screen, in answer to a key
+  note(text) { const el = $('note'); el.textContent = text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), 1300); }
   // Big words are only for the countdown and the finish. Nothing should pop up over the road mid-race.
   say(text, cls = '') {
     const el = $('shout'); el.firstElementChild.textContent = text; el.className = ''; void el.offsetWidth; el.className = `show ${cls}`;

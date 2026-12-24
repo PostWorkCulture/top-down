@@ -57,6 +57,23 @@ function gold() {
   ];
 }
 
+// A small picture of each cup, for the row to choose from and the trophy shelf: { id: address }
+export function cupPictures(renderer, envMap, noise, size = 220) {
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, 1, 1, 60), rt = new THREE.WebGLRenderTarget(size, size, { samples: 4, type: THREE.HalfFloatType }), flat = new THREE.WebGLRenderTarget(size, size), px = new Uint8Array(size * size * 4), out = {};
+  scene.environment = envMap; scene.environmentIntensity = 0.5; const sun = new THREE.DirectionalLight(0xfff0d2, 2.7); sun.position.set(3, 10, 4.5); scene.add(sun, new THREE.HemisphereLight(0xcfe6ff, 0x8a8478, 1.05));
+  cam.position.set(0.62, 0.36, 0.68).normalize().multiplyScalar(16.4); cam.position.y += 2.3; cam.lookAt(0, 2.3, 0); cam.updateMatrixWorld();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: rt.texture } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ vec4 c = texture2D(t, v); vec3 x = c.rgb / max(c.a, .001) * .8; x = x*(2.51*x+.03)/(x*(2.43*x+.59)+.14); gl_FragColor = vec4(pow(clamp(x, 0., 1.), vec3(.4545)), c.a); }' })), paper = new THREE.Scene(); paper.add(quad);
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'), im = g.createImageData(size, size), color = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+  for (const id of Object.keys(KINDS)) {
+    const m = cupModel(id, noise, false), was = m.parent, at = m.position.clone(), turn = m.rotation.clone(); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); scene.add(m);
+    renderer.setClearColor(0, 0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(flat); renderer.render(paper, new THREE.Camera()); renderer.readRenderTargetPixels(flat, 0, 0, size, size, px);
+    for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4); g.putImageData(im, 0, 0); out[id] = cv.toDataURL();
+    scene.remove(m); m.position.copy(at); m.rotation.copy(turn); was?.add(m);
+  }
+  renderer.setRenderTarget(null); renderer.setClearColor(color, alpha); rt.dispose(); flat.dispose(); quad.geometry.dispose(); quad.material.dispose(); return out;
+}
+
 const KINDS = { paper, sippy, egg, tea, gold }, SCALE = { egg: 0.84, tea: 1.04, gold: 0.98 }, made = {}; let kit = null, shut = null;
 // The model for a cup. Locked ones are only a dark shape.
 export function cupModel(id, noise, locked) {

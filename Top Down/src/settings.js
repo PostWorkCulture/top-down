@@ -4,12 +4,14 @@ const KEY = 'drift-settings', store = globalThis.localStorage;
 
 export const OPTIONS = [
   { key: 'volume', group: 'Sound', label: 'Volume', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 80 },
+  { key: 'music', group: 'Sound', label: 'Music', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 60 },
   { key: 'engines', group: 'Sound', label: 'Engines', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 100 },
   { key: 'effects', group: 'Sound', label: 'Crashes, crowd and effects', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 100 },
   { key: 'callouts', group: 'Sound', label: 'Race callouts', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 100 },
   { key: 'announcer', group: 'Sound', label: 'Announcer', type: 'toggle', start: true },
   { key: 'sensitivity', group: 'Driving', label: 'Steering sensitivity', type: 'range', min: 50, max: 200, step: 10, unit: '%', start: 100 },
   { key: 'help', group: 'Driving', label: 'Steering help', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
+  { key: 'autogo', group: 'Driving', label: 'Automatic go', type: 'toggle', start: false },
   { key: 'shake', group: 'Screen', label: 'Camera shake', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
   { key: 'graphics', group: 'Screen', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'auto' },
   { key: 'fps', group: 'Screen', label: 'Show frame rate', type: 'toggle', start: false },

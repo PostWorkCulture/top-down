@@ -21,12 +21,15 @@ import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
+import { Score } from './score.js';
 import { Hud } from './hud.js';
 import { Callouts } from './callouts-view.js';
 import { Menus } from './ui/menus.js';
 import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
 import { loadRecords, playOut } from './records.js';
+import { rivals, lapsOn } from './rules.js';
+import { clearAll } from './progress.js';
 import { layout } from './layouts.js';
 import { layoutView } from './layouts-view.js';
 import { load as loadCups, taking, arrived, go as takeCup } from './tournament.js';
@@ -106,7 +109,7 @@ async function boot() {
   scene.add(fx.mesh, skids.mesh, old.mesh, layoutView(T, uniforms).root);
   const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
   { const trail = paintTrail(T, noise); if (trail) scene.add(trail); }
-  const sound = new Sound(), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
+  const sound = new Sound(), score = new Score(sound), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
 
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
@@ -144,9 +147,10 @@ async function boot() {
   const controls = new Controls({
     touch: touch || params.has('touch'), wake: () => sound.start(),
     press(k) {
-      if (k === 'restart' && state === 'race') begin();
+      if (k === 'restart?' && state === 'race' && !paused) hud.note('Hold R to restart');
+      if (k === 'restart' && state === 'race' && !paused) begin();
       if (k === 'pause' && state === 'race') setPaused(!paused);
-      if (k === 'mute') { sound.toggle(); ui.switches(); }
+      if (k === 'mute') { hud.note(sound.toggle() ? 'Sound off' : 'Sound on'); ui.switches(); }
       if (k === 'fps') change('fps', !settings.fps);
     },
   });
@@ -164,24 +168,24 @@ async function boot() {
     if (on) for (const c of race.all) if (c !== race.player) { c.boom = 1; fleet.update(c.id, c, 0); }
   }
   function begin() {
-    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
     snapCamera(); hud.start(race); calls.reset(); ui.show(null);
   }
   // Back to the title, with the computer driving
-  function home() { paused = false; ui.live = 0; race.autopilot = true; alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
+  function home() { paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') setPaused(true); });
 
   // Options apply at once, whether changed from the menu or mid-race.
-  const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100 });
+  const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100, music: settings.music / 100 });
   onChange((key, value) => {
     if (key === 'announcer') sound.announcer = value;
-    if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts') { volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
-    if (key === 'help') setHelp(value / 100);
+    if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts' || key === 'music') { volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
+    if (key === 'help') setHelp(value / 100); if (key === 'autogo') document.body.classList.toggle('autogo', value);
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'graphics' && !params.has('level')) { if (value === 'auto') { failed.clear(); settle = 2; good = 0; } else setLevel(FIXED[value]); }
   });
-  volumes(); sound.announcer = settings.announcer; setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
+  volumes(); document.body.classList.toggle('autogo', settings.autogo); sound.announcer = settings.announcer; setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
   const ui = new Menus({
     layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
@@ -189,6 +193,7 @@ async function boot() {
     pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); },
     // Another map means loading the page again. It goes straight into the race.
     pickMap(id) { keepFull(); localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (params.has('map')) location.search = ''; else location.reload(); },
+    wipe() { keepFull(); clearAll(); location.reload(); },
     pickCup(id) { keepFull(); takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
   });
   $('pause').onclick = () => { if (state === 'race') setPaused(true); }; // pausing the celebration would lose the results
@@ -318,12 +323,17 @@ async function boot() {
   }
 
   /* ---------- Loop ---------- */
+  // Which music suits the moment. The Music room plays its own tune while you drive, so there it stays quiet.
+  const mood = () => {
+    if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
+    return map.id === 'music' ? 'none' : paused ? 'paused' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
+  };
   let last = performance.now(), gradeT = 0, gaps = [], settle = 0, good = 0, shadowAt = 0, throttle = 0; const failed = new Set();
   const stats = { fps: 0, frame: 0 }; let gpu = '';
   function frame(now) {
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const hidden = ui.covers && state === 'done'; if (hidden) playOut(race); advance(paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); ui.update(dt);
-    draw();
+    draw(); score.play(mood());
     if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw); if (gaps.length >= 45) judge(); } else gaps.length = 0;
     requestAnimationFrame(frame);
   }
@@ -361,7 +371,7 @@ async function boot() {
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, things, setLevel, get level() { return level; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, get level() { return level; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.
@@ -376,7 +386,7 @@ async function boot() {
   const time = () => { let t = 0; for (let k = 0; k < 4; k++) { if (k === 1) t = performance.now(); renderer.shadowMap.needsUpdate = true; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / 3; };
   for (const t = performance.now(); performance.now() - t < 350;) time(); // laptop graphics need a moment to wake up
   if (params.has('level')) setLevel(+params.get('level')); else if (settings.graphics !== 'auto') setLevel(FIXED[settings.graphics]); else for (let n = 0; n < LEVELS.length; n++) { setLevel(n); const ms = time(); (stats.bench ||= []).push(+ms.toFixed(1)); if (ms < (touch ? 20 : 7.8)) break; }
-  draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] });
+  draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare();
   if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
   requestAnimationFrame((t) => { last = t; frame(t); });
 }

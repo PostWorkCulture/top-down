@@ -11,6 +11,13 @@ export function loadRecords(id, yourLap) {
   return R;
 }
 
+// A race of another length has its own race times, but shares the lap times. laps: 0 for the usual length
+export function loadFor(id, laps, yourLap) { const R = loadRecords(id, yourLap); if (!laps) return R; const L = loadRecords(`${id}~${laps}`); return { ...R, race: L.race, you: { lap: R.you.lap, race: L.you.race } }; }
+export function saveFor(id, laps, R) {
+  if (!laps) return saveRecords(id, R); const usual = loadRecords(id);
+  saveRecords(id, { ...usual, lap: R.lap, you: { lap: R.you.lap, race: usual.you.race } }); saveRecords(`${id}~${laps}`, { lap: null, race: R.race, you: { lap: Infinity, race: R.you.race } });
+}
+
 // The records after these cars have raced. The ones passed in are left as they were.
 export function beat(R, cars) {
   const out = { lap: R.lap, race: R.race, you: { ...R.you } };
