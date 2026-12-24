@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { Kit, TAU, box, cone, cyl, plate, range, ring, tube } from './cars/kit.js';
+import { Kit, TAU, box, cyl } from './cars/kit.js';
 import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
+import { wheelGeometry } from './cars/wheels.js';
 
 // Draws the cars. Shapes and paintwork live in cars/models.js. All of a car's body is
 // one mesh, moving parts included, and every wheel of one type is drawn together.
@@ -12,35 +13,19 @@ const shapes = [], arts = [];
 const styleGeometry = (k) => {
   if (!shapes[k]) {
     const K = new Kit(), S = STYLES[k], H = S.H, { skin, lips } = H.skin();
-    K.paint(skin, { crease: H.hard ? 0.12 : 0.55 }).dark(lips).dark([box(H.x1 - H.x0 - 0.5, 0.1, Math.min(1.2, H.side(0, H.S(0)) * 1.6), 0.03, (H.x1 + H.x0) / 2, H.S(0) + 0.04, 0), ...[1, -1].flatMap((z) => H.arches.map((q) => cyl(Math.min(q.ra + 0.015, H.R(q.x) - q.r - 0.05), 0.1, q.x, q.r, z * 0.5, 'z', 18)))], { c: 0x040405 });
+    K.paint(skin, { crease: H.hard ? 0.12 : 0.55 }).dark(lips).dark([box(H.x1 - H.x0 - 0.5, 0.1, Math.min(1.2, H.side(0, H.S(0)) * 1.6), 0.03, (H.x1 + H.x0) / 2, H.S(0) + 0.04, 0), ...[1, -1].flatMap((z) => H.arches.filter((q) => !q.bare).map((q) => cyl(Math.min(q.ra + 0.015, H.R(q.x) - q.r - 0.05), 0.1, q.x, q.r, z * 0.5, 'z', 18)))], { c: 0x040405 });
     S.build(K, H); shapes[k] = K.done();
   }
   return shapes[k];
 };
-const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish); STYLES[k].art(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
-
-const kinds = {};
-function wheelGeometry(kind) { // radius 0.5, outer face towards +Z. Rims take the car's own colour.
-  if (kinds[kind]) return kinds[kind];
-  const K = new Kit(), off = kind === 'off', bead = off ? 0.29 : kind === 'dish' ? 0.33 : 0.37, R = off ? 0.455 : 0.5, rim = { paint: 0.3, rough: 0.28, metal: 0.75 };
-  const side = [[bead, 0.13], [bead + 0.02, 0.17], [R - 0.035, 0.175], [R, 0.135], [R, 0.05], [R - 0.01, 0.04], [R - 0.01, -0.04], [R, -0.05], [R, -0.135], [R - 0.035, -0.175], [bead, -0.17]];
-  K.dark(new THREE.LatheGeometry(side.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), 30).rotateX(Math.PI / 2), { rough: 0.85 });
-  if (off) K.dark(range(15, (k) => [box(0.09, 0.09, 0.16, 0.012, 0, 0.465, 0.095, 0, 0.3).rotateZ((k / 15) * TAU), box(0.09, 0.09, 0.16, 0.012, 0, 0.465, -0.095, 0, -0.3).rotateZ(((k + 0.5) / 15) * TAU)]), { rough: 0.9 });
-  if (kind === 'race' || kind === 'dish') K.tint(new THREE.RingGeometry(0.425, 0.455, 32).translate(0, 0, 0.1765), kind === 'race' ? 0xf2c200 : 0xe6e0d0);
-  K.dark(cyl(bead, 0.3, 0, 0, -0.02, 'z', 26, true)).steel(cyl(bead * 0.82, 0.03, 0, 0, 0.03, 'z', 24)).dark(new THREE.CircleGeometry(bead + 0.01, 24).rotateY(Math.PI).translate(0, 0, -0.12)).tint(off ? [] : box(0.13, 0.26, 0.07, 0.03, -bead * 0.62, 0.05, 0.05), kind === 'turbine' ? 0x0a5a78 : 0xa81810).add(ring(bead - 0.008, off ? 0.028 : 0.018, 0, 0, 0.15, 'z', 30, 6), rim);
-  if (kind === 'race') K.add(range(9, (k) => [0.22, -0.22].map((a) => tube([0.07, 0, 0.1], [(bead - 0.015) * Math.cos(a), (bead - 0.015) * Math.sin(a), 0.14], 0.018, 0.013, 5).rotateZ((k / 9) * TAU))), rim).tint(cyl(0.055, 0.12, 0, 0, 0.12, 'z', 6), 0xd8201a, { metal: 0.6 });
-  if (kind === 'dish') K.add(range(5, (k) => box(bead - 0.03, 0.12, 0.05, 0.02, bead / 2, 0, 0.07, 0, -0.1).rotateZ((k / 5) * TAU)), rim).chrome([cyl(0.08, 0.12, 0, 0, 0.09, 'z', 14), ...range(5, (k) => cyl(0.018, 0.04, Math.cos((k / 5) * TAU + 0.6) * 0.12, Math.sin((k / 5) * TAU + 0.6) * 0.12, 0.09, 'z', 6))]);
-  if (kind === 'turbine') K.add(range(14, (k) => plate([[0.09, -0.012], [bead - 0.03, 0.03], [bead - 0.03, 0.092], [0.09, 0.024]], 0.02, 0, 0.003).rotateX(-Math.PI / 2).translate(0, 0, 0.12).rotateZ((k / 14) * TAU)), { c: 0x101217, rough: 0.35, metal: 0.8 }).dark(cyl(0.1, 0.05, 0, 0, 0.12, 'z', 20)).add(ring(bead - 0.03, 0.017, 0, 0, 0.158, 'z', 36, 5), { paint: 0.3, light: 3 });
-  if (off) K.add([new THREE.CircleGeometry(bead - 0.02, 24).translate(0, 0, 0.07), ...range(6, (k) => box(bead - 0.05, 0.05, 0.03, 0.01, bead / 2 + 0.01, 0, 0.085).rotateZ((k / 6) * TAU))], rim).dark(range(6, (k) => cyl(0.045, 0.02, Math.cos(((k + 0.5) / 6) * TAU) * 0.17, Math.sin(((k + 0.5) / 6) * TAU) * 0.17, 0.068, 'z', 10))).chrome(cone(0.09, 0.055, 0.1, 0, 0, 0.11, 'z', 8));
-  return (kinds[kind] = K.done());
-}
+const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base); STYLES[k].art(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
 
 const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
 function material(envMap) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1, envMap, envMapIntensity: 0.5 });
   // uMix: colour shift, wear and dirt, strength of the lights, gloss. uAnim: time, how far
   // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z.
-  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() } };
+  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -61,7 +46,7 @@ function material(envMap) {
       else if (mk > 3.5) { float w = aMove.x; transformed.xz += w * (uLean + vec2(sin(uAnim.x*2.6 + aMove.y), cos(uAnim.x*2.1 + aMove.y)) * .12); transformed.y -= w * length(uLean) * .3; }
       else if (mk > .5) transformed = turn * (transformed - aMove.xyz) + aMove.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vHot; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake;
+      varying float vHot; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase;
       float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ return n3(p)*.55 + n3(p*2.1)*.27 + n3(p*4.3)*.18; }`)
@@ -70,7 +55,7 @@ function material(envMap) {
       { vec3 n = normalize(vNo), a = abs(n);
         if (vFx.x > .5) { // the artwork, from above, the side or the end this part faces
           float u = (vP.x + 3.) / 6., v = ${HEIGHT}, s = smoothstep(-.03, .03, a.z - max(n.y*.95, a.x*1.05)), e = smoothstep(-.03, .03, a.x - max(n.y*.95, a.z*.95));
-          vec2 T = vec2(u, 1. - (vP.z + 1.5)/v), F = vec2(u, 1. - ((n.z > 0. ? 5.25 : 7.5) - vP.y)/v), E = vec2((n.x > 0. ? 1.5 - vP.z : 4.5 + vP.z) / 6., 1. - (9.75 - vP.y)/v);
+          vec2 T = vec2(u, 1. - (vP.z + 1.5)/v), F = vec2(u, 1. - ((n.z > 0. ? 5.25 : 7.5) - vP.y + uBase)/v), E = vec2((n.x > 0. ? 1.5 - vP.z : 4.5 + vP.z) / 6., 1. - (9.75 - vP.y + uBase)/v);
           vec3 art = mix(mix(texture2D(uArt, T).rgb, texture2D(uArt, F).rgb, s), texture2D(uArt, E).rgb, e); fin = mix(mix(texture2D(uFin, T).rgb, texture2D(uFin, F).rgb, s), texture2D(uFin, E).rgb, e);
           tail = e * step(n.x, 0.);
           // Colour shift: painted panels turn towards a second colour as they curve away.
@@ -94,7 +79,7 @@ function material(envMap) {
         else if (vFx.y > .5) totalEmissiveRadiance += vColor.rgb * vec3(1.2,1.,.75);
         totalEmissiveRadiance += diffuseColor.rgb * fin.b * mix(uMix.z, uBrake * .7, tail);
         if (vHot > .001) { // tyres heating up in a speed boost: only the rubber, hottest on the tread
-          float rr = length(vP.xy), rubber = step(max(vColor.r, max(vColor.g, vColor.b)), .03) * smoothstep(.28, .36, rr), ember = .72 + .28 * n3(vP * 9.);
+          float rr = length(vP.xy), rubber = step(max(vColor.r, max(vColor.g, vColor.b)), .03) * step(vFx.w, .1) * smoothstep(.2, .3, rr), ember = .72 + .28 * n3(vP * 9.);
           totalEmissiveRadiance += mix(vec3(.75, .07, .004), vec3(1.5, .42, .035), vHot) * vHot * rubber * ember * mix(.22, 1., smoothstep(.4, .495, rr)); }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.5, vFx.x) * uMix.w * (1. - worn) * (fin.r < .06 ? .3 : fin.r > .5 ? .15 : 1.);')
       // Keep sunlit paint just under the glow threshold, so only lamps, flames and the odd glint bloom.
@@ -174,7 +159,7 @@ export class Fleet {
   update(i, c, dt) {
     const M = this.models[i], { root, body } = M, fx = body.material.userData, S = STYLES[c.style];
     if (M.style !== c.style) {
-      M.style = c.style; body.geometry = styleGeometry(c.style); [fx.uArt.value, fx.uFin.value] = styleArt(c.style); fx.uFlop.value.set(S.flop); fx.uMix.value.set(...S.mix); this.sort();
+      M.style = c.style; body.geometry = styleGeometry(c.style); [fx.uArt.value, fx.uFin.value] = styleArt(c.style); fx.uFlop.value.set(S.flop); fx.uMix.value.set(...S.mix); fx.uBase.value = S.base || 0; this.sort();
       if (S.glow) { root.add(this.glow); this.glow.visible = true; this.glow.material.uniforms.uC.value.set(S.glow); } else if (this.glow.parent === root) this.glow.visible = false;
     }
     M.t += dt; const acc = dt > 0 ? (c.speed - M.lastV) / dt : 0; M.lastV = c.speed; M.acc += (clamp(acc, -60, 60) - M.acc) * Math.min(1, dt * 20);

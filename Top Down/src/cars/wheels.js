@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import { Kit, TAU, box, cone, cyl, plate, range, ring, sweep, tube } from './kit.js';
+
+// The wheels. Each is drawn with a radius of 0.5 and its outer face towards +Z, then scaled to fit
+// its car. Parts marked `rim` take the car's own wheel colour.
+//   bead: radius of the rim   R: of the tread   tread: block (gravel), lug (tractor) or none (road)
+const TYRES = { rally: [0.3, 0.465, 'block'], drag: [0.29, 0.5], wire: [0.39, 0.5], petal: [0.31, 0.46, 'block'], buggy: [0.25, 0.45, 'lug'], monster: [0.2, 0.445, 'lug'], dish: [0.35, 0.5], turbine: [0.37, 0.5], mesh: [0.375, 0.5], slick: [0.3, 0.5] };
+const kinds = {};
+export function wheelGeometry(kind) {
+  if (kinds[kind]) return kinds[kind];
+  const K = new Kit(), [bead, R, tread] = TYRES[kind], rim = { paint: 0.3, rough: 0.26, metal: 0.8 }, black = { c: 0x0b0b0d, rough: 0.5, metal: 0.4 };
+  const round = (n, fn, a = 0) => range(n, (k) => fn(k).rotateZ(((k + a) / n) * TAU)), disc = (r, z, n = 28) => new THREE.CircleGeometry(r, n).translate(0, 0, z);
+  const turned = (pts, n = 36) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), n).rotateX(Math.PI / 2); // [radius, z], working outwards across the outer face
+  // The tyre, with a bulging sidewall. Only plain rubber glows when it gets hot.
+  K.dark(turned([[bead, 0.125], [bead + 0.025, 0.165], [(bead + R) / 2, 0.182], [R - 0.05, 0.172], [R - 0.012, 0.14], [R, 0.1], [R, -0.1], [R - 0.012, -0.14], [R - 0.05, -0.172], [(bead + R) / 2, -0.182], [bead + 0.025, -0.165], [bead, -0.14]]), { rough: 0.88 });
+  if (tread === 'block') K.dark([round(16, () => box(0.085, 0.07, 0.15, 0.012, 0, R + 0.005, 0.092, 0, 0.3)), round(16, () => box(0.085, 0.07, 0.15, 0.012, 0, R + 0.005, -0.092, 0, -0.3), 0.5)], { rough: 0.92 });
+  if (tread === 'lug') K.dark([round(13, () => box(0.08, 0.1, 0.215, 0.014, 0, R, 0.09, 0, 0.5)), round(13, () => box(0.08, 0.1, 0.215, 0.014, 0, R, -0.09, 0, -0.5))], { rough: 0.92 });
+  // Behind the spokes: the barrel, then a brake disc where one would show
+  K.add([disc(bead + 0.012, -0.05), new THREE.CircleGeometry(bead + 0.012, 24).rotateY(Math.PI).translate(0, 0, -0.13)], black);
+  const brake = (c) => K.steel(disc(bead * 0.76, -0.02)).iron(cyl(bead * 0.3, 0.07, 0, 0, 0.01, 'z', 16)).tint(c ? box(0.11, bead * 0.86, 0.07, 0.03, -bead * 0.6, 0, 0.0) : [], c || 0);
+  const lip = (t = 0.018, z = 0.15) => K.add(ring(bead - 0.006, t, 0, 0, z, 'z', 36, 6), rim);
+  if (kind === 'rally') { // twelve slim spokes
+    brake(0xc81e14); lip(0.022); K.add([round(12, () => tube([0.06, 0, 0.1], [bead - 0.014, 0, 0.135], 0.018, 0.014, 5)), cyl(0.085, 0.07, 0, 0, 0.095, 'z', 14)], rim).chrome(cyl(0.036, 0.05, 0, 0, 0.13, 'z', 6));
+  }
+  if (kind === 'drag') { // six gunmetal spokes, set back inside a polished lip
+    brake(0xb01410); K.add(turned([[bead * 0.82, 0.075], [bead - 0.03, 0.145], [bead - 0.008, 0.165], [bead + 0.006, 0.152]]), { paint: 0.3, rough: 0.14, metal: 0.95 });
+    K.add([round(6, () => plate([[0.05, -0.05], [bead * 0.86, -0.024], [bead * 0.86, 0.024], [0.05, 0.05]], 0.03, 0, 0.006).rotateX(-Math.PI / 2).translate(0, 0, 0.075)), cyl(0.1, 0.06, 0, 0, 0.075, 'z', 16)], { c: 0x3a3e46, rough: 0.3, metal: 0.85 }).chrome([cyl(0.04, 0.05, 0, 0, 0.11, 'z', 12), round(6, () => cyl(0.013, 0.03, 0.068, 0, 0.11, 'z', 6), 0.5)]);
+  }
+  if (kind === 'wire') { // laced wire spokes over blue enamel, with a knock-off spinner
+    K.tint(disc(bead - 0.01, -0.03), 0x0a2890, { rough: 0.18 }); lip(0.02);
+    K.add([round(20, () => tube([0.07, 0, 0.13], [(bead - 0.02) * Math.cos(0.5), (bead - 0.02) * Math.sin(0.5), 0.1], 0.0085, 0.0085, 4)), round(20, () => tube([0.07, 0, 0.07], [(bead - 0.02) * Math.cos(-0.5), (bead - 0.02) * Math.sin(-0.5), 0.085], 0.0085, 0.0085, 4), 0.5),
+      ring(bead * 0.56, 0.012, 0, 0, 0.105, 'z', 30, 5), cyl(0.085, 0.12, 0, 0, 0.09, 'z', 16), round(3, () => box(0.15, 0.04, 0.03, 0.012, 0.07, 0, 0.158)), cone(0.05, 0.02, 0.05, 0, 0, 0.17, 'z', 12)], rim);
+  }
+  if (kind === 'petal') { // eight leaves in bronze
+    lip(0.024); K.add([round(8, () => sweep([[0.07, 0, 0.09], [bead * 0.52, 0.075, 0.125], [bead - 0.02, 0, 0.13], [bead * 0.52, -0.075, 0.125], [0.07, 0, 0.09]], 0.013, 14, 5)), round(8, () => tube([0.07, 0, 0.095], [bead - 0.03, 0, 0.125], 0.008, 0.008, 4)), cyl(0.09, 0.1, 0, 0, 0.08, 'z', 14)], rim).iron(cyl(0.04, 0.04, 0, 0, 0.13, 'z', 8));
+  }
+  if (kind === 'buggy') { // a plain dished wheel
+    K.add(turned([[0.11, 0.05], [bead * 0.7, 0.085], [bead - 0.03, 0.14], [bead, 0.155], [bead + 0.012, 0.14]]), { paint: 0.3, rough: 0.34, metal: 0.15 }).add([cyl(0.11, 0.06, 0, 0, 0.05, 'z', 6), round(6, () => cyl(0.022, 0.03, bead * 0.52, 0, 0.085, 'z', 8))], black);
+  }
+  if (kind === 'monster') { // a small deep rim with a bolted beadlock ring
+    K.add(turned([[0.06, -0.04], [bead - 0.04, 0.0], [bead - 0.012, 0.13]]), black).add(ring(bead + 0.012, 0.03, 0, 0, 0.15, 'z', 32, 6), rim).steel([round(16, () => cyl(0.0125, 0.03, bead + 0.012, 0, 0.176, 'z', 6)), cyl(0.07, 0.08, 0, 0, 0.0, 'z', 10), round(6, () => cyl(0.014, 0.03, 0.045, 0, 0.045, 'z', 6))]);
+  }
+  if (kind === 'dish') { // five black spokes inside a wide polished lip
+    brake(0x9be000); K.add(turned([[bead * 0.7, 0.03], [bead * 0.76, 0.05], [bead - 0.035, 0.145], [bead - 0.01, 0.165], [bead + 0.006, 0.152]]), { paint: 0.3, rough: 0.14, metal: 0.95 });
+    K.add([round(5, () => plate([[0.05, -0.05], [bead * 0.74, -0.03], [bead * 0.74, 0.03], [0.05, 0.05]], 0.035, 0, 0.006).rotateX(-Math.PI / 2).translate(0, 0, 0.05)), cyl(0.1, 0.06, 0, 0, 0.055, 'z', 16)], { c: 0x15161a, rough: 0.34, metal: 0.6 }).chrome([cyl(0.045, 0.05, 0, 0, 0.09, 'z', 12), round(5, () => cyl(0.014, 0.03, 0.07, 0, 0.09, 'z', 6), 0.5)]);
+  }
+  if (kind === 'turbine') { // fan blades, and a ring of light
+    K.tint(box(0.13, 0.26, 0.07, 0.03, -bead * 0.62, 0.05, 0.0), 0x0a5a78).add(round(14, () => plate([[0.09, -0.012], [bead - 0.03, 0.03], [bead - 0.03, 0.092], [0.09, 0.024]], 0.02, 0, 0.003).rotateX(-Math.PI / 2).translate(0, 0, 0.12)), { c: 0x101217, rough: 0.35, metal: 0.8 });
+    K.iron(cyl(0.1, 0.05, 0, 0, 0.12, 'z', 20)).add(ring(bead - 0.008, 0.018, 0, 0, 0.15, 'z', 36, 6), black).add(ring(bead - 0.03, 0.017, 0, 0, 0.158, 'z', 36, 5), { paint: 0.3, light: 3 });
+  }
+  if (kind === 'mesh') { // ten slim spokes, dished towards the hub
+    brake(0); lip(0.02, 0.148); K.add([round(10, () => tube([0.065, 0, 0.055], [bead - 0.016, 0, 0.135], 0.021, 0.015, 5)), cyl(0.085, 0.06, 0, 0, 0.05, 'z', 14)], rim).steel(cyl(0.035, 0.04, 0, 0, 0.085, 'z', 6));
+  }
+  if (kind === 'slick') { // a racing slick: wheel cover, coloured band on the sidewall, and a brake that glows on turbo
+    K.tint(new THREE.RingGeometry(R - 0.105, R - 0.08, 44).translate(0, 0, 0.1835), 0xf2c200).add(turned([[0.1, 0.12], [bead - 0.03, 0.15], [bead, 0.145]]), { c: 0x101114, rough: 0.3, metal: 0.5 }).add(ring(bead * 0.62, 0.012, 0, 0, 0.142, 'z', 30, 5), rim);
+    K.heat(cyl(0.1, 0.02, 0, 0, 0.115, 'z', 18), 0xff5a10).iron(cyl(0.04, 0.06, 0, 0, 0.13, 'z', 6));
+  }
+  return (kinds[kind] = K.done());
+}

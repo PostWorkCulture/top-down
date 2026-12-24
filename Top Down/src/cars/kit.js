@@ -31,6 +31,11 @@ export const plate = (pts, t, y = 0, b = 0.008) => slab(shape(pts), t, b).rotate
 export const soften = (pts, n = 30) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'catmullrom', 0.5).getPoints(n).slice(0, -1).map((p) => [p.x, p.y]);
 export const mirror = (pts, s) => pts.map(([x, z]) => [x, z * s]);
 export const studs = (pts, r = 0.022) => pts.map((p) => new THREE.OctahedronGeometry(r).translate(...p));
+// A coil spring wound round the line from a to b.
+export const coil = (a, b, r, turns = 5, t = 0.02) => {
+  const A = V(a), d = V(b).sub(A), u = new THREE.Vector3(0.3, 1, 0.2).cross(d).normalize(), v = d.clone().normalize().cross(u), n = turns * 8;
+  return sweep(range(n + 1, (i) => { const k = i / n, w = k * turns * TAU, c = Math.cos(w) * r, s = Math.sin(w) * r; return [A.x + d.x * k + u.x * c + v.x * s, A.y + d.y * k + u.y * c + v.y * s, A.z + d.z * k + u.z * c + v.z * s]; }), t, n, 5);
+};
 
 // A pipe that follows a curve and can change thickness: r is a number or [start, end] or a function.
 export function sweep(pts, r, n = 12, m = 7) {
@@ -84,6 +89,9 @@ export class Kit {
   steel(g, o) { return this.add(g, { c: 0x6e6d6a, rough: 0.42, metal: 0.9, ...o }); }
   chrome(g, o) { return this.add(g, { c: 0xb4b8c0, rough: 0.2, metal: 0.95, ...o }); }
   brass(g, o) { return this.add(g, { c: 0xb07a2c, rough: 0.3, metal: 0.9, ...o }); }
+  gold(g, o) { return this.add(g, { c: 0xd6a53c, rough: 0.22, metal: 0.95, ...o }); }
+  bronze(g, o) { return this.add(g, { c: 0x9c6a30, rough: 0.3, metal: 0.92, ...o }); }
+  blued(g, o) { return this.add(g, { c: 0x4a5fd0, rough: 0.24, metal: 0.95, ...o }); } // titanium, coloured by heat
   lamp(g, o) { return this.add(g, { c: 0xffdca2, light: 1, ...o }); }
   tail(g, o) { return this.add(g, { c: 0x9a0d08, light: 2, ...o }); }
   glow(g, c, o) { return this.add(g, { c, light: 3, ...o }); } // always lit
