@@ -1,4 +1,4 @@
-import { MOVE, TAU, ball, both, box, coil, cone, cyl, fin, lathe, lerp, mirror, plate, range, ring, soften, spike, studs, sweep, tube } from './kit.js';
+import { MOVE, TAU, ball, both, box, coil, cone, cyl, fin, lathe, lerp, loft, mirror, plate, range, ring, soften, spike, studs, sweep, tube } from './kit.js';
 import { shell, topGlass } from './body.js';
 import { CARBON, CHROME, COAT, GLASS, GOLD, LED, PLASTIC, RAW, RUBBER } from './art.js';
 import { apron, arch, arches, armour, blower, bumper, cabin, diffuser, foil, guard, hook, lamps, lens, lightbar, louvres, mirrors, pipes, rig, skirt, along, splitter, wing } from './parts.js';
@@ -195,7 +195,7 @@ export const STYLES = [
     build(K, H, G) {
       const ye = 0xf0b000, flat = { rough: 0.3, crease: 0.2 }, [f, b] = H.wheels;
       // Side pods with black tops
-      K.paint(both((s) => plate(mirror([[0.7, 0.6], [0.46, 1.04], [-0.38, 1.08], [-0.5, 0.6]], s), 0.36, 0.94, 0.05)), { crease: 0.3 }).tint(both((s) => plate(mirror([[0.4, 0.7], [0.28, 0.96], [-0.3, 0.98], [-0.36, 0.7]], s), 0.04, 0.96, 0.01)), INK, flat);
+      K.paint(both((s) => plate(mirror([[0.65, 0.62], [0.43, 0.99], [-0.35, 1.03], [-0.45, 0.62]], s), 0.36, 0.94, 0.1)), { crease: 0.3 }).tint(both((s) => plate(mirror([[0.4, 0.7], [0.28, 0.96], [-0.3, 0.98], [-0.36, 0.7]], s), 0.04, 0.96, 0.01)), INK, flat);
       // Roll cage and suspension
       const F = [0.66, 1.04], T = [0.14, 1.68], B = [-0.74, 1.66], r = 0.06;
       K.dark([...both((s) => [tube([...F, s * 0.52], [...T, s * 0.46], r), tube([...T, s * 0.46], [...B, s * 0.46], r), tube([...B, s * 0.46], [-1.52, 1.0, s * 0.36], r), tube([...B, s * 0.46], [-0.68, 1.02, s * 0.56], r), tube([...T, s * 0.46], [-0.68, 1.02, s * 0.56], 0.045)]), ...[T, B].map((p) => tube([...p, -0.46], [...p, 0.46], r)), tube([...T, 0.46], [...B, -0.46], 0.045),
@@ -223,21 +223,24 @@ export const STYLES = [
       const arc = [[-1.5, 1.34], [-1.9, 1.62], [-2.16, 2.02], [-2.18, 2.46], [-1.96, 2.84], [-1.56, 3.04], [-1.1, 3.0]], whip = MOVE.sway((v) => Math.max(0, v.y - 1.3) ** 1.3 * 0.26 + Math.max(0, v.x + 1.8) * (v.y > 2 ? 0.14 : 0), 0.6);
       for (let k = 0; k < 6; k++) {
         const [x0, y0] = arc[k], [x1, y1] = arc[k + 1], a = Math.atan2(y1 - y0, x1 - x0), l = Math.hypot(x1 - x0, y1 - y0), z = 1 - k * 0.07;
-        K.tint(cone(0.25 * z, 0.19 * z, l * 0.8, 0, 0, 0, 'x', 6).scale(1, 1, 1.25).rotateZ(a).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), k % 2 ? INK : ye, { ...flat, move: whip }).iron(ball(0.13 * z, x0, y0, 0, 1, 1, 1.5, 8), { move: whip })
-          .tint(fin([[-l * 0.36, 0.2 * z], [l * 0.3, 0.17 * z], [l * 0.36, 0.26 * z], [-l * 0.2, 0.29 * z]], 0.06, 0, 0.012).rotateZ(a).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), k % 2 ? ye : INK, { ...flat, move: whip });
+        K.tint(cone(0.29 * z, 0.225 * z, l * 0.82, 0, 0, 0, 'x', 6).scale(1, 1, 1.25).rotateZ(a).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), k % 2 ? INK : ye, { ...flat, move: whip }).iron(ball(0.16 * z, x0, y0, 0, 1, 1, 1.5, 8), { move: whip })
+          .tint(fin([[-l * 0.36, 0.235 * z], [l * 0.3, 0.2 * z], [l * 0.36, 0.3 * z], [-l * 0.2, 0.335 * z]], 0.08, 0, 0.012).rotateZ(a).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), k % 2 ? ye : INK, { ...flat, move: whip });
       }
-      K.tint(lathe([[-0.04, 0.1], [0.08, 0.2], [0.26, 0.19], [0.44, 0.07]], 0, 0, 0, 6).scale(1, 1, 1.2).rotateZ(-0.14).translate(-1.08, 3.0, 0), ye, { ...flat, move: whip }).chrome(sweep([[-0.68, 2.94, 0], [-0.36, 2.8, 0], [-0.16, 2.5, 0], [-0.22, 2.14, 0]], [0.1, 0.004], 14, 12), { move: whip })
-        .brass(cyl(0.125, 0.1, 0, 0, 0, 'x', 12).rotateZ(-0.3).translate(-0.69, 2.945, 0), { move: whip });
-      // Claws on black arms: two faceted fingers each, black at the tips, that snap on turbo. A bright ram works each one
+      K.tint(lathe([[-0.04, 0.12], [0.08, 0.235], [0.26, 0.225], [0.44, 0.085]], 0, 0, 0, 6).scale(1, 1, 1.2).rotateZ(-0.14).translate(-1.08, 3.0, 0), ye, { ...flat, move: whip }).chrome(sweep([[-0.68, 2.94, 0], [-0.36, 2.8, 0], [-0.16, 2.5, 0], [-0.22, 2.14, 0]], [0.115, 0.004], 14, 12), { move: whip })
+        .brass(cyl(0.145, 0.1, 0, 0, 0, 'x', 12).rotateZ(-0.3).translate(-0.69, 2.945, 0), { move: whip });
+      // Claws on black arms: two ridge-backed fingers each, black along the inner edge and at the tip, that snap on turbo. A bright ram works each one
       for (const s of [1, -1]) {
-        const px = 2.06, pz = s * 0.76, at = (pts, a) => mirror(pts.map(([x, y]) => [px + x * Math.cos(a) - y * Math.sin(a), 0.76 + x * Math.sin(a) + y * Math.cos(a)]), s), part = (pts, a, c, turn, t = 0.3, b = 0.1, y = 0.62) => K.tint(plate(at(pts, a), t, y, b), c, { ...flat, move: MOVE.hinge(px, pz, s * turn) });
-        K.dark([tube([1.56, 0.6, s * 0.3], [px, 0.62, pz], 0.075, 0.075, 8), tube([1.3, 0.72, s * 0.34], [px, 0.62, pz], 0.05, 0.05, 6), cyl(0.17, 0.34, px, 0.62, pz, 'y', 8)]).chrome([cyl(0.09, 0.38, px, 0.62, pz, 'y', 10), tube([1.5, 0.74, s * 0.5], [px + 0.14, 0.72, pz + s * 0.12], 0.028)]);
-        part([[0, 0.04], [0.04, 0.26], [0.4, 0.4], [0.8, 0.3], [0.72, 0.15], [0.36, 0.16], [0.12, 0.04]], 0.2, ye, 0.34); part([[0.8, 0.3], [1.2, -0.02], [0.72, 0.15]], 0.2, INK, 0.34, 0.2, 0.07);
-        part([[0.02, -0.04], [0.08, -0.22], [0.36, -0.3], [0.7, -0.22], [0.64, -0.1], [0.34, -0.11], [0.14, -0.02]], -0.24, ye, -0.34); part([[0.7, -0.22], [1.06, 0.0], [0.64, -0.1]], -0.24, INK, -0.34, 0.2, 0.07);
-        // A raised spine along each finger, a black blade under its inner edge, and the bolts that hold them
-        part([[0.1, 0.1], [0.13, 0.21], [0.4, 0.33], [0.7, 0.27], [0.4, 0.21]], 0.2, ye, 0.34, 0.09, 0.03, 0.8); part([[0.12, -0.08], [0.14, -0.18], [0.36, -0.25], [0.62, -0.2], [0.36, -0.15]], -0.24, ye, -0.34, 0.09, 0.03, 0.8);
-        part([[0.14, -0.02], [0.36, 0.08], [0.74, 0.09], [0.74, 0.17], [0.36, 0.18], [0.12, 0.06]], 0.2, INK, 0.34, 0.14, 0.03, 0.56); part([[0.16, 0.02], [0.34, -0.04], [0.66, -0.04], [0.66, -0.12], [0.34, -0.13], [0.14, -0.04]], -0.24, INK, -0.34, 0.14, 0.03, 0.56);
-        K.chrome(studs(at([[0.2, 0.16], [0.52, 0.27]], 0.2).map(([x, z]) => [x, 0.855, z]), 0.024), { move: MOVE.hinge(px, pz, s * 0.34) }).chrome(studs(at([[0.2, -0.14], [0.48, -0.2]], -0.24).map(([x, z]) => [x, 0.855, z]), 0.024), { move: MOVE.hinge(px, pz, s * -0.34) });
+        const px = 2.06, pz = s * 0.76, y0 = 0.4, at = (x, y, a) => [px + x * Math.cos(a) - y * Math.sin(a), s * (0.76 + x * Math.sin(a) + y * Math.cos(a))];
+        // Rows run from the knuckle to the tip: [outer edge, inner edge, height]. Each becomes a five-sided slice with its ridge nearer the outside
+        const finger = (rows, a, c, turn) => K.tint(loft(rows.map(([o, i, h]) => [[0, 0], [0.05, 0.62], [0.4, 1], [0.9, 0.5], [1, 0]].map(([t, up]) => { const [x, z] = at(lerp(o[0], i[0], t), lerp(o[1], i[1], t), a); return [x, y0 + up * h, z]; }))), c, { ...flat, move: MOVE.hinge(px, pz, s * turn) });
+        const blade = (rows, d) => rows.slice(1, 5).map(([o, i, h]) => [[lerp(o[0], i[0], 0.7), lerp(o[1], i[1], 0.7)], [i[0] + 0.02, i[1] + d], h * 0.5]);
+        const U = [[[-0.02, 0.24], [0.06, 0], 0.3], [[0.2, 0.37], [0.22, 0.07], 0.4], [[0.46, 0.41], [0.42, 0.14], 0.38], [[0.74, 0.33], [0.68, 0.15], 0.28], [[0.98, 0.16], [0.92, 0.07], 0.16], [[1.2, -0.03], [1.18, -0.04], 0.03]];
+        const D = [[[0, -0.2], [0.08, 0], 0.26], [[0.2, -0.29], [0.22, -0.05], 0.32], [[0.44, -0.31], [0.4, -0.1], 0.3], [[0.68, -0.24], [0.62, -0.1], 0.22], [[0.88, -0.12], [0.83, -0.05], 0.13], [[1.06, 0.01], [1.04, 0.02], 0.03]];
+        K.dark([tube([1.56, 0.6, s * 0.3], [px, 0.62, pz], 0.085, 0.085, 8), tube([1.3, 0.72, s * 0.34], [px, 0.62, pz], 0.06, 0.06, 6)]).dark(cyl(0.18, 0.36, px, 0.6, pz, 'y', 6), { crease: 0.2 }).chrome([cyl(0.07, 0.4, px, 0.6, pz, 'y', 10), tube([1.5, 0.74, s * 0.5], [px + 0.14, 0.72, pz + s * 0.12], 0.028)]);
+        for (const [rows, a, turn, d] of [[U, 0.2, 0.34, -0.08], [D, -0.24, -0.34, 0.08]]) {
+          finger(rows.slice(0, 4), a, ye, turn); finger(rows.slice(3), a, INK, turn); finger(blade(rows, d), a, INK, turn);
+          K.chrome(studs([1, 2].map((k) => { const [o, i, h] = rows[k], [x, z] = at(lerp(o[0], i[0], 0.4), lerp(o[1], i[1], 0.4), a); return [x, y0 + h + 0.01, z]; }), 0.026), { move: MOVE.hinge(px, pz, s * turn) });
+        }
       }
       K.dark(both((s) => box(0.16, 0.08, 0.2, 0.02, 1.68, 0.8, s * 0.2, 0, s * -0.4))).lamp(both((s) => box(0.03, 0.05, 0.16, 0.012, 1.752, 0.8, s * 0.232, 0, s * -0.4))).tail(both((s) => box(0.04, 0.1, 0.22, 0.02, -1.62, 0.9, s * 0.18)));
     },
@@ -255,7 +258,7 @@ export const STYLES = [
       const or = 0xe85000, bk = 0x111215;
       A.top((g) => g.rect(0.9, -0.34, 1.76, 0.34, 0x060607, PLASTIC, 0.2).both((s) => g.poly([[1.92, s * 0.36], [1.92, s * 0.46], [0.76, s * 0.58], [0.76, s * 0.46]], CREAM).vents(0.98, 1.6, s * 0.38, s * 0.5, 6, -0.03).groove([[0.2, s * 0.2], [-0.56, s * 0.2]], 0.05, 0.3).groove([[0.2, s * 0.42], [-0.56, s * 0.42]], 0.05, 0.3)).rect(-0.78, -0.44, -1.96, 0.44, 0x0c0c0e, PLASTIC).slashes(-1.9, -0.86, -0.4, 0.4, 9, 0, 0x18191c, RAW, 0.75));
       // A cream stripe that dips across the door, black beneath it
-      A.side((g) => g.poly([[1.92, 0.8], [1.92, 1.6], [0.6, 1.56], [-0.62, 1.42], [-2.0, 1.52], [-2.0, 0.8]], bk).poly([[1.92, 1.6], [1.92, 1.7], [0.6, 1.66], [-0.62, 1.52], [-2.0, 1.62], [-2.0, 1.52], [-0.62, 1.42], [0.6, 1.56]], CREAM))
+      A.side((g) => g.poly([[1.92, 0.8], [1.92, 1.6], [0.6, 1.56], [-0.62, 1.42], [-2.0, 1.52], [-2.0, 0.8]], bk).poly([[1.92, 1.52], [1.92, 1.7], [0.6, 1.66], [-0.62, 1.52], [-2.0, 1.62], [-2.0, 1.44], [-0.62, 1.34], [0.6, 1.48]], CREAM))
         .front((g) => g.rect(-0.6, 0.8, 0.6, 2.0, bk, PLASTIC)).rear((g) => g.rect(-0.56, 1.5, 0.56, 1.76, 0x08080a, PLASTIC, 0.3).text('JUGGERNAUT', 0, 1.63, 0.1, 0xf0e8d2, { wide: 1.2 }));
       A.glaze(H).shuts(H, [[0.52, 0], [-0.54, 0]]);
       A.side((g) => g.number('18', 0.02, 1.78, 0.2, CREAM, or).rect(-0.44, 1.92, -0.28, 1.955, 0x08080a, PLASTIC, 0.12).rect(-0.42, 1.93, -0.3, 1.946, 0xc4c8cc, CHROME, 0.8).dots(range(8, (k) => [1.8 - k * 0.14, 1.74 - k * 0.004]), 0.016));
@@ -265,17 +268,18 @@ export const STYLES = [
       rig(K, H, { c: or });
       cabin(K, H, { a: -0.44, b: 0.56, cage: 0x202126, helmet: 0x111215, suit: 0xe85000, lean: 0.12, z: 0.36, stay: 0 });
       // A tall grille of upright bars in a heavy surround, and a tube bumper with tow hooks
-      K.dark(box(0.08, 0.6, 0.86, 0.02, 1.95, L + 0.68, 0)).iron([...both((s) => box(0.12, 0.66, 0.08, 0.03, 1.98, L + 0.68, s * 0.45)), box(0.13, 0.09, 0.98, 0.04, 1.98, L + 1.0, 0), box(0.13, 0.07, 0.98, 0.03, 1.98, L + 0.36, 0)]).chrome([...range(9, (k) => box(0.03, 0.56, 0.03, 0.008, 2.0, L + 0.67, (k - 4) * 0.092)), box(0.02, 0.07, 0.3, 0.01, 2.05, L + 1.0, 0)]);
+      K.dark(box(0.08, 0.6, 0.86, 0.02, 1.95, L + 0.68, 0)).iron([...both((s) => box(0.12, 0.66, 0.08, 0.03, 1.98, L + 0.68, s * 0.45)), box(0.13, 0.09, 0.98, 0.04, 1.98, L + 1.0, 0), box(0.13, 0.07, 0.98, 0.03, 1.98, L + 0.36, 0)]).add(range(11, (k) => box(0.045, 0.56, 0.04, 0.012, 2.0, L + 0.67, (k - 5) * 0.076)), { c: 0xd8dce2, rough: 0.26, metal: 0.8 }).chrome(box(0.02, 0.07, 0.3, 0.01, 2.05, L + 1.0, 0));
       K.iron([sweep([[1.6, L + 0.3, 0.92], [2.2, L + 0.26, 0.88], [2.4, L + 0.26, 0.5], [2.44, L + 0.26, 0], [2.4, L + 0.26, -0.5], [2.2, L + 0.26, -0.88], [1.6, L + 0.3, -0.92]], 0.06, 28, 8),
         sweep([[2.42, L + 0.26, 0.42], [2.46, L + 0.52, 0.36], [2.46, L + 0.52, -0.36], [2.42, L + 0.26, -0.42]], 0.045, 14, 8), ...both((s) => tube([2.0, L + 0.5, s * 0.36], [2.42, L + 0.3, s * 0.4], 0.04))]).tint(both((s) => hook(2.5, L + 0.16, s * 0.3, 0.06)), or);
-      // Wings that wrap the tyres: black and louvred at the front with a round lamp in each, the body's orange at the back
+      // Wings that wrap the tyres and sit a step below the bonnet: black and louvred at the front with a slim lamp in each, the body's orange at the back
       for (const s of [1, -1]) {
-        K.carbon(fin([[2.18, 1.34], [2.31, 1.5], [2.29, 1.8], [2.1, 1.92], [1.5, 2.02], [0.66, 2.06], [0.62, 1.38], ...arc(f, 2.53, 0.61)], 0.4, s * 0.83, 0.06), { crease: 0.5 }).add(box(0.1, 0.04, 0.2, 0.012, 2.335, 1.47, s * 0.83), { c: 0xffa020, light: 1, rough: 0.3 });
-        K.dark(cyl(0.15, 0.2, 2.33, 1.66, s * 0.83, 'x', 16)); lamps(K, [[2.43, 1.66, s * 0.83]], 0.135, 0.12, 1, G); // on a short stalk, clear of the wing
-        K.iron(range(5, (k) => box(0.07, 0.035, 0.26, 0.01, 1.44 - k * 0.16, 2.045 + k * 0.007, s * 0.86, 0, 0, 0.5))).tint(box(1.2, 0.02, 0.06, 0.006, 1.24, 2.05, s * 0.67, -0.05), CREAM);
-        K.tint(fin([[-0.64, 1.38], [-0.68, 2.06], [-1.5, 2.04], [-2.16, 1.94], [-2.33, 1.8], [-2.31, 1.5], [-2.18, 1.34], ...arc(b, 2.53, 0.61)], 0.4, s * 0.83, 0.06), or, { rough: 0.28, crease: 0.5 }).tint(box(1.4, 0.02, 0.06, 0.006, b.x - 0.02, 2.055, s * 0.68), CREAM);
-        K.dark(sweep(arc(b, 2.53, 0.61, 0.955).map(([x, y]) => [x, y, s * 1.075]), 0.055, 24, 6), { rough: 0.5 }).chrome(cyl(0.065, 0.12, -0.98, 1.9, s * 1.05, 'z', 12)).dark(cyl(0.04, 0.13, -0.98, 1.9, s * 1.05, 'z', 8)); // a lip round the arch, and a filler cap
-        K.dark(box(0.1, 0.36, 0.28, 0.02, -2.355, 1.65, s * 0.83)).tail([box(0.12, 0.13, 0.22, 0.02, -2.365, 1.74, s * 0.83), box(0.12, 0.05, 0.22, 0.015, -2.365, 1.625, s * 0.83)]).add(box(0.12, 0.05, 0.22, 0.015, -2.365, 1.545, s * 0.83), { c: 0xffa020, light: 1, rough: 0.3 })
+        K.carbon(fin([[2.2, 1.36], [2.24, 1.5], [2.22, 1.66], [2.06, 1.76], [1.5, 1.82], [0.7, 1.84], [0.66, 1.4], ...arc(f, 2.53, 0.61, 0.96)], 0.4, s * 0.83, 0.08), { crease: 0.5 }).add(box(0.1, 0.04, 0.2, 0.012, 2.3, 1.43, s * 0.83), { c: 0xffa020, light: 1, rough: 0.3 });
+        K.dark(box(0.07, 0.17, 0.34, 0.02, 2.315, 1.585, s * 0.83)).add([box(0.03, 0.035, 0.3, 0.01, 2.352, 1.63, s * 0.83), box(0.03, 0.035, 0.13, 0.01, 2.352, 1.56, s * 0.915)], { c: 0xeef6ff, light: 1, rough: 0.3 }).chrome(box(0.02, 0.05, 0.13, 0.01, 2.35, 1.56, s * 0.76));
+        G.pane(box(0.012, 0.16, 0.33, 0.004, 2.372, 1.585, s * 0.83), 0x1c2026, 0.06); // slim lamps let into the front of the wing, under glass
+        K.iron(range(5, (k) => box(0.07, 0.035, 0.24, 0.01, 1.44 - k * 0.16, 1.912 + k * 0.004, s * 0.85, 0, 0, 0.5))).tint(box(0.8, 0.02, 0.05, 0.006, 1.1, 1.918, s * 0.69, -0.025), CREAM).dark(sweep(arc(f, 2.53, 0.61, 0.93).map(([x, y]) => [x, y, s * 1.075]), 0.05, 24, 6), { rough: 0.5 });
+        K.tint(fin([[-0.66, 1.4], [-0.7, 1.84], [-1.5, 1.82], [-2.12, 1.78], [-2.25, 1.7], [-2.25, 1.44], [-2.2, 1.36], ...arc(b, 2.53, 0.61, 0.96)], 0.4, s * 0.83, 0.08), or, { rough: 0.28, crease: 0.5 }).tint(box(0.8, 0.02, 0.05, 0.006, -1.1, 1.918, s * 0.69, 0.025), CREAM);
+        K.dark(sweep(arc(b, 2.53, 0.61, 0.93).map(([x, y]) => [x, y, s * 1.075]), 0.05, 24, 6), { rough: 0.5 }).chrome(cyl(0.065, 0.12, -0.84, 1.72, s * 1.05, 'z', 12)).dark(cyl(0.04, 0.13, -0.84, 1.72, s * 1.05, 'z', 8)); // a lip round the arch, and a filler cap
+        K.dark(box(0.08, 0.3, 0.28, 0.02, -2.335, 1.57, s * 0.83)).tail([box(0.1, 0.1, 0.22, 0.02, -2.345, 1.65, s * 0.83), box(0.1, 0.045, 0.22, 0.015, -2.345, 1.56, s * 0.83)]).add(box(0.1, 0.045, 0.22, 0.015, -2.345, 1.495, s * 0.83), { c: 0xffa020, light: 1, rough: 0.3 })
           .dark(box(0.03, 0.56, 0.44, 0.01, -2.3, 1.06, s * 0.83), { rough: 0.85 }).steel(box(0.04, 0.05, 0.42, 0.008, -2.3, 0.81, s * 0.83)).carbon([box(0.5, 0.03, 0.44, 0.01, 0.12, L + 0.36, s * 0.86), ...[0.3, -0.06].map((x) => tube([x, L + 0.36, s * 0.7], [x, L + 0.5, s * 0.5], 0.02))]); // a step under each door
       }
       K.iron([sweep([[-1.7, L + 0.32, 0.9], [-2.34, L + 0.28, 0.86], [-2.52, L + 0.28, 0.4], [-2.52, L + 0.28, -0.4], [-2.34, L + 0.28, -0.86], [-1.7, L + 0.32, -0.9]], 0.055, 26, 8), ...both((s) => tube([-2.0, L + 0.5, s * 0.34], [-2.5, L + 0.3, s * 0.38], 0.04))]).tint(both((s) => hook(-2.58, L + 0.18, s * 0.28, 0.06)), or);
@@ -288,8 +292,8 @@ export const STYLES = [
         const x = -0.86, z = s * 0.62; K.steel(cyl(0.11, 1.5, x, L + 1.3, z, 'y', 16)).iron(cyl(0.135, 0.5, x, L + 1.2, z, 'y', 12)).blued(cyl(0.116, 0.22, x, L + 2.0, z, 'y', 16)).dark(cyl(0.095, 0.02, x, L + 2.112, z, 'y', 12)).chrome(range(5, (k) => ring(0.142, 0.014, x, L + 1.02 + k * 0.1, z, 'y', 14, 5))); K.flame([x, L + 2.11, z], [-0.3, 1, 0], 0.17, 1.3);
         K.dark(range(4, (r) => range(7, (k) => { const a = (k / 7) * TAU + r * 0.45; return box(0.012, 0.05, 0.034, 0.004, x + 0.137 * Math.cos(a), L + 1.07 + r * 0.1, z + 0.137 * Math.sin(a), 0, -a); }))); // slots in the guard
       }
-      // A visor over the screen, a bar of lights, mirrors on stalks, and a fuel cell strapped in the bed
-      K.dark(box(0.3, 0.03, 1.36, 0.01, 0.5, H.R(0.34) - 0.04, 0, -0.5), { rough: 0.3 }); lightbar(K, 0.3, H.R(0.2) + 0.07, 1.1);
+      // A bar of lights over the screen, mirrors on stalks, and a fuel cell strapped in the bed
+      lightbar(K, 0.3, H.R(0.2) + 0.07, 1.1);
       K.dark(both((s) => [box(0.05, 0.22, 0.14, 0.02, 0.52, L + 1.34, s * 0.98), tube([0.5, L + 1.2, s * 0.78], [0.52, L + 1.3, s * 0.96], 0.016), tube([0.5, L + 1.46, s * 0.74], [0.52, L + 1.4, s * 0.96], 0.016)]));
       // Wipers on the screen, and a radiator across the back of the bed with two fans that turn
       K.dark(both((s) => { const a = H.on(0.59, 0.985, 0.016), e = H.on(0.38, 0.9, 0.016); return tube([a[0], a[1], s * 0.08], [e[0], e[1], s * e[2]], 0.009, 0.009, 4); }));
@@ -484,14 +488,16 @@ export const STYLES = [
     },
     art(A) {
       const pk = 0xe8247c, nv = 0x0e1648, wh = 0xf6f2ea;
-      A.top((g) => { g.fade(0.5, -1.1, pk, nv).rect(0.42, -0.25, -0.3, 0.25, 0x08080a, PLASTIC).text('5', 1.5, 0, 0.3, wh, { wide: 1.2 }); g.both((s) => g.line([[2.46, s * 0.07], [0.6, s * 0.3], [-0.3, s * 0.9], [-1.2, s * 0.98]], 0.03, wh).text('5', -0.1, s * 0.72, 0.36, wh, { wide: 1.3 }).seam([-0.7, s * 0.06], [-2.1, s * 0.05]).vents(-0.5, 0.2, s * 0.6, s * 0.84, 6, -0.04)); g.seam([1.72, -0.3], [1.72, 0.3]).seam([0.5, -0.4], [0.5, 0.4]).dots([[1.66, 0.12], [1.66, -0.12], [0.56, 0.2], [0.56, -0.2]], 0.016); })
+      A.top((g) => { g.fade(0.5, -1.1, pk, nv).rect(0.42, -0.25, -0.3, 0.25, 0x08080a, PLASTIC).text('5', 1.5, 0, 0.3, wh, { wide: 1.2 }); g.both((s) => g.line([[2.46, s * 0.07], [0.6, s * 0.3], [-0.3, s * 0.9], [-1.2, s * 0.98]], 0.03, wh).seam([-0.7, s * 0.06], [-2.1, s * 0.05]).vents(-0.5, 0.2, s * 0.6, s * 0.84, 6, -0.04)); g.seam([1.72, -0.3], [1.72, 0.3]).seam([0.5, -0.4], [0.5, 0.4]).dots([[1.66, 0.12], [1.66, -0.12], [0.56, 0.2], [0.56, -0.2]], 0.016); })
         .side((g) => g.fade(0.5, -1.1, pk, nv).line([[2.46, 0.42], [0.6, 0.56], [-0.4, 0.5], [-2.2, 0.44]], 0.035, wh).text('5', -1.1, 0.9, 0.36, wh, { wide: 1.2 }).text('APEX', 0.16, 0.42, 0.13, wh, { wide: 1.4 }).rect(-3, 0, 3, 0.22, COAL, PLASTIC).seam([1.72, 0.3], [1.72, 0.7]).seam([-0.66, 0.26], [-0.74, 0.86]).dots(range(6, (k) => [-0.9 - k * 0.2, 0.3]), 0.014));
     },
     build(K, H, G) {
       const pk = 0xe8247c, nv = 0x0e1648, wh = 0xf6f2ea, gloss = { rough: 0.24 };
       // Floor, with a stepped edge, and side pods
       K.carbon([plate([[1.0, -0.5], [1.0, 0.5], [0.72, 0.98], [-0.86, 1.02], [-1.0, 0.6], [-2.1, 0.5], [-2.1, -0.5], [-1.0, -0.6], [-0.86, -1.02], [0.72, -0.98]], 0.05, 0.14), ...both((s) => [fin([[0.9, 0.16], [0.86, 0.5], [0.5, 0.56], [0.46, 0.16]], 0.025, s * 0.62), fin([[0.7, 0.16], [0.68, 0.36], [0.2, 0.38], [0.16, 0.16]], 0.02, s * 0.99)])]);
-      K.paint(both((s) => plate(mirror(soften([[0.62, 0.36], [0.58, 0.84], [0.42, 0.97], [-0.36, 0.96], [-0.8, 0.74], [-1.16, 0.3]], 26), s), 0.42, 0.42, 0.08)), { crease: 0.9 }).dark(both((s) => box(0.05, 0.25, 0.4, 0.03, 0.61, 0.41, s * 0.63)));
+      // Each pod: a wide shallow mouth, a rounded shoulder, a cut-away underneath, and a top that falls away to the tail. Rows are [x, half width, top, bottom, undercut]
+      K.paint(both((s) => loft([[0.66, 0.84, 0.66, 0.3, 0.1], [0.4, 0.96, 0.69, 0.25, 0.14], [0, 0.98, 0.67, 0.22, 0.12], [-0.4, 0.93, 0.61, 0.21, 0.08], [-0.8, 0.77, 0.52, 0.2, 0.04], [-1.15, 0.52, 0.42, 0.2, 0.02], [-1.42, 0.34, 0.36, 0.22, 0]].map(([x, z, top, low, cut]) => [[top, 0.2], [top, Math.max(0.21, z - 0.1)], [top - 0.03, z - 0.03], [top - 0.1, z], [lerp(low, top, 0.28), z], [low + 0.04, z - cut], [low, z - cut - 0.05], [low, 0.2]].map(([y, w]) => [x, y, s * w])))), { crease: 0.9 })
+        .dark(both((s) => box(0.04, 0.2, 0.46, 0.05, 0.665, 0.49, s * 0.55))).carbon(both((s) => box(0.05, 0.02, 0.5, 0.006, 0.67, 0.375, s * 0.55)));
       // Front wing: three stacked blades between pink end plates. Rear wing in navy, edged white
       for (const s of [1, -1]) {
         K.tint(fin([[2.8, 0.16], [2.76, 0.32], [2.5, 0.42], [2.06, 0.46], [2.0, 0.16]], 0.035, s * 1.12, 0.01), pk, gloss).tint(fin([[2.8, 0.1], [2.8, 0.16], [2.0, 0.16], [2.0, 0.1]], 0.04, s * 1.12, 0.008), nv, gloss).tint(box(0.62, 0.014, 0.044, 0.004, 2.4, 0.22, s * 1.12), wh).carbon(box(0.56, 0.02, 0.2, 0.006, 2.38, 0.105, s * 1.2));
@@ -512,8 +518,8 @@ export const STYLES = [
       // Driver, a pink halo, the air box and its camera
       K.tint(ball(0.21, -0.08, 0.98, 0, 1.08, 1, 0.96, 20), nv, { rough: 0.2, crease: 1 }).add(ball(0.19, -0.02, 0.985, 0, 0.96, 0.46, 0.94, 18), { c: 0x2a50c8, rough: 0.08, metal: 0.6, crease: 1 }).dark(plate(soften([[0.42, 0], [0.3, 0.22], [-0.24, 0.24], [-0.3, 0], [-0.24, -0.24], [0.3, -0.22]], 20), 0.03, 0.8));
       K.tint([...both((s) => sweep([[-0.34, 0.92, s * 0.28], [0.0, 1.12, s * 0.28], [0.32, 1.08, s * 0.16], [0.46, 1.02, 0]], 0.045, 12, 10)), tube([0.46, 1.02, 0], [0.6, 0.78, 0], 0.04)], pk, { rough: 0.22, crease: 1 }).tint(ring(0.105, 0.032, -0.37, 1.17, 0, 'x', 18, 6).scale(1, 1, 1.22), nv, gloss).dark([ball(0.12, -0.4, 1.17, 0, 0.5, 1, 1, 14), box(0.2, 0.05, 0.3, 0.02, -0.5, 1.4, 0), box(0.06, 0.1, 0.05, 0.01, -0.5, 1.35, 0)]);
-      // Open pipes
-      for (const s of [1, -1]) for (let k = 0; k < 3; k++) { const a = -0.9 - k * 0.22, tip = [a - 0.3, 1.04, s * 0.44]; K.chrome(sweep([[a, 0.66, s * 0.2], [a - 0.04, 0.72, s * 0.34], [a - 0.14, 0.86, s * 0.42], tip], [0.055, 0.075], 9, 10)).dark(ball(0.06, ...tip, 1, 1, 1, 8)); K.flame(tip, [-0.7, 0.7, s * 0.3], 0.09, 0.7); }
+      // Three short pipes each side, blued by the heat
+      for (const s of [1, -1]) for (let k = 0; k < 3; k++) { const a = -0.9 - k * 0.22, tip = [a - 0.2, 0.92, s * 0.4]; K.blued(sweep([[a, 0.62, s * 0.2], [a - 0.03, 0.7, s * 0.31], [a - 0.1, 0.83, s * 0.38], tip], [0.045, 0.058], 9, 10)).dark(ball(0.048, ...tip, 1, 1, 1, 8)); K.flame(tip, [-0.7, 0.7, s * 0.3], 0.075, 0.62); }
       K.tint(both((s) => box(0.06, 0.1, 0.22, 0.03, 0.5, 0.88, s * 0.48)), pk).dark(both((s) => tube([0.5, 0.76, s * 0.3], [0.5, 0.86, s * 0.42], 0.02))); pipes(K, [[-2.34, 0.64, 0]], 0.09, 0.22, 1.5);
     },
   }),

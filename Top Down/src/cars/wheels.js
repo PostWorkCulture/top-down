@@ -56,9 +56,11 @@ export function wheelGeometry(kind) {
   if (kind === 'mesh') { // ten slim spokes, dished towards the hub
     brake(0); lip(0.02, 0.148); K.add([round(10, () => tube([0.065, 0, 0.055], [bead - 0.016, 0, 0.135], 0.021, 0.015, 5)), cyl(0.085, 0.06, 0, 0, 0.05, 'z', 14)], rim).steel(cyl(0.035, 0.04, 0, 0, 0.085, 'z', 6));
   }
-  if (kind === 'slick') { // a racing slick: wheel cover, coloured band on the sidewall, and a brake that glows on turbo
-    K.tint(new THREE.RingGeometry(R - 0.105, R - 0.08, fewer(44, 22)).translate(0, 0, 0.1835), 0xf2c200).add(turned([[0.1, 0.12], [bead - 0.03, 0.15], [bead, 0.145]]), { c: 0x101114, rough: 0.3, metal: 0.5 }).add(ring(bead * 0.62, 0.012, 0, 0, 0.142, 'z', 30, 5), rim);
-    K.heat(cyl(0.1, 0.02, 0, 0, 0.115, 'z', 18), 0xff5a10).iron(cyl(0.04, 0.06, 0, 0, 0.13, 'z', 6));
+  if (kind === 'slick') { // a racing slick: a coloured band on the sidewall, a plain cover with one nut, and a brake that glows through a slot on turbo
+    const cover = { c: 0x0d0e11, rough: 0.34, metal: 0.5 };
+    K.tint(new THREE.RingGeometry(R - 0.105, R - 0.08, fewer(44, 22)).translate(0, 0, 0.1835), 0xf2c200).add([turned([[bead * 0.47, 0.116], [bead * 0.53, 0.138], [bead - 0.05, 0.152], [bead - 0.012, 0.147], [bead, 0.13]]), turned([[0.001, 0.15], [0.05, 0.15], [0.075, 0.134], [bead * 0.4, 0.116]])], cover)
+      .add([ring(bead - 0.034, 0.006, 0, 0, 0.153, 'z', 36, 5), cyl(0.03, 0.03, 0, 0, 0.152, 'z', 6)], rim);
+    K.heat(new THREE.RingGeometry(bead * 0.38, bead * 0.54, fewer(30, 16)).translate(0, 0, 0.112), 0xb83408);
   }
   return (kinds[kind] = shade(K.done(), { cell: 0.024, gain: 1.3 })); // shade down in the dish of the rim and between the tread blocks
 }

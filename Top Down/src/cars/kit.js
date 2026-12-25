@@ -55,6 +55,16 @@ export function sweep(pts, r, n = 12, m = 7) {
   for (const [row, flip] of [[0, true], [n, false]]) { const o = p.length / 3, q = c.getPointAt(row / n); p.push(q.x, q.y, q.z); for (let j = 0; j < m; j++) { const a = row * m + j, b = row * m + ((j + 1) % m); flip ? idx.push(o, b, a) : idx.push(o, a, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); return g;
 }
+// A solid skinned over a row of loops, each the same number of points, and closed at both ends.
+export const loft = (loops) => {
+  const m = loops[0].length, p = loops.flat(2), idx = [];
+  for (let i = 0; i < loops.length - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + ((j + 1) % m); idx.push(a, b, a + m, b, b + m, a + m); }
+  for (const i of [0, loops.length - 1]) { const o = p.length / 3; p.push(...[0, 1, 2].map((k) => loops[i].reduce((t, q) => t + q[k], 0) / m)); for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + ((j + 1) % m); i ? idx.push(o, a, b) : idx.push(o, b, a); } }
+  let vol = 0; // whichever way round the loops were given, the faces must look outwards
+  for (let k = 0; k < idx.length; k += 3) { const a = idx[k] * 3, b = idx[k + 1] * 3, c = idx[k + 2] * 3; vol += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) + p[a + 1] * (p[b + 2] * p[c] - p[b] * p[c + 2]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); }
+  if (vol < 0) for (let k = 0; k < idx.length; k += 3) { const a = idx[k]; idx[k] = idx[k + 1]; idx[k + 1] = a; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); return g;
+};
 
 // How a part moves, worked out on the graphics card (see `material` in car.js).
 // Each is [x, y, z, kind]; spins turn about the point given.

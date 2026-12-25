@@ -241,8 +241,9 @@ export class Fleet {
     const wheels = this.wheels[S.tyre], hide = root.visible ? 1 : 0;
     for (let k = 0; k < S.wheels.length * 2; k++) {
       const w = S.wheels[k >> 1], z = k & 1 ? -1 : 1;
-      this.q.setFromEuler(this.e.set(0, k < 2 ? -M.steer * 0.46 : 0, (M.spin / (w.r * SIZE)) % TAU));
-      this.b.compose(this.v.set(w.x, w.r, w.z * z), this.q, this.s.set(w.r * 2, w.r * 2, w.w * z).multiplyScalar(hide));
+      // The far wheels are turned round, not mirrored: a mirrored copy among these would be drawn inside out.
+      this.q.setFromEuler(this.e.set(0, (k < 2 ? -M.steer * 0.46 : 0) + (z < 0 ? Math.PI : 0), ((z * M.spin) / (w.r * SIZE)) % TAU));
+      this.b.compose(this.v.set(w.x, w.r, w.z * z), this.q, this.s.set(w.r * 2, w.r * 2, w.w).multiplyScalar(hide));
       wheels.setMatrixAt(M.slot + k, this.b.premultiply(root.matrix)); hot.array[M.slot + k] = M.hot;
     }
     wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
