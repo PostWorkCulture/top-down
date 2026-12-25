@@ -256,9 +256,7 @@ export function portraits(renderer, envMap, w = 720, h = 400) {
   const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.HalfFloatType }), flat = new THREE.WebGLRenderTarget(w, h), px = new Uint8Array(w * h * 4);
   scene.environment = envMap; scene.environmentIntensity = 0.5;
   const sun = new THREE.DirectionalLight(0xfff0d2, 2.7); sun.position.set(4, 9, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
-  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 }); scene.add(sun, new THREE.HemisphereLight(0xcfe6ff, 0x6a6458, 0.8));
-  // Showroom light: a cool lamp from behind picks out the roof line and the far edges, so the shape reads against any colour.
-  const rim = new THREE.DirectionalLight(0xd4e4ff, 2.2); rim.position.set(-7, 6, -6); scene.add(rim);
+  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 }); scene.add(sun, new THREE.HemisphereLight(0xcfe6ff, 0x6a6458, 1.0));
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 })); floor.receiveShadow = true; scene.add(floor);
   // Film-style highlights so whites and lamps do not blow out.
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: rt.texture } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -281,6 +279,6 @@ export function portraits(renderer, envMap, w = 720, h = 400) {
     for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
     g.putImageData(im, 0, 0); out.push(cv.toDataURL());
   });
-  scene.remove(F.root); F.dispose(); sun.dispose(); rim.dispose(); floor.geometry.dispose(); floor.material.dispose(); quad.geometry.dispose(); quad.material.dispose();
+  scene.remove(F.root); F.dispose(); sun.dispose(); floor.geometry.dispose(); floor.material.dispose(); quad.geometry.dispose(); quad.material.dispose();
   renderer.setRenderTarget(null); rt.dispose(); flat.dispose(); renderer.shadowMap.needsUpdate = true; return out;
 }
