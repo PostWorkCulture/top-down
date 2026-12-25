@@ -8,7 +8,7 @@ import { runs } from './road.js';
 import { TableTop, tableRoad, spills, dustMotes, mainAt } from './table.js';
 import { TableParty } from './table-party.js';
 import { along, arch, vault } from './arches.js';
-import { kitMaterial, shape as S, join, put, picture, range, rbox, ball, rod, ring, tube, TAU, HALF } from './shapes.js';
+import { kitMaterial, shape as S, join, put, picture, sign, range, rbox, ball, rod, ring, tube, TAU, HALF } from './shapes.js';
 import { GLOW } from './light.js';
 import { SMOOTH } from './mirror.js';
 
@@ -94,7 +94,7 @@ export class StageParty extends TableParty {
     const [bx, by, bz] = spotOf(A.lights, spec.lat || 0), tilt = new THREE.Matrix4().compose(new THREE.Vector3(bx, by + tall, bz), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.62, 0, 0)), new THREE.Vector3(1, 1, 1)); this.board = tilt;
     fixed.push(...[spec.board()].flat(Infinity).map((g) => g.applyMatrix4(tilt))); for (const s of [-1, 1]) { const [x, y, z] = spotOf(A.lights, (spec.lat || 0) + s * (spec.legs2 || 13.4)); fixed.push(put(spec.legs(by + tall - y, s), x, y, z)); this.spots.push({ x, z, r: 3 }); }
     const L = spec.lamp; this.lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(L.r, 28, 18).scale(1, 1, L.flat ?? 0.7), new THREE.MeshBasicMaterial(), 3); const m4 = new THREE.Matrix4(); for (let k = 0; k < 3; k++) { this.lamps.setMatrixAt(k, m4.copy(tilt).multiply(new THREE.Matrix4().makeTranslation((k - 1) * L.gap, L.y, L.z ?? 1))); this.lamps.setColorAt(k, new THREE.Color(...this.idle)); } this.root.add(this.lamps);
-    if (spec.sign) { const Q = spec.sign, tex = picture(1024, Math.round((1024 * Q.h) / Q.w), (g, w, h) => { g.fillStyle = Q.bg; g.fillRect(0, 0, w, h); if (Q.trim) { g.strokeStyle = Q.trim; g.lineWidth = 9; g.strokeRect(12, 12, w - 24, h - 24); } Q.draw?.(g, w, h); g.fillStyle = Q.ink; text(g, h * (Q.size || 0.74)); g.fillText(Q.text, w / 2, h / 2 + h * 0.05); }), plate = poster(tex, Q.w, Q.h, 0, 0, 0); plate.applyMatrix4(tilt.clone().multiply(new THREE.Matrix4().makeTranslation(0, Q.y, Q.z ?? 0.9))); this.root.add(plate); }
+    if (spec.sign) { const Q = spec.sign, tex = this.words = sign(1024, Math.round((1024 * Q.h) / Q.w), Q.text, (g, w, h, words) => { g.fillStyle = Q.bg; g.fillRect(0, 0, w, h); if (Q.trim) { g.strokeStyle = Q.trim; g.lineWidth = 9; g.strokeRect(12, 12, w - 24, h - 24); } Q.draw?.(g, w, h); g.fillStyle = Q.ink; text(g, h * (Q.size || 0.74)); g.fillText(words, w / 2, h / 2 + h * 0.05); }), plate = poster(tex, Q.w, Q.h, 0, 0, 0); plate.applyMatrix4(tilt.clone().multiply(new THREE.Matrix4().makeTranslation(0, Q.y, Q.z ?? 0.9))); this.root.add(plate); }
     // Chequered flags
     const check = picture(192, 128, (x) => { const [a0, b0] = spec.flag || ['#141416', '#f6f4ee']; for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) { x.fillStyle = (a + b) % 2 ? a0 : b0; x.fillRect(a * 32, b * 32, 32, 32); } }), cloth = new THREE.MeshStandardMaterial({ map: check, roughness: 0.75, side: THREE.DoubleSide, envMapIntensity: 0.4 });
     cloth.onBeforeCompile = (s) => { s.uniforms.uTime = this.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fl = position.x * .13; transformed.z += sin(position.x * 1.5 - uTime * 9. + position.y * .5) * fl; transformed.y += sin(position.x - uTime * 7.) * fl * .35;'); }; cloth.customProgramCacheKey = () => 'tableflag';

@@ -132,7 +132,7 @@ Black is the main road, orange is a risky side road, red is the start line. Thes
 - **Last lap:** the chef switches the belts to double speed.
 
 ### 8. Music room (built)
-*The track is an instrument and nine cars are playing it.*
+*The track is an instrument and six cars are playing it.*
 - **Big idea:** you make the music. Piano keys light up and play as you drive over them, always in tune. The giant record spins and carries you round.
 - **Race through:** the bell of a tuba, one of the few real tunnels.
 - **Big jumps:** through a tambourine, a ramp and a hop on to a stack of speakers, and off the stage.
@@ -194,7 +194,7 @@ The groups are `LEVELS` in `src/maps/index.js`. A new map goes in exactly one of
 ## A map is finished when
 
 - a first-time player finishes the race and can say what the map's big idea was
-- all nine cars finish, and an average player isn't put back on track unfairly
+- all six cars finish, and an average player isn't put back on track unfairly
 - there are at least three big jumps, all plain ones (rule 15), at least two sets of BMX jumps, and it never stays flat for long. There is no tunnel, or one short one with a good reason, and two stretches with no road that rivals cross in different ways
 - every machine has a sound of its own (`src/synth-jumps.js`)
 - both side roads pass the risk and reward test, every jump passes `test/jumps.mjs` and the hills and BMX jumps pass `test/bumps.mjs`

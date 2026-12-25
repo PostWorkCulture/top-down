@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CLOTH } from '../track.js';
 import { dishY } from '../wild.js';
-import { shape as S, join, put, picture, range, grid, rbox, ball, rod, ring, pill, lathe, curvy, tube, slab, TAU, HALF } from '../shapes.js';
+import { shape as S, join, put, picture, sign, range, grid, rbox, ball, rod, ring, pill, lathe, curvy, tube, slab, TAU, HALF } from '../shapes.js';
 import { TableParty } from '../table-party.js';
 import { hoop, orange } from './breakfast-things.js';
 import { GLOW } from '../light.js';
@@ -159,7 +159,7 @@ export function solids(list) { const seen = {}; return list.map((Q) => put(SOLID
 export function stickers(list) {
   const map = picture(1024, 1024, (g) => {
     const type = (t, x, y, px, fill, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn); g.font = `italic 700 ${px}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fill; g.fillText(t, 0, 0); g.restore(); };
-    g.fillStyle = '#caa06a'; g.fillRect(0, 0, 1024, 200); g.globalAlpha = 0.18; g.fillStyle = '#6a4020'; for (let k = 0; k < 34; k++) g.fillRect(0, (k * 37) % 200, 1024, 1 + (k % 3)); g.globalAlpha = 1; type('START', 270, 108, 178, '#3a2010'); type('FINISH', 744, 108, 178, '#3a2010');
+    
     g.fillStyle = '#d9463a'; g.fillRect(0, 200, 620, 420); g.fillStyle = '#ffc93a'; g.beginPath(); for (let k = 0; k < 32; k++) { const a = (k / 32) * TAU, r = k % 2 ? 150 : 205; g.lineTo(310 + Math.cos(a) * r * 1.35, 440 + Math.sin(a) * r * 0.75); } g.fill(); type('My first', 310, 262, 84, '#fff6e0'); type('handbrake turn', 310, 566, 84, '#fff6e0');
     g.fillStyle = '#2458a8'; g.beginPath(); g.ellipse(310, 448, 120, 42, -0.12, 0, 7); g.fill(); g.beginPath(); g.ellipse(300, 410, 66, 38, -0.12, 0, 7); g.fill(); g.fillStyle = '#17171a'; for (const x of [238, 382]) { g.beginPath(); g.arc(x, 486, 29, 0, 7); g.fill(); }
     ['D', 'R', 'I', 'F', 'T', '!'].forEach((t, k) => { const x = 640 + (k % 2) * 190, y = 210 + ((k / 2) | 0) * 190; g.fillStyle = '#fff3d8'; g.fillRect(x, y, 180, 180); type(t, x + 90, y + 98, 176, ['#d9463a', '#2458a8', '#2c8f5a', '#e07a1c', '#6a4a86', '#d9463a'][k]); });
@@ -196,7 +196,8 @@ export class Party extends TableParty {
     for (const k of [-1, 0, 1]) { const e = grid(6, 44, (r, c) => { const a = (c / 44) * TAU, q = (r / 5) * (3.05 + Math.sin(a * 3 + k * 2) * 0.24 + Math.sin(a * 5 + k) * 0.16); return [Math.cos(a) * q, -Math.sin(a) * q, r === 5 ? 0 : 0.42 - (r / 5) ** 4 * 0.2]; }, { closed: true, flip: false }); flat.push(S(e, { c: (x, y) => (Math.hypot(x, y) > 2.95 ? 0xe9c58e : 0xfffaf0), r: 0.28 }, k * 6.5, 0.6, 0.76)); }
     fixed.push(...flat.map((g) => g.applyMatrix4(face)));
     for (const s of [-1, 1]) fixed.push(...put([fork()], bx + s * 12.6, 11.4, bz - 0.4, 0, 0.5), ...put(cheese(0, 0, s * 0.3), bx + s * 12.6, Y, bz - 0.4));
-    this.signs = [{ at: [0, 0, 1024, 200], size: [19.6, 3.4], m: face.clone().multiply(place(0, -5.8, 0.56)) }];
+    const words = this.words = sign(1024, 178, 'START', (g, w, h, text) => { g.fillStyle = '#caa06a'; g.fillRect(0, 0, w, h); g.globalAlpha = 0.18; g.fillStyle = '#6a4020'; for (let k = 0; k < 34; k++) g.fillRect(0, (k * 37) % h, w, 1 + (k % 3)); g.globalAlpha = 1; g.font = 'italic 700 172px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2010'; g.fillText(text, w / 2, h / 2 + 8); });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 3.4), new THREE.MeshStandardMaterial({ map: words, roughness: 0.55, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); plate.receiveShadow = true; plate.applyMatrix4(face.clone().multiply(place(0, -5.8, 0.56))); this.root.add(plate);
     this.lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(1.42, 28, 18).scale(1, 1, 0.55), new THREE.MeshBasicMaterial(), 3); const m4 = new THREE.Matrix4();
     for (let k = 0; k < 3; k++) { this.lamps.setMatrixAt(k, m4.copy(face).multiply(place((k - 1) * 6.5, 0.6, 1.2))); this.lamps.setColorAt(k, new THREE.Color(0xd98a10)); } this.root.add(this.lamps); this.spots.push({ x: bx, z: bz, w: 34, d: 9 });
 

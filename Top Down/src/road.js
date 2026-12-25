@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rng } from './noise.js';
+import { FIELD } from './sim.js';
 
 const C = (hex) => new THREE.Color(hex);
 const RED = C(0xe0202a), WHITE = C(0xd9d6cf), LINE = C(0xb4b4b2), CAP = C(0x929396), DARK = C(0x4b4d53), SIDE = C(0x74767c), SEAM = C(0x111114), ORANGE = C(0xffa02e);
@@ -123,7 +124,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: whi
   // Start line: chequers and grid slots
   for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) if ((r + c) % 2) paint.add(1 + r, 1, -7.2 + c * 1.03, 0.045, -6.17 + c * 1.03, 0.045, flat(WHITE));
   for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) if (!((r + c) % 2)) paint.add(1 + r, 1, -7.2 + c * 1.03, 0.045, -6.17 + c * 1.03, 0.045, flat(SEAM));
-  for (let slot = 0; slot < 9; slot++) {
+  for (let slot = 0; slot < FIELD; slot++) {
     const i = T.n - 5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3 + 3, m = slot % 2 ? 3.6 : -3.6;
     paint.add(i, 1, m - 1.7, 0.045, m + 1.7, 0.045, flat(LINE));
   }

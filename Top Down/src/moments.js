@@ -30,7 +30,7 @@ export class Spotter {
       if (by === me && e.car !== me) this.say('got', 9.8, flip ? `Flipped ${c.name}` : `${c.name}: gone`, more); else if (e.car === me && by >= 0 && by !== me) { this.grudge[by] = this.t; this.say('ouch', 6.5, flip ? `${race.cars[by].name} flipped you` : `${race.cars[by].name} got you`, more); }
       else if (e.car === me) this.say('ouch', 6.2, flip ? 'Upside down' : 'Off you go', more); else if (this.near(c) && this.rest('roll', 8)) this.say('crash', 5, flip ? `${c.name} rolls it` : `${c.name} is off`, more);
     }
-    if (e.type === 'boom' && e.car === me) { this.struck[me] = this.t; this.say('ouch', 7, 'In pieces'); }
+    if (e.type === 'boom' && e.car === me && e.why !== 'rocket') { this.struck[me] = this.t; this.say('ouch', 7, 'In pieces'); }
     if (e.type === 'train' || e.type === 'rock' || e.type === 'squash') { this.struck[e.car] = this.t; const flat = e.type === 'squash'; if (e.car === me) this.say('ouch', 7.8, flat ? 'Splat' : 'Never saw it coming'); else if (this.near(c)) this.say('crash', 6, flat ? `${c.name}: splat` : `${c.name} never saw it coming`); }
   }
   // c was hit at speed c.hit. c.by is the other car, or -1 for the scenery

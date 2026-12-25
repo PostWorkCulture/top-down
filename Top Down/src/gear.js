@@ -1,7 +1,7 @@
 // Pickups, rockets, shields and the boost arrows painted on the road. Pure logic, no drawing.
 //   Map data:  pickups: [{ u, lat }, { route, at, lat }]   one pickup each; lat is how far right of the middle
 //              boosts:  [{ u, lat }, { route, at, lat }]   arrows on one side of the road, so you have to aim
-import { spinOut } from './sim.js';
+import { burst, rerun, shielded } from './crash.js';
 import { spot } from './things.js';
 
 // Every pickup looks the same, and which of these you get is only decided as you take it.
@@ -11,7 +11,7 @@ export const GEAR = {
   back: 4.5, reach: 2.9, // seconds until a pickup returns, and how close counts
   pad: { half: 1.9, long: 4.6, boost: 0.95, kick: 6 },
   rocket: { speed: 68, life: 3.2, reach: 2.7, see: 130 },
-  shield: 9, turbo: 2, // seconds
+  shield: 10, turbo: 2.6, // seconds
 };
 
 export class Gear {
@@ -37,7 +37,7 @@ export class Gear {
     }
     for (const c of cars) {
       c.guard = Math.max(0, c.guard - dt); c.shield = Math.max(0, c.shield - dt); c.padT = Math.max(0, (c.padT || 0) - dt);
-      if (c.fire === 'turbo') { c.fire = null; c.boost = Math.max(c.boost, GEAR.turbo); }
+      if (c.fire === 'turbo') { c.fire = null; c.boost = Math.max(c.boost, GEAR.turbo); c.zoom = GEAR.turbo; play.emit('zoom', c, { car: c.id }); }
       if (c.fire === 'rocket') { c.fire = null; this.launch(c, cars); }
       if (c.fire === 'shield') { c.fire = null; c.shield = GEAR.shield; play.emit('shield', c, { car: c.id }); }
       if (c.popped) { c.popped = false; play.emit('pop-shield', c, { car: c.id }); }
@@ -81,10 +81,8 @@ export class Gear {
     this.rockets = this.rockets.filter((r) => !r.done);
   }
   bang(r, c) {
-    r.done = true; this.play.emit('bang', c, { car: c.id, by: r.owner }); if (!spinOut(c, 1, 2)) return;
-    c.vx *= 0.62; c.vz *= 0.62; c.hit = Math.max(c.hit, 9);
-    let ramp = false; for (let q = 0; q < 26; q++) if (this.T.gap[this.T.next(c.i, q)]) ramp = true;
-    if (!c.air && !ramp) { c.air = true; c.vy = 6; c.y += 0.1; }
+    r.done = true; this.play.emit('bang', c, { car: c.id, by: r.owner }); if (shielded(c)) return;
+    burst(c, c.i, rerun(this.T, c), 'rocket'); c.blown.by = r.owner; // to pieces, and back on the road a moment later
   }
 
   // Some computer drivers leave the racing line for a pickup or the arrows. Returns where to aim, or null.
@@ -97,7 +95,7 @@ export class Gear {
 
   // When a computer driver should use a boost, rocket or shield.
   wise(c, cars) {
-    if (c.item === 'turbo') { const { T } = this; for (let k = 0; k < 64; k += 8) { const i = T.next(c.i, k, c.route); if (T.gap[i] || T.speed[i] < 38) return false; } return Math.abs(c.steer) < 0.4; } // a clear straight
+    if (c.item === 'turbo') { const { T } = this; for (let k = 0; k < 88; k += 8) { const i = T.next(c.i, k, c.route); if (T.gap[i] || T.speed[i] < 38) return false; } return Math.abs(c.steer) < 0.4; } // a clear straight
     if (c.item === 'rocket') { const p = this.prey(c, cars, 85); return !!p && this.T.ahead(c.i, p.i) > 9 && !p.shield; }
     return this.rockets.some((r) => r.target === c) || c.itemT > 3 + (c.id % 4);
   }

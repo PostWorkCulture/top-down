@@ -56,7 +56,7 @@ for (const cup of CUPS) for (let n = 0; n < cup.races.length; n++) {
   assert.ok(!E.spec.reverse, `${name}: runs backwards`); for (const J of T.jumps) assert.ok(T.y[J.land] - T.y[J.lip] < 3.5, `${name}: the jump at ${T.u[J.lip].toFixed(0)} goes up ${(T.y[J.land] - T.y[J.lip]).toFixed(1)}`);
 
   // One lap with everybody in it, and the computer driving your car too
-  const race = new Race(T, { laps: 1, autopilot: true, level: E.level }), slot = race.order.indexOf(race.player); assert.equal(slot, Math.min(8, E.level.slot), `${name}: starts in the wrong place`);
+  const race = new Race(T, { laps: 1, autopilot: true, level: E.level, field: POINTS.length }), slot = race.order.indexOf(race.player); assert.equal(slot, Math.min(8, E.level.slot), `${name}: starts in the wrong place`);
   let t = 0; const falls = new Map(); while (t < 200 && race.cars.some((c) => !c.finished)) { race.update(1 / 60, {}); t += 1 / 60; for (const c of race.cars) { assert.ok(Number.isFinite(c.x + c.y + c.z + c.h), `${name}: ${c.name} is nowhere`); if (c.respawned) falls.set(c, (falls.get(c) || 0) + 1); c.respawned = c.hit = 0; } race.play.events.length = 0; }
   const stuck = race.cars.filter((c) => !c.finished); assert.equal(stuck.length, 0, `${name}: ${stuck.map((c) => `${c.name} is at ${(T.u[c.i] ?? -1).toFixed(1)}`).join(', ')} after ${t.toFixed(0)}s`);
   const worst = Math.max(0, ...falls.values()); assert.ok(worst < 9, `${name}: someone came off ${worst} times in a lap`); out.push(`${name}: lap ${Math.min(...race.cars.map((c) => c.finished)).toFixed(1)}s, most falls ${worst}`);

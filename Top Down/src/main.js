@@ -8,7 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Room } from './room.js';
 import { MAPS, byLevel, listed } from './maps/index.js';
 import { buildTrack } from './track.js';
-import { PACE, Race, setHelp } from './sim.js';
+import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture } from './noise.js';
 import { Fleet, STYLES, portraits, chunks } from './car.js';
 import { Wake } from './wake.js';
@@ -107,12 +107,12 @@ async function boot() {
   const land = await build({ T: base, map, noise, uniforms, quality: QUALITY, touch });
   scene.add(...land.parts);
   await next();
-  const race = new Race(T, { autopilot: true, crowd: QUALITY.crowd, laps: CUP?.laps, level: CUP?.level }), { play } = race;
+  const race = new Race(T, { autopilot: true, field: CUP ? DRIVERS.length : FIELD, crowd: QUALITY.crowd, laps: CUP?.laps, level: CUP?.level }), { play } = race;
   play.settle(land.height, land.stand); scene.add(...land.dress(play));
 
   race.count = 0;
   const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = STYLES[pick] ? pick : 0;
-  const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 8); }; mix(); race.dress(); // which cars the others bring: new every race, but the same all through a cup
+  const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
   const fleet = new Fleet(race.cars, room.make(scene, L0, base, MAP.id)); scene.add(fleet.root); // the cars mirror the track's own room (room.js)
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
   wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
@@ -284,9 +284,10 @@ async function boot() {
       if (e.type === 'shield') { burst('shield', e, 16, 6, 1); sound.one('shield', 0.5 * k, (e.x - focus.x) / 40); }
       if (e.type === 'pop-shield') { burst('shield', e, 30, 13, 2); sound.one('block', 0.6 * k, (e.x - focus.x) / 40); if (mine) buzz(30); }
       const pan = (e.x - focus.x) / 40;
-      if (e.type === 'oil') sound.oil(k, pan);
+      if (e.type === 'oil') { sound.oil(k, pan); burst('oil', e, 18, 8, 2); }
+      if (e.type === 'zoom') { burst('flame', e, 26, 12, 2); burst('turbo', e, 20, 10, 2); if (mine) { shake = Math.max(shake, 0.5); buzz(40); } }
       if (e.type === 'spin') if (mine) { shake = Math.max(shake, 0.6); buzz(60); }
-      if (e.type === 'shock') { playView.wave(e); burst('smoke', e, 22, 26); sound.shock(k, pan); shake = Math.max(shake, 1.5 - d / 40); if (mine) buzz(80); }
+      if (e.type === 'shock') { playView.wave(e, 28); playView.wave(e, 20, 0.12); burst('smoke', e, 30, 32); burst('shock', e, 40, 24, 3); sound.shock(k, pan); shake = Math.max(shake, 1.5 - d / 40); if (mine) buzz(80); }
       if (e.type === 'startle') sound.animal(e.kind, k * 0.7 + 0.2 * (state === 'race'), pan);
       if (e.type === 'smash') { things.smash(e); sound.smash(e.kind, k, pan); if (e.kind === 'hay' || e.kind === 'castle') burst('sand', e, 12, 5, 2); else if (e.kind === 'snowman') burst('snow', e, 14, 5, 2); else if (e.kind === 'cubes') burst('chalk', e, 14, 6, 2); else if (e.kind === 'coins') burst('spark', e, 10, 8, 3); else if (map.bits?.[e.kind]) burst(map.bits[e.kind], e, 12, 6, 2); else if (T.dry) burst('crumb', e, e.kind === 'toast' ? 14 : 6, 5, 2); else if (e.kind !== 'cone' && e.kind !== 'tyres') burst('dirt', e, 4, 3, 1); if (mine) { shake = Math.max(shake, e.kind === 'cone' ? 0.1 : 0.35); buzz(20); } }
       if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
@@ -326,6 +327,7 @@ async function boot() {
       fleet.update(i, c, dt);
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
       if (near) carEffects(c, fx, skids, dt);
+      if (near && c.zoom > 0 && c.boost > 0) for (const s of [-0.7, 0.7]) if (Math.random() < dt * 60) fx.emit('flame', c.x - Math.cos(c.h) * 2.9 - Math.sin(c.h) * s, c.y + 0.6, c.z - Math.sin(c.h) * 2.9 + Math.cos(c.h) * s, c.vx * 0.45, 0.5, c.vz * 0.45, 1.5); // a long flame from each exhaust
       if (near && !c.air && (c.flipT > 0 || (c.daze > 0.2 && c.speed > 12)) && Math.random() < dt * 70) fx.emit('spark', c.x, c.y + 0.4, c.z, c.vx * 0.4, 2, c.vz * 0.4); // metal on the road
       if (c === p && state === 'race') {
         if (c.hit > 4) { shake = Math.min(1.4, c.hit * 0.06); sound.hit(c.hit); buzz(Math.min(60, c.hit * 3)); }

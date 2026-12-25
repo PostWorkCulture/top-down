@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DRIVERS } from './sim.js';
+import { PLAY } from './play.js';
 import { GearView } from './gear-view.js';
 import { ADDS } from './light.js';
 
@@ -24,7 +25,7 @@ export class PlayView {
     this.gear = new GearView(play.gear, uniforms); this.root.add(this.gear.root);
 
     // Oil: a wobbly glossy blot with a rainbow sheen
-    const blot = new THREE.PlaneGeometry(6.4, 6.4).rotateX(-Math.PI / 2);
+    const blot = new THREE.PlaneGeometry(9.2, 9.2).rotateX(-Math.PI / 2);
     this.slicks = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(blot, new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7,
@@ -42,7 +43,7 @@ export class PlayView {
 
     // Shockwave rings
     const flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    this.waves = Array.from({ length: 4 }, () => {
+    this.waves = Array.from({ length: 6 }, () => {
       const m = new THREE.Mesh(flat, new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, depthTest: false, ...ADDS, uniforms: { uT: { value: 0 } },
         vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -77,9 +78,10 @@ export class PlayView {
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.v = new THREE.Vector3(); this.o = new THREE.Vector3(); this.sc = new THREE.Vector3();
   }
 
-  wave(e) {
+  // size: how far it reaches. wait: seconds before it sets off
+  wave(e, size = 19, wait = 0) {
     const w = this.waves.reduce((a, b) => (b.userData.t > a.userData.t ? b : a));
-    w.position.set(e.x, e.y + 0.4, e.z); w.userData.t = 0; w.visible = true;
+    w.position.set(e.x, e.y + 0.4, e.z); w.scale.setScalar(size); w.userData.t = -wait; w.material.uniforms.uT.value = 1; w.visible = true;
   }
 
   update(dt, focus) {
@@ -89,9 +91,9 @@ export class PlayView {
       const s = this.play.slicks[k]; m.visible = !!s; if (!s) return;
       const i = s.i, u = m.material.uniforms;
       m.position.set(s.x, s.y + 0.09, s.z); m.rotation.order = 'YZX'; m.rotation.set(-Math.atan(T.wild[i] ? 0 : T.lean[i]), -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]));
-      u.uSeed.value = (s.id * 0.37) % 1; u.uFade.value = Math.min(1, s.age * 5, (26 - s.age) * 0.7) * (1 - s.hits * 0.17);
+      u.uSeed.value = (s.id * 0.37) % 1; u.uFade.value = Math.min(1, s.age * 5, (PLAY.slickLife - s.age) * 0.7) * (1 - s.hits * 0.09);
     });
-    for (const w of this.waves) if (w.visible) { w.userData.t += dt; const k = w.userData.t / 0.5; w.material.uniforms.uT.value = 1 - (1 - Math.min(1, k)) ** 2; w.visible = k < 1; }
+    for (const w of this.waves) if (w.visible) { w.userData.t += dt; if (w.userData.t < 0) continue; const k = w.userData.t / 0.5; w.material.uniforms.uT.value = 1 - (1 - Math.min(1, k)) ** 2; w.visible = k < 1; }
 
     if (!this.people.length) return;
     const { m, q, e, v, o, sc } = this;

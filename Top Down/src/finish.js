@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './noise.js';
-import { shape, join, rbox, ball, rod, pill, picture, kitMaterial } from './shapes.js';
+import { shape, join, rbox, ball, rod, pill, picture, kitMaterial, sign as twoFaced, lastLap } from './shapes.js';
 
 const STAND = { from: -22, to: 30, front: 18.5, tiers: 5, deep: 1.9, rise: 1.1, base: 1.4 };
 const BACK = STAND.front + STAND.tiers * STAND.deep, LINE = 3;
@@ -123,10 +123,10 @@ export class Finish {
     for (const d of [-1, 1]) s.push(shape(rbox(1.7, 16, 1.7, 0.15), { c: 0x26282f, r: 0.5 }, d * 12.4, 2.4, 0), shape(rbox(2.1, 0.4, 2.1, 0.12), { c: WHITE, r: 0.5 }, d * 12.4, 10.5, 0), shape(rbox(2.1, 0.9, 2.1, 0.12), { c: STONE, r: 0.7 }, d * 12.4, 0.3, 0));
     for (const y of [8.7, 10.1]) for (const z of [-1, -0.3]) s.push(shape(rod(0.12, 23.4), steel, 0, y, z, 0, 0, Math.PI / 2));
     g.add(this.mesh(join(s)));
-    const board = picture(2048, 224, (x, w, h) => {
+    const board = this.words = twoFaced(2048, 224, 'START', (x, w, h, words) => {
       x.fillStyle = '#1b1c20'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9e6de';
       for (let a = 0; a < 37; a++) for (let b = 0; b < 4; b++) if ((a + b) % 2 && (a < 2 || a > 34)) x.fillRect(a * 56, b * 56, 56, 56);
-      x.font = 'italic 700 176px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('START', 380, h / 2 + 9); x.fillText('FINISH', 1668, h / 2 + 9);
+      x.font = 'italic 700 176px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(words, 380, h / 2 + 9); x.fillText(words, 1668, h / 2 + 9);
     });
     // The sign and lights lean back so they read from above
     const face = new THREE.MeshStandardMaterial({ map: board, roughness: 0.6, envMapIntensity: 0.3 }), dark = new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.5 }), head = new THREE.Group(); head.position.set(0, 9.6, 0.7); head.rotation.x = -0.6; g.add(head);
@@ -167,7 +167,7 @@ export class Finish {
   }
 
   update(dt, { race, focus, fx }) {
-    const { T } = this, home = at(T, LINE, 0), near = Math.hypot(focus.x - home.x, focus.z - home.z) < 105, p = race.player; this.light(race);
+    const { T } = this, home = at(T, LINE, 0), near = Math.hypot(focus.x - home.x, focus.z - home.z) < 105, p = race.player; this.light(race); this.words.last(lastLap(race));
     if (race.over && !this.over) { this.party = 5; this.sky = 8; this.poppers.forEach((P, n) => { P.wait = 0.15 + n * 0.25; P.pour = 0; }); }
     if (!race.over) this.party = this.sky = 0; this.over = race.over;
     this.party = Math.max(0, this.party - dt); this.sky = Math.max(0, this.sky - dt);

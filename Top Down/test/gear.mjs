@@ -31,7 +31,7 @@ for (const m of MAPS.filter((q) => q.data)) {
       const r = fresh(), [p, a] = r.cars, i = sampleClear(T); r.cars.slice(2).forEach((c, k) => place(T, c, T.next(i, 600 + k * 30), 0)); place(T, p, i, 0, 20); place(T, a, T.next(i, 40), 3, 20); a.shield = guarded ? 9 : 0; p.fire = 'rocket'; let hit = 0, saved = 0;
       for (let k = 0; k < 120 * 3 && !hit; k++) { a.x += a.vx * dt; a.z += a.vz * dt; r.play.update(dt, r); for (const e of r.play.events.splice(0)) if (e.type === 'bang' && e.car === a.id) hit = k; }
       r.play.update(dt, r); for (const e of r.play.events) if (e.type === 'pop-shield') saved = 1;
-      assert(hit, `${m.id}: rocket should hit`); assert.equal(a.spin > 0, !guarded, 'only an unshielded car spins'); assert.equal(saved, guarded ? 1 : 0); assert.equal(a.shield, 0); assert.equal(r.play.gear.rockets.length, 0);
+      assert(hit, `${m.id}: rocket should hit`); assert.equal(a.boom > 0, !guarded, 'only an unshielded car blows up'); if (!guarded) assert.equal(a.lastBlown.by, p.id); assert.equal(saved, guarded ? 1 : 0); assert.equal(a.shield, 0); assert.equal(r.play.gear.rockets.length, 0);
     }
   }
   { // a shield takes one hit, then you are open again

@@ -18,7 +18,7 @@ const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['st
 const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
 const FLAGS = ['air', 'fell', 'over', 'lost'], GROUND = Object.keys(SURF);
 // Things that happen to a car and are passed on by whoever drives it
-const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'boom', 'rocket', 'oil', 'shock']), WRECK = { flip: 'flipped', breach: 'broke', boom: 'blown' };
+const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'boom', 'rocket', 'oil', 'shock', 'zoom']), WRECK = { flip: 'flipped', breach: 'broke', boom: 'blown' };
 const num = (v, a, b, or = null) => (Number.isFinite(v) && v >= a && v <= b ? v : or), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
 
 export class Duel {
@@ -61,7 +61,7 @@ export class Duel {
   write(c) {
     const { T } = this.race, q = this.at[c.id], p = q?.p; if (!p) return; const flew = q.up;
     c.x = q.x; c.y = q.y; c.z = q.z; c.h = q.h; c.vx = q.vx; c.vy = q.vy; c.vz = q.vz; c.yaw = p.yaw; c.twist = p.twist; for (const k of EASE) c[k] = q[k]; for (const k of DOWN) c[k] = Math.max(0, p[k] - q.age); for (const k of KEEP) c[k] = p[k]; for (const k of FLAGS) c[k] = p[k];
-    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; c.sunk = null; c.fire = null;
+    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; c.sunk = null; c.fire = null; if (!(c.boost > 0)) c.zoom = 0;
     const a = Math.cos(c.h), b = Math.sin(c.h); c.speed = c.vx * a + c.vz * b; c.slip = c.air ? 0 : c.vz * a - c.vx * b; c.whirl = c.spin > 0 ? (c.spin / c.spinT) * c.turns * TAU : 0; c.roll = rolled(c); if (q.late > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); // no news: you can drive through it
     q.up = c.air; if (flew && !c.air) c.landed = Math.max(c.landed, -c.vy); if (!c.air && !c.out && c.i < T.n && T.clear[c.i]) c.safe = c.i;
   }
@@ -117,8 +117,8 @@ export class Duel {
       else if (m.e === 'spin') { const s = play.slicks.find((q) => q.id === m.n); if (s) s.hits++; play.emit('spin', c, { car: c.id, by }); }
       else if (m.e === 'oil') { const i = whole(m.i, 0, T.total - 1); if (i !== null && [m.x, m.y, m.z, m.lat, m.n].every((v) => num(v, -5000, 5000) !== null)) { const s = { id: m.n, owner: c.id, x: m.x, y: m.y, z: m.z, i, lat: m.lat, age: 0, hits: 0 }; play.slicks.push(s); play.emit('oil', s, { car: c.id }); } }
       else if (m.e === 'shock') play.blast(c, race.cars); else if (m.e === 'rocket') play.gear.launch(c, race.cars, this.car(m.to) || null);
-      else if (WRECK[m.e]) race.wreck(c, m.e, { by, i: whole(m.i, 0, T.total - 1) ?? c.i, side: Math.sign(num(m.side, -1, 1, 1)) || 1, kind: ['wall', 'fence', 'tyres'].includes(m.kind) ? m.kind : undefined, v: num(m.v, 0, 200, 0), vx: num(m.vx, -200, 200, 0), vz: num(m.vz, -200, 200, 0), why: 'missed' });
-      else play.emit(m.e, c, { car: c.id });
+      else if (WRECK[m.e]) race.wreck(c, m.e, { by, i: whole(m.i, 0, T.total - 1) ?? c.i, side: Math.sign(num(m.side, -1, 1, 1)) || 1, kind: ['wall', 'fence', 'tyres'].includes(m.kind) ? m.kind : undefined, v: num(m.v, 0, 200, 0), vx: num(m.vx, -200, 200, 0), vz: num(m.vz, -200, 200, 0), why: m.why === 'rocket' ? 'rocket' : 'missed' });
+      else { if (m.e === 'zoom') c.zoom = 1; play.emit(m.e, c, { car: c.id }); }
     } finally { this.inbound = false; }
   }
 }

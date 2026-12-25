@@ -37,7 +37,7 @@ export const MAPS = {
   breakfast: livery('#e2a93c', '#a3301e', INK, '#cb922a', ['#a3301e', ENAMEL, NAVY], { line: 'Through the loaf, under the paper, off the table.' }),
   golf: livery('#d6838f', ENAMEL, INK, '#c06f7c', [GREEN, ENAMEL, GOLD], { line: 'Mind the windmill. It minds you.' }),
   sushi: livery('#8c1d27', '#ebc577', ENAMEL, '#73151e', ['#ebc577', ENAMEL, INK], { line: 'The road is moving. So is dinner.' }),
-  music: livery('#5c2769', ENAMEL, ENAMEL, '#4a1d55', [GOLD, ENAMEL, '#d0578b'], { line: 'The track is an instrument, and nine cars are playing it.' }),
+  music: livery('#5c2769', ENAMEL, ENAMEL, '#4a1d55', [GOLD, ENAMEL, '#d0578b'], { line: 'The track is an instrument, and six cars are playing it.' }),
   workbench: livery('#d0732f', ENAMEL, INK, '#b86126', [NAVY, ENAMEL, GOLD], { line: 'Everything in Dad’s garage is switched on.' }),
   pool: livery('#1c6446', ENAMEL, ENAMEL, '#165239', [GOLD, ENAMEL, RED], { line: 'Fifteen balls that never land in the same place twice.' }),
   desk: livery('#6f9fc2', ENAMEL, INK, '#5b8bb0', [NAVY, ENAMEL, GOLD], { line: 'Two desks, one gap.' }),

@@ -38,7 +38,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
   const paper = G.newspaper(T, map.roofs[0]), low = (Q) => Q.y < -2, bits = G.solidStickers(T.solids);
   add(join(G.fruitBowl(T, bowl))); add(join(G.dinnerPlate(T, plate), G.leftovers(plate))); add(join(G.cerealBowl(milk))); const loaf = G.loaf(T, map.roofs[1]); add(join(loaf.bread)); add(join(loaf.board));
   add(join(G.solids(T.solids.filter((Q) => !low(Q))))); add(join(G.solids(T.solids.filter(low))));
-  add(join(G.bench(deck.box, deck.y, FLOOR), G.bookPiles(T, FLOOR, map.table))); group.add(paper.group, party.root, G.stickers([...bits, ...party.signs]));
+  add(join(G.bench(deck.box, deck.y, FLOOR), G.bookPiles(T, FLOOR, map.table))); group.add(paper.group, party.root, G.stickers(bits));
   for (const [x, z, turn] of [[346, -12, 0], [-338, 34, Math.PI]]) { const m = add(join(put(X.chair(), x, -52, z, turn))); m.castShadow = false; }
 
   const stage = lite({ T, group, kit, seed: 31 }), PAN = { c: 0xe2a552, r: 0.75, g: 'crumb' }, CAKE = { c: 0xb8692a, r: 0.7, g: 'crumb' }, CHROME = { c: 0xd2d8de, m: 0.95, r: 0.14 }, pancake = (rr, y = 0) => [S(lathe([[0, 0], [rr - 0.7, 0], [rr, 0.45], [rr - 0.1, 0.8], [rr - 0.8, 1.05], [0, 1.1]], 44), PAN, 0, y, 0), S(rod(rr - 1.3, 0.08, rr - 1.3, 40), CAKE, 0, y + 1.1, 0)];

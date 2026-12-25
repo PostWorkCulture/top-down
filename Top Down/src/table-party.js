@@ -1,6 +1,7 @@
 // Start lights and the celebration at the line, for any map on a table. A scene
 // extends this and fills in its own props: lamps, flags, bottles, poppers, spark.
 import * as THREE from 'three';
+import { lastLap } from './shapes.js';
 
 export class TableParty {
   constructor(T, uniforms, line = 3) {
@@ -14,7 +15,7 @@ export class TableParty {
     const q = new THREE.Color(); for (let i = 0; i < 3; i++) this.lamps.setColorAt(i, key === 'go' ? q.setRGB(0, 0.8, 0.06) : typeof key === 'number' && i < key ? q.setRGB(1.5, 0.01, 0.01) : key === 'off' ? q.setRGB(...this.idle) : q.setRGB(...this.dark)); this.lamps.instanceColor.needsUpdate = true;
   }
   update(dt, { race, focus, fx }) {
-    const { home } = this, { T } = race, p = race.player, R = (a, b) => a + Math.random() * (b - a); this.light(race);
+    const { home } = this, { T } = race, p = race.player, R = (a, b) => a + Math.random() * (b - a); this.light(race); this.words?.last(lastLap(race)); // words: the sign, see sign() in shapes.js
     if (race.over && !this.over) { this.party = 5; this.sky = 8; this.bottles.forEach((B, n) => { B.wait = 0.2 + n * 0.4; B.pour = 0; }); } if (!race.over) this.party = this.sky = 0; this.over = race.over;
     this.party = Math.max(0, this.party - dt); this.sky = Math.max(0, this.sky - dt);
     // Calm until your last run to the line, then it builds

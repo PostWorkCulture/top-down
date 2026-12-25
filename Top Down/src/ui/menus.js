@@ -14,6 +14,7 @@ import { JOBS, chosen, bind, resetKeys, changed, keyName, keyOf } from '../keys.
 import { order } from '../layouts.js';
 import { ON as CUPS_ON, CUPS, POINTS, PASS, event, load, save, isOpen, current, standings, overall, finish as finishRace, nextCup, waiting } from '../tournament.js';
 import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, clock } from './theme.js';
+import { verdict, missedIt } from './sayings.js';
 import { STATS, RATINGS } from '../stats.js';
 import { LEVELS, levelOf, byLevel, listed } from '../maps/index.js';
 import { PICTURES } from './pictures.js';
@@ -31,7 +32,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DOES = { turbo: 'Flat out for a couple of seconds', oil: 'Dropped behind you. Whoever hits it spins', shock: 'Blows away everyone nearby', rocket: 'Chases the next car up the road', shield: 'Blocks one hit' };
 
-const VERDICT = ['Winner', 'So close', 'On the podium', 'Nearly there', 'Solid effort', 'Middle of the pack', 'Plenty in the tank', 'Rough one', 'Someone had to be last'];
 
 export class Menus {
   // o: { renderer, env, noise, race, map, maps, styles, pics, sound, begin, resume, home, pickCar, pickMap, pickCup,
@@ -371,7 +371,7 @@ export class Menus {
   finish(race, best, record) {
     if (race.trial) return this.tried(race.trial);
     const pals = race.duel, p = race.player, at = race.order.indexOf(p), { bowled, animals, smashed, wrecked } = p, some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-    const beat_ = pals && at < race.order.indexOf(race.cars[1]); $('result-title').textContent = !pals || at === 0 ? VERDICT[at] : beat_ ? 'You beat your friend' : 'Your friend beat you';
+    const beat_ = pals && at < race.order.indexOf(race.cars[1]); $('result-title').textContent = !pals || at === 0 ? verdict(at) : beat_ ? 'You beat your friend' : 'Your friend beat you';
     this.board = { theme: carTheme(this.style), text: ORD[at], style: this.race.pick, party: at === 0 }; this.sealed = false; $('results').classList.remove('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; this.wire('result-main', !this.cup ? 'Race again' : 'Leaderboard', 'do', 'again'); $('result-main').disabled = false; this.third(!this.cup && (!pals || (!!this.friend.room?.host && !pals.alone)));
     this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.long = this.cup || pals ? 0 : oddLaps(this.map.data.laps); this.before = loadFor(this.course, this.long, this.wasBest); this.counts = !race.autopilot; if (this.counts && !this.cup && !pals) placed(this.map.id, rules.rivals, at + 1); this.settle();
@@ -391,7 +391,7 @@ export class Menus {
   // The end of a time trial. Beat the time and the next track is waiting; if not, another try is.
   tried({ goes, target, set, won }) {
     const best = goes.reduce((a, b) => (b.t < a.t ? b : a)), off = Math.max(0.01, Math.abs(best.by)).toFixed(2), n = this.playable.length, row = (at, name, t, by, me) => `<tr class="${me ? 'me' : ''}"><td>${at}</td><th scope="row">${name}</th><td>${clock(t)}</td><td>${by === null ? '' : `${by < 0 ? '-' : '+'}${Math.abs(by).toFixed(2)}`}</td></tr>`;
-    $('result-title').textContent = won ? 'You beat it' : best.by < 1 ? 'So close' : 'Not this time'; $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
+    $('result-title').textContent = won ? 'You beat it' : missedIt(); $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = 'Gap'; this.rows = ''; $('result-rows').innerHTML = (set === null ? '' : row('', 'Lap to set the time', set, null)) + goes.map((g, i) => row(i + 1, ['First go', 'Second go'][i] || `Go ${i + 1}`, g.t, g.by, g === best)).join('');
     $('result-records').innerHTML = `<tr><td></td><th scope="row">${won ? 'New time to beat' : 'Time to beat'}</th><td><span class="${won ? 'new' : ''}">${clock(won ? best.t : target)}</span></td><td></td></tr>`;
     if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.third(true, 'Go again', 'do', 'again'); beaten(this.map.id); } else { this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.wire('result-main', 'Try again', 'do', 'again'); this.third(true); }

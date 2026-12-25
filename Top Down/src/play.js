@@ -4,10 +4,11 @@ import { locate } from './track.js';
 import { TUNE, spinOut } from './sim.js';
 import { Things, spot } from './things.js';
 import { Gear } from './gear.js';
+import { rollOver } from './crash.js';
 
 export const PLAY = {
-  slickLife: 26, slickReach: 2.5, slickHits: 3, slickMax: 14,
-  blast: 17, blastPush: 17, // shockwave radius and shove
+  slickLife: 30, slickReach: 3.6, slickHits: 5, slickMax: 14,
+  blast: 25, blastPush: 24, blastRoll: 9, // shockwave radius and shove, and how near it rolls a car right over
   drag: 0.975, // speed kept for each spectator you hit
 };
 const CROWD = 0.4; // small groups, so the road stays the thing you look at
@@ -89,7 +90,7 @@ export class Play {
     for (const s of this.slicks) {
       s.age += dt;
       for (const c of cars) if (!c.far && !c.air && !c.spin && !c.invuln && !(c.id === s.owner && s.age < 1.5) && s.hits < PLAY.slickHits && Math.hypot(c.x - s.x, c.z - s.z) < PLAY.slickReach && Math.abs(c.y - s.y) < 2 && c.speed > 6) {
-        s.hits++; if (spinOut(c, 1.1, 2)) this.emit('spin', c, { car: c.id, by: s.owner, slick: s.id });
+        s.hits++; if (spinOut(c, 1.5, 3)) this.emit('spin', c, { car: c.id, by: s.owner, slick: s.id });
       }
     }
     this.slicks = this.slicks.filter((s) => s.age < PLAY.slickLife && s.hits < PLAY.slickHits);
@@ -109,7 +110,7 @@ export class Play {
     c.itemT += dt;
     if (c.itemT < c.eager) return;
     const T = this.T, fair = c.item === 'turbo' || c.item === 'rocket' || c.item === 'shield' ? this.gear.wise(c, cars) : c.item === 'shock'
-      ? cars.some((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 9 && Math.abs(o.y - c.y) < 3)
+      ? cars.some((o) => o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 14 && Math.abs(o.y - c.y) < 3)
       : cars.some((o) => { const b = T.ahead(o.i, c.i); return o !== c && b > 5 && b < 24 && Math.abs(o.lat - c.lat) < 3.5; });
     if (fair || c.itemT > 11) { c.fire = c.item; c.item = null; }
   }
@@ -128,12 +129,13 @@ export class Play {
       const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
       if (o === c || d > PLAY.blast || Math.abs(o.y - c.y) > 4 || o.invuln || o.out) continue;
       const k = 1 - (d / PLAY.blast) * 0.6, l = d || 1;
-      if (!spinOut(o, 0.6, 1)) continue; // saved by a shield
+      if (!spinOut(o, 0.9, 1)) continue; // saved by a shield
       this.emit('blasted', o, { car: o.id, by: c.id });
       o.vx += (dx / l) * PLAY.blastPush * k; o.vz += (dz / l) * PLAY.blastPush * k; o.hit = Math.max(o.hit, 9 * k);
       // Hop, unless a jump is coming up: losing the ramp would be too cruel.
       let ramp = false; for (let q = 0; q < 26; q++) if (T.gap[T.next(o.i, q)]) ramp = true;
-      if (!o.air && !ramp) { o.air = true; o.vy = 6.5 * k; o.y += 0.1; }
+      if (!o.air && !ramp && d < PLAY.blastRoll) rollOver(o, Math.sign(-dx * Math.sin(o.h) + dz * Math.cos(o.h)) || 1, 16, c.id);
+      else if (!o.air && !ramp) { o.air = true; o.vy = 6.5 * k; o.y += 0.1; }
     }
     for (const G of this.groups) if (Math.hypot(G.x - c.x, G.z - c.z) < 40) for (const p of G.people) {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1;

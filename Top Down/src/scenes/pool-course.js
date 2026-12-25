@@ -6,7 +6,7 @@ import { R } from '../balls.js';
 import { along, arch, vault } from '../arches.js';
 import { TableParty } from '../table-party.js';
 import { tunnel } from '../stage-kit.js';
-import { shape as S, join, put, picture, range, grid, rbox, ball, rod, ring, pill, lathe, tube, TAU, HALF } from '../shapes.js';
+import { shape as S, join, put, picture, sign as twoFaced, range, grid, rbox, ball, rod, ring, pill, lathe, tube, TAU, HALF } from '../shapes.js';
 import { MAHOGANY, BRASS, LEATHER, PEARL, outward } from './pool-table.js';
 import { chalk, cueRest } from './pool-things.js';
 import { GLOW } from '../light.js';
@@ -107,7 +107,7 @@ export class PoolParty extends TableParty {
     const [bx, bz] = at(-3, 23), BIG = 0.78, face = new THREE.Matrix4().compose(new THREE.Vector3(bx, 10.6, bz), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.62, 0, 0)), new THREE.Vector3(BIG, BIG, BIG)), flat = [S(rbox(25, 11.4, 1.3, 0.9, 4), MAHOGANY, 0, -0.9, 0), S(rbox(25.8, 0.7, 1.7, 0.3, 2), BRASS, 0, 4.8, 0), S(rbox(25.8, 0.7, 1.7, 0.3, 2), BRASS, 0, -6.6, 0)];
     for (const k of [-1, 0, 1]) flat.push(S(lathe([[1.5, 0], [2.6, 0.2], [3.5, 1.1], [3.95, 2.4], [3.8, 2.4], [3.3, 1.3], [2.4, 0.6], [0, 0.5]], 40).rotateX(HALF), { c: (x, y, z) => (z > 0.55 && Math.hypot(x, y) < 3.35 + z * 0.23 && z < 2.3 && Math.hypot(x, y) < 3.75 ? 0xf4f0dc : 0x0f8a50), r: 0.12 }, k * 8, 1, 0.6), S(ring(3.9, 0.22, 40, 8), BRASS, k * 8, 1, 3));
     fixed.push(...flat.map((g) => g.applyMatrix4(face))); for (const s of [-1, 1]) fixed.push(...put(cueRest(15), bx + s * 7.6, Y, bz - 2, 0, 0.86)); this.spots.push({ x: bx, z: bz - 1, w: 24, d: 9 });
-    const sign = picture(1024, 150, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7c3018'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#17171a'; g.textAlign = 'center'; g.textBaseline = 'middle'; font(g, 104); g.fillText('Your break', w / 2, h / 2 + 8); for (const x of [150, 874]) { g.fillStyle = '#17171a'; g.beginPath(); g.arc(x, h / 2, 44, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, h / 2, 23, 0, 7); g.fill(); g.fillStyle = '#17171a'; font(g, 40, '700'); g.fillText('8', x, h / 2 + 3); } });
+    const sign = this.words = twoFaced(1024, 150, 'Your break', (g, w, h, words) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7c3018'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#17171a'; g.textAlign = 'center'; g.textBaseline = 'middle'; font(g, 104); g.fillText(words, w / 2, h / 2 + 8); for (const x of [150, 874]) { g.fillStyle = '#17171a'; g.beginPath(); g.arc(x, h / 2, 44, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, h / 2, 23, 0, 7); g.fill(); g.fillStyle = '#17171a'; font(g, 40, '700'); g.fillText('8', x, h / 2 + 3); } });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(23, 3.3), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6, envMapIntensity: 0.4 })); plate.applyMatrix4(face.clone().multiply(new THREE.Matrix4().makeTranslation(0, -4.5, 0.72))); this.root.add(plate);
     this.lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(1.75, 28, 18), new THREE.MeshBasicMaterial(), 3); const m4 = new THREE.Matrix4(); for (let k = 0; k < 3; k++) { this.lamps.setMatrixAt(k, m4.copy(face).multiply(new THREE.Matrix4().makeTranslation((k - 1) * 8, 1, 1.9))); this.lamps.setColorAt(k, new THREE.Color(0xffd080)); } this.root.add(this.lamps);
 

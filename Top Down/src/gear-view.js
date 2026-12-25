@@ -72,7 +72,7 @@ export class GearView {
     // Rockets
     const shell = (g) => { g.deleteAttribute('uv'); return g; }, fin = (a) => shell(new THREE.BoxGeometry(0.75, 0.85, 0.12).translate(-1, 0.5, 0).rotateX(a));
     const body = mergeGeometries([shell(new THREE.CylinderGeometry(0.46, 0.4, 1.9, 18).rotateZ(-Math.PI / 2))]), tips = mergeGeometries([shell(new THREE.ConeGeometry(0.47, 0.95, 18).rotateZ(-Math.PI / 2).translate(1.42, 0, 0)), ...[0, 2.094, 4.189].map(fin)]);
-    this.rockets = Array.from({ length: 5 }, () => { const g = new THREE.Group(), a = new THREE.Mesh(body, white), b = new THREE.Mesh(tips, red); a.castShadow = b.castShadow = true; g.add(a, b); g.scale.setScalar(1.15); g.visible = false; g.rotation.order = 'YXZ'; this.root.add(g); return g; });
+    this.rockets = Array.from({ length: 5 }, () => { const g = new THREE.Group(), a = new THREE.Mesh(body, white), b = new THREE.Mesh(tips, red); a.castShadow = b.castShadow = true; g.add(a, b); g.scale.setScalar(1.6); g.visible = false; g.rotation.order = 'YXZ'; this.root.add(g); return g; });
 
     // Shields: a glassy bubble, brightest round its edge
     const ball = new THREE.SphereGeometry(1, 32, 20);
@@ -81,7 +81,7 @@ export class GearView {
         transparent: true, depthWrite: false, ...ADDS, uniforms: { uTime: uniforms.uTime, uK: { value: 0 } },
         vertexShader: 'varying vec3 vN, vV, vP; void main(){ vP = position; vec4 m = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
         fragmentShader: `uniform float uTime, uK; varying vec3 vN, vV, vP; void main(){ float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2), sweep = smoothstep(.12, 0., abs(vP.y - 1.3 + fract(uTime * .45) * 2.8));
-          gl_FragColor = vec4(vec3(.1,1.1,.45) * (f * 1.5 + .03 + sweep * .25) * uK, 1.); }`,
+          gl_FragColor = vec4(vec3(.1,1.1,.45) * (f * 2.3 + .05 + sweep * .5) * uK, 1.); }`,
       })); m.visible = false; m.renderOrder = 4; m.scale.set(3.7, 2.5, 2.7); this.root.add(m); return m;
     });
   }

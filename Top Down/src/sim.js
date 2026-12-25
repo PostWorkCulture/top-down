@@ -13,12 +13,15 @@ import { hop, sweet, SMOOTH, HARD } from './bmx.js';
 // hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
 export const PACE = 1.3;
 export const TUNE = {
-  maxSpeed: 42, engine: 36, straight: 9, rival: 0.4, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
+  maxSpeed: 42, engine: 36, straight: 9, rival: 0.8, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
   gravity: GRAVITY, climb: 0.45, camber: 2.2, // climb: how much of it you feel on a hill. camber: and on road that leans to one side
   turn: 1.85, driftTurn: 0.8, grip: 8, driftGrip: 4.6,
-  boostSpeed: 8, boostPush: 26,
+  boostSpeed: 8, boostPush: 26, zoom: 1.35, // zoom: how much stronger a boost from a pickup is
 };
-export const AI = { base: 8, look: 0.5, mix: 0.35, gain: 1.3 };
+export const AI = { base: 8, look: 0.5, mix: 0.35, gain: 1.3, ease: 0.98, open: 40, care: 0.95 }; // ease: how far the rivals hold back. Raise it for a harder game. open and care: as fast as they dare on open ground, where there are things to hit, and how much they ease off there
+// A little help for whoever is a long way behind. Distances are along the road, and a car covers about 50 a second.
+// It starts at `from` and is all there at `full`, so it is gone again before anybody has caught up and never wins a race.
+export const CATCH = { from: 90, full: 420, rivals: 0.09, wait: 0.05, you: 0.05 }; // rivals: how much faster they go when you are far ahead. wait: slower when you are far behind. you: your extra top speed on a straight when the next car is far ahead
 export const SURF = {
   tarmac: { grip: 1, speed: 1 },
   dirt: { grip: 0.8, speed: 0.94 },
@@ -62,21 +65,26 @@ export const DRIVERS = [
 export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7];
 // Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
 export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd];
-const EASE = 0.91; // how far the rivals hold back. Raise it for a harder game
-const SKILL = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88].map((s, k) => (k ? s * EASE : s));
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const FIELD = 6; // cars in a race, yours included
+const skillOf = (k) => (k ? (1 - 0.015 * k) * AI.ease : 1); // the quickest rival is 1
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (gap) => clamp((gap - CATCH.from) / (CATCH.full - CATCH.from), 0, 1);
+// Which drivers turn up, yours first. Everybody, if there is room for them.
+function lineUp(seed, cars) {
+  const all = DRIVERS.map((_, k) => k); if (cars >= all.length) return all; let r = seed * 7919 + 13;
+  for (let k = all.length - 1; k > 1; k--) { r = (r * 1103515245 + 12345) % 2147483648; const j = 1 + Math.floor((r / 2147483648) * k); [all[k], all[j]] = [all[j], all[k]]; } return all.slice(0, cars);
+}
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function makeCar(id) {
   return {
-    id, style: id, ...DRIVERS[id], skill: SKILL[id], far: false, called: '', // far: driven on a friend's screen, see duel.js. called: its name in the middle of a sentence
+    id, who: id, style: id, ...DRIVERS[id], skill: skillOf(id), // id: its place in race.cars. who: its driver, see DRIVERS far: false, called: '', // far: driven on a friend's screen, see duel.js. called: its name in the middle of a sentence
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, yaw: 0,
     i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, boost: 0,
     slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, tilt: 0, tip: 0, wobble: Math.random() * 100, bias: 0,
     lag: 0.07, chase: 0.06, eager: 1, // computer drivers: how much they ease off ahead of you and hurry behind you, and seconds before they will use a pickup
     held: 0, heldX: 0, heldZ: 0, // how long it has been driving without getting anywhere, and where
     safe: 0, stuck: 0, invuln: 0, aim: null, arc: null, hit: 0, by: -1, landed: 0, respawned: 0, splash: 0,
-    item: null, itemT: 0, lastItem: '', fire: null, armed: true, // item: null or one of ORDER in gear.js
+    zoom: 0, item: null, itemT: 0, lastItem: '', fire: null, armed: true, // zoom: seconds left of a boost from a pickup, which is stronger than the arrows. item: null or one of ORDER in gear.js
     shield: 0, guard: 0, popped: false, // shield: seconds left. guard: safe for a moment after it pops
     route: null, picked: -1, waiting: false, tried: '', tries: 0, // route: side road a computer driver has chosen, null for people
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
@@ -119,7 +127,7 @@ export function step(T, c, input, dt) {
   const cs = Math.cos(c.h), sn = Math.sin(c.h);
   let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
   const surf = SURF[c.surf], H = handling(c.style, input.manual), [quick, hold, pull, fast] = feel(c); // H: what this car is good at, see stats.js. The rest: how big it is, see size.js
-  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * big(c) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1);
+  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * big(c) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1);
   c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
   c.invuln = Math.max(0, c.invuln - dt);
 
@@ -140,7 +148,7 @@ export function step(T, c, input, dt) {
     if (T.lean[c.i]) { const a = TUNE.gravity * TUNE.camber * T.lean[c.i] * dt; vl -= a * (cs * T.nz[c.i] - sn * T.nx[c.i]); vf -= a * 0.4 * (cs * T.nx[c.i] + sn * T.nz[c.i]); } // pulled towards the low side
     if (!T.wild[c.i]) vf -= TUNE.gravity * TUNE.climb * T.slope[c.i] * (cs * T.tx[c.i] + sn * T.tz[c.i]) * dt; // slower uphill, faster down
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road
-  c.boost = Math.max(0, c.boost - dt);
+  c.boost = Math.max(0, c.boost - dt); c.zoom = c.boost > 0 ? Math.max(0, c.zoom - dt) : 0;
   c.h = wrap(c.h + (c.yaw + c.twist) * dt);
   c.slip = c.air ? 0 : vl;
 
@@ -304,7 +312,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   // Some drivers spot oil in time.
   for (const s of avoid) if (!s.w) {
     const ahead = T.ahead(c.i, s.i);
-    if (ahead > 0 && ahead < 32 && Math.abs(s.lat - c.lat) < 3.6 && (s.id * 7 + c.id * 3) % 10 < 5) dodge += (c.lat >= s.lat ? 1 : -1) * (1 - ahead / 40) * 6;
+    if (ahead > 0 && ahead < 32 && Math.abs(s.lat - c.lat) < 4.7 && (s.id * 7 + c.id * 3) % 10 < 5) dodge += (c.lat >= s.lat ? 1 : -1) * (1 - ahead / 40) * 6;
   }
   c.bias += (dodge + Math.sin(time * 0.35 + c.wobble) * 1.3 * (c.wander || 1) - c.bias) * 0.03;
   const room = Math.min(7 + wide, T.limit[t] - 1.7); let off = clamp(goal === null ? T.line[t] + ((c.id % 3) - 1) * wide * 1.3 + c.bias : goal + dodge * 0.5, -room, room);
@@ -327,8 +335,9 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   const rate = (2 * Math.sin(clamp(err, -1.5, 1.5)) * Math.max(8, c.speed)) / Math.hypot(px - c.x, pz - c.z);
   const steer = clamp((rate * AI.gain) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
   const gap = playerProgress - (c.lap * T.n + T.prog(c.i));
-  const pace = c.skill * (T.map.pace || 1) * (1 + clamp(gap / (T.n * 0.5), -c.lag, c.chase));
-  let want = T.speed[T.next(c.i, Math.round(c.speed * 0.3), c.route)] * pace;
+  const pace = c.skill * (T.map.pace || 1) * (1 + clamp(gap / (T.n * 0.5), -c.lag, c.chase) + CATCH.rivals * far(gap) - CATCH.wait * far(-gap)), at = T.next(c.i, Math.round(c.speed * 0.3), c.route);
+  let want = Math.min(T.speed[at] * pace, Math.max(T.speed[at], T.cap?.[at] || 56)); // in a hurry, but never too fast for a jump
+  if (T.wild[c.i] || T.wild[T.next(c.i, 25, c.route)] || T.wild[T.next(c.i, 50, c.route)]) want = Math.min(want * AI.care, AI.open);
   // Level crossing: most drivers stop for the train, a few chance it.
   c.waiting = false;
   if (train) {
@@ -358,13 +367,13 @@ export function assist(T, c, input) {
 }
 
 export class Race {
-  constructor(T, { laps, autopilot = false, play = true, crowd = 1, routes = true, level = {} } = {}) {
+  constructor(T, { laps, autopilot = false, play = true, crowd = 1, routes = true, level = {}, field = FIELD } = {}) {
     this.level = level; // how good the others are and where you start: see tournament.js
     this.T = T; this.laps = laps || T.map.laps; this.autopilot = autopilot;
-    this.cars = DRIVERS.map((_, id) => makeCar(id));
+    this.cars = Array.from({ length: field }, (_, id) => makeCar(id));
     this.routes = routes; this.all = this.cars; this.solo = false;
     this.pick = 0; // which car the player drives
-    this.turn = 0; // which of their two cars those drivers bring, one bit each
+    this.turn = 0; // which of their two cars those drivers bring, one bit each, and above that who turns up
     this.duel = null; // set for a race against a friend, see duel.js
     this.play = play ? new Play(T, { crowd }) : null;
     this.reset();
@@ -379,10 +388,10 @@ export class Race {
   reset() {
     if (this.play) this.play.duel = this.duel; this.play?.reset();
     // The player starts mid-pack, unless the level says otherwise.
-    const L = this.level, grid = this.duel ? this.duel.grid : this.solo ? [] : [1, 2, 3, 4, 5, 6, 7, 8]; if (!this.duel) grid.splice(L.slot ?? 5, 0, 0);
+    const L = this.level, R = this.all.length - 1, grid = this.duel ? this.duel.grid : this.solo ? [] : Array.from({ length: R }, (_, k) => k + 1); if (!this.duel) grid.splice(L.slot ?? Math.ceil(R / 2), 0, 0);
     this.time = 0; this.count = 3.6; this.over = false;
     grid.forEach((id, slot) => {
-      const c = this.cars[id] = Object.assign(this.cars[id], makeCar(id), id ? L.rivals : null); if (id && L.pace) c.skill = SKILL[((id - L.lead + 8) % 8) + 1] * L.pace;
+      const c = this.cars[id] = Object.assign(this.cars[id], makeCar(id), id ? L.rivals : null); if (id && L.pace) c.skill = skillOf(((id - L.lead + R) % R) + 1) * L.pace;
       place(this.T, c, -5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3, this.solo ? 0 : slot % 2 ? 3.6 : -3.6);
       c.lap = -1; c.crossed = false; // crossing the line starts lap 0
     });
@@ -392,9 +401,10 @@ export class Race {
   // Whoever owns the car you picked drives your old one instead, so no two cars share a colour.
   dress() {
     if (this.duel) return this.duel.dress();
+    const who = lineUp(this.turn >> 3, this.all.length);
     for (const c of this.cars) {
-      const spare = OWNER.indexOf(c.id, DRIVERS.length), swap = spare > 0 && (this.turn >> (spare - DRIVERS.length)) & 1;
-      c.style = c.id === 0 ? this.pick : c.id === OWNER[this.pick] ? 0 : swap ? spare : c.id; c.color = DOTS[c.style];
+      c.who = who[c.id]; c.name = DRIVERS[c.who].name; const spare = OWNER.indexOf(c.who, DRIVERS.length), swap = spare > 0 && (this.turn >> (spare - DRIVERS.length)) & 1;
+      c.style = c.id === 0 ? this.pick : c.who === OWNER[this.pick] ? 0 : swap ? spare : c.who; c.color = DOTS[c.style];
     }
   }
   get player() { return this.cars[0]; }
@@ -425,6 +435,7 @@ export class Race {
       const human = this.human(c);
       if (human) c.route = null; else this.choose(c);
       const cmd = human ? assist(this.T, c, input) : aiInput(this.T, c, this.cars, this.time, pp, this.play?.avoid, this.play?.things.train, this.play?.gear.goal(c));
+      if (human && this.cars.length > 1 && !(this.duel && !this.duel.alone)) { const next = this.order[this.order.indexOf(c) - 1]; if (next && this.T.speed[this.T.next(c.i, 40)] > 44) cmd.pace = (cmd.pace || 1) * (1 + CATCH.you * far(this.progress(next) - this.progress(c))); }
       step(this.T, c, cmd, dt);
       // Anything stationary or facing backwards for too long gets put back.
       const facing = Math.cos(c.h) * this.T.tx[c.i] + Math.sin(c.h) * this.T.tz[c.i];

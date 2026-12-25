@@ -80,6 +80,13 @@ export function kitMaterial(noise, { env = 0.6, mirror = false } = {}) {
   return m;
 }
 
+// A sign with two faces: `usual`, and FINISH once last(true) is called. draw(g, w, h, words) paints it
+export function sign(w, h, usual, draw) {
+  let on = false; const t = picture(w, h, (g) => draw(g, w, h, usual));
+  t.last = (v) => { if (v === on) return; on = v; const g = t.image.getContext('2d'); g.clearRect(0, 0, w, h); draw(g, w, h, on ? 'FINISH' : usual); t.needsUpdate = true; }; return t;
+}
+// Whether the line you are driving to is the finish: from the moment you start your last lap
+export const lastLap = (race) => !race.autopilot && !(race.count > 0.6) && (race.over || race.player.lap >= race.laps - 1);
 export function picture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;

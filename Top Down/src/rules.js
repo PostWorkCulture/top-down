@@ -4,9 +4,9 @@ const KEY = 'drift-race', store = globalThis.localStorage;
 
 // level: how they race and where you start, the same as for a cup. See Race.reset in sim.js.
 export const RIVALS = [
-  { id: 'relaxed', name: 'Relaxed', level: { pace: 0.9, slot: 3, lead: 3, rivals: { lag: 0.1, chase: 0, eager: 4 } } },
+  { id: 'relaxed', name: 'Relaxed', level: { pace: 0.88, slot: 2, lead: 3, rivals: { lag: 0.1, chase: 0, eager: 4 } } },
   { id: 'normal', name: 'Normal', level: {} },
-  { id: 'ruthless', name: 'Ruthless', level: { pace: 1.06, slot: 8, lead: 1, rivals: { lag: 0.03, chase: 0.08, eager: 0.5 } } },
+  { id: 'ruthless', name: 'Ruthless', level: { pace: 1.05, slot: 5, lead: 1, rivals: { lag: 0.03, chase: 0.08, eager: 0.5 } } },
 ];
 export const LAPS = [1, 2, 3, 4, 5, 7, 10];
 

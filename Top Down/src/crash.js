@@ -10,6 +10,7 @@ export const HIT = {
   long: 1.2, round: 1.25, // capsule: half the length of its spine, and its radius
   bounce: 0.3, rub: 0.22, spinR2: 2.6, // how springy, how much sides drag, resistance to turning
   ram: 1.35, // a car on turbo hits as if it were this much heavier
+  guarded: 2.2, // and one with a shield up, this much
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
   miss: 5, far: 5, wait: 1.25, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone
@@ -61,7 +62,7 @@ export function collide(cars) {
     const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2, px = cx - p.x, pz = cz - p.z, qx = cx - q.x, qz = cz - q.z, wp = p.yaw + p.twist, wq = q.yaw + q.twist;
     const rvx = p.vx - pz * wp - (q.vx - qz * wq), rvz = p.vz + px * wp - (q.vz + qx * wq), rel = rvx * nx + rvz * nz; if (rel <= 0) continue;
     for (const [o, c] of [[p, q], [q, p]]) if (rel > 2 && o.size > c.size * 1.9 && !blocked(c)) flatten(c, o);
-    const Mp = mp * (p.boost > 0 ? HIT.ram : 1), Mq = mq * (q.boost > 0 ? HIT.ram : 1), Ip = Mp * HIT.spinR2, Iq = Mq * HIT.spinR2, cp = px * nz - pz * nx, cq = qx * nz - qz * nx;
+    const Mp = mp * (p.boost > 0 ? HIT.ram : 1) * (p.shield > 0 ? HIT.guarded : 1), Mq = mq * (q.boost > 0 ? HIT.ram : 1) * (q.shield > 0 ? HIT.guarded : 1), Ip = Mp * HIT.spinR2, Iq = Mq * HIT.spinR2, cp = px * nz - pz * nx, cq = qx * nz - qz * nx;
     const j = ((1 + HIT.bounce) * rel) / (1 / Mp + 1 / Mq + (cp * cp) / Ip + (cq * cq) / Iq);
     const tx = -nz, tz = nx, slide = rvx * tx + rvz * tz, f = clamp(slide / (1 / Mp + 1 / Mq), -j * HIT.rub, j * HIT.rub), jx = nx * j + tx * f, jz = nz * j + tz * f;
     p.vx -= jx / Mp; p.vz -= jz / Mp; q.vx += jx / Mq; q.vz += jz / Mq;

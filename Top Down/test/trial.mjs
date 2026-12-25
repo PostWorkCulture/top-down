@@ -41,7 +41,7 @@ for (const m of MAPS.filter((q) => q.data)) {
   assert(again.pose(S.t + 5, b) === false && again.pose(-1, b) === false);
   // Another road, another ghost
   T.x[8] += 40; assert.equal(new Trial(T, m.id).best, null, 'a ghost from a road that has changed'); assert.equal(loadTrial(m.id), null);
-  race.alone(false); race.reset(); assert.equal(race.cars.length, 9); assert.equal(race.laps, laps); assert(race.play.gear.boxes.every((b) => b.t <= 0)); assert.equal(new Set(race.cars.map((q) => q.id)).size, 9);
+  race.alone(false); race.reset(); assert.equal(race.cars.length, 6); assert.equal(race.laps, laps); assert(race.play.gear.boxes.every((b) => b.t <= 0)); assert.equal(new Set(race.cars.map((q) => q.id)).size, 6);
   console.log(m.id.padEnd(10), `${times.map((t) => t.toFixed(2)).join(' ')}, then ${more.map((t) => t.toFixed(2)).join(' ')}`, `ghost within ${worst.toFixed(2)}, ${(S.data.length / 1000).toFixed(0)}k saved, furthest from level ${off.toFixed(1)}s`);
 }
 console.log('OK');
