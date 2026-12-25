@@ -46,6 +46,9 @@ export const MAPS = {
   picnic: livery('#8aa552', ENAMEL, INK, '#768f42', [RED, ENAMEL, NAVY], { line: 'Sunshine, sandwiches, no hurry.' }),
   garden: livery('#322c77', '#eecb60', ENAMEL, '#272261', ['#eecb60', ENAMEL, '#6fb08a'], { line: 'Headlights on.' }),
   ultra: livery('#121317', ENAMEL, ENAMEL, '#24262d', [ENAMEL, '#7d8087', ENAMEL], { line: 'Black. White. Flat out.', key: '#3a3d46', keyOn: ENAMEL }),
+  jungle: livery('#1f4d33', '#f0a25a', ENAMEL, '#183e29', ['#e08a3f', ENAMEL, '#7fae4e'], { line: 'Off the top, past the waterfall, into the river bed.' }),
+  alpine: livery('#c9d8e8', NAVY, INK, '#b2c5da', [NAVY, ENAMEL, RED], { line: 'Up the hairpins, off the ski jump, across the ice.' }),
+  canyon: livery('#b5522a', '#f7dcae', ENAMEL, '#9a4321', ['#f0a24a', ENAMEL, INK], { line: 'One long way round. One big gap.' }),
 };
 // The tournament's cups (see tournament.js). night: the sky at the prize giving
 export const CUPS = {

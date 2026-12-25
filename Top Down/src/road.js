@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rng } from './noise.js';
 import { FIELD } from './sim.js';
 
-const C = (hex) => new THREE.Color(hex);
+const C = (hex) => new THREE.Color(hex), V3 = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
 const RED = C(0xe0202a), WHITE = C(0xd9d6cf), LINE = C(0xb4b4b2), CAP = C(0x929396), DARK = C(0x4b4d53), SIDE = C(0x74767c), SEAM = C(0x111114), ORANGE = C(0xffa02e);
 
 // Collects strips that run along the track between two cross-section points.
@@ -64,14 +64,16 @@ export function hillLight(T, sun = [-0.77, -0.64]) {
     return Math.min(1, Math.max(0, 0.5 + (top * 0.55 - s * (T.tx[i] * sun[0] + T.tz[i] * sun[1]) * 1.5) * (1 - 0.55 * jump))); });
 }
 
-export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: which way the light comes from, x and z
+// sun: which way the light comes from, x and z. style: { kerb: [one, two], bar, edge, wall: [foot, top], cap, road: [dark, light], dust, line }, to look different from Island circuit
+export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
+  const [K1, K2] = style.kerb ? style.kerb.map(C) : [RED, WHITE], BAR = style.bar ? C(style.bar) : ORANGE, TOP = style.cap ? C(style.cap) : CAP, OUTER = style.side ? C(style.side) : SIDE, EDGE = style.line ? C(style.line) : LINE, SOLID = !!style.solid; // solid: the kerb is one colour, not stripes
   const group = new THREE.Group();
   const tar = (i) => T.surf[i] === 'tarmac' && !T.gap[i] && !T.wild[i];
   const road = new Strips(T), trim = new Strips(T), paint = new Strips(T);
   const flat = (c) => () => c;
-  const stripe = (_, k) => (Math.floor(k / 3) % 2 ? RED : WHITE);
+  const stripe = (_, k) => (!SOLID && Math.floor(k / 3) % 2 ? K1 : K2);
   const grad = (lo, hi) => (_, k, e) => (e ? hi : lo);
-  const LOW = C(0x222328), HIGH = C(0x5d5f67), FOOT = C(0x3f4147);
+  const [LOW, HIGH] = (style.wall || [0x222328, 0x5d5f67]).map(C), FOOT = style.side ? OUTER.clone().multiplyScalar(0.45) : C(0x3f4147);
   const shade = hillLight(T, sun).map((v) => new THREE.Color(v, 0, 0)), plain = (i) => shade[i]; trim.lit = paint.lit = (i) => 1 + (shade[i].r - 0.5) * (shade[i].r > 0.5 ? 0.9 : 1.3);
 
   for (const [s, len] of runs(T, tar)) {
@@ -80,23 +82,23 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: whi
     road.add(s, L, -7.6, 0, 7.6, 0, plain);
     for (const side of [-1, 1]) {
       const S = (a, l, o1, h1, o2, h2, c) => (side > 0 ? trim.add(a, l, o1, h1, o2, h2, c) : trim.add(a, l, -o2, h2, -o1, h1, (i, k, e) => c(i, k, 1 - e)));
-      S(s, L, 7.3, 0.03, 7.65, 0.035, flat(LINE));
+      S(s, L, 7.3, 0.03, 7.65, 0.035, flat(EDGE));
       for (const [a, l] of runs(T, (i) => tar(i) && T.edge[i] === 'wall' && !(T.cut[i] & (side > 0 ? 2 : 1))).filter(([q]) => (q - s + T.n) % T.n < len)) {
         const LL = Math.min(l, L - ((a - s + T.n) % T.n));
         // Kerbs stop short of the jump ramps, walls carry on.
-        const ka = lipStart ? 12 : 0, atStart = a === s, kb = lipEnd && ((a - s + T.n) % T.n) + LL >= L ? 14 : 0, k0 = a + (atStart ? ka : 0), kl = LL - (atStart ? ka : 0) - kb;
+        const ka = lipStart ? 12 : 0, atStart = a === s, kb = lipEnd && ((a - s + T.n) % T.n) + LL >= L ? 14 : 0, k0 = (a + (atStart ? ka : 0)) % T.n, kl = LL - (atStart ? ka : 0) - kb;
         if (side > 0) road.add(k0, kl, 7.6, 0, 8.4, 0.01, plain); else road.add(k0, kl, -8.4, 0.01, -7.6, 0, plain);
         S(k0, kl, 8.4, 0.02, 8.55, 0.03, flat(SEAM));
         S(k0, kl, 8.55, 0.04, 9.75, 0.26, stripe);
         if (atStart && ka) S(a, ka, 7.65, 0.01, 9.75, 0.01, flat(SEAM));
-        if (kb) S(a + LL - kb, kb, 7.65, 0.01, 9.75, 0.01, flat(SEAM));
-        S(a, LL, 9.75, 0.2, 10.2, 0.2, flat(CAP));
+        if (kb) S((a + LL - kb) % T.n, kb, 7.65, 0.01, 9.75, 0.01, flat(SEAM));
+        S(a, LL, 9.75, 0.2, 10.2, 0.2, flat(TOP));
         S(a, LL, 10.2, 0.2, 10.35, 1.55, grad(LOW, HIGH));
-        S(a, LL, 10.35, 1.55, 11.05, 1.55, flat(CAP));
-        S(a, LL, 11.05, 1.55, 11.05, -3.2, grad(SIDE, FOOT));
+        S(a, LL, 10.35, 1.55, 11.05, 1.55, flat(TOP));
+        S(a, LL, 11.05, 1.55, 11.05, -3.2, grad(OUTER, FOOT));
         for (const e of [a % T.n, (a + LL) % T.n]) { // close the wall ends
           const q = [trim.point(e, 9.75 * side, -1), trim.point(e, 11.05 * side, -1), trim.point(e, 10.3 * side, 1.55), trim.point(e, 11.05 * side, 1.55)];
-          trim.quad(q[0], q[1], q[2], q[3], SIDE); trim.quad(q[1], q[0], q[3], q[2], SIDE);
+          trim.quad(q[0], q[1], q[2], q[3], OUTER); trim.quad(q[1], q[0], q[3], q[2], OUTER);
         }
       }
       for (const [a, l] of runs(T, (i) => tar(i) && T.edge[i] === 'tyres' && !(T.cut[i] & (side > 0 ? 2 : 1))).filter(([q]) => (q - s + T.n) % T.n < len))
@@ -114,7 +116,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: whi
     for (const [on, at, dir] of [[lipEnd, s + L, -1], [lipStart, s, 1]]) if (on) {
       for (const [a, b] of [[0, 3], [6, 9]]) {
         const st = dir < 0 ? at - b : at + a;
-        paint.add((st + T.n) % T.n, b - a, -7.2, 0.04, 7.2, 0.04, flat(ORANGE));
+        paint.add((st + T.n) % T.n, b - a, -7.2, 0.04, 7.2, 0.04, flat(BAR));
       }
       const e = at % T.n, q = [trim.point(e, -10.2, -4), trim.point(e, 10.2, -4), trim.point(e, -10.2, 0), trim.point(e, 10.2, 0)];
       trim.quad(q[0], q[1], q[2], q[3], SEAM); trim.quad(q[1], q[0], q[3], q[2], SEAM);
@@ -137,11 +139,11 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: whi
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying vec2 vR; varying vec3 vWp; float gR;')
       .replace('#include <color_fragment>', `
         float grain = texture2D(uNoise, vWp.xz * .55).g, blot = texture2D(uNoise, vWp.xz * .021).r, mid = texture2D(uNoise, vWp.xz * .09).r;
-        vec3 col = mix(vec3(.0105,.0108,.0125), vec3(.026,.0265,.029), smoothstep(.3,.7, blot * .6 + mid * .4)) * (.62 + grain * .76);
+        vec3 col = mix(${V3(style.road?.[0] || [0.0105, 0.0108, 0.0125])}, ${V3(style.road?.[1] || [0.026, 0.0265, 0.029])}, smoothstep(.3,.7, blot * .6 + mid * .4)) * (.62 + grain * .76);
         // A little dust along the edges
-        col += vec3(.02,.018,.015) * smoothstep(5.4, 7.6, abs(vR.y) + (mid - .5) * 3.);
+        col += ${V3(style.dust || [0.02, 0.018, 0.015])} * smoothstep(5.4, 7.6, abs(vR.y) + (mid - .5) * 3.);
         float cr = texture2D(uNoise, vWp.xz * .024).b; col *= mix(.4, 1., smoothstep(.0, .035, cr));
-        float hill = (vColor.r - .5) * 2.; col = col * exp(hill * 2.4) + vec3(.105,.098,.086) * max(hill, 0.) * (.7 + grain * .6);
+        float hill = (vColor.r - .5) * 2.; col = col * exp(hill * ${style.road ? '1.1' : '2.4'}) + ${V3(style.road ? style.road[1].map((v) => v * 0.8 + 0.03) : [0.105, 0.098, 0.086])} * max(hill, 0.) * (.7 + grain * .6);
         diffuseColor.rgb = col; gR = .7 + grain * .16;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;');
   };

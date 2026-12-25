@@ -180,7 +180,7 @@ export class ThingsView {
       put(i, -0.5, ...[-3.9, 3.9].map((z) => part(box(1.04, 0.4, 0.4), DARKWOOD, 0, 0, z)));
       if (all ? k % 7 === 3 : e === 1 || e === 7) for (const [bit, s] of [[1, -1], [2, 1]]) if (!(T.cut[i] & bit)) put(i, 0, part(rod(0.34, 9.6, 0.3, 9), 0x7c5838, 0, -3.8, s * 4.95), part(rod(0.37, 0.16, 0.37, 9), CREAM, 0, 0.94, s * 4.95));
     }
-    this.solid(join(P));
+    if (P.length) this.solid(join(P));
   }
 
   board(tex, x, y, z, w, h) {

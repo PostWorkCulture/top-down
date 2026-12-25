@@ -1,0 +1,84 @@
+// Jungle. x = east, z = south, y = up, water level = 0. One orange earth road in a deep green valley, and the jumps are what the lap is made of.
+// Three big ones straight up the valley, a climb through the trees to an old temple, a leap off the top past the waterfall, down through the
+// river bed where there is no road, then over the gorge and back over the river. The river runs under every leap.
+const RIVER = [[354, -306], [352, -262], [344, -200], [334, -140], [328, -92], [348, -40], [404, -8], [466, 30], [468, 78], [430, 118], [362, 128], [342, 172], [330, 240], [326, 330]];
+export default {
+  id: 'jungle',
+  name: 'Jungle',
+  laps: 3,
+  points: [
+    [40, 150, 6, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
+    [36, 90, 6],
+    [36, 30, 7],
+    [40, -30, 8],
+    [44, -90, 9],
+    [62, -145, 12], // round the bank and into the trees
+    [104, -172, 16],
+    [148, -158, 20, { mark: 'arrow' }], // the rope bridge goes straight up from here
+    [172, -122, 23],
+    [212, -102, 26],
+    [252, -122, 30],
+    [262, -166, 34],
+    [240, -206, 38],
+    [214, -246, 42],
+    [226, -292, 46],
+    [268, -314, 48], // the temple
+    [318, -306, 49, { jump: true, gap: 64 }], // the big leap
+    [392, -276, 27],
+    [440, -240, 20],
+    [462, -192, 14],
+    [446, -146, 9],
+    [404, -118, 4],
+    [356, -104, 1], // the river bed
+    [306, -84, 0.8],
+    [268, -50, 1.4],
+    [240, -10, 3],
+    [224, 38, 6],
+    [244, 84, 10],
+    [294, 98, 15],
+    [338, 72, 20],
+    [384, 52, 24],
+    [432, 46, 26, { jump: true, gap: 52 }], // over the gorge
+    [504, 58, 15],
+    [546, 88, 11],
+    [556, 134, 9],
+    [524, 172, 10],
+    [474, 180, 15],
+    [424, 172, 20],
+    [376, 168, 22, { jump: true, gap: 50 }], // over the river again
+    [304, 176, 11],
+    [250, 190, 8],
+    [196, 184, 10],
+    [146, 198, 8],
+    [92, 206, 6],
+    [54, 186, 6],
+  ],
+  country: { inland: true, rise: 26, rivers: [{ path: RIVER, w: 13, bed: -4, bank: 13 }], under: 6,
+    paint: { grass: [[0.02, 0.062, 0.01], [0.055, 0.12, 0.014], [0.035, 0.1, 0.02]], moss: [0.05, 0.1, 0.012], rock: [[0.07, 0.062, 0.05], [0.42, 0.37, 0.29]], dirt: [[0.22, 0.09, 0.03], [0.42, 0.18, 0.062], [0.5, 0.27, 0.12]], sand: [[0.46, 0.36, 0.24], [0.62, 0.5, 0.35]], water: [[0.16, 0.55, 0.46], [0.028, 0.3, 0.27], [0.012, 0.19, 0.2]] } },
+  ground: [
+    { field: 'river', path: [[402, -117, 3.4], [356, -104, 1.1], [306, -84, 0.9], [270, -52, 1.7]], r: 38, surf: 'sand', land: 'sand', wave: 0.3,
+      bumps: [[352, -134, 27, -3.4], [330, -64, 25, -3.4], [374, -80, 18, -2.4], [304, -114, 18, 1.8], [396, -92, 16, 1.6], [288, -52, 14, 1.2]] },
+  ],
+  solids: [ // round stones the river left behind, well clear of the middle
+    { kind: 'stone', x: 366, z: -126, r: 4, h: 5 }, { kind: 'stone', x: 342, z: -78, r: 4.4, h: 5.5 }, { kind: 'stone', x: 312, z: -106, r: 3.4, h: 4.5 }, { kind: 'stone', x: 290, z: -48, r: 3.4, h: 4.2 },
+  ],
+  hills: [
+    { x: 92, z: -258, r: 56, h: 46, kind: 'green' }, { x: 150, z: -340, r: 60, h: 66, kind: 'green' }, { x: 296, z: -236, r: 30, h: 42, kind: 'rock' }, { x: 510, z: -276, r: 58, h: 46, kind: 'green' }, { x: 400, z: -196, r: 26, h: 27, kind: 'rock' },
+    { x: 506, z: -44, r: 54, h: 36, kind: 'green' }, { x: 616, z: 40, r: 50, h: 34, kind: 'green' }, { x: 132, z: -64, r: 50, h: 32, kind: 'green' }, { x: 134, z: 72, r: 58, h: 28, kind: 'green' }, { x: -40, z: -40, r: 56, h: 32, kind: 'green' },
+    { x: 354, z: -356, r: 44, h: 52, kind: 'rock' },
+  ],
+  waterfall: { x: 355, z: -318, y: 46, width: 25 },
+  routes: [
+    { name: 'Rope bridge', from: 6.75, to: 13.25, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[150, -194, 24], [156, -232, 30, { edge: 'drop' }], [182, -258, 37, { edge: 'fence' }]] },
+    { name: 'Log bridge', from: 25.4, to: 29.3, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[262, 20, 7], [288, 34, 11, { edge: 'drop' }], [314, 50, 15, { edge: 'fence' }]] },
+  ],
+  camber: [[8.2, 10.1, -0.42], [18.1, 19.9, 0.42], [32.7, 35.6, 0.42], [42.7, 44.7, 0.36]],
+  heights: [[39.2, 0], [40.4, 9], [40.7, 9], [41.8, 0], [41.9, 0], [42.8, 5], [42.9, 5], [43.9, 0]],
+  bmx: [[0.9, ['table', 'double', 'table'], 1]],
+  wide: [[2.9, 4.8, 4.5], [29.85, 30.8, 3]],
+  pickups: [{ u: 4.6, lat: -4 }, { u: 10.6, lat: 4 }, { u: 19.6, lat: -4 }, { u: 33.8, lat: 4 }, { u: 41, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.3 }, { route: 1, at: 0.7 }],
+  boosts: [{ u: 0.45, lat: 5 }, { u: 12, lat: -5 }, { route: 0, at: 0.22, lat: -2.3 }],
+  mounds: [], moundLook: { c: [0xb5632a, 0x8a4519], g: 'crumb', r: 0.95 },
+  smash: [], herds: [], crowds: [{ u: 0.45, side: 1, n: 20, spread: 12 }, { u: 5.4, side: -1, n: 22, spread: 10 }, { u: 19, side: -1, n: 20, spread: 9 }, { u: 29.2, side: 1, n: 22, spread: 9 }, { u: 35, side: -1, n: 20, spread: 9 }, { u: 43, side: -1, n: 20, spread: 9 }],
+  calm: 0.35,
+};

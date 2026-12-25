@@ -11,6 +11,9 @@ import garden from './garden.js';
 import maze from './maze.js';
 import picnic from './picnic.js';
 import ultra from './ultra.js';
+import jungle from './jungle.js';
+import alpine from './alpine.js';
+import canyon from './canyon.js';
 
 // Playable maps have `data`, and `scene`, which loads the code that draws them.
 // The rest are placeholders shown on the title screen.
@@ -28,12 +31,15 @@ export const MAPS = [
   { id: 'maze', name: 'Marble maze', data: maze, scene: () => import('../scenes/maze.js'), wait: 'Counting the marbles', best: 'maze-2' },
   { id: 'picnic', name: 'Picnic blanket', data: picnic, scene: () => import('../scenes/picnic.js'), wait: 'Spreading the blanket', best: 'picnic-2' },
   { id: 'ultra', name: 'Ultra', data: ultra, scene: () => import('../scenes/ultra.js'), wait: 'Drawing the line' },
+  { id: 'jungle', name: 'Jungle', data: jungle, scene: () => import('../scenes/jungle.js'), wait: 'Cutting back the leaves' },
+  { id: 'alpine', name: 'Snow pass', data: alpine, scene: () => import('../scenes/alpine.js'), wait: 'Clearing the snow' },
+  { id: 'canyon', name: 'Red canyon', data: canyon, scene: () => import('../scenes/canyon.js'), wait: 'Sweeping off the sand' },
 ];
 
 // What kind of place each track is, for the track menu, in the order they are shown. A new player starts on the very first one, Island circuit.
 // Every map is in exactly one group, or in RESTING, see test/groups.mjs.
 export const GROUPS = [
-  { id: 'circuits', name: 'Circuits', maps: ['island', 'ultra', 'garden'] },
+  { id: 'circuits', name: 'Circuits', maps: ['island', 'ultra', 'jungle', 'alpine', 'canyon', 'garden'] },
   { id: 'dining', name: 'Dining', maps: ['breakfast'] },
   { id: 'games', name: 'Games', maps: ['pool'] },
 ];

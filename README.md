@@ -1,6 +1,6 @@
 # Top Down
 
-A top-down mini racer for desktop and mobile, made with three.js. Five tracks, twelve cars, races, time trials and races against a friend.
+A top-down mini racer for desktop and mobile, made with three.js. Eight tracks, twelve cars, races, time trials and races against a friend.
 
 ## Run it
 

@@ -2,7 +2,7 @@
 
 ![Layouts for all ten maps](map-layouts.png)
 
-**Where things stand (25 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. The other twelve were then scored against Island circuit. Eight of them turned out to be the same loop with different scenery: up one side, round the top, across open ground, off the edge and back. Eight are off the menu for now: Crazy golf, Workbench, Music room, School desk, Bathtub, Sushi bar, Picnic blanket and Marble maze (`RESTING` in `src/maps/index.js`). They are still here, still tested, and still open with `?map=<id>` in the address. What is wanted now is straightforward circuits with a dash of creativity, not wild ideas. Island circuit and Breakfast table have been improved, and Ultra is new and finished. Next come three new outdoor circuits made from Island circuit's own code, each one kind of place: jungle, snowy mountain, red canyon. Garden at night and Pool table are waiting to be rebuilt. A rebuilt track has a lap of about a minute, 15 bends or more, about four fifths of it real road, one open stretch, and a shape no other track has. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
+**Where things stand (25 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. The other twelve were then scored against Island circuit. Eight of them turned out to be the same loop with different scenery: up one side, round the top, across open ground, off the edge and back. Eight are off the menu for now: Crazy golf, Workbench, Music room, School desk, Bathtub, Sushi bar, Picnic blanket and Marble maze (`RESTING` in `src/maps/index.js`). They are still here, still tested, and still open with `?map=<id>` in the address. What is wanted now is straightforward circuits with a dash of creativity, not wild ideas. Island circuit and Breakfast table have been improved, and Ultra is new and finished. Three new outdoor circuits are made from Island circuit's own code, each one kind of place: Jungle, Snow pass and Red canyon. Garden at night and Pool table are waiting to be rebuilt. A rebuilt track has a lap of about a minute, 15 bends or more, about four fifths of it real road, one open stretch, and a shape no other track has. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
 
 Black is the main road, orange is a risky side road, red is the start line. These are the first sketches: every map was reshaped while it was being built, so the pictures here are out of date. The starting points for these layouts are in `map-layouts.mjs`, in the same format as the island map.
 
@@ -187,6 +187,19 @@ Black is the main road, orange is a risky side road, red is the start line. Thes
 - **Last lap:** black and white swap over, spreading out from the crossing.
 - **How it is drawn:** `src/scenes/ultra-road.js` draws the road itself instead of the usual one (`roads` in `src/stage-kit.js`). There are no colours in the scenery at all, so the cars and pickups are the only colour on the screen. A line of light runs down each edge of the road. `src/scenes/ultra-steps.js` works the steps out from the road itself, like contours on a map, so they always follow it and stay clear of it (`test/steps.mjs`).
 
+### 16, 17 and 18. Jungle, Snow pass and Red canyon (built)
+Three plain circuits from Island circuit's recipe. No machines, nothing to knock over, nothing that moves on the road. Each has one kind of ground, one road colour, one shape and one big moment. About 40 seconds a lap for a good driver, three laps.
+
+| | Jungle | Snow pass | Red canyon |
+|---|---|---|---|
+| Road | orange earth, plain stone edges | black, blue and white kerbs | grey, orange and white kerbs |
+| Shape | up the valley, a climb round a temple, down through a river bed, two more leaps home | hairpins all the way up, then one long run down | a fast loop with a corkscrew that passes under itself |
+| Big moment | the leap past the waterfall | the ski jump, 22 down | the leap across the canyon |
+| Leave the road | the river bed | the frozen lake, with slippery ice | the dry salt lake |
+| Side roads | *Rope bridge*, *Log bridge* | *Ski run*, *Short cut* | *High ledge*, *Goat track* |
+
+**How they are drawn.** `src/scenes/country.js` builds any outdoor circuit: land, water, road, plants, finish line. A circuit's own scene file only says what is different (road colours, plants, landmarks), and `country` in its map file says what the ground is like (rivers, colours, `dry` for no water, `white` for snow everywhere). The choices are listed at the top of `src/terrain.js`, `src/road.js` and `src/nature.js`. Island circuit uses none of them, so it looks as it always did. A new outdoor circuit needs a map file, a short scene file, a picture and a line in `src/ui/theme.js`.
+
 Spare ideas are at the end of `MAPS-NEXT.md`.
 
 ## Circuits, dining and games
@@ -195,7 +208,7 @@ The track menu shows every track on one page, under what kind of place it is, wi
 
 | Group | Tracks |
 |---|---|
-| Circuits | Island circuit, Ultra, Garden at night |
+| Circuits | Island circuit, Ultra, Jungle, Snow pass, Red canyon, Garden at night |
 | Dining | Breakfast table |
 | Games | Pool table |
 | Off the menu for now | Crazy golf, Workbench, Music room, School desk, Bathtub, Sushi bar, Picnic blanket, Marble maze |

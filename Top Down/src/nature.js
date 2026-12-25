@@ -32,7 +32,9 @@ export function scatter(parent, geo, mat, items, { cell = 70, cast = false, rece
 }
 
 /* ---------- Placing everything ---------- */
-export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
+// o: what grows here, when it is not Island circuit: { pick(dice, snowy, warm) gives [kind, size, height], kinds: more kinds of plant, woods: how thick the trees stand (1 is Island's),
+// grass: [root, middle, middle, tip, tip] colours or false for none, flowers: false, poles: false, under: how much undergrowth, stones: colours }
+export function buildNature(T, terrain, noise, uniforms, quality, people = [], o = {}) {
   // Trampled ground: no tall grass or trees where the crowd stands.
   const feet = new Set(), cellOf = (x, z) => Math.round(x / 1.5) * 10000 + Math.round(z / 1.5);
   for (const p of people) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) feet.add(cellOf(p.hx + a * 1.1, p.hz + b * 1.1));
@@ -41,7 +43,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
   const grassy = (x, z) => 1 - Math.max(A(terrain.snow, x, z), A(terrain.sand, x, z), A(terrain.dirt, x, z), A(terrain.rock, x, z));
 
   // Grass
-  const step = quality.grassStep, grass = [], flowers = [];
+  const step = o.grass === false ? 1e9 : quality.grassStep, grass = [], flowers = [];
   const FC = [col(0xf2efe6), col(0xffc81e), col(0x3f86ff), col(0xf070d8)];
   for (let z = terrain.z0; z < Z1; z += step) for (let x = terrain.x0; x < X1; x += step) {
     const px = x + (r() - 0.5) * step * 1.5, pz = z + (r() - 0.5) * step * 1.5;
@@ -53,32 +55,33 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
     const s = 0.75 + fbm(px * 0.05, pz * 0.05, 2, 0, 31) * 0.75 + r() * 0.25;
     grass.push({ x: px, y: y - 0.08, z: pz, r: r() * 6.28, s: s * quality.grassScale });
     const patch = fbm(px * 0.028, pz * 0.028, 3, 0, 44);
-    if (patch > 0.52 && r() < (patch - 0.5) * 0.3 * (step / 1.5)) {
+    if (o.flowers !== false && patch > 0.52 && r() < (patch - 0.5) * 0.3 * (step / 1.5)) {
       const kind = Math.floor(fbm(px * 0.009, pz * 0.009, 2, 0, 63) * 9) % 4;
       flowers.push({ x: px, y: y, z: pz, r: r() * 6.28, s: (0.9 + r() * 0.35) * quality.grassScale, c: FC[kind] });
     }
   }
   // Shuffled, so drawing only part of the list thins the grass evenly.
   for (const list of [grass, flowers]) for (let i = list.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
-  scatter(g, tuftGeometry(quality.blades), grassMaterial(noise, uniforms), grass, { cell: 56, grass: true });
+  if (grass.length) scatter(g, tuftGeometry(quality.blades), grassMaterial(noise, uniforms, o.grass || undefined), grass, { cell: 56, grass: true });
   scatter(g, flowerGeometry(), flowerMaterial(uniforms), flowers, { cell: 100, grass: true });
 
   // Trees. Keep the view of the road clear: nothing tall just south of it.
-  const kinds = treeKinds(uniforms);
+  const kinds = { ...treeKinds(uniforms), ...o.kinds?.(uniforms) }, woods = o.woods ?? 1;
   const place = Object.fromEntries(Object.keys(kinds).map((k) => [k, []])), taken = people.map((p) => ({ x: p.hx, z: p.hz, gap: 2.4 }));
   const open = (x, z, h) => {
     if (A(terrain.road, x, z) < 14.5) return false;
     for (let d = 3; d < h * 0.72; d += 3) if (A(terrain.road, x, z - d) < 10.5) return false;
     return true;
   };
-  for (let i = 0; i < quality.trees * 0.45; i++) { // woods here and there with open grass between, so the road is easy to pick out
+  for (let i = 0; i < quality.trees * 0.45 * Math.max(1, woods); i++) { // woods here and there with open grass between, so the road is easy to pick out
     const x = terrain.x0 + r() * (X1 - terrain.x0), z = terrain.z0 + r() * (Z1 - terrain.z0), y = terrain.height(x, z);
     if (y < 1.3 || A(terrain.rock, x, z) > 0.35 || A(terrain.sand, x, z) > 0.6 || A(terrain.dirt, x, z) > 0.2) continue;
     const snow = A(terrain.snow, x, z) > 0.4, forest = fbm(x * 0.018, z * 0.018, 3, 0, 15);
-    if (r() > smooth(0.4, 0.62, forest) * 0.8 + (snow ? 0.16 : 0.2)) continue;
+    if (r() > (smooth(0.4, 0.62, forest) * 0.8 + (snow ? 0.16 : 0.2)) * woods) continue;
     const pick = r(), warm = fbm(x * 0.007, z * 0.007, 2, 0, 8);
     let kind, s = 0.95 + r() * 0.5, h = 9;
-    if (snow || pick < 0.3) { kind = r() < 0.5 ? 'pineA' : 'pineB'; s *= r() < 0.3 ? 0.5 : 1; h = 10; }
+    if (o.pick) { [kind, s, h] = o.pick(r, snow, warm); }
+    else if (snow || pick < 0.3) { kind = r() < 0.5 ? 'pineA' : 'pineB'; s *= r() < 0.3 ? 0.5 : 1; h = 10; }
     else if (pick < 0.42) { kind = warm > 0.5 ? 'bush' : 'bushT'; h = 2.5; }
     else kind = warm + (r() - 0.5) * 0.3 > 0.5 ? (r() < 0.5 ? 'greenA' : 'greenB') : (r() < 0.5 ? 'tealA' : 'tealB');
     if (!open(x, z, h * s)) continue;
@@ -88,7 +91,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
     place[kind].push({ x, y: y - 0.15, z, r: r() * 6.28, s, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1, c: new THREE.Color().setHSL(0, 0, 0.82 + r() * 0.18).lerp(new THREE.Color(r() < 0.5 ? 0xffe9a0 : 0xa8e0ff), r() * 0.35) });
   }
   // Undergrowth around the feet of the trees and along the grass edges
-  for (let i = 0; i < quality.trees * 0.2; i++) {
+  for (let i = 0; i < quality.trees * 0.2 * (o.under ?? 1); i++) {
     const x = terrain.x0 + r() * (X1 - terrain.x0), z = terrain.z0 + r() * (Z1 - terrain.z0), y = terrain.height(x, z);
     if (y < 1.2 || A(terrain.road, x, z) < 13.2 || feet.has(cellOf(x, z)) || A(terrain.snow, x, z) > 0.3) continue;
     const k = grassy(x, z);
@@ -100,12 +103,12 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = []) {
     if (kinds[k].wood) scatter(g, kinds[k].wood, kinds[k].bark, place[k].map((q) => ({ ...q, c: null })), { cell: 110, cast: true });
   }
 
-  buildProps(T, terrain, g, r, (x, z) => feet.has(cellOf(x, z)));
+  buildProps(T, terrain, g, r, (x, z) => feet.has(cellOf(x, z)), o);
   g.userData.kinds = kinds;
   return g;
 }
 
-function buildProps(T, terrain, g, r, crowded) {
+function buildProps(T, terrain, g, r, crowded, o) {
   const M = (c, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, envMapIntensity: 0.3 });
   const wood = M(0x7a4c30), rubber = M(0x17171a, 0.75), stone = new THREE.MeshStandardMaterial({ color: 0x8c8078, roughness: 0.95, flatShading: true, envMapIntensity: 0.3 });
 
@@ -148,7 +151,7 @@ function buildProps(T, terrain, g, r, crowded) {
   const rock = new THREE.IcosahedronGeometry(1, 2), pa = rock.attributes.position;
   for (let i = 0; i < pa.count; i++) { const k = 0.78 + fbm(pa.getX(i) * 1.7 + 9, pa.getY(i) * 1.7 + pa.getZ(i) * 2.3, 2, 0, 3) * 0.45; pa.setXYZ(i, pa.getX(i) * k, pa.getY(i) * k * 0.8, pa.getZ(i) * k); }
   rock.computeVertexNormals();
-  const rocks = [], shades = [0x9b8d80, 0x7c7068, 0xb39d84, 0x6b6763].map(col);
+  const rocks = [], shades = (o.stones || [0x9b8d80, 0x7c7068, 0xb39d84, 0x6b6763]).map(col);
   for (let i = 0; i < 9000; i++) {
     const x = terrain.x0 + r() * (terrain.nx * terrain.cell), z = terrain.z0 + r() * (terrain.nz * terrain.cell), y = terrain.height(x, z);
     if (terrain.at(terrain.road, x, z) < 14) continue;
@@ -173,7 +176,7 @@ function buildProps(T, terrain, g, r, crowded) {
   const pole = mergeGeometries([new THREE.CylinderGeometry(0.2, 0.28, 12, 7).translate(0, 5.5, 0), new THREE.BoxGeometry(3.4, 0.26, 0.26).translate(0, 10.6, 0), new THREE.CylinderGeometry(0.09, 0.09, 0.4, 5).translate(-1.4, 10.95, 0), new THREE.CylinderGeometry(0.09, 0.09, 0.4, 5).translate(1.4, 10.95, 0)]);
   const poles = [], wires = [];
   let last = null;
-  for (let i = 40; i < T.n; i += 46) {
+  if (o.poles !== false) for (let i = 40; i < T.n; i += 46) {
     let spot = null;
     for (const side of [-1, 1]) {
       const x = T.x[i] + T.nx[i] * 17 * side, z = T.z[i] + T.nz[i] * 17 * side;

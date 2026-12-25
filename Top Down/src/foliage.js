@@ -30,7 +30,9 @@ export function tuftGeometry(blades) {
   return g;
 }
 
-export function grassMaterial(noise, uniforms) {
+// c: root, middle, other middle, tip, other tip, deep tip, for grass that is not Island's
+export function grassMaterial(noise, uniforms, c = [[0.022, 0.042, 0.006], [0.1, 0.19, 0.016], [0.19, 0.22, 0.022], [0.27, 0.38, 0.05], [0.47, 0.45, 0.09], [0.17, 0.33, 0.06]]) {
+  const q = c.map((v) => `vec3(${v.map((n) => n.toFixed(3)).join(',')})`);
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = uniforms.uTime; s.uniforms.uNoise = { value: noise };
@@ -42,8 +44,8 @@ export function grassMaterial(noise, uniforms) {
     s.fragmentShader = noFlip(s.fragmentShader).replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying float vT, vS, vWave; varying vec2 vG;')
       .replace('#include <color_fragment>', `
         float n = texture2D(uNoise, vG * .012).r, n2 = texture2D(uNoise, vG * .19).g, n3 = texture2D(uNoise, vG * .045 + .3).r;
-        vec3 root = vec3(.022,.042,.006), mid = mix(vec3(.10,.19,.016), vec3(.19,.22,.022), smoothstep(.36,.64,n));
-        vec3 tip = mix(vec3(.27,.38,.05), vec3(.47,.45,.09), smoothstep(.36,.64,n)); tip = mix(tip, vec3(.17,.33,.06), smoothstep(.52,.68,n3) * .7);
+        vec3 root = ${q[0]}, mid = mix(${q[1]}, ${q[2]}, smoothstep(.36,.64,n));
+        vec3 tip = mix(${q[3]}, ${q[4]}, smoothstep(.36,.64,n)); tip = mix(tip, ${q[5]}, smoothstep(.52,.68,n3) * .7);
         vec3 col = mix(mix(root, mid, smoothstep(0., .5, vT)), tip, smoothstep(.35, 1., vT)) * (.78 + n2 * .5);
         col += tip * smoothstep(.62, 1., vS) * vT * .38; col *= 1. - smoothstep(.4, 0., vS) * .28; col *= 1. + vWave * vT * .22;
         diffuseColor.rgb = col;`);
@@ -52,7 +54,7 @@ export function grassMaterial(noise, uniforms) {
 }
 
 /* ---------- Foliage cards and limbs ---------- */
-class Mesh3 {
+export class Mesh3 {
   constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.w = []; this.idx = []; }
   vert(p, n, k, u, v, w) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.c.push(k[0], k[1], k[2]); this.uv.push(u, v); this.w.push(w); return this.p.length / 3 - 1; }
   card(base, dir, len, width, droop, center, bright = 1) {
