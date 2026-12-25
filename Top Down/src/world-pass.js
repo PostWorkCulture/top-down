@@ -17,9 +17,9 @@ const CLOUDS = `float cl = texture2D(uNoise, w.xz * .0021 + uTime * vec2(.0024, 
 // Draws the scene, then adds contact shading and the room's light (drifting cloud shade, if the map brings none) using
 // the depth buffer. Light falls on surfaces only: what glows by itself is kept apart, see light.js.
 export class WorldPass extends Pass {
-  constructor(scene, camera, { samples, noise, uTime, sun, shade = CLOUDS, dry = false, head = '', extra = {} }) {
+  constructor(scene, camera, { samples, noise, uTime, sun, shade = CLOUDS, dry = false, head = '', extra = {}, dust = null }) {
     super();
-    this.scene = scene; this.camera = camera; this.ao = true; this.mirror = true; this.needsSwap = true;
+    this.scene = scene; this.camera = camera; this.ao = true; this.mirror = true; this.needsSwap = true; this.dust = dust?.has ? dust : null; // dust in window light (dust.js), on the tracks that have it
     const depth = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthTexture: depth, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); // the small copies are for calm.js
     this.rtAO = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
@@ -78,11 +78,12 @@ export class WorldPass extends Pass {
           c = mix(c, min(c, unlit), ownShare) + ownGlow; gl_FragColor = vec4(c, max(ownGlow.r, max(ownGlow.g, ownGlow.b)) / max(max(c.r, max(c.g, c.b)), 1e-4));
         }`,
     }));
+    this.dust?.attach(depth, camera);
   }
   set samples(n) { if (this.rt.samples !== n) { this.rt.samples = n; this.rt.dispose(); } }
   setSize(w, h) {
     this.rt.setSize(w, h); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1);
-    this.rtAO.setSize(a, b); this.rtMirror.setSize(a, b); this.uRes.value.set(a, b);
+    this.rtAO.setSize(a, b); this.rtMirror.setSize(a, b); this.uRes.value.set(a, b); this.dust?.setSize(w, h);
   }
   render(renderer, writeBuffer) {
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, this.camera);
@@ -91,7 +92,9 @@ export class WorldPass extends Pass {
       renderer.setRenderTarget(this.rtAO); this.aoQuad.render(renderer);
     }
     if (this.mirror) { renderer.setRenderTarget(this.rtMirror); this.mirrorQuad.render(renderer); }
+    const dusty = this.dust?.bake(renderer, this.camera);
     this.mixQuad.material.uniforms.uAO.value = this.ao ? 1 : 0; this.mixQuad.material.uniforms.uMirror.value = this.mirror ? 1 : 0;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.mixQuad.render(renderer);
+    if (dusty) this.dust.draw(renderer, this.camera); // the specks go on last, over the finished picture
   }
 }

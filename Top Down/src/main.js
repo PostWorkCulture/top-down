@@ -25,6 +25,7 @@ import { Detail, TIERS, MOST } from './detail.js';
 import { ownLight, halo } from './light.js';
 import { Soft, RANGE } from './soft.js';
 import { flakes } from './flake.js';
+import { Dust } from './dust.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
@@ -127,7 +128,8 @@ async function boot() {
 
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
-  const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry });
+  const dust = new Dust(renderer, L0, T, MAP.id, { noise, uTime: uniforms.uTime, sun: sunDir }); // dust in window light (dust.js): only where a room has windows
+  const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry, dust });
   composer.addPass(world);
   const lens = new LensPass(camera, world.rt.depthTexture); composer.addPass(lens);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); halo(bloom); composer.addPass(bloom);
@@ -148,14 +150,14 @@ async function boot() {
   let drawn = 0;
   function resize() {
     const w = innerWidth, h = innerHeight, own = Math.min(MOST, Math.max(1, w * h) * (touch ? Math.min(devicePixelRatio, 1.75) : devicePixelRatio) ** 2);
-    detail.screen(own); dpr = Math.sqrt(detail.pixels / Math.max(1, w * h)); flakes.scale = Math.sqrt(detail.pixels / own); // paint sparkle keeps its size on screen (flake.js)
+    detail.screen(own); dpr = Math.sqrt(detail.pixels / Math.max(1, w * h)); flakes.scale = dust.scale = Math.sqrt(detail.pixels / own); // paint sparkle and dust keep their size on screen (flake.js, dust.js)
     if (drawn !== (drawn = `${w} ${h} ${dpr}`)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h); }
     camera.aspect = w / h; camera.updateProjectionMatrix();
     fx.uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   let grass = 0;
   function apply() {
-    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; resize();
+    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; dust.on = !!E.dust; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; dust.blur = lens.enabled ? lens.by : 0; resize();
     const fine = Math.min(renderer.capabilities.maxTextureSize, QUALITY.shadow * (E.fine ? 2 : 1)); if (sun.shadow.mapSize.x !== fine) { sun.shadow.mapSize.set(fine, fine); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
     if (grass !== E.grass) { grass = E.grass; scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * grass)); }); }
   }
@@ -178,7 +180,7 @@ async function boot() {
   /* ---------- Flow ---------- */
   const bestKey = `drift-best-${COURSE}`;
   let side = -1, best = loadRecords(COURSE, parseFloat(localStorage.getItem(bestKey))).you.lap, startBest = best, record = false, lastCount = 9, shake = 0, doneAt = 0;
-  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus }); lens.focus = focus; lens.car = race.player;
+  const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus }); lens.focus = dust.focus = focus; lens.car = race.player;
   if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
   function setState(s) { state = s; document.body.dataset.state = s; }
   function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
@@ -418,7 +420,7 @@ async function boot() {
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, dust, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.

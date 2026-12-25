@@ -138,6 +138,22 @@ Metallic paint is full of tiny flakes of metal under the lacquer. From the race 
 - The glints are spaced by dots of the screen, not of the picture, so they look the same on Ultra and when the game is drawn smaller.
 - It is on at the two best detail levels: `flake` in `detail.js`. Set it to false there to drop it. The fine grain you see on a car close up is separate, and stays.
 
+## Dust in window light
+
+Where a room has windows, the sun falls across the table in panes, and the dust floating in those panes catches it: slow, soft specks in the air. `Top Down/src/dust.js` does it.
+
+- A track has dust if its room is `'window'` (see "What the cars mirror") and its `shade` has both sun and shade in it. Now that is Breakfast table, School desk, Bathtub and Marble maze. Nothing is marked by hand.
+- A speck shows only where the sun reaches it. Its place is followed down the sun's ray to the table and read from the track's own `shade`, so it goes out as it drifts into the shadow of a window bar, the wall or the leaves. Change a track's `shade` and the dust follows.
+- A look can ask for more or less with `dust: 0.5` or `dust: 2`, or none with `dust: false`.
+- `DUST` in `dust.js` holds the look: `motes` (how many), `size`, `bright`, `rare` (higher: fewer bright ones), `low` and `top` (how high the dust lies above the ground the camera looks at), `drift` (how fast the air moves) and `box` (the box of air that goes with the camera).
+- Every speck has its own place in the air and drifts slowly with it. Nothing is random from frame to frame.
+- Dust is a thing you see when all is still. Below `slow` units a second all of it shows; by `fast` only the share in `racing` does.
+- A speck swells and fades where the lens is out of focus, and is hidden behind anything in front of it.
+- The specks are added on top of the finished picture, after the room's light. The brightest is 1, so even on white paper in full sun it stays short of what it takes to throw a halo. Keep `bright` at 1 or less. They are far too small to change how bright a track measures.
+- They are sized in dots of the screen, not of the picture, so they look the same on Ultra and when the game is drawn smaller.
+- It is on at the two best detail levels: `dust` in `detail.js`. Set it to false there to drop it.
+- The lit air itself is not drawn. From this camera a veil of light only greys the dark road and shows no beams, so it was tried and left out.
+
 ## When you add something that glows
 
 1. Pick its name from the table.
