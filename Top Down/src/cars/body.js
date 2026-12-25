@@ -56,7 +56,7 @@ export function shell(o) {
     return [x, lerp(y0, y1, k) - ((z1 - z0) / l) * off, lerp(z0, z1, k) + ((y1 - y0) / l) * off];
   };
   const skin = () => {
-    const low = o.hard ? 8 : 10, n = low + 16, N = LITE ? 44 : 64, arc = LITE ? 10 : 14, lim = [...new Set([...wins.flat(), ...tops.flat()])];
+    const low = o.hard ? 8 : 10, n = low + 16, N = LITE ? 44 : 64, arc = LITE ? 10 : 20, lim = [...new Set([...wins.flat(), ...tops.flat()])];
     const sill = (x) => { for (const q of arches) { const d = Math.abs(x - q.x); if (d < q.ra) return q.r + Math.sqrt(q.ra * q.ra - d * d); } return null; };
     const at = []; for (let i = 0; i <= N; i++) { const x = lerp(x1, x0, i / N); if (!lim.some((l) => Math.abs(l - x) < 0.03)) at.push([x, null]); }
     for (const q of arches) { // the sill is lifted into a round opening at each wheel

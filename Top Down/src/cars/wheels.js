@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, TAU, box, cone, cyl, fewer, plate, range, ring, sweep, tube } from './kit.js';
+import { Kit, TAU, box, cone, cyl, fewer, plate, range, ring, shade, sweep, tube } from './kit.js';
 
 // The wheels. Each is drawn with a radius of 0.5 and its outer face towards +Z, then scaled to fit
 // its car. Parts marked `rim` take the car's own wheel colour.
@@ -60,5 +60,5 @@ export function wheelGeometry(kind) {
     K.tint(new THREE.RingGeometry(R - 0.105, R - 0.08, fewer(44, 22)).translate(0, 0, 0.1835), 0xf2c200).add(turned([[0.1, 0.12], [bead - 0.03, 0.15], [bead, 0.145]]), { c: 0x101114, rough: 0.3, metal: 0.5 }).add(ring(bead * 0.62, 0.012, 0, 0, 0.142, 'z', 30, 5), rim);
     K.heat(cyl(0.1, 0.02, 0, 0, 0.115, 'z', 18), 0xff5a10).iron(cyl(0.04, 0.06, 0, 0, 0.13, 'z', 6));
   }
-  return (kinds[kind] = K.done());
+  return (kinds[kind] = shade(K.done(), { cell: 0.024, gain: 1.3 })); // shade down in the dish of the rim and between the tread blocks
 }

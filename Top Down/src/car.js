@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, TAU, box, cyl } from './cars/kit.js';
+import { Kit, TAU, box, cyl, shade } from './cars/kit.js';
 import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
 import { wheelGeometry } from './cars/wheels.js';
@@ -15,7 +15,8 @@ const styleGeometry = (k) => {
   if (!shapes[k]) {
     const K = new Kit(), G = new Kit(), S = STYLES[k], H = S.H, { skin, lips, glass } = H.skin();
     K.paint(skin, { crease: H.hard ? 0.12 : 0.55 }).dark(lips).dark([box(H.x1 - H.x0 - 0.5, 0.1, Math.min(1.2, H.side(0, H.S(0)) * 1.6), 0.03, (H.x1 + H.x0) / 2, H.S(0) + 0.04, 0), ...[1, -1].flatMap((z) => H.arches.filter((q) => !q.bare).map((q) => cyl(Math.min(q.ra + 0.015, H.R(q.x) - q.r - 0.05), 0.1, q.x, q.r, z * 0.5, 'z', 18)))], { c: 0x040405 });
-    G.pane(glass, ...(S.tint || [])); S.build(K, H, G); shapes[k] = K.done(); panes[k] = G.list.length ? G.done() : null;
+    G.pane(glass, ...(S.tint || [])); S.build(K, H, G); panes[k] = G.list.length ? G.done() : null;
+    shapes[k] = shade(K.done(), { ground: 0, wheels: S.wheels.flatMap((w) => [1, -1].map((z) => [w.x, w.r, w.z * z, w.r, w.w * 0.17])) });
   }
   return shapes[k];
 };
@@ -33,13 +34,13 @@ function material(envMap, two = false) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aFx, aMove; attribute float aHot; varying float vHot; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean;`)
+      attribute vec4 aFx, aMove; attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       #ifdef USE_INSTANCING_COLOR
         if (aFx.x < .2) vColor.rgb = color;
       #endif`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-      vFx = aFx; vHot = aHot; vP = position; vNo = normal;
+      vFx = aFx; vHot = aHot; vP = position; vNo = normal; vAo = 1. - aDim;
       float mk = floor(aMove.w + .01); mat3 turn = mat3(1.);
       if (mk > .5 && mk < 3.5) { float c = cos(uAnim.y), s = sin(uAnim.y); turn = mk < 1.5 ? mat3(1.,0.,0., 0.,c,s, 0.,-s,c) : mk < 2.5 ? mat3(c,0.,-s, 0.,1.,0., s,0.,c) : mat3(c,s,0., -s,c,0., 0.,0.,1.); }
       if (mk > 5.5) { float a = (fract(aMove.w) - .5) * 4.2 * uAnim.z, c = cos(a), s = sin(a); turn = mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
@@ -50,7 +51,7 @@ function material(envMap, two = false) {
       else if (mk > 3.5) { float w = aMove.x; transformed.xz += w * (uLean + vec2(sin(uAnim.x*2.6 + aMove.y), cos(uAnim.x*2.1 + aMove.y)) * .12); transformed.y -= w * length(uLean) * .3; }
       else if (mk > .5) transformed = turn * (transformed - aMove.xyz) + aMove.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vHot; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin, uBump; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase; uniform vec2 uPaint;
+      varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin, uBump; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase; uniform vec2 uPaint;
       float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ return n3(p)*.55 + n3(p*2.1)*.27 + n3(p*4.3)*.18; }`)
@@ -99,6 +100,10 @@ function material(envMap, two = false) {
           float rr = length(vP.xy), rubber = step(max(vColor.r, max(vColor.g, vColor.b)), .03) * step(vFx.w, .1) * smoothstep(.2, .3, rr), ember = .72 + .28 * n3(vP * 9.);
           totalEmissiveRadiance += mix(vec3(.75, .07, .004), vec3(1.5, .42, .035), vHot) * vHot * rubber * ember * mix(.22, 1., smoothstep(.4, .495, rr)); }
         totalEmissiveRadiance *= 1. - inner;`)
+      // Shade in the corners (see `shade` in cars/kit.js): it dims the light of the sky and the room, and takes the edge off the sun.
+      .replace('#include <aomap_fragment>', `{ float ao = clamp(vAo, 0., 1.); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1., ao, .35);
+        reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), ao, material.roughness);
+        clearcoatSpecularIndirect *= computeSpecularOcclusion(saturate(dot(geometryClearcoatNormal, geometryViewDir)), ao, material.clearcoatRoughness); }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.4, vFx.x) * (1. - inner) * uMix.w * (1. - worn) * (fin.r < .06 ? .3 : fin.r > .5 ? .15 : 1.);')
       // Keep sunlit paint just under the glow threshold, so only lamps, flames and the odd glint bloom.
       .replace('#include <opaque_fragment>', `{ vec3 lit = max(outgoingLight - totalEmissiveRadiance, 0.); float l = max(lit.r, max(lit.g, lit.b)), k = l > .72 ? .72 + (1. - exp(-(l - .72) * .85)) * .62 : l; outgoingLight = lit * (k / max(l, .001)) + totalEmissiveRadiance; }
@@ -251,7 +256,9 @@ export function portraits(renderer, envMap, w = 720, h = 400) {
   const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.HalfFloatType }), flat = new THREE.WebGLRenderTarget(w, h), px = new Uint8Array(w * h * 4);
   scene.environment = envMap; scene.environmentIntensity = 0.5;
   const sun = new THREE.DirectionalLight(0xfff0d2, 2.7); sun.position.set(4, 9, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
-  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 }); scene.add(sun, new THREE.HemisphereLight(0xcfe6ff, 0x6a6458, 1.0));
+  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 }); scene.add(sun, new THREE.HemisphereLight(0xcfe6ff, 0x6a6458, 0.8));
+  // Showroom light: a cool lamp from behind picks out the roof line and the far edges, so the shape reads against any colour.
+  const rim = new THREE.DirectionalLight(0xd4e4ff, 2.2); rim.position.set(-7, 6, -6); scene.add(rim);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 })); floor.receiveShadow = true; scene.add(floor);
   // Film-style highlights so whites and lamps do not blow out.
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: rt.texture } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -274,6 +281,6 @@ export function portraits(renderer, envMap, w = 720, h = 400) {
     for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
     g.putImageData(im, 0, 0); out.push(cv.toDataURL());
   });
-  scene.remove(F.root); F.dispose(); sun.dispose(); floor.geometry.dispose(); floor.material.dispose(); quad.geometry.dispose(); quad.material.dispose();
+  scene.remove(F.root); F.dispose(); sun.dispose(); rim.dispose(); floor.geometry.dispose(); floor.material.dispose(); quad.geometry.dispose(); quad.material.dispose();
   renderer.setRenderTarget(null); rt.dispose(); flat.dispose(); renderer.shadowMap.needsUpdate = true; return out;
 }

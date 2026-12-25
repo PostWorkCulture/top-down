@@ -123,4 +123,46 @@ export class Kit {
   }
   done() { const g = mergeGeometries(this.list); this.list = []; return g; }
 }
+
+// Soft shade wherever parts crowd each other: under a wing, inside the cabin, round the wheels, down by the road.
+// Worked out once for each shape from a coarse model of it in blocks, and kept as one number for every corner
+// (aDim: 0 is open to the sky, 1 fully shut in). From each corner a few feelers reach out; the sooner one meets
+// something, the darker that corner. wheels: [x, y, z, radius, half width] of each, which stand in the way too.
+const FEEL = new Float32Array([[0, 0, 1], ...(LITE ? [[0.96, 5, 0]] : [[0.75, 4, 0], [1.3, 4, 0.5]]).flatMap(([tilt, n, turn]) => range(n, (k) => { const a = ((k + turn) / n) * TAU; return [Math.sin(tilt) * Math.cos(a), Math.sin(tilt) * Math.sin(a), Math.cos(tilt)]; }))].flat());
+const REACH = new Float32Array(LITE ? [1, 2.4, 4.4, 7.4, 12] : [1, 2.1, 3.6, 5.6, 8.4, 12, 16]), PAD = 19; // PAD: empty blocks all round, so a feeler never leaves the model
+export function shade(g, { cell = 0.06, wheels = [], ground = null, gain = 1.5 } = {}) {
+  if (LITE) cell *= 1.5; // coarser on phones: a third of the work
+  const P = g.attributes.position.array, Q = g.attributes.normal.array, M = g.attributes.aMove.array, n = P.length / 3, out = new Uint8Array(n), inv = 1 / cell;
+  g.computeBoundingBox(); const lo = g.boundingBox.min, hi = g.boundingBox.max, x0 = lo.x - PAD * cell, y0 = lo.y - PAD * cell, z0 = lo.z - PAD * cell;
+  const nx = Math.ceil((hi.x - x0) * inv) + PAD, ny = Math.ceil((hi.y - y0) * inv) + PAD, nz = Math.ceil((hi.z - z0) * inv) + PAD, V = new Uint8Array(nx * ny * nz);
+  for (let t = 0; t < n * 3; t += 9) { // every triangle, sampled closely enough to leave no holes
+    const ax = (P[t] - x0) * inv, ay = (P[t + 1] - y0) * inv, az = (P[t + 2] - z0) * inv, bx = (P[t + 3] - x0) * inv - ax, by = (P[t + 4] - y0) * inv - ay, bz = (P[t + 5] - z0) * inv - az, cx = (P[t + 6] - x0) * inv - ax, cy = (P[t + 7] - y0) * inv - ay, cz = (P[t + 8] - z0) * inv - az;
+    const m = Math.max(1, Math.ceil(Math.sqrt(Math.max(bx * bx + by * by + bz * bz, cx * cx + cy * cy + cz * cz, (bx - cx) ** 2 + (by - cy) ** 2 + (bz - cz) ** 2)) * 1.25)), k = 1 / m;
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) V[(((az + (bz * i + cz * j) * k) | 0) * ny + ((ay + (by * i + cy * j) * k) | 0)) * nx + ((ax + (bx * i + cx * j) * k) | 0)] = 1;
+  }
+  for (const [wx, wy, wz, r, w] of wheels) for (let x = wx - r; x <= wx + r; x += cell * 0.9) for (let y = wy - r; y <= wy + r; y += cell * 0.9) if ((x - wx) ** 2 + (y - wy) ** 2 < r * r) for (let z = wz - w; z <= wz + w; z += cell * 0.9) V[((((z - z0) * inv) | 0) * ny + (((y - y0) * inv) | 0)) * nx + (((x - x0) * inv) | 0)] = 1;
+  if (ground !== null) { const rows = Math.min(ny, Math.max(0, Math.floor((ground - y0) * inv))) * nx; for (let k = 0; k < nz; k++) V.fill(1, k * ny * nx, k * ny * nx + rows); } // the road
+  const rays = FEEL.length / 3, steps = REACH.length, spun = new Map(), size = 1 << Math.ceil(Math.log2(n * 2 + 2)), seen = new Int32Array(size).fill(-1), fine = inv * 1.4; let all = 0; for (let r = 0; r < rays; r++) all += FEEL[r * 3 + 2];
+  const place = new Int32Array(n * 4); // which small block each corner is in, and which of 26 ways it faces
+  for (let i = 0; i < n; i++) { place[i * 4] = (P[i * 3] - x0) * fine; place[i * 4 + 1] = (P[i * 3 + 1] - y0) * fine; place[i * 4 + 2] = (P[i * 3 + 2] - z0) * fine; place[i * 4 + 3] = Math.round(Q[i * 3] * 1.2) + 3 * Math.round(Q[i * 3 + 1] * 1.2) + 9 * Math.round(Q[i * 3 + 2] * 1.2); }
+  for (let i = 0; i < n; i++) {
+    const kind = Math.floor(M[i * 4 + 3] + 0.01); if (kind === 5) continue; // exhaust flames
+    // Corners in the same place, facing the same way, share the answer: most of the work, saved.
+    const a = place[i * 4], b = place[i * 4 + 1], c = place[i * 4 + 2], f = place[i * 4 + 3]; let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791) ^ Math.imul(f, 2654435761), twin = -1; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h = (h ^ (h >>> 16)) & (size - 1);
+    for (let j = seen[h]; j >= 0; h = (h + 1) & (size - 1), j = seen[h]) if (place[j * 4] === a && place[j * 4 + 1] === b && place[j * 4 + 2] === c && place[j * 4 + 3] === f) { twin = j; break; }
+    if (twin >= 0) out[i] = out[twin]; else {
+      seen[h] = i; const qx = Q[i * 3], qy = Q[i * 3 + 1], qz = Q[i * 3 + 2], flat = Math.abs(qy) < 0.9, l = (flat ? Math.hypot(qx, qz) : Math.hypot(qy, qz)) || 1;
+      const tx = flat ? -qz / l : 0, ty = flat ? 0 : qz / l, tz = flat ? qx / l : -qy / l, ux = qy * tz - qz * ty, uy = qz * tx - qx * tz, uz = qx * ty - qy * tx;
+      const sx = (P[i * 3] - x0) * inv + qx * 1.5, sy = (P[i * 3 + 1] - y0) * inv + qy * 1.5, sz = (P[i * 3 + 2] - z0) * inv + qz * 1.5; let sum = 0;
+      for (let r = 0; r < rays; r++) {
+        const fa = FEEL[r * 3], fb = FEEL[r * 3 + 1], fc = FEEL[r * 3 + 2], dx = tx * fa + ux * fb + qx * fc, dy = ty * fa + uy * fb + qy * fc, dz = tz * fa + uz * fb + qz * fc;
+        for (let s = 0; s < steps; s++) { const d = REACH[s]; if (V[(((sz + dz * d) | 0) * ny + ((sy + dy * d) | 0)) * nx + ((sx + dx * d) | 0)]) { sum += fc * (1 - s / steps); break; } }
+      }
+      out[i] = Math.round(255 * Math.min(1, (sum / all) * gain));
+    }
+    if (kind >= 1 && kind <= 3) { const key = M[i * 4] * 7919 + M[i * 4 + 1] * 104729 + M[i * 4 + 2] * 1299709; let q = spun.get(key); if (!q) spun.set(key, (q = [0, 0, []])); q[0] += out[i]; q[1]++; q[2].push(i); }
+  }
+  for (const [total, count, list] of spun.values()) for (const i of list) out[i] = Math.round(total / count); // a part that spins is one shade all over, or the shade would turn with it
+  g.setAttribute('aDim', new THREE.BufferAttribute(out, 1, true)); return g;
+}
 export { smooth, lerp };
