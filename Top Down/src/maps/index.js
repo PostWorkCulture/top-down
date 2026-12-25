@@ -30,15 +30,15 @@ export const MAPS = [
   { id: 'ultra', name: 'Ultra', data: ultra, scene: () => import('../scenes/ultra.js'), wait: 'Drawing the line' },
 ];
 
-// How hard each track is, for the track menu. Easiest first, and a new player starts on the very first one, Island circuit. Every map
-// is in exactly one, or in RESTING, see test/levels.mjs. Set by how often a careless driver comes off, and how much on the track moves.
-export const LEVELS = [
-  { id: 'easy', name: 'Easy', maps: ['island', 'ultra', 'picnic', 'garden'] },
-  { id: 'medium', name: 'Medium', maps: ['breakfast', 'sushi'] },
-  { id: 'hard', name: 'Hard', maps: ['pool', 'maze'] },
+// What kind of place each track is, for the track menu, in the order they are shown. A new player starts on the very first one, Island circuit.
+// Every map is in exactly one group, or in RESTING, see test/groups.mjs.
+export const GROUPS = [
+  { id: 'circuits', name: 'Circuits', maps: ['island', 'ultra', 'garden'] },
+  { id: 'dining', name: 'Dining', maps: ['breakfast'] },
+  { id: 'games', name: 'Games', maps: ['pool'] },
 ];
-// Off the menu for now, but still here, still tested, and still there with ?map=<id> in the address. To bring one back, move its id up into LEVELS.
-export const RESTING = ['golf', 'workbench', 'music', 'desk', 'bath'];
+// Off the menu for now, but still here, still tested, and still there with ?map=<id> in the address. To bring one back, move its id up into GROUPS.
+export const RESTING = ['golf', 'workbench', 'music', 'desk', 'bath', 'sushi', 'maze', 'picnic'];
 export const listed = (m) => !RESTING.includes(m.id);
-export const levelOf = (m) => LEVELS.find((L) => L.maps.includes(m.id)) || LEVELS.at(-1);
-export const byLevel = (maps) => { const all = LEVELS.flatMap((L) => L.maps), at = (m) => (all.includes(m.id) ? all.indexOf(m.id) : 99); return [...maps].sort((a, b) => at(a) - at(b)); };
+export const groupOf = (m) => GROUPS.find((G) => G.maps.includes(m.id)) || GROUPS.at(-1);
+export const inOrder = (maps) => { const all = GROUPS.flatMap((G) => G.maps), at = (m) => (all.includes(m.id) ? all.indexOf(m.id) : 99); return [...maps].sort((a, b) => at(a) - at(b)); };

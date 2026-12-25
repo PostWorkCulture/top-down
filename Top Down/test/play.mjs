@@ -53,7 +53,7 @@ if (T.map.crowds.some((C) => C.brave)) { // driving through the crowd sends peop
   assert(g.people.every((q) => q.state === 'cheer' && near(q, { x: q.hx, z: q.hz }) < 0.01), 'everyone should be back in place');
 }
 { // whole races: everything gets used and nothing breaks. Some of it is luck (on some tracks nobody spins, or no animal is hit, in four races in ten), so it has up to eight races to turn up. With three, the test failed about one run in ten
-  const seen = {}, all = ['pickup', 'oil', 'shock', 'spin', 'react'];
+  const seen = {}, all = ['pickup', 'oil', 'shock', 'spin', ...(T.map.crowds.length + T.map.herds.length ? ['react'] : [])];
   for (let go = 0; go < 8 && (!go || all.some((k) => !seen[k])); go++) {
   const r = new Race(T, { autopilot: true }); let n = 0;
   while (r.cars.some((c) => !c.finished) && n++ < 120 * 420) {

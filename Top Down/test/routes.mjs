@@ -41,7 +41,7 @@ for (const B of T.branches) for (let go = 0; go < 10; go++) { // a person can st
   while (n++ < 1900 && !(on && p.i < T.n && T.prog(p.i) > B.to)) { p.route = p.i < T.n ? B.id : p.route; const cmd = aiInput(T, p, [p], 0, 0); p.route = null; step(T, p, { ...cmd, manual: true }, dt); if (p.i >= T.n) on = true; }
   assert(on && p.i < T.n, `${M.name}: ${on ? 'got stuck on' : 'missed the way into'} ${M.routes[B.id]?.name ?? B.id}`);
 }
-{ // breakables break, reward the player, and come back
+if (M.smash.length) { // breakables break, reward the player, and come back
   const r = fresh(), p = r.player, q = r.play.things.props[0]; r.cars.forEach((c, k) => place(T, c, (q.i + 300 + k * 30) % T.n, 0)); place(T, p, q.i, q.lat, 20); r.play.things.update(dt, r); assert(q.t > 0 && p.smashed === 1);
   place(T, p, (q.i + (T.n >> 1)) % T.n, 0); for (let k = 0; k < 120 * 17; k++) r.play.things.update(dt, r); assert(q.t <= 0, 'should return');
 }
@@ -93,7 +93,7 @@ if (M.toys) { // a beach ball can be knocked into someone else
   for (let g = 0; g < 3; g++) { const r = new Race(T, { autopilot: true }); let n = 0; const on = r.cars.map(() => -1), hurt = r.cars.map(() => -999); // resets soon after being hit are not driving mistakes
     while (r.cars.some((c) => !c.finished) && n++ < 120 * 300) { r.update(dt, idle); for (const e of r.play.events.splice(0)) seen[e.type] = (seen[e.type] || 0) + 1; r.cars.forEach((c, k) => { if (T.path[c.i] !== on[k]) { on[k] = T.path[c.i]; if (on[k] >= 0) taken[on[k]] = (taken[on[k]] || 0) + 1; } if (c.daze > 0 || c.out > 0) hurt[k] = n; if (c.respawned) { if (n - hurt[k] > 360) seen.reset = (seen.reset || 0) + 1; c.respawned = 0; } assert(Number.isFinite(c.x + c.y)); }); }
     assert(r.cars.every((c) => c.finished), `someone got stuck: ${r.cars.filter((c) => !c.finished).map((c) => c.name + ' at ' + T.u[c.i].toFixed(1))}`); worst = Math.max(worst, ...r.cars.map((c) => c.finished)); }
-  console.log('three races:', JSON.stringify(seen), 'side roads taken', JSON.stringify(taken), 'slowest finish', worst.toFixed(0)); for (const k of ['smash', ...(M.tree ? ['timber'] : []), ...(M.balls ? ['clack', 'loose'] : []), ...(M.toys ? ['boing'] : []), ...(M.train ? ['horn'] : []), ...(M.toaster ? ['pop', 'toast'] : [])]) assert(seen[k], `no ${k}`); assert((seen.reset || 0) < 14, 'rivals should not keep falling off'); assert(taken[0] && taken[1], 'rivals should use both side roads');
+  console.log('three races:', JSON.stringify(seen), 'side roads taken', JSON.stringify(taken), 'slowest finish', worst.toFixed(0)); for (const k of [...(M.smash.length ? ['smash'] : []), ...(M.tree ? ['timber'] : []), ...(M.balls ? ['clack', 'loose'] : []), ...(M.toys ? ['boing'] : []), ...(M.train ? ['horn'] : []), ...(M.toaster ? ['pop', 'toast'] : [])]) assert(seen[k], `no ${k}`); assert((seen.reset || 0) < 14, 'rivals should not keep falling off'); assert(taken[0] && taken[1], 'rivals should use both side roads');
 }
 }
 console.log('OK');

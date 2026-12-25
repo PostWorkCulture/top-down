@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Room } from './room.js';
-import { MAPS, byLevel, listed } from './maps/index.js';
+import { MAPS, inOrder, listed } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture } from './noise.js';
@@ -64,7 +64,7 @@ if (params.has('join')) { friend.join(params.get('join'), params.get('map')); hi
 
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
-const playable = MAPS.filter((m) => m.data), onMenu = byLevel(playable).filter(listed), cup = CUPS_ON && !friend.room ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+const playable = MAPS.filter((m) => m.data), onMenu = inOrder(playable).filter(listed), cup = CUPS_ON && !friend.room ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
 const MAP = playable.find((m) => m.id === (CUP?.map || friend.room?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
 friend.map = MAP.id; friend.connect(); addEventListener('pagehide', () => friend.away());
 $('loading-text').textContent = friend.room ? friend.room.go ? 'Getting the track ready for you both' : `${friend.room.host ? '' : 'Joining your friend. '}${MAP.wait}` : CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;

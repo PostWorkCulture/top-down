@@ -70,17 +70,7 @@ export default {
   boosts: [{ u: 0.55, lat: 5 }, { u: 26.3, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }],
   mounds: [], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xe4e4e2, 0xa9acb2], g: 'none', r: 0.5 }, // what the jumps on open ground are made of (see mounds.js)
-  smash: [
-    { u: 9.2, kind: 'dominoes', lat: 9, n: 2, gap: 5 }, { u: 15.9, kind: 'dice', lat: -9, n: 2, gap: 5 }, { u: 26.4, kind: 'dominoes', lat: 9, n: 2, gap: 5 }, { u: 40.8, kind: 'dice', lat: -9, n: 2, gap: 5 },
-    { route: 0, at: 0.82, kind: 'dominoes', lat: 2.4 }, { route: 1, at: 0.85, kind: 'dice', lat: -2.4 },
-  ],
-  herds: [],
+  smash: [], herds: [], crowds: [], things: [], // nothing beside the road but the steps in the ground, which are worked out from the road itself (scenes/ultra-steps.js)
   hazards: [{ kind: 'last', name: 'swap' }], // the last lap: black and white change places
-  // Wide steps beside the road. lean: which way the upper ones are set
-  things: [
-    { kind: 'steps', x: -48, z: -120, r: 44, h: 13, lean: -1 }, { kind: 'steps', x: 118, z: -232, r: 36, h: 10 }, { kind: 'steps', x: 104, z: 66, r: 42, h: 12 }, { kind: 'steps', x: 306, z: 150, r: 50, h: 15 },
-    { kind: 'steps', x: 556, z: -214, r: 58, h: 18, lean: -1 }, { kind: 'steps', x: 742, z: -110, r: 58, h: 16 }, { kind: 'steps', x: 740, z: 96, r: 40, h: 12 }, { kind: 'steps', x: 436, z: 190, r: 50, h: 13, lean: -1 },
-  ],
   calm: -1, // off: two colours are calm enough, and blending them would smudge the edges
-  crowds: [{ u: 0.4, side: 1, n: 16, spread: 11 }, { u: 9.0, side: -1, n: 12, spread: 8 }, { u: 26.6, side: 1, n: 14, spread: 9 }, { u: 38.8, side: 1, n: 12, spread: 8 }],
 };

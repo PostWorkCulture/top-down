@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { MAPS, byLevel } from '../src/maps/index.js';
+import { MAPS, inOrder } from '../src/maps/index.js';
 import { BRIGHT, GLARE, BURNT } from '../src/light.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,7 +28,7 @@ const value = (name, or) => { const i = args.indexOf(`--${name}`); return i >= 0
 const named = args.filter((a, i) => !a.startsWith('--') && !['--json', '--shots', '--points', '--level', '--try', '--at'].includes(args[i - 1]));
 const hidden = flag('hidden'), points = +value('points', 24), level = +value('level', 0), shots = value('shots'), json = value('json'), trial = value('try', '');
 const at = value('at', '').split(',').filter(Boolean).map(Number);
-const tracks = byLevel(MAPS.filter((m) => m.data)).filter((m) => !named.length || named.includes(m.id));
+const tracks = inOrder(MAPS.filter((m) => m.data)).filter((m) => !named.length || named.includes(m.id));
 if (!tracks.length) { console.error(`No such track. They are: ${MAPS.filter((m) => m.data).map((m) => m.id).join(', ')}`); process.exit(1); }
 
 // Where --expose aims: a track already inside the wanted range is left alone, one outside it is brought just inside,

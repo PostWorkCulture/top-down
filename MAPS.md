@@ -2,7 +2,7 @@
 
 ![Layouts for all ten maps](map-layouts.png)
 
-**Where things stand (25 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. The other twelve were then scored against Island circuit. Eight of them turned out to be the same loop with different scenery: up one side, round the top, across open ground, off the edge and back. Five are off the menu for now: Crazy golf, Workbench, Music room, School desk and Bathtub (`RESTING` in `src/maps/index.js`). They are still here, still tested, and still open with `?map=<id>` in the address. Eight are on the menu. The order of work: Island circuit and Breakfast table have been improved, and Ultra is new and online as a plain road, to be driven before it gets the rest of its look. Next come Jungle (new), Marble maze and Picnic blanket, then rebuild Garden at night, Sushi bar and Pool table one at a time, each driven as plain road before it gets any scenery. A rebuilt track has a lap of about a minute, 15 bends or more, about four fifths of it real road, one open stretch, and a shape no other track has. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
+**Where things stand (25 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. The other twelve were then scored against Island circuit. Eight of them turned out to be the same loop with different scenery: up one side, round the top, across open ground, off the edge and back. Eight are off the menu for now: Crazy golf, Workbench, Music room, School desk, Bathtub, Sushi bar, Picnic blanket and Marble maze (`RESTING` in `src/maps/index.js`). They are still here, still tested, and still open with `?map=<id>` in the address. What is wanted now is straightforward circuits with a dash of creativity, not wild ideas. Island circuit and Breakfast table have been improved, and Ultra is new and finished. Next come three new outdoor circuits made from Island circuit's own code, each one kind of place: jungle, snowy mountain, red canyon. Garden at night and Pool table are waiting to be rebuilt. A rebuilt track has a lap of about a minute, 15 bends or more, about four fifths of it real road, one open stretch, and a shape no other track has. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
 
 Black is the main road, orange is a risky side road, red is the start line. These are the first sketches: every map was reshaped while it was being built, so the pictures here are out of date. The starting points for these layouts are in `map-layouts.mjs`, in the same format as the island map.
 
@@ -176,31 +176,31 @@ Black is the main road, orange is a risky side road, red is the start line. Thes
 ### Picnic blanket (built)
 *The gentlest one.* A wide plain road, soft colours, easy jumps, one short stretch with no road, and two side roads with a kerb along nearly all of them. Over a jam sandwich, round the top of the blanket, down past the hamper and across the grass. Side roads: *Breadstick bridge* and *Tablecloth hem*.
 
-### 15. Ultra (built as a plain road, the rest of the look to come)
+### 15. Ultra (built)
 *Black. White. Flat out.*
 - **Big idea:** two halves, one white with a black road and one black with a white road. The road changes colour as you cross the line between them.
 - **Shape:** a figure of eight. Up the first straight, round a high banked bend, under your own road into the black half, off the edge on to an open plaza, up the second straight, round the highest banked bend, then along a high road and a long leap back over where you came from. About 45 seconds a lap, 134 climbed, four banked bends.
 - **Big jumps:** off the edge on to the plaza, a gap in the second straight, and the leap over the crossing, 18 down on to the road.
-- **Leave the road:** the plaza, one wide pale lane between four big blocks.
+- **Leave the road:** the plaza, a wide lane between two lines of light, past three big blocks.
 - **Side roads:** *The needle*, a thin blade across the inside of the S-bends. *The beam*, a narrow bridge over the plaza with a gap in it: fall off the beam and you are put back on the main road.
-- **Smash:** dominoes and dice.
+- **Kept bare on purpose:** no crowd, nothing to knock over, no flags. What there is: light, two colours, and wide steps in the ground.
 - **Last lap:** black and white swap over, spreading out from the crossing.
-- **How it is drawn:** `src/scenes/ultra-road.js` draws the road itself instead of the usual one (`roads` in `src/stage-kit.js`). There are no colours in the scenery at all, so the cars and pickups are the only colour on the screen.
+- **How it is drawn:** `src/scenes/ultra-road.js` draws the road itself instead of the usual one (`roads` in `src/stage-kit.js`). There are no colours in the scenery at all, so the cars and pickups are the only colour on the screen. A line of light runs down each edge of the road. `src/scenes/ultra-steps.js` works the steps out from the road itself, like contours on a map, so they always follow it and stay clear of it (`test/steps.mjs`).
 
 Spare ideas are at the end of `MAPS-NEXT.md`.
 
-## Easy, medium and hard
+## Circuits, dining and games
 
-The track menu shows every track on one page, a row for each group, with a picture of each track. Island circuit comes first.
+The track menu shows every track on one page, under what kind of place it is, with a picture of each track. Island circuit comes first. They used to be sorted by how hard they are.
 
 | Group | Tracks |
 |---|---|
-| Easy | Island circuit, Ultra, Picnic blanket, Garden at night |
-| Medium | Breakfast table, Sushi bar |
-| Hard | Pool table, Marble maze |
-| Off the menu for now | Crazy golf, Workbench, Music room, School desk, Bathtub |
+| Circuits | Island circuit, Ultra, Garden at night |
+| Dining | Breakfast table |
+| Games | Pool table |
+| Off the menu for now | Crazy golf, Workbench, Music room, School desk, Bathtub, Sushi bar, Picnic blanket, Marble maze |
 
-The groups are `LEVELS` in `src/maps/index.js`. A new map goes in exactly one of them, or in `RESTING` to keep it off the menu, and needs a picture: `src/ui/tracks/<id>.webp`, 600 by 375, under 90 KB, taken in the game with the camera a little further back than in a race. `test/levels.mjs` checks both.
+The groups are `GROUPS` in `src/maps/index.js`, six tracks at most in each. A new map goes in exactly one of them, or in `RESTING` to keep it off the menu, and needs a picture: `src/ui/tracks/<id>.webp`, 600 by 375, under 90 KB, taken in the game with the camera a little further back than in a race. `test/groups.mjs` checks both.
 
 ## A map is finished when
 
@@ -209,7 +209,7 @@ The groups are `LEVELS` in `src/maps/index.js`. A new map goes in exactly one of
 - there are at least three big jumps, all plain ones (rule 15), at least two sets of BMX jumps, and it never stays flat for long. There is no tunnel, or one short one with a good reason, and two stretches with no road that rivals cross in different ways
 - every machine has a sound of its own (`src/synth-jumps.js`)
 - both side roads pass the risk and reward test, every jump passes `test/jumps.mjs` and the hills and BMX jumps pass `test/bumps.mjs`
-- it is in one difficulty group and has its picture (`test/levels.mjs`)
+- it is in one group and has its picture (`test/groups.mjs`)
 - the car is never hidden for more than about 1.3 seconds, and every hazard can be seen in time to react
 - it holds the island's frame rate, on a real phone as well as the PC
 - the last-lap event happens every race

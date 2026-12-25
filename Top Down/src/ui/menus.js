@@ -16,7 +16,7 @@ import { ON as CUPS_ON, CUPS, POINTS, PASS, event, load, save, isOpen, current, 
 import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, clock } from './theme.js';
 import { verdict, missedIt } from './sayings.js';
 import { STATS, RATINGS } from '../stats.js';
-import { LEVELS, levelOf, byLevel, listed } from '../maps/index.js';
+import { GROUPS, groupOf, inOrder, listed } from '../maps/index.js';
 import { PICTURES } from './pictures.js';
 import { loadTrial, GOES } from '../trial.js';
 import { Prizes } from './prizes.js';
@@ -38,7 +38,7 @@ export class Menus {
   //   cup: the tournament race this page was loaded for, if any, course: what records are kept under }
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
-    this.playable = byLevel(o.maps.filter((m) => m.data && listed(m))); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
+    this.playable = inOrder(o.maps.filter((m) => m.data && listed(m))); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend);
     $('car-row').replaceChildren(...o.styles.map((S, i) => {
@@ -227,11 +227,11 @@ export class Menus {
     const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[S] = bag; if (car) this.choose(i - at); else this.seek(i - at);
     if (!calm) $(S).querySelector('.dice svg').animate([{ transform: 'none' }, { transform: 'translateY(-45%) rotate(230deg) scale(1.12)', offset: 0.45 }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' });
   }
-  // Steps through the tracks, easy ones first
+  // Steps through the tracks, in the order they are shown
   seek(d) { const n = this.playable.length; if (n < 2) return; this.track = (this.track + d + n) % n; this.map_(); this.look(); this.chirp(); }
   pick(m) { const d = this.playable.indexOf(m) - this.track; if (d) this.seek(d); this.focus(); }
-  // Jumps to Easy, Medium or Hard, for the shoulder buttons. Goes back to the track you last had there.
-  level(id) { const L = this.playable.filter((m) => levelOf(m).id === id), m = this.left[id] || L[0]; if (m) this.pick(m); }
+  // Jumps to Circuits, Dining or Games, for the shoulder buttons. Goes back to the track you last had there.
+  group(id) { const L = this.playable.filter((m) => groupOf(m).id === id), m = this.left[id] || L[0]; if (m) this.pick(m); }
   // Up or down a row of pictures
   climb(d) {
     const all = this.cards, at = all.find((b) => b.classList.contains('on')); if (!at) return this.seek(d);
@@ -239,10 +239,12 @@ export class Menus {
     if (beyond.length) { const to = beyond.filter((b) => Math.abs(b.offsetTop - row) < 4).reduce((a, b) => (off(b) < off(a) ? b : a)); this.seek(all.indexOf(to) - all.indexOf(at)); } else this.seek(d > 0 ? all.length - all.indexOf(at) : -1 - all.indexOf(at));
   }
   get cards() { return [...$('track-cards').querySelectorAll('.pick')]; }
-  // Every track on one page: a row for each difficulty, a picture for each track.
+  // Every track on one page: its group's name with a picture for each track under it. Small groups share a line. style.css picks the wide or the short
+  // way of laying them out, so both are worked out here: how many pictures across, how many rows of them, and how many lines of names.
   deal() {
-    const rows = LEVELS.map((L) => [L, this.playable.filter((m) => levelOf(m) === L)]).filter(([, maps]) => maps.length); $('track-cards').style.setProperty('--cols', Math.max(...rows.map(([, maps]) => maps.length))); $('track-cards').style.setProperty('--rows', rows.length);
-    $('track-cards').replaceChildren(...rows.map(([L, maps]) => { const g = document.createElement('div'), h = document.createElement('h3'); g.className = 'grade'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', L.name); h.textContent = L.name; g.append(h, ...maps.map((m) => this.card(m))); return g; }));
+    const all = GROUPS.map((L) => [L, this.playable.filter((m) => groupOf(m) === L)]).filter(([, maps]) => maps.length), most = Math.max(...all.map(([, maps]) => maps.length)), box = $('track-cards').style;
+    const ways = [['wide', most > 4 ? 3 : Math.max(3, most)], ['short', Math.max(3, Math.min(6, most))], ['tall', 2]]; for (const [way, cols] of ways) { let rows = 0, heads = 0, used = cols; for (const [, { length: n }] of all) { if (used + Math.min(n, cols) > cols) { heads++; rows += Math.ceil(n / cols); used = 0; } used += Math.min(n, cols); } box.setProperty(`--${way}-cols`, cols); box.setProperty(`--${way}-rows`, rows); box.setProperty(`--${way}-heads`, heads); }
+    $('track-cards').replaceChildren(...all.map(([L, maps]) => { const g = document.createElement('div'), h = document.createElement('h3'); g.className = 'grade'; for (const [way, cols] of ways) g.style.setProperty(`--${way}-n`, Math.min(cols, maps.length)); g.setAttribute('role', 'group'); g.setAttribute('aria-label', L.name); h.textContent = L.name; g.append(h, ...maps.map((m) => this.card(m))); return g; }));
   }
   card(m) {
     const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.className = 'pick'; b.tabIndex = -1; b.dataset.map = m.id; s.textContent = m.name; const tag = document.createElement('em');
@@ -260,7 +262,7 @@ export class Menus {
   // Rivals and laps, on the way into a race
   rule(what) { if (this.screen !== 'tracks' || this.mode !== 'race') return; if (what === 'rivals') nextRivals(); else nextLaps(this.playable[this.track].data.laps); this.map_(); const el = $(`rule-${what}`).querySelector('span'); if (!calm) el.animate([{ transform: 'translateY(.5em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180 }); }
   map_() {
-    const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap, L = levelOf(m); paint(t); this.left[L.id] = m;
+    const m = this.playable[this.track], t = mapTheme(m), R = loadRecords(m.best || m.id, parseFloat(localStorage.getItem(`drift-best-${m.best || m.id}`))), best = R.you.lap, L = groupOf(m); paint(t); this.left[L.id] = m;
     for (const b of this.cards) { const on = b.dataset.map === m.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest' }); }
     $('track-line').textContent = t.line; $('track-title').textContent = m.name; $('track-name').textContent = `${m.name}, ${L.name}`; $('track-art').innerHTML = this.art(m);
     this.tags(); const laps = lapsOn(m.data.laps); $('rule-rivals').lastElementChild.textContent = rivals().name; $('rule-laps').lastElementChild.textContent = laps; $('tracks').classList.toggle('solo', this.mode !== 'race');
@@ -355,7 +357,7 @@ export class Menus {
     const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, solo = all.filter((m) => S.beaten[m.id]).length;
     if (CUPS_ON) { this.photos ||= cupPictures(this.renderer, this.env, this.noise); $('shelf').innerHTML = CUPS.map((c) => { const [word, shut] = this.standing(c), best = this.progress.best[c.id]; return `<li class="${best && best <= PASS ? '' : 'shut'}"><img src="${this.photos[c.id]}" alt=""><b>${c.name}</b><span>${best ? ORD[best - 1] : shut ? 'Locked' : word.startsWith('Race') ? word : 'Not won yet'}</span></li>`; }).join(''); }
     this.said = `Won: ${CUPS_ON ? `${cups} of ${CUPS.length} cups and ` : ''}${won} of ${all.length} tracks. Time trials beaten: ${solo} of ${all.length}.`; $('tally').textContent = this.said;
-    $('time-rows').innerHTML = LEVELS.map((L) => `<tr class="grade"><th colspan="4" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => levelOf(m) === L).map((m) => {
+    $('time-rows').innerHTML = GROUPS.map((L) => `<tr class="grade"><th colspan="4" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => groupOf(m) === L).map((m) => {
       const id = m.best || m.id, top = topOf(S, m.id), lap = loadRecords(id, parseFloat(localStorage.getItem(`drift-best-${id}`))).you.lap, G = loadTrial(id), gold = (on, text) => (on ? `<em class="gold">${text}</em>` : text);
       return `<tr><th scope="row">${m.name}</th><td>${top ? `${gold(top.place === 1, ORD[top.place - 1])}<small>${top.who.name}</small>` : '-'}</td><td>${Number.isFinite(lap) ? clock(lap) : '-'}</td><td>${G ? gold(S.beaten[m.id], clock(G.t)) : '-'}</td></tr>`; }).join('')}`).join('');
     const w = $('wipe'); delete w.dataset.sure; w.textContent = 'Clear all progress'; w.disabled = !anything(); $('times').scrollTop = 0;
@@ -432,7 +434,7 @@ export class Menus {
     if (k === 'ok') { const f = document.activeElement; if (f?.matches?.('input')) return; const b = f?.closest?.('.screen button') || $(S).querySelector('.btn.main'); b?.click(); return; }
     if (k === 'random') return this.act('random'); if (k === 'rivals' || k === 'laps') return S === 'tracks' ? this.act(k) : undefined;
     if (S === 'records' && (k === 'up' || k === 'down')) return $('times').scrollBy({ top: (k === 'up' ? -1 : 1) * $('times').clientHeight * 0.4, behavior: calm ? 'auto' : 'smooth' });
-    if (k === 'less' || k === 'more') { if (S === 'tracks') { const at = LEVELS.indexOf(levelOf(this.playable[this.track])) + (k === 'less' ? -1 : 1); if (LEVELS[at]) this.level(LEVELS[at].id); } return; }
+    if (k === 'less' || k === 'more') { if (S === 'tracks') { const at = GROUPS.indexOf(groupOf(this.playable[this.track])) + (k === 'less' ? -1 : 1); if (GROUPS[at]) this.group(GROUPS[at].id); } return; }
     if (S === 'tracks' && (k === 'up' || k === 'down')) return this.climb(k === 'up' ? -1 : 1);
     if ((S === 'cars' || S === 'tracks' || S === 'cups') && (k === 'left' || k === 'right')) return this.act(k === 'left' ? 'prev' : 'next');
     if ((k === 'left' || k === 'right') && this.nudge(document.activeElement, k === 'left' ? -1 : 1)) return;
