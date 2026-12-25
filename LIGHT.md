@@ -126,6 +126,18 @@ The sun's shadows are sharp where a thing touches the ground and softer the furt
 
 A point with no direction to face (a normal of length nothing) used to come out as a dot that is not a number, and the calm step spread one into a black square. `world-pass.js` now gives such a point a direction, and the steps that read a whole area skip a dot that is not a number.
 
+## Sparkle in the car paint
+
+Metallic paint is full of tiny flakes of metal under the lacquer. From the race camera they are far smaller than a dot of the picture, so all that shows is the odd one that mirrors a light straight at you: pin-points that come and go as the car turns. `Top Down/src/flake.js` does it, and `car.js` asks for it on painted panels only.
+
+- A car sparkles as much as its `flake` in `cars/models.js` says. A style with no `flake` has none.
+- `FLAKE` in `flake.js` holds the look: `size` (how far apart the glints are, in dots of the screen), `spread` (how far a flake can lean), `tight` (higher: fewer glints, gone sooner), `bright` and `white`.
+- Every flake is fixed to the car and nothing is random from frame to frame, so the sparkle does not swim. A flake is a round spot with a soft edge, and two sizes fade into each other as a car gets nearer or further.
+- A glint needs a light shining straight on the paint: the sun, or a lamp in a menu. There is none in shadow.
+- A glint is added on top of the finished paint and is at most `bright` times the light that falls on it. Paint and glint together stop just short of what it takes to throw a halo, so a glint stays a pin-point. It is far too small to change how bright a track measures.
+- The glints are spaced by dots of the screen, not of the picture, so they look the same on Ultra and when the game is drawn smaller.
+- It is on at the two best detail levels: `flake` in `detail.js`. Set it to false there to drop it. The fine grain you see on a car close up is separate, and stays.
+
 ## When you add something that glows
 
 1. Pick its name from the table.

@@ -24,6 +24,7 @@ import { LensPass } from './lens.js';
 import { Detail, TIERS, MOST } from './detail.js';
 import { ownLight, halo } from './light.js';
 import { Soft, RANGE } from './soft.js';
+import { flakes } from './flake.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
@@ -147,14 +148,14 @@ async function boot() {
   let drawn = 0;
   function resize() {
     const w = innerWidth, h = innerHeight, own = Math.min(MOST, Math.max(1, w * h) * (touch ? Math.min(devicePixelRatio, 1.75) : devicePixelRatio) ** 2);
-    detail.screen(own); dpr = Math.sqrt(detail.pixels / Math.max(1, w * h));
+    detail.screen(own); dpr = Math.sqrt(detail.pixels / Math.max(1, w * h)); flakes.scale = Math.sqrt(detail.pixels / own); // paint sparkle keeps its size on screen (flake.js)
     if (drawn !== (drawn = `${w} ${h} ${dpr}`)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h); }
     camera.aspect = w / h; camera.updateProjectionMatrix();
     fx.uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   let grass = 0;
   function apply() {
-    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; resize();
+    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; resize();
     const fine = Math.min(renderer.capabilities.maxTextureSize, QUALITY.shadow * (E.fine ? 2 : 1)); if (sun.shadow.mapSize.x !== fine) { sun.shadow.mapSize.set(fine, fine); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
     if (grass !== E.grass) { grass = E.grass; scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * grass)); }); }
   }
@@ -417,7 +418,7 @@ async function boot() {
     renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
-  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
+  window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.

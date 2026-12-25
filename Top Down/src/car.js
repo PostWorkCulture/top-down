@@ -3,6 +3,7 @@ import { Kit, TAU, box, cyl } from './cars/kit.js';
 import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
 import { wheelGeometry } from './cars/wheels.js';
+import { sparkle } from './flake.js';
 
 // Draws the cars. Shapes and paintwork live in cars/models.js. All of a car's body is
 // one mesh, moving parts included, and every wheel of one type is drawn together.
@@ -102,6 +103,8 @@ function material(envMap, two = false) {
       // Keep sunlit paint just under the glow threshold, so only lamps, flames and the odd glint bloom.
       .replace('#include <opaque_fragment>', `{ vec3 lit = max(outgoingLight - totalEmissiveRadiance, 0.); float l = max(lit.r, max(lit.g, lit.b)), k = l > .72 ? .72 + (1. - exp(-(l - .72) * .85)) * .62 : l; outgoingLight = lit * (k / max(l, .001)) + totalEmissiveRadiance; }
       #include <opaque_fragment>`);
+    // Sparkle that shows from the race camera (flake.js): on painted panels only, as strong as the style's flake.
+    sparkle(s, 'vP', 'uPaint.x / .06 * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * (1. - fin.b) * (1. - worn) * (1. - inner)', 'diffuseColor.rgb');
   };
   return m;
 }
