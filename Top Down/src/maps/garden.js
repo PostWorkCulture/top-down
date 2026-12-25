@@ -59,11 +59,11 @@ export default {
     { kind: 'mover', way: 'loop', look: 'mower', path: [[70, -112], [30, -96], [14, -62], [36, -30], [70, -56], [84, -86]], speed: 10, r: 4.6, tall: 6, soft: true },
     { kind: 'last', name: 'sprinklers', skin: { tarmac: 'wet', lawn: 'wet' } }, // the last lap: the sprinklers come on
   ],
-  heights: [[0.25, 0], [0.54, 0.5], [2, 0.5], [2.35, 0], [5.14, 0], [6.39, 10], [6.5, 10], [8.07, 1], [8.17, 1], [9.26, 8], [9.36, 8], [10.83, 0], [18.6, 0], [19.79, 4], [20.13, 4], [21.44, 8], [22, 8], [22.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[0.66, ['double'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[91.2, -156.1, 2.82, 'table', 0.8], [-12.7, 324.9, 2.41, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
-  moundLook: { c: [0xa0744e, 0x6e4c34], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[8.01, 10.93, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[5.14, 0], [6.53, 13.6], [6.64, 13.6], [7.46, 16], [7.78, 16], [9.06, 5.6], [9.17, 5.6], [10.83, 0], [18.6, 0], [20.1, 11.2], [20.2, 11.2], [21.44, 8], [22, 8], [22.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[0.66, ['double'], 0.85]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[91.2, -156.1, 2.82, 'table', 0.68], [-12.7, 324.9, 2.41, 'double', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0xa0744e, 0x6e4c34], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[0.5, 2.25, 4.5], [8.1, 9.85, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 6.2, lat: -4 }, { u: 10.2, lat: -4 }, { u: 14.2, lat: 6 }, { u: 19.2, lat: 4 }, { u: 25.4, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.36 }, { route: 1, at: 0.16 }],
   boosts: [{ u: 2.05, lat: -5 }, { u: 8.9, lat: 5 }],

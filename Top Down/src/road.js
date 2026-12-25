@@ -56,6 +56,13 @@ export function runs(T, test, sides = false) {
   return out;
 }
 
+// How light each bit of road is, 0.5 being level road: slopes facing the sun and the tops of hills are lighter, slopes facing away and hollows darker.
+// Real light alone hardly shows on dark road from up here, so this is stronger than it would be, but only half as strong on jumps, which should hardly stand out. sun: which way the light comes from, x and z
+export function hillLight(T, sun = [-0.77, -0.64]) {
+  return Array.from({ length: T.total }, (_, i) => { let s = 0, w = 0, jump = 0; for (let k = -6; k <= 6; k++) { const q = T.next(i, k); jump += T.lump[q] / 13; if (T.gap[q] || T.wild[q]) continue; s += T.slope[q]; w++; } s /= w || 1; const a = T.next(i, -10), b = T.next(i, 10), top = T.gap[a] || T.gap[b] || T.wild[a] || T.wild[b] ? 0 : T.slope[a] - T.slope[b];
+    return Math.min(1, Math.max(0, 0.5 + (top * 0.55 - s * (T.tx[i] * sun[0] + T.tz[i] * sun[1]) * 1.5) * (1 - 0.55 * jump))); });
+}
+
 export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: which way the light comes from, x and z
   const group = new THREE.Group();
   const tar = (i) => T.surf[i] === 'tarmac' && !T.gap[i] && !T.wild[i];
@@ -64,10 +71,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64]) { // sun: whi
   const stripe = (_, k) => (Math.floor(k / 3) % 2 ? RED : WHITE);
   const grad = (lo, hi) => (_, k, e) => (e ? hi : lo);
   const LOW = C(0x222328), HIGH = C(0x5d5f67), FOOT = C(0x3f4147);
-  // How light each bit of tarmac is, in the red channel, 0.5 being level road: slopes facing the sun and the tops of hills are lighter, slopes facing away and hollows darker.
-  // Real light alone hardly shows on black road from up here, so this is stronger than it would be.
-  const shade = Array.from({ length: T.total }, (_, i) => { let s = 0, w = 0; for (let k = -6; k <= 6; k++) { const q = T.next(i, k); if (T.gap[q] || T.wild[q]) continue; s += T.slope[q]; w++; } s /= w || 1; const a = T.next(i, -10), b = T.next(i, 10), top = T.gap[a] || T.gap[b] || T.wild[a] || T.wild[b] ? 0 : T.slope[a] - T.slope[b];
-    return new THREE.Color(Math.min(1, Math.max(0, 0.5 - s * (T.tx[i] * sun[0] + T.tz[i] * sun[1]) * 1.5 + top * 0.55)), 0, 0); }), plain = (i) => shade[i]; trim.lit = paint.lit = (i) => 1 + (shade[i].r - 0.5) * (shade[i].r > 0.5 ? 0.9 : 1.3);
+  const shade = hillLight(T, sun).map((v) => new THREE.Color(v, 0, 0)), plain = (i) => shade[i]; trim.lit = paint.lit = (i) => 1 + (shade[i].r - 0.5) * (shade[i].r > 0.5 ? 0.9 : 1.3);
 
   for (const [s, len] of runs(T, tar)) {
     const L = len - 1;

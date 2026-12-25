@@ -19,14 +19,20 @@ function doors(T, D) {
   const out = []; for (let i = 0; i < T.n; i++) if (T.wild[i] && T.dishAt(T.x[i], T.z[i]) === D && (!T.wild[(i + 1) % T.n] || !T.wild[(i - 1 + T.n) % T.n])) { const a = Math.atan2(T.z[i] - D.z, T.x[i] - D.x); out.push({ a, w: 13 / Math.max(0.5, Math.abs(T.tx[i] * Math.cos(a) + T.tz[i] * Math.sin(a))) + 4 }); } return out;
 }
 // lip: steps out from the rim as [out, up], flattened where the road comes in. under: [radius, height] down to the table.
-function dish(T, D, rows, lip, under, look) {
-  const gaps = doors(T, D), open = (a) => gaps.reduce((f, g) => f * smooth(g.w, g.w + 7, Math.abs(wrap(a - g.a)) * D.r), 1), line = [];
+// lower(x, z, y): pushes a point down where something runs over it
+function dish(T, D, rows, lip, under, look, lower = null) {
+  const gaps = lower ? [] : doors(T, D), open = (a) => gaps.reduce((f, g) => f * smooth(g.w, g.w + 7, Math.abs(wrap(a - g.a)) * D.r), 1), line = [];
   for (const f of [0, 0.4, 0.8, 0.95, 0.985, 1]) line.push(() => [D.flat * f, D.floor]); for (let k = 1; k <= rows; k++) { const r = D.flat + ((D.r - D.flat) * k) / rows; line.push(() => [r, dishY(D, r)]); }
   for (const [o, up] of lip) line.push((f) => [D.r + o, D.rim + up * f - 0.3 * (1 - f)]); for (const q of under) line.push(() => q);
-  const N = 144; return put(S(grid(line.length, N, (r, c) => { const a = (c / N) * TAU, [d, y] = line[r](open(a)); return [Math.cos(a) * d, y, Math.sin(a) * d]; }, { closed: true }), look), D.x, 0, D.z);
+  const N = lower ? 240 : 144; return put(S(grid(line.length, N, (r, c) => { const a = (c / N) * TAU, [d, y] = line[r](open(a)), x = Math.cos(a) * d, z = Math.sin(a) * d; return [x, lower ? lower(D.x + x, D.z + z, y) : y, z]; }, { closed: true }), look), D.x, 0, D.z);
+}
+// Keeps a bowl or anything like it just under a road that runs through it
+function below(T, D) {
+  const near = []; for (let i = 0; i < T.n; i++) if (Math.hypot(T.x[i] - D.x, T.z[i] - D.z) < D.r + 24) near.push(i);
+  return (x, z, y) => { let top = y; for (const i of near) { const dx = x - T.x[i], dz = z - T.z[i], lat = Math.abs(dx * T.nx[i] + dz * T.nz[i]); if (Math.abs(dx * T.tx[i] + dz * T.tz[i]) > 1.6 || lat > 27) continue; const side = Math.sign(dx * T.nx[i] + dz * T.nz[i]) * Math.min(lat, 12.6), road = Math.max(CLOTH, T.y[i] + T.lean[i] * side - 1); if (road < y) top = Math.min(top, road + (y - road) * smooth(13.4, 27, lat)); } return top; };
 }
 export const fruitBowl = (T, D) => dish(T, D, 26, [[0.9, 2.4], [2, 3.7], [3.4, 4.1], [4.6, 3.5], [5.1, 2.2]], [[D.r + 3.4, D.rim - 1.4], [D.r - 3, 1.2], [D.r - 9, CLOTH]],
-  { c: (x, y, z) => { const r = Math.hypot(x, z); return r > D.r + 0.5 ? 0x8a5226 : Math.abs(r - 36) < 0.8 || Math.abs(r - 15) < 0.8 ? 0x8f5a2c : r < 15 ? 0xc48a50 : 0xb67a42; }, r: 0.46, g: 'wood' });
+  { c: (x, y, z) => { const r = Math.hypot(x, z); return r > D.r + 0.5 ? 0x8a5226 : Math.abs(r - 36) < 0.8 || Math.abs(r - 15) < 0.8 ? 0x8f5a2c : r < 15 ? 0xc48a50 : 0xb67a42; }, r: 0.46, g: 'wood' }, below(T, D));
 export const dinnerPlate = (T, D) => dish(T, D, 54, [[0.7, 0.5], [1.5, 0.7], [2.2, 0.4], [2.4, -0.1]], [[D.r + 1, D.rim - 1.1], [D.flat + 3, 0.1], [D.flat, CLOTH]],
   { ...CHINA, c: (x, y, z) => { const r = Math.hypot(x, z); return (r > 40.6 && r < 43) || (r > 38.4 && r < 39.2) || (r > 27.6 && r < 28.4) ? COBALT : 0xf5f1e6; } });
 

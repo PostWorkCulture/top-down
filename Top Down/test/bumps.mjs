@@ -24,10 +24,10 @@ for (const m of tracks) {
 }
 assert.equal(bad.length, 0, `\n${bad.join('\n')}`);
 
-// The right pace wins, and it lands smoothly. Everyone arrives at full speed and is timed to a point well past the row
+// The right pace wins, and it lands smoothly, on average over a few runs, as no two are quite alike. Everyone arrives at full speed and is timed to a point well past the row
 for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table', 'double', 'table'], 1]]) {
   const T = buildTrack({ ...pit.data, bmx: [[7.1, kinds, size]], heights: [], routes: [] }), R = T.bmx[0];
-  const time = (pace) => { const [r, c] = alone(T); place(T, c, T.next(R.from, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 14; k++) { const v = Math.hypot(c.vx, c.vz), J = R.jumps.find((j) => (j.lip - c.i + T.n) % T.n < 40), d = J ? (J.lip - c.i + T.n) % T.n : 0, slow = J && v > Math.sqrt(pace ** 2 + 2 * 26 * d); r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: slow ? 0 : 1, brake: slow, use: false, manual: true }); if (c.boom) return 99; const p = (c.i - R.from + T.n) % T.n; if (p > R.len + 110 && p < 600) return k * dt; } return 99; };
+  const time = (pace) => { let sum = 0; for (let q = 0; q < 10; q++) sum += once(pace); return sum / 10; }, once = (pace) => { const [r, c] = alone(T); place(T, c, T.next(R.from, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 14; k++) { const v = Math.hypot(c.vx, c.vz), J = R.jumps.find((j) => (j.lip - c.i + T.n) % T.n < 40), d = J ? (J.lip - c.i + T.n) % T.n : 0, slow = J && v > Math.sqrt(pace ** 2 + 2 * 26 * d); r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: slow ? 0 : 1, brake: slow, use: false, manual: true }); if (c.boom) return 99; const p = (c.i - R.from + T.n) % T.n; if (p > R.len + 110 && p < 600) return k * dt; } return 99; };
   const best = Math.min(...[0, 1, 2, 3].map((d) => time(R.pace + d))), flat = time(200), slow = time(R.pace - 16); console.log(`${kinds.length} in a row: ${best.toFixed(2)}s at the right pace, ${flat.toFixed(2)}s flat out, ${slow.toFixed(2)}s too slow`); assert(best < flat, 'the right pace should beat flat out'); assert(best < slow, 'too slow should not win either');
 }
 

@@ -1,7 +1,8 @@
 // Breakfast table. x = east, z = south (towards the camera), the table top is y = 0.
 // The road goes through breakfast, not round it: off the table on to a bench of
-// toys, back up, through the fruit bowl, over the plate, under the newspaper and
-// through a loaf. Same format as island.js, plus:
+// toys, back up, high along the back of the table, down and round the inside of the
+// fruit bowl, round the mug, over the plate, under the newspaper and through a loaf.
+// Two stretches have no road: the bench and the plate. Same format as island.js, plus:
 //   drop: 'left' | 'right' | 'both'   no wall on that side, you fall off
 //   table: the table top as [west, north, east, south]; fall: how far down a car
 //   goes before it is put back; dry: no sea under this map
@@ -31,16 +32,29 @@ export default {
     [241, -12, 0],
     [238, -36, 0],
     [238, -66, 0, { drop: 'right' }],
-    [222, -116, 0, { drop: false, mark: 'arrow' }],
-    [178, -148, 0],
-    [128, -158, 0],
-    [90, -142, 1.4],
-    [74, -112, 4], // fruit bowl
-    [62, -72, 1.4],
-    [27, -50, 4],
-    [2, -37, 4],
-    [-14, -12, 1.6],
-    [-15, 20, 2], // plate
+    [236, -112, 0, { drop: false, mark: 'arrow' }],
+    [220, -158, 0],
+    [184, -188, 0], // along the back of the table
+    [146, -196, 0],
+    [112, -183, 0],
+    [72, -155, 0], // over the rim and round the inside of the fruit bowl
+    [33, -129, 0],
+    [18, -104, 0],
+    [22, -78, 0],
+    [42, -62, 0],
+    [84, -58, 0], // out again
+    [126, -46, 0],
+    [152, -20, 0], // round the mug
+    [153, 14, 0],
+    [131, 40, 0],
+    [100, 49, 0],
+    [74, 46, 0],
+    [56, 31, 0],
+    [48, 10, 0],
+    [38, -11, 0],
+    [15, -21, 0],
+    [-8, -12, 1],
+    [-17, 13, 2], // plate
     [-36, 60, 0.8],
     [-78, 72, 2],
     [-106, 68, 0],
@@ -49,10 +63,12 @@ export default {
     [-133, -44, 0],
     [-140, -76, 3], // loaf
     [-156, -108, 3],
-    [-180, -136, 0.8],
-    [-207, -143, 1],
-    [-233, -120, 1.8],
-    [-239, -84, 3],
+    [-167, -148, 0.8],
+    [-179, -176, 0],
+    [-204, -187, 0],
+    [-229, -176, 0],
+    [-240, -149, 0],
+    [-239, -92, 0],
     [-238, -44, 3.4, { jump: true }], // over the pancakes
     [-237, 10, 0],
     [-238, 64, 0, { mark: 'arrow' }],
@@ -60,7 +76,7 @@ export default {
   ],
   ground: [
     { box: [-32, 163, 232, 240], y: BENCH },
-    { dish: true, kind: 'fruitbowl', x: 62, z: -72, r: 41, flat: 14, floor: 1.4, rim: 4 },
+    { kind: 'fruitbowl', x: 54, z: -98, r: 57, flat: 26, floor: 1.2, rim: 11 }, // no dish: the road goes through this one
     { dish: true, kind: 'plate', x: -36, z: 60, r: 44, flat: 28, floor: 0.8, rim: 2 },
     { pool: true, kind: 'bowl', x: -57.5, z: -9.5, r: 24, y: 6.4 },
   ],
@@ -72,7 +88,7 @@ export default {
     { kind: 'pencil', x: 84.3, z: 172.6, w: 32, d: 3, h: 3, turn: -0.62, wall: true }, { kind: 'pencil', x: 104.4, z: 232.8, w: 32, d: 3, h: 3, turn: 0.45, wall: true },
     { kind: 'bolster', x: 126, z: 237, w: 208, d: 6, h: 6, wall: true }, { kind: 'skirt', x: 127, z: 165, w: 198, d: 4, h: 8, wall: true },
     // In the fruit bowl
-    { kind: 'apple', x: 43, z: -85, r: 7.6, h: 15 }, { kind: 'orange', x: 80, z: -58, r: 8, h: 16 }, 
+    { kind: 'apple', x: 44, z: -107, r: 7.6, h: 15, y: 1.2 }, { kind: 'orange', x: 62, z: -101, r: 8.4, h: 17, y: 1.2 }, { kind: 'green', x: 48, z: -88, r: 6.8, h: 16, y: 1.2 },
     // On the plate
     { kind: 'sausage', x: -49, z: 41, w: 25, d: 7, h: 6.5, turn: 0.55 }, { kind: 'sausage', x: -28, z: 83, w: 25, d: 7, h: 6.5, turn: 0.25 }, { kind: 'mushroom', x: -8, z: 62, r: 4.6, h: 6 },
   ],
@@ -83,45 +99,45 @@ export default {
   routes: [
     { name: 'Rim run', from: 1.18, to: 13.31, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'cloth', look: 'ribbon', ai: 0.25,
       points: [[-74, 105, 0], [-30, 107, 0], [20, 152, 0], [56, 148, 0], [112, 103, 0], [130, 106, 0], [162, 140, 0], [187, 142, 0], [211, 117, 0], [215, 69, 0], [245, 15, 0]] },
-    { name: 'Knife bridge', from: 22.4, to: 31.4, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
+    { name: 'Knife bridge', from: 35.2, to: 44.4, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
       points: [[-19, -21.6, 6], [-41, -14, 7.4, { jump: true }], [-75, -2.4, 7], [-98, 3, 5], [-118, -8, 2]] },
   ],
-  heights: [[0.26, 0], [2.27, 7.7], [3, 7.7], [3.02, 0], [15.21, 0], [16.48, 3.5], [18.36, 3.5], [19.7, 0], [27.4, 0], [29.68, 9.1], [29.82, 9.1], [31.79, 0], [34.34, 0], [36.2, 4.9], [36.37, 4.9], [37.64, 9.1], [39.19, 9.1], [40.26, 2.8], [40.37, 2.8], [41.18, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[16.62, ['table'], 1], [32.03, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[43, 192.6, 0.24, 'table', 0.8], [127, 206.4, -0.09, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  heights: [[0.23, 0], [2.27, 7.7], [3.02, 7.7], [3.05, 0], [15.22, 0], [17, 15], [21.25, 15], [23.28, 0], [24.95, 0], [26.28, 9], [26.36, 9], [27.8, 0], [28.32, 0], [30.3, 8], [30.42, 8], [32.96, 0], [49.07, 0], [51.13, 13], [51.2, 13], [52.44, 5], [54.39, 5], [55.57, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[17.2, ['double', 'table'], 0.9], [46, ['table'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[43, 192.6, 0.24, 'table', 0.68], [127, 206.4, -0.09, 'double', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xd8a860, 0xb88444], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
-  camber: [[8.16, 10.15, 0.42], [27.24, 29.76, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
-  wide: [[16, 18.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 14.6, lat: -4 }, { u: 24.6, lat: -4 }, { u: 39.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
-  boosts: [{ u: 14.2, lat: 5 }, { u: 19.53, lat: 5 }, { u: 40.07, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],
+  camber: [[8.16, 10.15, 0.42], [21.35, 26.6, 0.42], [40.24, 42.76, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  wide: [[17.4, 19.6, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
+  pickups: [{ u: 14.6, lat: -4 }, { u: 28.6, lat: 4 }, { u: 54.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
+  boosts: [{ u: 14.2, lat: 5 }, { u: 55.07, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],
   spills: [
     { surf: 'milk', x: -17, z: -2, rx: 11, rz: 9, seed: 1.2 },
   ],
   smash: [
-    { u: 6.95, kind: 'blocks', lat: 17, n: 2, gap: 5 }, { u: 18.6, kind: 'biscuits', lat: 9, n: 2, gap: 6 }, { u: 28.7, kind: 'hoops', lat: 8, n: 2, gap: 3 }, { u: 41.3, kind: 'berries', lat: 8, n: 2, gap: 4 },
+    { u: 6.95, kind: 'blocks', lat: 17, n: 2, gap: 5 }, { u: 32.4, kind: 'biscuits', lat: 9, n: 2, gap: 6 }, { u: 41.7, kind: 'hoops', lat: 8, n: 2, gap: 3 }, { u: 56.3, kind: 'berries', lat: 8, n: 2, gap: 4 },
     { route: 0, at: 0.42, kind: 'sugar', lat: -3.2 }, { route: 0, at: 0.62, kind: 'hoops', lat: 2.4, n: 3, gap: 4 }, { route: 1, at: 0.9, kind: 'sugar', lat: 3 },
   ],
-  herds: [{ u: 28.0, kind: 'ant', n: 5, spread: 7 }],
+  herds: [{ u: 41.0, kind: 'ant', n: 5, spread: 7 }],
   hazards: [{ kind: 'tilt', push: 14, period: 17, lean: 3.4, floor: -3 }], // somebody leans on the table
   // An orange rolls across the top straight and off the back of the table
   // The cereal box stands by the right-hand straight until the last lap
-  tree: { name: 'Cereal', u: 14.05, side: -1, root: 58, len: 54, half: 17 },
+  tree: { name: 'Cereal', u: 14.05, side: -1, root: 52, len: 48, half: 17 },
   toaster: { x: 172, y: 32, z: -76, period: 14, spots: [{ u: 15.0, lat: -4.4 }] },
   // Things on the table: kind, x, z, then r (round) or w, d (box, turned by `turn`), h = height
   things: [
-    { kind: 'toaster', x: 172, z: -76, w: 62, d: 34, h: 32 }, { kind: 'mug', x: 92, z: 16, r: 15, h: 19 }, { kind: 'butter', x: 158, z: 78, w: 32, d: 21, h: 9 },
+    { kind: 'toaster', x: 172, z: -76, w: 62, d: 34, h: 32 }, { kind: 'mug', x: 98, z: 6, r: 15, h: 19 }, { kind: 'butter', x: 158, z: 78, w: 32, d: 21, h: 9 },
     { kind: 'teapot', x: -186, z: 20, r: 27, h: 32 },
-    { kind: 'vase', x: -18, z: -128, r: 14, h: 62 }, 
+    { kind: 'vase', x: -46, z: -150, r: 14, h: 62 },
   ],
   arrows: 'dark', // the hints across open ground, see hints.js
   calm: 0.6, // how far the colours soften away from the road, see calm.js
   crowds: [
     { u: 0.35, side: 'both', n: 30, spread: 12 },
     { u: 13.4, side: -1, n: 20, spread: 9 },
-    { u: 16.9, n: 24 },
-    { u: 19.2, n: 24, spread: 9 },
-    { u: 28.5, n: 20, spread: 9 },
-    { u: 35.5, n: 24 },
-    { u: 40.8, n: 24 },
+    { u: 17.4, n: 24 },
+    { u: 30.3, n: 24, spread: 9 },
+    { u: 41.5, n: 20, spread: 9 },
+    { u: 49, n: 24 },
+    { u: 55.8, n: 24 },
   ],
 };

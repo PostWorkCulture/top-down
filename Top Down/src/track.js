@@ -157,7 +157,7 @@ export function buildTrack(map, shapeOnly = false) {
     }
   }
   // Rows of BMX jumps: [where, which ones, size] (see bmx.js)
-  T.lump = new Uint8Array(n); T.pop = new Float32Array(n); T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
+  T.lump = new Uint8Array(n); T.pop = new Float32Array(n); T.hops = {}; T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
   cambers(T, map.camber || []);
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
@@ -232,7 +232,7 @@ function cambers(T, list) {
     const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n, ease = Math.min(CAMBER_EASE / T.step, len / 2);
     for (let k = 0; k <= len; k++) {
       const i = (a + k) % n, f = Math.min(1, k / ease, (len - k) / ease), s = much * f * f * (3 - 2 * f); if (T.gap[i] || T.wild[i] || T.lump?.[i]) continue;
-      T.lean[i] = s; T.y[i] += Math.abs(s) * 12.6 * (1 - Math.min(1, (T.lift?.[i] || 0) / 8)); if (T.fill) T.fill[i] = 1;
+      T.lean[i] = s; T.y[i] += Math.abs(s) * 12.6 * (1 - Math.min(1, Math.max(0, T.lift?.[i] || 0) / 8)); if (T.fill) T.fill[i] = 1;
     }
   }
 }

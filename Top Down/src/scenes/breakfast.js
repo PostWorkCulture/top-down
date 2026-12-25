@@ -3,14 +3,17 @@ import * as THREE from 'three';
 import { rng } from '../noise.js';
 import { CLOTH, sampleOf } from '../track.js';
 import { kitMaterial, join, put } from '../shapes.js';
-import { TableTop, tableCloth, kitchenFloor, tableRoad, spills } from '../table.js';
+import { TableTop, tableCloth, kitchenFloor, tableRoad, spills, RUNNER } from '../table.js';
 import { jumpAt, lite } from '../launch.js';
 import { GLOW } from '../light.js';
-import { frameAt, signal } from '../stage-kit.js';
+import { frameAt, signal, wallsOf } from '../stage-kit.js';
 import { shape as S, rbox, rod, ring, ball, lathe, range, HALF } from '../shapes.js';
 import * as X from './breakfast-things.js';
 import * as G from './breakfast-course.js';
 
+// Along the road: one smooth painted rail, and red blocks only where it bends
+const CREAM = { c: 0xece2cc, r: 0.42 }, rail = (len, look, x = 0) => S(rbox(len, 1.7, 1.5, 0.5, 3), look, x, 0.8, 0);
+const rails = wallsOf((L) => ({ straight: [[rail(L, CREAM)]], bend: [rail(L / 2, { c: 0xc0342c, r: 0.42 }, -L / 4), rail(L / 2, CREAM, L / 4)] }), 7.1, (T, i) => T.edge[i] === 'drop');
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export const look = {
@@ -27,7 +30,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
   const party = new G.Party(T, { kit, uniforms });
   const roofs = map.roofs.map((R) => ({ ...R, pad: 5 })), round = (D, pad) => ({ x: D.x, z: D.z, r: D.r + pad }), top = new TableTop(T, map, [...map.things, round(bowl, 6), round(plate, 3), round(milk, 3), { ...map.roofs[0], w: 66 }, { ...map.roofs[1], w: 48, d: 56 }, ...party.spots]);
   const add = (geo, o = group, mat = kit) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; o.add(m); return m; };
-  group.add(tableCloth(map.table, noise), kitchenFloor(map.table, noise), tableRoad(T, noise, kit), spills(T, noise, uniforms));
+  group.add(tableCloth(map.table, noise), kitchenFloor(map.table, noise), tableRoad(T, noise, kit, RUNNER, rails), spills(T, noise, uniforms));
 
   // Set the table
   for (const Q of map.things) add(join(put(X.KINDS[Q.kind](), Q.x, CLOTH, Q.z, Q.turn || 0)));
@@ -40,7 +43,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
 
   const stage = lite({ T, group, kit, seed: 31 }), PAN = { c: 0xe2a552, r: 0.75, g: 'crumb' }, CAKE = { c: 0xb8692a, r: 0.7, g: 'crumb' }, CHROME = { c: 0xd2d8de, m: 0.95, r: 0.14 }, pancake = (rr, y = 0) => [S(lathe([[0, 0], [rr - 0.7, 0], [rr, 0.45], [rr - 0.1, 0.8], [rr - 0.8, 1.05], [0, 1.1]], 44), PAN, 0, y, 0), S(rod(rr - 1.3, 0.08, rr - 1.3, 40), CAKE, 0, y + 1.1, 0)];
   { // A stack of pancakes to jump, with syrup running down
-    const J = jumpAt(T, 38), g = frameAt(T, T.next(J.lip, J.len >> 1)); g.position.y = CLOTH; group.add(g); stage.add([S(lathe([[0, 0], [11, 0], [15.5, 1.2], [15.2, 1.6], [11, 0.6], [0, 0.6]], 56), { c: 0xf4f0e8, r: 0.15 }), S(ring(14.6, 0.24, 56, 6).rotateX(HALF), { c: 0x2f6fd0, r: 0.2 }, 0, 1.5, 0), ...range(4, (k) => pancake(11.4 - (k % 2) * 0.7, 0.7 + k * 1.05).map((q) => q.translate(Math.sin(k * 2.2) * 0.6, 0, Math.cos(k * 2.2) * 0.6))).flat(), S(ball(1, 40, 20).scale(6.4, 0.34, 6), { c: 0x7a2c08, r: 0.05 }, 0, 4.95, 0), ...range(9, (k) => { const a = k * 0.7 + 0.3; return S(ball(1, 14, 10).scale(0.9, 1.2 + (k % 3) * 0.7, 0.55).rotateY(HALF - a), { c: 0x7a2c08, r: 0.05 }, Math.cos(a) * 11.2, 3.6 - (k % 3) * 0.6, Math.sin(a) * 11.2); }), S(rbox(3.4, 1.4, 3.4, 0.35, 3), { c: 0xffdf70, r: 0.3 }, 0.6, 5.7, 0.4, 0, 0.5)], { parent: g });
+    const J = jumpAt(T, 53), g = frameAt(T, T.next(J.lip, J.len >> 1)); g.position.y = CLOTH; group.add(g); stage.add([S(lathe([[0, 0], [11, 0], [15.5, 1.2], [15.2, 1.6], [11, 0.6], [0, 0.6]], 56), { c: 0xf4f0e8, r: 0.15 }), S(ring(14.6, 0.24, 56, 6).rotateX(HALF), { c: 0x2f6fd0, r: 0.2 }, 0, 1.5, 0), ...range(4, (k) => pancake(11.4 - (k % 2) * 0.7, 0.7 + k * 1.05).map((q) => q.translate(Math.sin(k * 2.2) * 0.6, 0, Math.cos(k * 2.2) * 0.6))).flat(), S(ball(1, 40, 20).scale(6.4, 0.34, 6), { c: 0x7a2c08, r: 0.05 }, 0, 4.95, 0), ...range(9, (k) => { const a = k * 0.7 + 0.3; return S(ball(1, 14, 10).scale(0.9, 1.2 + (k % 3) * 0.7, 0.55).rotateY(HALF - a), { c: 0x7a2c08, r: 0.05 }, Math.cos(a) * 11.2, 3.6 - (k % 3) * 0.6, Math.sin(a) * 11.2); }), S(rbox(3.4, 1.4, 3.4, 0.35, 3), { c: 0xffdf70, r: 0.3 }, 0.6, 5.7, 0.4, 0, 0.5)], { parent: g });
   }
   { // The toaster it takes to get back up to the table
     const J = jumpAt(T, 10), f = frameAt(T, J.lip); group.add(f); stage.add([S(rbox(31, 26, 22, 5, 6), CHROME, 0, -14.6, 9), S(rbox(32.4, 3, 23.4, 1.4, 4), { c: 0x22262b, r: 0.4 }, 0, -27, 9), S(rbox(1.4, 9, 3, 0.6, 3), { c: 0x22262b, r: 0.4 }, 16.2, -12, 9), S(rbox(4, 2, 4.4, 0.8, 3), { c: 0xe23a34, r: 0.3 }, 17.6, -8, 9), ...[-1, 1].map((s) => S(rbox(1.6, 1.2, 15, 0.5, 3), CHROME, s * 11.6, 0.3, 7.4))], { parent: f });

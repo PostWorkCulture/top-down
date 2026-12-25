@@ -219,17 +219,24 @@ async function boot() {
   function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
   function aimAt(out, c) { return out.set(c.x + c.vx * 0.42 - (state === 'menu' && innerWidth > 560 ? 7 : 0), c.fell ? T.y[c.safe] : c.y, c.z + c.vz * (c.vz > 0 ? 0.72 : 0.42) + (state === 'menu' && innerWidth <= 560 ? 14 : 0)); }
   function snapCamera() { aim(focus, subject()); }
-  let zoom = 1, flying = 0, back = 1; // back: some maps step back during the countdown, to fit in more than the lights
+  // Before a drop off the table (or anything like it) the camera moves towards where it comes down, and back a little, so you see the landing before you leave the ground
+  const drops = T.jumps.filter((J) => J.lip < T.n && T.y[J.lip] - T.y[J.land] > 10); let peek = 0, down = null;
+  function lookDown(c, dt) {
+    let want = 0; if (state === 'race' && c.i < T.n && !c.out && !c.fell) for (const J of drops) { const to = (J.lip - c.i + T.n) % T.n, past = (c.i - J.lip + T.n) % T.n; if (to < 90) { want = Math.min(1, (90 - to) / 50); down = J; } else if (c.air && past < J.len + 30 && down === J) want = 1; }
+    peek += (want - peek) * (1 - Math.exp(-(want > peek ? 5 : 2.2) * dt)); if (peek < 0.01 || !down) return;
+    const e = down.land, k = peek * 0.4; look.x += Math.max(-24, Math.min(24, (T.x[e] - c.x) * k)); look.z += Math.max(-10, Math.min(30, (T.z[e] - c.z + Math.max(0, c.y - T.y[e])) * k));
+  }
+  let zoom = 1, flying = 0, back = 1, punch = 0; // punch: a little closer for a moment after a perfect landing. back: some maps step back during the countdown, to fit in more than the lights
   function moveCamera(dt) {
-    const c = subject(); aim(look, c);
+    const c = subject(); aim(look, c); if (drops.length) lookDown(c, dt);
     const ease = 1 - Math.exp(-3.6 * dt), climb = look.y - focus.y; focus.x += (look.x - focus.x) * ease; focus.z += (look.z - focus.z) * ease;
     focus.y += climb * (1 - Math.exp(-(1.1 + Math.max(0, Math.abs(climb) - 5) * 0.4) * dt)); // slower up and down than along: on a hill the car comes up towards you, and sinks away over the top
     // Pull back on narrow screens so there is always road ahead to read.
     const narrow = 46 / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     back += ((state === 'race' && race.count > 0.6 && land.finish?.back || 1) - back) * (1 - Math.exp(-3 * dt));
-    flying = c.air && !c.sunk && T.jumpOf[c.i] ? flying + dt : 0; // a big jump: step back to show how high you are
+    flying = c.air && !c.sunk && (T.jumpOf[c.i] || c.arc) ? flying + dt : 0; punch = Math.max(0, punch - dt * 1.8); // a jump: step back to show how high you are
   zoom += ((c.size < 1 ? 0.86 : c.size > 1 ? 1.1 : 1) * (1 + 0.17 * Math.min(1, Math.max(0, flying - 0.15) / 0.5)) - zoom) * (1 - Math.exp(-(flying ? 3.4 : 2.4) * dt)); // closer when you are tiny
-    const D = Math.min(112, Math.max(72, narrow)) * back * zoom + Math.min(8, Math.abs(c.speed) * 0.16);
+    const D = Math.min(112, Math.max(72, narrow)) * back * Math.max(zoom, 1 + 0.2 * peek) * (1 - 0.06 * punch * punch * (settings.shake / 100)) + Math.min(8, Math.abs(c.speed) * 0.16);
     shake = Math.max(0, shake - dt * 2.6);
     const jolt = shake * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
     camera.position.set(focus.x + sx, focus.y + D * 0.72 + sy, focus.z + D * 0.69);
@@ -302,6 +309,9 @@ async function boot() {
       if (c === p && state === 'race') {
         if (c.hit > 4) { shake = Math.min(1.4, c.hit * 0.06); sound.hit(c.hit); buzz(Math.min(60, c.hit * 3)); }
         if (c.landed > 5) { shake = Math.max(shake, Math.min(1.25, c.landed * 0.05)); if (!wrecked(c)) sound.land(c.landed); buzz(c.landed > 20 ? 60 : 25); }
+        if (c.sweet) { // a perfect landing: dust off the wheels, a rush of air that rises with each one in a row, and the boost
+          punch = 1; buzz(18); sound.one('whoosh', 0.3, 0, 1.15 + 0.12 * Math.min(4, c.sweet)); for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; fx.emit(k % 3 ? 'smoke' : 'turbo', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 8, 1.5, c.vz * 0.35 + Math.sin(a) * 8, 0.8); }
+        }
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
@@ -319,7 +329,7 @@ async function boot() {
       if (c.dunk) { const D = c.dunk; c.dunk = null; if (near) { for (let k = 0; k < 44; k++) { const a = k * 0.55, w = 2 + Math.random() * 8; fx.emit('milk', D.x, D.y + 0.2, D.z, Math.cos(a) * w, 6 + Math.random() * 7, Math.sin(a) * w, 1.3); } if (state === 'race') sound.splash(c === p ? 1.2 : 0.4); } } // into the milk
       if (c.plunge) { if (near) { wake.drop(c.plunge.x, c.plunge.z, 2.5); if (state === 'race') sound.splash(c === p ? 1.3 : 0.4); } c.plunge = null; }
       if (c.inWater && near && Math.random() < dt * 9) wake.drop(c.x + (Math.random() - 0.5) * 11, c.z + (Math.random() - 0.5) * 11, 0.35);
-      c.entered = 0; c.hit = 0; c.by = -1; c.landed = 0; c.respawned = 0; c.newLap = false;
+      c.entered = 0; c.hit = 0; c.by = -1; c.landed = 0; c.sweet = 0; c.respawned = 0; c.newLap = false;
     });
     happenings(p);
     if (state === 'race') {

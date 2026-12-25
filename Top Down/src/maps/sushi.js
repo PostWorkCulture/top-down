@@ -64,11 +64,11 @@ export default {
     { kind: 'last', name: 'chef' }, // the last lap: the belts go twice as fast
   ],
   spills: [{ surf: 'ink', look: 'sauce', x: -58, z: 356, rx: 15, rz: 11, seed: 2.4 }],
-  heights: [[0.2, 0], [1.04, 6], [1.12, 6], [2.07, 0], [2.14, 0], [2.85, 9], [4.17, 9], [4.5, 9.5], [6.15, 9.5], [6.92, 6.5], [7.02, 6.5], [8.14, 0], [8.24, 0], [9.5, 8], [9.99, 8], [10.01, 0], [16.23, 0], [17.57, 9.5], [17.66, 9.5], [18.85, 4], [18.96, 4], [19.96, 0], [20.07, 0], [21.47, 8], [22, 8], [22.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[26.65, ['table', 'double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[-1.1, -66.9, 1.69, 'table', 0.8], [40.3, -120.7, 2.56, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
-  moundLook: { c: [0x6c9456, 0x456a38], g: 'none', r: 0.9 }, // what the jumps are made of (see mounds.js)
   camber: [[0.51, 2.44, -0.42], [18.55, 21.51, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[0.2, 0], [1.27, 4.8], [1.35, 4.8], [2.16, 12.8], [2.36, 12.8], [2.85, 16], [4.17, 16], [4.5, 15.2], [6.15, 15.2], [7.34, 7.2], [7.44, 7.2], [8.37, 2.4], [8.47, 2.4], [9.5, 8], [9.99, 8], [10.01, 0], [16.23, 0], [17.49, 8], [17.57, 8], [18.85, 0], [18.96, 0], [20.12, 2.4], [20.22, 2.4], [21.47, 8], [22, 8], [22.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[26.65, ['table', 'double'], 0.77]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-1.1, -66.9, 1.69, 'table', 0.68], [40.3, -120.7, 2.56, 'double', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0x6c9456, 0x456a38], g: 'none', r: 0.9 }, // what the jumps are made of (see mounds.js)
   wide: [[26.6, 27.8, 4], [28.2, 29.3, 3]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.55, lat: 4 }, { u: 12.6, lat: 5 }, { u: 17.2, lat: -4 }, { u: 25.3, lat: 5 }, { route: 0, at: 0.88 }, { route: 1, at: 0.82 }, { route: 0, at: 0.18 }, { route: 1, at: 0.4 }],
   boosts: [{ u: 6.3, lat: 5 }, { u: 29.29, lat: -5 }],

@@ -87,11 +87,11 @@ export default {
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: 124, z: 170, rx: 8, rz: 13, seed: 3.1 }],
-  heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.05, 3.2], [8.44, 3.2], [9.52, 0], [14.97, 0], [16.23, 3.2], [16.98, 3.2], [17, 0], [21.24, 0], [23.01, 8], [26.27, 8], [27.75, 2.4], [28.22, 2.4], [29.32, 6.4], [29.99, 6.4], [30.01, 0], [38.41, 0], [38.95, 3.2], [39.29, 3.2], [40.44, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[23.21, ['table', 'double'], 1.1], [36.51, ['table'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[-3.4, 474.3, -0.08, 'double', 0.8], [-67.1, 447.9, 0.51, 'table', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
-  moundLook: { c: [0x74503a, 0x4e3424], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[12.46, 15.25, 0.42], [26.37, 29.37, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.01, 8], [26.21, 8], [27.9, 1.6], [28.04, 1.6], [29.32, 7.2], [29.99, 7.2], [30.01, 0], [38.41, 0], [38.95, 3.2], [39.29, 3.2], [40.44, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[23.21, ['table', 'double'], 0.94], [36.51, ['table'], 0.77]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-3.4, 474.3, -0.08, 'double', 0.68], [-67.1, 447.9, 0.51, 'table', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0x74503a, 0x4e3424], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[23.5, 26, 4.5], [37.3, 39.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 26.31, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 38.66, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],

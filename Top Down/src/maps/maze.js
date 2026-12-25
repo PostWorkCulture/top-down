@@ -74,11 +74,11 @@ export default {
     { kind: 'pit', u: 10.6, lat: -6.2, r: 2.6 }, { kind: 'pit', u: 21.8, lat: 5, r: 3.2 }, { kind: 'pit', u: 33.9, lat: -5, r: 3.2 },
     { kind: 'last', name: 'spill', u: 23.6 },
   ],
-  heights: [[2.62, 0], [3.71, 4.8], [3.83, 4.8], [5.08, 0], [5.59, 0], [6.73, 3.2], [7.15, 3.2], [8.21, 8], [8.36, 8], [10.34, 0], [13.76, 0], [15.29, 4], [15.98, 4], [16.01, 0], [21.98, 0], [22.54, 1.6], [24.07, 1.6], [24.67, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[-61.2, 237.7, 0.06, 'double', 1.1]], // the same on open ground: x, z, which way they face, kind, how big
-  moundLook: { c: [0x986a3c, 0x6e4826], g: 'none', r: 0.6 }, // what the jumps are made of (see mounds.js)
   camber: [[11.04, 13.71, -0.42], [20.09, 21.52, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[2.62, 0], [3.51, 4], [3.89, 4], [5.08, 0], [5.59, 0], [7.05, 8], [7.16, 8], [8.04, 4.8], [8.53, 4.8], [10.34, 0], [13.76, 0], [15.29, 4], [15.98, 4], [16.01, 0], [21.98, 0], [22.54, 0.8], [24.07, 0.8], [24.67, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-61.2, 237.7, 0.06, 'double', 0.94]], // the same on open ground: x, z, which way they face, kind, how big
+  moundLook: { c: [0x986a3c, 0x6e4826], g: 'none', r: 0.6 }, // what the jumps are made of (see mounds.js)
   wide: [[20.55, 22.4, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 3.9, lat: 5 }, { u: 13.2, lat: 5 }, { u: 18.6, lat: -14 }, { u: 24.6, lat: 4 }, { u: 31.4, lat: 4 }, { route: 0, at: 0.8 }, { route: 1, at: 0.8 }, { route: 0, at: 0.24 }, { route: 1, at: 0.24 }],
   boosts: [{ u: 0.75, lat: 5 }, { u: 20.3, lat: -5 }],

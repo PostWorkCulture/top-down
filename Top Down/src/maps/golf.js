@@ -60,8 +60,8 @@ export default {
   ],
   spills: [],
   heights: [[0.3, 0], [1.62, 10.5], [1.72, 10.5], [2.61, 4.9], [4.03, 4.9], [4.85, 0.7], [6.22, 0.7], [6.5, 0], [13.66, 0], [14.49, 2.8], [15, 2.8], [15.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[4.98, ['double'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[-158.9, 201.5, 0.74, 'table', 0.8], [-184.1, 112.2, 1.5, 'double', 0.8]], // the same on open ground: x, z, which way they face, kind, how big
+  bmx: [[4.98, ['double'], 0.77]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-158.9, 201.5, 0.74, 'table', 0.68], [-184.1, 112.2, 1.5, 'double', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xdcc088, 0xb0905a], g: 'none', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[21.12, 23.13, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   wide: [[4.55, 6.3, 3.2]], // where the road opens out for overtaking: from, to, how much wider each side

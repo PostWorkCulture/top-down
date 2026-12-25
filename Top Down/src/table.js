@@ -1,11 +1,10 @@
 // Shared by every map set on a table: the cloth, the floor far below, the fabric
-// road with its walls of biscuits, open edges, side roads and spills.
+// road, open edges, side roads and spills.
 import * as THREE from 'three';
 import { CLOTH, locate, spillEdge } from './track.js';
 import { dishY } from './wild.js';
-import { runs, decal, arrowTexture } from './road.js';
-import { scatter } from './nature.js';
-import { shape, join, pill } from './shapes.js';
+import { runs, decal, arrowTexture, hillLight } from './road.js';
+import { shape, join } from './shapes.js';
 import { ADDS } from './light.js';
 import { mirror } from './mirror.js';
 
@@ -103,7 +102,7 @@ function footOf(T, i, o) { const deep = T.fill?.[i] ? 60 : 2.6; if (!T.map.table
 // Strips along the road between two edges, each [offset, height] or [offset, height, true]
 // for a height above the ground instead of the road. Either can be a function of the sample.
 export class Loft {
-  constructor(T) { this.T = T; this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; }
+  constructor(T) { this.T = T; this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; this.l = []; }
   at(i, [o, h, fixed]) { const T = this.T; o = typeof o === 'function' ? o(i) : o; h = typeof h === 'function' ? h(i) : h; return [T.x[i] + T.nx[i] * o, fixed ? h : T.y[i] + h + T.lean[i] * o, T.z[i] + T.nz[i] * o, this.plain(i, o)]; }
   plain(i, o) { const w = this.T.wide[i], a = Math.abs(o); return !w ? o : a >= 7 + w ? o - Math.sign(o) * w : (o * 7) / (7 + w); } // the pattern as if the road were its usual width, so the edges keep their stitching
   add(from, len, A, B, color) {
@@ -112,7 +111,7 @@ export class Loft {
       const i = main ? (from + k) % T.n : from + k, a = this.at(i, A), b = this.at(i, B), base = this.p.length / 3;
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], sx = T.tx[i], sy = T.slope[i], sz = T.tz[i];
       let nx = uy * sz - uz * sy, ny = uz * sx - ux * sz, nz = ux * sy - uy * sx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-      for (const [q, e] of [[a, 0], [b, 1]]) { this.p.push(q[0], q[1], q[2]); this.n.push(nx, ny, nz); this.uv.push(k, q[3]); const c = color(i, k, e); this.c.push(c.r, c.g, c.b); }
+      for (const [q, e] of [[a, 0], [b, 1]]) { this.p.push(q[0], q[1], q[2]); this.n.push(nx, ny, nz); this.uv.push(k, q[3]); const c = color(i, k, e), m = this.lit && !this.apart ? this.lit(i) : 1; this.c.push(c.r * m, c.g * m, c.b * m); if (this.apart) this.l.push(this.lit(i)); } // lit: how light the road is there. apart: the colours mean something else, so it goes to the material on its own
       if (k < len) this.idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
     }
   }
@@ -120,7 +119,7 @@ export class Loft {
     const T = this.T; for (const flip of [0, 1]) { const base = this.p.length / 3, s = flip ? -1 : 1; for (const [o, h] of [[-w, null], [w, null], [-w, 0], [w, 0]]) { this.p.push(T.x[i] + T.nx[i] * o, h === null ? footOf(T, i, o) : T.y[i], T.z[i] + T.nz[i] * o); this.n.push(T.tx[i] * s, 0, T.tz[i] * s); this.uv.push(0, o); this.c.push(col.r, col.g, col.b); } this.idx.push(...(flip ? [base, base + 2, base + 1, base + 1, base + 2, base + 3] : [base, base + 1, base + 2, base + 2, base + 1, base + 3])); }
   }
   mesh(mat, cast = true) {
-    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 3], ['uv', this.uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.idx);
+    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 3], ['uv', this.uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); if (this.l.length) g.setAttribute('lit', new THREE.Float32BufferAttribute(this.l, 1)); g.setIndex(this.idx);
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = cast; return m;
   }
 }
@@ -133,9 +132,9 @@ function runnerMaterial(noise, P) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, envMapIntensity: 0.25 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noise };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = uv; vWp = position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lit; varying float vLit; varying vec2 vR; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = uv; vWp = position; vLit = lit;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vR; varying vec3 vWp; uniform sampler2D uNoise; float gR, gH;
+      varying vec2 vR; varying vec3 vWp; varying float vLit; uniform sampler2D uNoise; float gR, gH;
       float dash(float x, float period, float on) { float w = fwidth(x) / period + .01, f = fract(x / period); return smoothstep(0., w, f) * smoothstep(on + w, on, f); }
       float line(float x, float at, float half_) { float w = fwidth(x) * .8 + .02; return smoothstep(half_ + w, half_ - w * .3, abs(x - at)); }`)
       .replace('#include <color_fragment>', `
@@ -153,7 +152,7 @@ function runnerMaterial(noise, P) {
         // Satin ribbon: glossy, with a woven edge
         vec3 rb = ${v(P.ribbon)} * (.86 + a.r * .28) * mix(1., .9 + .2 * t2.g, show); rb = mix(rb, ${v(P.stitch)}, line(al, 4.15, .16) * dash(vR.x, 1.6, .6) * .9);
         cloth_ = mix(cloth_, rb, satin); gR = mix(.88, .42 + a.r * .2, satin);
-        diffuseColor.rgb = cloth_;`)
+        diffuseColor.rgb = cloth_ * vLit;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
       .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a2 = cross(dy, normal), b2 = cross(normal, dx); float det = dot(dx, a2); normal = normalize(abs(det) * normal - sign(det) * (dFdx(gH) * a2 + dFdy(gH) * b2)); }');
   };
@@ -167,7 +166,7 @@ function drape(T, D, from, dir, top, paint) {
   const patch = (L, k0, k1, rows, up, col) => {
     const base = L.p.length / 3; for (let r = 0; r <= rows; r++) for (let c = 0; c <= M; c++) {
       const k = k0 + ((k1 - k0) * r) / rows, a = Math.floor(k), f = k - a, i = (from + dir * a + n) % n, j = (from + dir * (a + 1) + n) % n, o = -W + (2 * W * c) / M, x = (T.x[i] + T.nx[i] * o) * (1 - f) + (T.x[j] + T.nx[j] * o) * f, z = (T.z[i] + T.nz[i] * o) * (1 - f) + (T.z[j] + T.nz[j] * o) * f, h = Math.max(y(x, z), k < 0 ? T.y[i] : -99);
-      const nx = y(x - 0.5, z) - y(x + 0.5, z), nz = y(x, z - 0.5) - y(x, z + 0.5), l = Math.hypot(nx, 1, nz); L.p.push(x, h + up, z); L.n.push(nx / l, 1 / l, nz / l); L.uv.push(k, o); L.c.push(...col);
+      const nx = y(x - 0.5, z) - y(x + 0.5, z), nz = y(x, z - 0.5) - y(x, z + 0.5), l = Math.hypot(nx, 1, nz); L.p.push(x, h + up, z); L.n.push(nx / l, 1 / l, nz / l); L.uv.push(k, o); L.c.push(...col); if (L.apart) L.l.push(1);
     }
     for (let r = 0; r < rows; r++) for (let c = 0; c < M; c++) { const a = base + r * (M + 1) + c, b = a + 1, d = a + M + 1, e = d + 1; L.idx.push(...(dir > 0 ? [a, b, d, d, b, e] : [a, d, b, b, d, e])); }
   };
@@ -192,11 +191,12 @@ export function mainAt(T, B, x, z) {
   return y;
 }
 
-// walls: draws whatever stands along the edges
-export function tableRoad(T, noise, kit, palette = RUNNER, walls = biscuitWalls) {
-  const group = new THREE.Group(), top = new Loft(T), paint = new Loft(T), sides = new Loft(T), n = T.n, bitOf = (s) => (s > 0 ? 2 : 1);
+// walls: draws whatever stands along the edges, see wallsOf in stage-kit.js
+export function tableRoad(T, noise, kit, palette, walls) {
+  const group = new THREE.Group(), top = new Loft(T), paint = new Loft(T), sides = new Loft(T), light = hillLight(T), n = T.n, bitOf = (s) => (s > 0 ? 2 : 1);
+  top.lit = (i) => 1 + (light[i] - 0.5) * (light[i] > 0.5 ? 2.4 : 1.4); top.apart = true; paint.lit = (i) => 1 + (light[i] - 0.5) * (light[i] > 0.5 ? 0.6 : 1.2);
   const solid = (i) => !T.gap[i] && !T.wild[i], foot = (o) => (i) => footOf(T, i, typeof o === 'function' ? o(i) : o); // no road on open ground
-  // Half-width each side: room for the biscuits, or a bare edge where you can fall off.
+  // Half-width each side: room for the walls, or a bare edge where you can fall off.
   const wide = [1, 2].map((bit) => { const raw = Array.from({ length: n }, (_, i) => (T.drop[i] & bit ? 9.85 : 12.6)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -5; k <= 5; k++) s += raw[(i + k + n) % n]; out[i] = s / 11 + T.wide[i]; } return out; });
   const wL = (i) => -wide[0][i], wR = (i) => wide[1][i], K = new THREE.Color(), side = new THREE.Color(...palette.light.map((v) => v * 1.5 + 0.014)), low = side.clone().multiplyScalar(0.7), wood = (i, k, e) => (e ? low : side); // its sides are the colour of the road, darker towards the foot
   for (const [s, len] of runs(T, solid)) {
@@ -268,25 +268,6 @@ function knife(T, B, kit) {
   }
   for (const geo of [g, join(parts)]) { const m = new THREE.Mesh(geo, kit); m.castShadow = m.receiveShadow = true; out.push(m); }
   return out;
-}
-
-// Walls: chocolate fingers and shortbread on the straights, candy sticks round the bends.
-function biscuitWalls(T, kit, group) {
-  const lists = { choc: [], short: [], candy: [], crayon: [] }, LEN = 7.1, R = 0.98, WAX = [0xe0202a, 0xe0202a, 0x2c6fb0, 0x2c6fb0, 0x2c6fb0].map(C); let count = 0;
-  for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && T.edge[i] !== 'drop' && !(T.cut[i] & bit) && !(T.drop[i] & bit), true)) {
-    const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
-    for (let k = 0; k < len; k++) {
-      const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.high(i, e), T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; }
-      if (gone < LEN) continue;
-      const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), mid = from[3], bend = Math.abs(T.k[mid]) > 0.0105;
-      const air = p[1] < -1.5; lists[air ? 'crayon' : bend ? 'candy' : 'short'].push({ c: air ? WAX[2] : undefined, x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2 + R - 0.08, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx), rz: Math.atan2(dy, l), s: 1, sx: (l - 0.22) / LEN });
-      from = p; gone = 0;
-    }
-  }
-  const finger = (look) => shape(pill(R, LEN - R * 2, 14).rotateZ(Math.PI / 2), look);
-  const twist = (x, y, z) => (((Math.atan2(z, y) / (Math.PI * 2) + x * 0.34) % 1) + 1) % 1 < 0.42 ? 0xe0202a : 0xf6efe2;
-  const candy = shape(new THREE.CapsuleGeometry(R, LEN - R * 2, 6, 20, 26).rotateZ(Math.PI / 2), { c: twist, r: 0.22 });
-  for (const [k, geo] of [['choc', finger({ c: (x) => (x > 2.15 ? 0xd9a45e : 0x4a2413), r: 0.42, g: 'glaze' })], ['short', finger({ c: 0xe2b06a, r: 0.85, g: 'crumb' })], ['candy', candy], ['crayon', shape(new THREE.CylinderGeometry(R, R, LEN - 0.3, 16, 14).rotateZ(Math.PI / 2), { c: (x) => (Math.abs(x) > 2.9 ? 0xffffff : Math.abs(x) > 2.5 ? 0x33363d : 0xe8e4da), r: 0.55 })]]) if (lists[k].length) scatter(group, geo, kit, lists[k], { cell: 80, cast: true });
 }
 
 /* ---------- Spills ---------- */
