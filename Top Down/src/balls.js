@@ -5,10 +5,11 @@
 import { spot, locate } from './track.js';
 import { press } from './wild.js';
 import { spinOut } from './sim.js';
+import { dice, seeded } from './luck.js';
 
 export const R = 7; // radius
 const H = 1 / 120, MASS = 0.8, CUE = 0, BLACK = 8, WALL = 12.6, LANE = 7.6; // MASS: next to a car
-const rand = (a, b) => a + Math.random() * (b - a);
+let luck = Math.random; const rand = (a, b) => a + luck() * (b - a);
 const slow = (v) => (v < 25 ? 9 : 5) + 0.2 * v; // how quickly the cloth stops a ball
 // How hard to send a ball so it rolls about this far
 const REACH = [0]; { let v = 0, d = 0; while (d < 600) { v += 1; d += (v * 1) / slow(v); REACH.push(d); } }
@@ -46,7 +47,8 @@ export class Balls {
     for (let r = 0; r < 5; r++) for (let k = 0; k <= r; k++) { const b = this.list[order[n]], out = n++ >= (this.D.count ?? 15), a = r * R * 1.74, s = (k - r / 2) * R * 2.01; b.x = x + ux * a - uz * s; b.z = z + uz * a + ux * s; if (out) Object.assign(b, { state: 'potted', x: 0, y: -400, z: 0 }); } // the balls left out of a smaller rack
   }
   reset() {
-    this.rack(); this.time = 0; this.acc = 0; this.lost = null; this.alleyT = 0; if (this.broke !== false) { this.shot = this.pick(); this.planned = false; } this.broke = false; // a break nobody has seen yet is kept
+    this.rack(); this.time = 0; this.acc = 0; this.lost = null; this.alleyT = 0; if (seeded()) { luck = dice(3); this.plan = null; this.broke = true; } // against a friend: the same break on both screens
+    if (this.broke !== false) { this.shot = this.pick(); this.planned = false; } this.broke = false; // a break nobody has seen yet is kept
   }
   // Tries a few breaks ahead of time and keeps one that leaves a good spread with a clear way through.
   // It is worked out on a copy of the balls, a few steps at a time during the race before, so starting a race never waits for it.
@@ -60,7 +62,7 @@ export class Balls {
     }
   }
   plans() { if (!this.plan) { this.found = null; this.plan = this.rehearse(); } return this.plan; }
-  pick() { this.plans(); while (!(this.found?.score > 100) && !this.plan.next().done); const { shot } = this.found; this.plan = null; return shot; }
+  pick() { this.plans(); while (!(this.found?.score > 100) && !this.plan.next().done); const { shot } = this.found; this.plan = null; luck = Math.random; return shot; }
   strike(shot) { const { v, a } = shot; this.shot = shot; this.burst = false; const c = this.list[CUE], [x, z] = this.D.rack, h = Math.atan2(z - c.z, x - c.x) + a; c.vx = Math.cos(h) * v; c.vz = Math.sin(h) * v; }
   // Is this ball among the lines cars take across the cloth?
   gapAt(b) { const { T } = this; let d = 1e9; for (let i = this.mid; i < this.end; i += 3) d = Math.min(d, Math.hypot(T.x[i] - b.x, T.z[i] - b.z)); return d < 38; }

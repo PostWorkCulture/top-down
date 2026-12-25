@@ -30,7 +30,7 @@ export class Gear {
     const { cars } = race, { play } = this; this.cars = cars;
     for (const b of this.boxes) {
       if (b.t > 0) { b.t -= dt; continue; }
-      for (const c of cars) if (!c.out && Math.abs(c.x - b.x) < GEAR.reach && Math.abs(c.z - b.z) < GEAR.reach && Math.abs(c.y - b.y) < 2.2 && !c.item) { // one pickup at a time
+      for (const c of cars) if (!c.out && !c.far && Math.abs(c.x - b.x) < GEAR.reach && Math.abs(c.z - b.z) < GEAR.reach && Math.abs(c.y - b.y) < 2.2 && !c.item) { // one pickup at a time
         b.t = GEAR.back; c.item = c.lastItem = this.draw(b, c, race); c.itemT = 0; play.emit('pickup', b, { kind: c.item, car: c.id });
         break;
       }
@@ -60,8 +60,8 @@ export class Gear {
     for (const o of cars) if (o !== c && !o.out) { const d = this.T.ahead(c.i, o.i); if (d > 3 && d < near) { near = d; best = o; } }
     return best;
   }
-  launch(c, cars) {
-    const p = this.prey(c, cars); this.shots++;
+  launch(c, cars, p = this.prey(c, cars)) {
+    this.shots++;
     this.rockets.push({ id: this.shots, owner: c.id, target: p, i: c.i, over: 3, lat: c.lat, x: c.x, y: c.y + 1, z: c.z, h: c.h, t: 0, puff: 0 }); this.play.emit('rocket', c, { car: c.id });
   }
   // Rockets follow the road, so they take corners, and drift over to their target's side of it.

@@ -69,7 +69,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function makeCar(id) {
   return {
-    id, style: id, ...DRIVERS[id], skill: SKILL[id],
+    id, style: id, ...DRIVERS[id], skill: SKILL[id], far: false, called: '', // far: driven on a friend's screen, see duel.js. called: its name in the middle of a sentence
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, yaw: 0,
     i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, boost: 0,
     slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, tilt: 0, tip: 0, wobble: Math.random() * 100, bias: 0,
@@ -365,6 +365,7 @@ export class Race {
     this.routes = routes; this.all = this.cars; this.solo = false;
     this.pick = 0; // which car the player drives
     this.turn = 0; // which of their two cars those drivers bring, one bit each
+    this.duel = null; // set for a race against a friend, see duel.js
     this.play = play ? new Play(T, { crowd }) : null;
     this.reset();
   }
@@ -373,21 +374,24 @@ export class Race {
   rules(laps, level) { this.level = level; if (this.solo) this.full = laps; else this.laps = laps; }
   // A time trial: nobody else on the track, and laps for as long as you like. Reset afterwards.
   alone(on) { if (on === this.solo) return; this.solo = on; this.cars = on ? [this.all[0]] : this.all; if (on) { this.full = this.laps; this.laps = Infinity; } else this.laps = this.full; }
+  // Only the first few of the cars, for a race against a friend
+  crew(n) { this.cars = this.all.slice(0, n); }
   reset() {
-    this.play?.reset();
+    if (this.play) this.play.duel = this.duel; this.play?.reset();
     // The player starts mid-pack, unless the level says otherwise.
-    const L = this.level, grid = this.solo ? [] : [1, 2, 3, 4, 5, 6, 7, 8]; grid.splice(L.slot ?? 5, 0, 0);
+    const L = this.level, grid = this.duel ? this.duel.grid : this.solo ? [] : [1, 2, 3, 4, 5, 6, 7, 8]; if (!this.duel) grid.splice(L.slot ?? 5, 0, 0);
     this.time = 0; this.count = 3.6; this.over = false;
     grid.forEach((id, slot) => {
       const c = this.cars[id] = Object.assign(this.cars[id], makeCar(id), id ? L.rivals : null); if (id && L.pace) c.skill = SKILL[((id - L.lead + 8) % 8) + 1] * L.pace;
       place(this.T, c, -5 - Math.floor(slot / 2) * 7 - (slot % 2) * 3, this.solo ? 0 : slot % 2 ? 3.6 : -3.6);
       c.lap = -1; c.crossed = false; // crossing the line starts lap 0
     });
-    this.dress();
+    this.dress(); this.duel?.reset();
     this.rank();
   }
   // Whoever owns the car you picked drives your old one instead, so no two cars share a colour.
   dress() {
+    if (this.duel) return this.duel.dress();
     for (const c of this.cars) {
       const spare = OWNER.indexOf(c.id, DRIVERS.length), swap = spare > 0 && (this.turn >> (spare - DRIVERS.length)) & 1;
       c.style = c.id === 0 ? this.pick : c.id === OWNER[this.pick] ? 0 : swap ? spare : c.id; c.color = DOTS[c.style];
@@ -415,8 +419,9 @@ export class Race {
       if (this.count > 0.6) return;
     }
     this.time += secs;
-    const pp = this.progress(this.player);
+    const pp = this.duel ? this.duel.pace() : this.progress(this.player);
     for (const c of this.cars) {
+      if (c.far) { this.duel.drive(c, dt); continue; } // driven on the other screen
       const human = this.human(c);
       if (human) c.route = null; else this.choose(c);
       const cmd = human ? assist(this.T, c, input) : aiInput(this.T, c, this.cars, this.time, pp, this.play?.avoid, this.play?.things.train, this.play?.gear.goal(c));
@@ -444,17 +449,18 @@ export class Race {
       if (c.flattened) { this.play?.emit('flatten', c, { car: c.id, by: c.flattened.by }); c.flattened = null; }
       if (c.crushed) { const S = c.crushed; c.crushed = null; this.play?.emit('crush', S, { car: c.id, look: S.kind }); }
     }
-    this.play?.update(dt, this);
+    this.play?.update(dt, this); this.duel?.settle();
     this.rank();
-    if (this.player.finished) this.over = true;
+    if (this.player.finished && !(this.duel && this.time < this.player.finished + 0.35)) this.over = true; // against a friend, a moment for a close finish to reach us
   }
   // Tells the rest of the game who was rolled over or knocked off the course, and by whom.
   wrecks() {
-    for (const c of this.cars) for (const [key, type] of [['flipped', 'flip'], ['broke', 'breach'], ['blown', 'boom']]) {
-      const w = c[key]; if (!w) continue; c[key] = null; const o = w.by >= 0 && w.by !== c.id ? this.cars[w.by] : null;
-      if (o && !(c.paidT > this.time - 2.5)) { c.paidT = this.time; o.wrecked++; }
-      this.play?.emit(type, c, { car: c.id, ...w });
-      if (w.kind === 'fence' || w.kind === 'tyres') this.play?.emit('smash', c, { kind: w.kind, i: w.i, side: w.side, vx: c.vx, vz: c.vz, car: c.id });
-    }
+    for (const c of this.cars) for (const [key, type] of [['flipped', 'flip'], ['broke', 'breach'], ['blown', 'boom']]) { const w = c[key]; if (!w) continue; c[key] = null; if (!c.far) this.wreck(c, type, w); }
+  }
+  wreck(c, type, w) {
+    const o = w.by >= 0 && w.by !== c.id ? this.cars[w.by] : null;
+    if (o && !(c.paidT > this.time - 2.5)) { c.paidT = this.time; o.wrecked++; }
+    this.play?.emit(type, c, { car: c.id, ...w });
+    if (w.kind === 'fence' || w.kind === 'tyres') this.play?.emit('smash', c, { kind: w.kind, i: w.i, side: w.side, vx: c.vx, vz: c.vz, car: c.id });
   }
 }

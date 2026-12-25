@@ -42,10 +42,11 @@
 import { spot, locate, sampleOf } from './track.js';
 import { spinOut } from './sim.js';
 import { resize } from './size.js';
+import { dice, seeded } from './luck.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), TAU = Math.PI * 2, wrap = (v, n) => ((v % n) + n) % n;
 // The leader is on the last lap, and has reached the point u if there is one
-const finale = (T, race, i = -1) => { const L = race.order?.[0]; if (!L || L.finished || L.lap !== race.laps - 1) return !!(L && (L.finished || L.lap >= race.laps)); if (i < 0) return true; const d = i - T.prog(L.i); return d < 95; };
+const finale = (T, race, i = -1) => { const L = race.order?.[0]; if (race.duel && !race.duel.ending()) return false; if (!L || L.finished || L.lap !== race.laps - 1) return !!(L && (L.finished || L.lap >= race.laps)); if (i < 0) return true; const d = i - T.prog(L.i); return d < 95; };
 // Where a stretch of the normal road ended up in this layout: [sample, 1 or -1 for which way it runs]
 const stretch = (T, [a, b]) => { const B = T.base || T, from = sampleOf(B, a), to = sampleOf(B, b), way = T.spec?.reverse ? -1 : 1, out = []; for (let k = 0, n = (to - from + B.n) % B.n; k <= n; k++) { const q = (from + k) % B.n, i = T.base ? T.of[q] : q; if (i >= 0) out.push([i, way, k]); } return out; };
 
@@ -229,9 +230,9 @@ export const INSIDE = { balls: { n: 5, r: 1.7, keep: 8 }, jack: { n: 1, r: 2.7, 
 const SORTS = Object.keys(INSIDE), WIDE = 11.6;
 class Gift {
   constructor(T, D, play) { this.T = T; this.play = play; this.D = { l: 4.2, lap: 0, room: 90, ...D }; this.i = spot(T, D); this.off = this.i >= T.n; this.x = T.x[this.i]; this.y = T.y[this.i]; this.z = T.z[this.i]; this.h = Math.atan2(T.tz[this.i], T.tx[this.i]); this.first = Math.floor(Math.random() * SORTS.length); this.reset(); }
-  reset() { this.items = []; this.done = -1; this.gone = 9; this.count = 0; this.state = 'off'; this.f = 1; if (!this.off && this.D.lap === 0) this.wrap(); }
+  reset() { this.luck = dice(this.i); if (seeded()) this.first = Math.floor(this.luck() * SORTS.length); this.items = []; this.done = -1; this.gone = 9; this.count = 0; this.state = 'off'; this.f = 1; if (!this.off && this.D.lap === 0) this.wrap(); }
   // Never the same thing twice running, and it starts somewhere new every race
-  wrap() { this.first = (this.first + 1 + Math.floor(Math.random() * (SORTS.length - 1))) % SORTS.length; this.inside = this.D.what || SORTS[this.first]; this.state = 'up'; this.next = Math.max(this.D.lap, this.done + 1); }
+  wrap() { this.first = (this.first + 1 + Math.floor(this.luck() * (SORTS.length - 1))) % SORTS.length; this.inside = this.D.what || SORTS[this.first]; this.state = 'up'; this.next = Math.max(this.D.lap, this.done + 1); }
   update(dt, race) {
     if (this.off) return; if (race.solo && !this.D.what) { this.state = 'off'; return; } /* no surprises in a time trial */ const { T, D } = this, L = race.order?.[0]; this.gone += dt; this.f = Math.min(1, this.f + dt * 2.2);
     if (this.state === 'up') { for (const c of race.cars) { const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 20 || Math.abs(dz) > 20 || Math.abs(c.y - this.y) > 5 || c.out || this.f < 0.6) continue; if (Math.abs(dx * T.tx[this.i] + dz * T.tz[this.i]) < D.l + 1.3 && Math.abs(dx * T.nx[this.i] + dz * T.nz[this.i]) < WIDE) { this.burst(c, race); break; } } }
@@ -242,8 +243,8 @@ class Gift {
   burst(c, race) {
     const { T, D, play } = this; this.state = 'open'; this.done = this.next; this.gone = 0; this.count++; c.vx *= 0.98; c.vz *= 0.98; c.smashed++;
     play.emit('smash', this, { kind: 'gift', h: this.h, i: this.i, vx: c.vx, vz: c.vz, car: c.id }); play.emit('unwrap', this, { look: this.inside, car: c.id });
-    const K = INSIDE[this.inside]; if (!K) return; const lanes = [-5.4, 0.4, 5, -2.6, 2.8, -7, 7, -0.6, 4.2], turn = Math.floor(Math.random() * 9), far = D.room - 38;
-    for (let k = 0; k < K.n; k++) this.items.push({ kind: this.inside, k, r: K.r, t: -k * 0.03, s: 38 + (K.n > 1 ? (k / (K.n - 1)) * (far - 14) : far * 0.5) + Math.random() * 5, lat: this.inside === 'jack' ? [-4, 4][turn % 2] : lanes[(k + turn) % (this.inside === 'sweets' ? 9 : 5)], v: this.inside === 'balls' ? 13 : this.inside === 'robots' ? 2.4 : 0, side: 0, hit: 0, size: 1, on: true, spin: Math.random() * 6, x: this.x, y: this.y + 3, z: this.z, vx: 0, vz: 0, i: this.i });
+    const K = INSIDE[this.inside]; if (!K) return; const lanes = [-5.4, 0.4, 5, -2.6, 2.8, -7, 7, -0.6, 4.2], turn = Math.floor(this.luck() * 9), far = D.room - 38;
+    for (let k = 0; k < K.n; k++) this.items.push({ kind: this.inside, k, r: K.r, t: -k * 0.03, s: 38 + (K.n > 1 ? (k / (K.n - 1)) * (far - 14) : far * 0.5) + this.luck() * 5, lat: this.inside === 'jack' ? [-4, 4][turn % 2] : lanes[(k + turn) % (this.inside === 'sweets' ? 9 : 5)], v: this.inside === 'balls' ? 13 : this.inside === 'robots' ? 2.4 : 0, side: 0, hit: 0, size: 1, on: true, spin: Math.random() * 6, x: this.x, y: this.y + 3, z: this.z, vx: 0, vz: 0, i: this.i });
   }
   move(q, dt, race) {
     if (!q.on) return; const { T, D, play } = this, K = INSIDE[q.kind], FLY = 0.7 + q.s * 0.004; q.t += dt; q.hit = Math.max(0, q.hit - dt * 2.4); if (q.t < 0) return;
@@ -283,8 +284,8 @@ class Tilt {
     this.reset();
   }
   // Mostly from side to side, and never the same way twice running
-  choose() { let k; do k = Math.random() < 0.72 ? (Math.random() * 2) | 0 : 2 + ((Math.random() * 2) | 0); while (k === this.way); return k; }
-  reset() { this.t = this.D.period - this.D.lean - (this.D.rolling ? 0.8 : 5); this.turn = 0; this.way = -1; this.next = this.choose(); this.lead = 0; this.f = 0; this.spilt = false; Object.assign(this.tilt, { x: 0, z: 0, ax: 0, az: 0 }); for (const q of this.marbles) this.home(q); }
+  choose() { const { luck } = this; let k; do k = luck() < 0.72 ? (luck() * 2) | 0 : 2 + ((luck() * 2) | 0); while (k === this.way); return k; }
+  reset() { this.luck = dice(7); this.t = this.D.period - this.D.lean - (this.D.rolling ? 0.8 : 5); this.turn = 0; this.way = -1; this.next = this.choose(); this.lead = 0; this.f = 0; this.spilt = false; Object.assign(this.tilt, { x: 0, z: 0, ax: 0, az: 0 }); for (const q of this.marbles) this.home(q); }
   home(q) {
     const { T } = this; Object.assign(q, { vx: 0, vz: 0, i: Math.max(0, q.home), hit: 0, on: !q.last, drop: 0, inside: !q.last, look: 'marble' });
     if (q.L) { const [x0, z0, x1, z1] = q.L.box, f = ((q.k + 0.5) / q.L.n), a = q.k * 2.4; q.x = (x0 + x1) / 2 + Math.cos(a) * Math.sqrt(f) * (x1 - x0) * 0.42; q.z = (z0 + z1) / 2 + Math.sin(a) * Math.sqrt(f) * (z1 - z0) * 0.42; if (this.clear(q)) this.clear(q); q.y = T.lay(q.x, q.z); if (q.y < -900) q.y = q.L.board ? -0.4 : -15; return; }

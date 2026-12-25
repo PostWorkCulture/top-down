@@ -33,7 +33,7 @@ export class Hud {
   }
 
   start(race) {
-    localStorage.setItem('drift-runs', ++this.runs); $('keys').classList.toggle('show', this.runs <= LEARN); this.place = null; $('held-key').hidden = this.runs > LEARN;
+    localStorage.setItem('drift-runs', ++this.runs); $('keys').classList.toggle('show', this.runs <= LEARN); this.place = null; $('held-key').hidden = this.runs > LEARN; this.dots.forEach((d, i) => { d.style.display = i < race.cars.length ? '' : 'none'; }); $('tag').hidden = !race.duel;
   }
 
   update(race, show, camera, dt = 0.016) {
@@ -47,7 +47,7 @@ export class Hud {
       }
       const trial = race.trial, L = trial?.justDone(race); if (L !== this.told) { this.told = L; $('time').classList.toggle('best', !!L?.beat); }
       this.set('lap', trial ? (trial.target === null ? 'Set a time' : trial.over ? `Best ${clock(trial.best.t)}` : `Go ${trial.go}/${GOES}, beat ${clock(trial.target)}`) : p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
-      this.tick(clock(L ? L.t : p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt);
+      this.tick(clock(L ? L.t : p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt); if (race.duel && camera) this.tag(race.cars[1], camera);
       if (race.time > 6) $('keys').classList.remove('show');
     }
     // Redrawing the map is slow for a browser, so 15 times a second is plenty.
@@ -67,8 +67,14 @@ export class Hud {
     if (p.item !== this.item) { this.item = p.item; B.dataset.item = p.item || ''; if (p.item) { $('held').innerHTML = $('pad-use').firstElementChild.innerHTML = ICONS[p.item]; $('pad-use').setAttribute('aria-label', `Use ${NAME[p.item]}`); } }
   }
 
+  // Your friend's car wears a name tag, so you never lose it among the others
+  tag(c, camera) {
+    const { v } = this, up = !(c.boom > 0) && v.set(c.x, c.y + 3.4 * c.size, c.z).project(camera).z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; $('tag').style.opacity = up ? 1 : 0;
+    if (up) $('tag').style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+
   // A few words at the foot of the screen, in answer to a key
-  note(text) { const el = $('note'); el.textContent = text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), 1300); }
+  note(text, ms = 1300) { const el = $('note'); el.textContent = text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), ms); }
   // Big words are only for the countdown and the finish. Nothing should pop up over the road mid-race.
   say(text, cls = '') {
     const el = $('shout'); el.firstElementChild.textContent = text; el.className = ''; void el.offsetWidth; el.className = `show ${cls}`;

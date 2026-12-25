@@ -15,7 +15,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 export class Play {
   constructor(T, { crowd = 1 } = {}) {
-    this.T = T; this.ground = null; this.events = []; this.boxes = []; this.slicks = []; this.groups = []; this.ids = 0;
+    this.T = T; this.ground = null; this.events = []; this.boxes = []; this.slicks = []; this.groups = []; this.ids = 0; this.duel = null; // ids: of oil slicks. Two apart, so that two players never use the same one
     this.gear = new Gear(this); this.boxes = this.gear.boxes;
     this.things = new Things(this); this.avoid = [];
     for (const C of T.map.crowds || []) this.gather(C, crowd);
@@ -74,22 +74,22 @@ export class Play {
     return Math.max(sea, this.ground(x, z));
   }
 
-  emit(type, at, extra) { this.events.push({ type, x: at.x, y: at.y, z: at.z, ...extra }); if (this.events.length > 200) this.events.shift(); }
+  emit(type, at, extra) { if (this.duel && !this.duel.hears(type, at, extra)) return; this.events.push({ type, x: at.x, y: at.y, z: at.z, ...extra }); if (this.events.length > 200) this.events.shift(); }
 
   update(dt, race) {
     const { T } = this, cars = race.cars;
     this.gear.update(dt, race);
     // Using what you hold
     for (const c of cars) {
-      if (c.item && !c.out && !race.human(c)) this.think(c, cars, dt);
+      if (c.item && !c.out && !c.far && !race.human(c)) this.think(c, cars, dt);
       if (c.fire === 'shock') { c.fire = null; this.blast(c, cars); }
       if (c.fire === 'oil' && !c.air && !T.gap[c.i] && !T.gap[T.next(c.i, -5)]) { c.fire = null; this.spill(c); }
     }
     // Oil
     for (const s of this.slicks) {
       s.age += dt;
-      for (const c of cars) if (!c.air && !c.spin && !c.invuln && !(c.id === s.owner && s.age < 1.5) && s.hits < PLAY.slickHits && Math.hypot(c.x - s.x, c.z - s.z) < PLAY.slickReach && Math.abs(c.y - s.y) < 2 && c.speed > 6) {
-        s.hits++; if (spinOut(c, 1.1, 2)) this.emit('spin', c, { car: c.id, by: s.owner });
+      for (const c of cars) if (!c.far && !c.air && !c.spin && !c.invuln && !(c.id === s.owner && s.age < 1.5) && s.hits < PLAY.slickHits && Math.hypot(c.x - s.x, c.z - s.z) < PLAY.slickReach && Math.abs(c.y - s.y) < 2 && c.speed > 6) {
+        s.hits++; if (spinOut(c, 1.1, 2)) this.emit('spin', c, { car: c.id, by: s.owner, slick: s.id });
       }
     }
     this.slicks = this.slicks.filter((s) => s.age < PLAY.slickLife && s.hits < PLAY.slickHits);
@@ -117,7 +117,7 @@ export class Play {
   spill(c) {
     const x = c.x - Math.cos(c.h) * 4.4, z = c.z - Math.sin(c.h) * 4.4, T = this.T, i = locate(T, x, z, c.i);
     const lat = (x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i];
-    const s = { id: ++this.ids, owner: c.id, x, z, i, lat, y: T.wild[i] ? T.lay(x, z) : T.high(i, lat), age: 0, hits: 0 };
+    const s = { id: (this.ids += 2), owner: c.id, x, z, i, lat, y: T.wild[i] ? T.lay(x, z) : T.high(i, lat), age: 0, hits: 0 };
     this.slicks.push(s); if (this.slicks.length > PLAY.slickMax) this.slicks.shift();
     this.emit('oil', s, { car: c.id });
   }

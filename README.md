@@ -1,6 +1,6 @@
 # Top Down
 
-A top-down mini racer for desktop and mobile, made with three.js. Seven tracks, twelve cars, races and time trials.
+A top-down mini racer for desktop and mobile, made with three.js. Seven tracks, twelve cars, races, time trials and races against a friend.
 
 ## Run it
 
@@ -21,6 +21,16 @@ Then open http://localhost:5189.
 - `Top Down/tools`: the measuring command
 - `MAPS.md` and `MAPS-NEXT.md`: how each track was planned
 - `LIGHT.md`: the rules for light and glow, which every track follows, and for detail, sharpness and the lens blur
+
+## Racing a friend
+
+The two browsers talk to each other directly, so there is no server to run. Two free public message services introduce them, with everything encrypted, and are hung up once they are connected. On a few strict networks no direct line is possible, and the game says so.
+
+- `src/link.js`: finding the other browser and keeping the line open. Raise `VERSION` there when the messages, or anything both screens must agree on, change.
+- `src/friend.js`: the race code, who is in, and starting at the same moment
+- `src/duel.js`: sharing the race. Everybody drives their own car and the host drives the computer's.
+- `src/luck.js`: chance that comes out the same on both screens. New hazards should use it instead of `Math.random`.
+- `node test/duel.mjs all` plays a shared race on every track
 
 ## Put a change online
 

@@ -33,7 +33,10 @@ import { Menus } from './ui/menus.js';
 import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
 import { loadRecords, playOut } from './records.js';
-import { rivals, lapsOn } from './rules.js';
+import { rivals, lapsOn, RIVALS } from './rules.js';
+import { Friend } from './friend.js';
+import { Duel } from './duel.js';
+import { setSeed } from './luck.js';
 import { clearAll } from './progress.js';
 import { drop as dropFilm } from './reel.js';
 import { layout } from './layouts.js';
@@ -54,11 +57,16 @@ const QUALITY = {
 }[tier];
 
 
+// A race against a friend: from an invite in the address bar, or the one this tab was already in. They start looking for each other while the track loads.
+const friend = new Friend({ maps: MAPS.filter((m) => m.data).map((m) => m.id), cars: STYLES.length });
+if (params.has('join')) { friend.join(params.get('join'), params.get('map')); history.replaceState(null, '', location.pathname); }
+
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
-const playable = MAPS.filter((m) => m.data), onMenu = byLevel(playable).filter(listed), cup = CUPS_ON ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
-const MAP = playable.find((m) => m.id === (CUP?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
-$('loading-text').textContent = CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
+const playable = MAPS.filter((m) => m.data), onMenu = byLevel(playable).filter(listed), cup = CUPS_ON && !friend.room ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+const MAP = playable.find((m) => m.id === (CUP?.map || friend.room?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
+friend.map = MAP.id; friend.connect(); addEventListener('pagehide', () => friend.away());
+$('loading-text').textContent = friend.room ? friend.room.go ? 'Getting the track ready for you both' : `${friend.room.host ? '' : 'Joining your friend. '}${MAP.wait}` : CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
 
 
 const buzz = (ms) => { if (settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); };
@@ -114,6 +122,7 @@ async function boot() {
   const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
   { const trail = paintTrail(T, noise), mounds = moundMesh(T, land.models.mat); if (trail) scene.add(trail); if (mounds) scene.add(mounds); }
   const sound = new Sound(), score = new Score(sound), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
+  const duel = new Duel(race, { send: (m) => friend.send(m), fast: (b) => friend.fast(b) }), live = () => !!race.duel && !duel.alone; // live: sharing a race with a friend who is still there
 
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
@@ -157,8 +166,8 @@ async function boot() {
   const controls = new Controls({
     touch: touch || params.has('touch'), wake: () => sound.start(),
     press(k) {
-      if (k === 'restart?' && state === 'race' && !paused) hud.note('Hold R to restart');
-      if (k === 'restart' && state === 'race' && !paused) begin();
+      if (k === 'restart?' && state === 'race' && !paused && !live()) hud.note('Hold R to restart');
+      if (k === 'restart' && state === 'race' && !paused && !live()) begin();
       if (k === 'pause' && state === 'race') setPaused(!paused);
       if (k === 'mute') { hud.note(sound.toggle() ? 'Sound off' : 'Sound on'); ui.switches(); }
       if (k === 'fps') change('fps', !settings.fps);
@@ -172,19 +181,31 @@ async function boot() {
   if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
   function setState(s) { state = s; document.body.dataset.state = s; }
   function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
-  // A time trial takes everybody else off the track.
-  function alone(on) {
-    race.alone(on); race.trial = on ? trial : null; trial.reset(); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
-    if (on) for (const c of race.all) if (c !== race.player) { c.boom = 1; fleet.update(c.id, c, 0); }
+  // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
+  function alone(on, G = null) {
+    race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
+    for (const c of race.all) if (!race.cars.includes(c)) { c.boom = 1; fleet.update(c.id, c, 0); }
   }
-  function begin() {
-    sound.start(); paused = false; race.autopilot = params.has('auto'); mix(); if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(ui.mode === 'trial' && !CUP); breaks.reset(); shatter.reset(); skids.clear(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+  function begin(G = null) {
+    sound.start(); paused = false; document.body.classList.remove('paused'); race.autopilot = params.has('auto'); mix(); if (G) race.rules(G.laps, RIVALS.find((r) => r.id === G.level).level); else if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(!G && ui.mode === 'trial' && !CUP, G); if (G) { ui.mode = 'friend'; green = G.at; race.count = 0.6 + (green - friend.now()) / 1000; } breaks.reset(); shatter.reset(); skids.clear(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
     snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
   }
   // Back to the title, with the computer driving
-  function home() { paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race') setPaused(true); });
+  function home() { friend.leave(); paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race' && !live()) setPaused(true); });
+
+  // Against a friend the race keeps to the clock you share, whatever happens on this screen: small differences are
+  // evened out over a few frames, and after a long wait it catches up. green: when the lights change, on that clock
+  let green = 0, lostAt = 0;
+  function shared(raw) { const due = (friend.now() - green) / 1000, is = race.count > 0.6 ? 0.6 - race.count : race.time, off = due - is - raw; return Math.abs(off) > 0.5 ? Math.max(0, Math.min(30, due - is)) : raw * (1 + Math.max(-0.1, Math.min(0.1, off * 4))); }
+  function parted() { if (!live()) return; duel.left(); if (state === 'race') hud.note('Your friend has left. The computer is driving their car.', 3200); friend.changed(); }
+  Object.assign(friend, { car: race.pick, laps: () => map.laps, level: () => rivals().id });
+  Object.assign(friend.on, {
+    go: begin, race: (m) => duel.message(m), data: (b) => duel.data(b), left: parted, lost: () => { lostAt = performance.now(); },
+    again: () => { if (state === 'done' && ui.screen === 'results') friend.race(); },
+    load: () => { friend.away(); keepFull(); ui.wait('Getting the track ready for you both'); setTimeout(() => { if (location.search.includes('map=')) location.search = ''; else location.reload(); }, 260); },
+  });
 
   // Options apply at once, whether changed from the menu or mid-race.
   const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100, music: settings.music / 100 });
@@ -198,9 +219,9 @@ async function boot() {
   volumes(); document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
   const ui = new Menus({
-    layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
+    friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
     resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
-    pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); },
+    pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
     // Another map means loading the page again. It goes straight into the race.
     pickMap(id) { keepFull(); localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (params.has('map')) location.search = ''; else location.reload(); },
     wipe() { keepFull(); clearAll(); dropFilm().finally(() => location.reload()); },
@@ -339,7 +360,7 @@ async function boot() {
         if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go', 'go'); sound.sting('go'); }
       }
       if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
-        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish' : race.trial ? 'You beat it' : 'You won', 'go'); ui.wasBest = startBest; ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
+        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish' : race.trial ? 'You beat it' : 'You won', 'go'); ui.wasBest = startBest; if (race.duel && !duel.alone) friend.result(race.order.indexOf(p) < race.order.indexOf(race.cars[1])); ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
       const hunted = race.human(p) && play.gear.hunting(p); hud.hunted = hunted; // audio.js plays the rocket coming
     }
   }
@@ -354,7 +375,8 @@ async function boot() {
   const stats = { fps: 0, frame: 0 }; let gpu = '';
   function frame(now) {
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
-    const hidden = ui.covers && state === 'done'; if (hidden) playOut(race); advance(paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); ui.update(dt);
+    const both = live() && state !== 'menu', hidden = ui.covers && state === 'done' && !both; if (both && !friend.joined && now - lostAt > 8000) parted();
+    if (hidden) playOut(race); advance(both ? shared(raw) : paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); ui.update(dt);
     draw(); score.play(mood()); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
     if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
     requestAnimationFrame(frame);
@@ -366,10 +388,12 @@ async function boot() {
     const holds = detail.holding; if (holds && holds !== sharp[MAP.id]) { sharp[MAP.id] = holds; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing: it finds out again next time */ } }
     if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${TIERS.length - detail.tier} of ${TIERS.length}, ${c.width} x ${c.height}, ${gpu}`; }
   }
+  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false };
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
+    if (secs > 0.1) { for (; secs > 0.1; secs -= 0.01) race.update(0.01, IDLE); } // catching up with a friend's race after being away
     const dt = secs * PACE;
     if (dt > 0) {
-      const input = controls.read();
+      const input = paused ? IDLE : controls.read();
       // Whole frames are split evenly rather than ticking at a fixed rate, so the
       // cars move the same amount every frame on any screen.
       const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) { race.update(secs / n, input); if (race.trial && race.human(race.player)) trial.step(race); }
@@ -412,7 +436,8 @@ async function boot() {
   // made to finish before the next). So a frame may take a little more than the screen's beat, within limits.
   stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 20 : Math.max(7.8, Math.min(14, 1250 / (detail.known || 160)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
   draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare();
-  if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
+  friend.loaded(); if (state === 'race') { /* the friend was already waiting */ } else if (friend.room?.go) setTimeout(() => { if (state === 'menu' && ui.screen === 'loading') ui.show('friend'); }, 15000); else if (friend.room) ui.show('friend');
+  else if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
   window.__game.ready = true; requestAnimationFrame((t) => { last = t; frame(t); });
 }
 

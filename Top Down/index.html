@@ -24,6 +24,7 @@
       <p id="plate"><span id="lap"></span><span id="time"></span></p>
     </div>
     <svg id="minimap" aria-hidden="true"></svg>
+    <div id="tag" aria-hidden="true" hidden>Friend</div>
     <div id="rig" aria-hidden="true">
       <div id="held"></div><kbd id="held-key" class="wide" data-job="use">Space</kbd>
     </div>
@@ -52,6 +53,7 @@
     <nav>
       <button class="btn main wide" data-do="solo" type="button">Race</button>
       <button class="btn main" data-do="tour" type="button" hidden><span>Tournament</span><small id="title-cup" hidden></small></button>
+      <button class="btn main" data-do="friend" type="button">Race a friend</button>
       <button class="btn main wide" data-do="trial" type="button">Time trial</button>
       <button class="btn" data-go="records" type="button">Trophies</button>
       <button class="btn" data-go="help" type="button">How to play</button>
@@ -59,6 +61,25 @@
     </nav>
     <button id="go-full" class="round" data-do="full" type="button" aria-label="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M5 10V5h5M19 14v5h-5M14 5h5v5M10 19H5v-5"/></svg></button>
   </main>
+
+  <section id="friend" class="screen side page" aria-label="Race a friend">
+    <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Race a friend</h2></header>
+    <div id="seats">
+      <figure id="seat-me"><img alt=""><figcaption><b></b><span></span></figcaption></figure>
+      <figure id="seat-them"><img alt="" hidden><figcaption><b></b><span></span></figcaption></figure>
+    </div>
+    <div id="friend-side">
+      <p id="friend-say" class="lead" role="status"></p>
+      <p id="friend-code"><span class="sr">Race code</span><b></b></p>
+      <div id="friend-rows" hidden>
+        <button id="friend-track" class="btn opt" data-go="tracks" type="button"><span>Track</span><output></output></button>
+        <button id="friend-car" class="btn opt" data-go="cars" type="button"><span>Your car</span><output></output></button>
+        <button id="friend-bots" class="btn opt" data-do="bots" type="button" role="switch"><span>Four computer rivals</span><i></i></button>
+      </div>
+      <button id="friend-main" class="btn main" data-do="invite" type="button"></button>
+      <form id="friend-join"><label for="join-code">Got a code?</label><input id="join-code" type="text" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button id="join-go" class="btn" type="submit" disabled>Join</button></form>
+    </div>
+  </section>
 
   <section id="paused" class="screen side" aria-label="Paused">
     <h2>Paused</h2>

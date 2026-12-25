@@ -52,7 +52,7 @@ export function rollOver(c, dir, power, by = -1) {
 // Every pair of cars that touch. Returns nothing: the cars are moved and marked.
 export function collide(cars) {
   for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
-    const p = cars[a], q = cars[b]; if (p.invuln || q.invuln || p.out > 0 || q.out > 0) continue;
+    const p = cars[a], q = cars[b]; if ((p.far && q.far) || p.invuln || q.invuln || p.out > 0 || q.out > 0) continue;
     const R = HIT.round * (p.size + q.size), far = 3 * Math.max(2, p.size + q.size); if (Math.abs(p.x - q.x) > far || Math.abs(p.z - q.z) > far || Math.abs(p.y - q.y) > 1.7) continue;
     const [A, B, d] = nearest(p, q); if (d >= R) continue;
     let nx = B[0] - A[0], nz = B[1] - A[1]; if (d < 0.05) { nx = q.x - p.x; nz = q.z - p.z; } const l = Math.hypot(nx, nz); if (l < 1e-4) { nx = 1; nz = 0; } else { nx /= l; nz /= l; }
@@ -80,8 +80,10 @@ export function collide(cars) {
 export function tumble(c, dt) {
   c.firm = Math.max(0, c.firm - dt); c.spared = Math.max(0, c.spared - dt); c.daze = Math.max(0, c.daze - dt); c.knock = Math.max(0, c.knock - dt); c.twist *= Math.exp(-(c.air ? 1.2 : 4.5) * dt); if (Math.abs(c.twist) < 0.01) c.twist = 0;
   if (c.flipT <= 0) return false;
-  c.flipT = Math.max(0, c.flipT - dt); const k = 1 - c.flipT / c.flipL; c.roll = c.flipT ? c.flipDir * c.flipN * TAU * (k * 0.8 + 0.2 * k * k * (3 - 2 * k)) : 0; return true;
+  c.flipT = Math.max(0, c.flipT - dt); c.roll = rolled(c); return true;
 }
+// How far over it is, part-way through a roll
+export function rolled(c) { const k = 1 - c.flipT / c.flipL; return c.flipT > 0 ? c.flipDir * c.flipN * TAU * (k * 0.8 + 0.2 * k * k * (3 - 2 * k)) : 0; }
 
 // Open ground ends at a gateway. You have only missed it once you cross its line, so
 // until then a car well off to one side still counts as being on the open ground.
