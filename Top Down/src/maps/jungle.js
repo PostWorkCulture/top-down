@@ -60,7 +60,7 @@ export default {
       bumps: [[352, -134, 27, -3.4], [330, -64, 25, -3.4], [374, -80, 18, -2.4], [304, -114, 18, 1.8], [396, -92, 16, 1.6], [288, -52, 14, 1.2]] },
   ],
   solids: [ // round stones the river left behind, well clear of the middle
-    { kind: 'stone', x: 366, z: -126, r: 4, h: 5 }, { kind: 'stone', x: 342, z: -78, r: 4.4, h: 5.5 }, { kind: 'stone', x: 312, z: -106, r: 3.4, h: 4.5 }, { kind: 'stone', x: 290, z: -48, r: 3.4, h: 4.2 },
+    { kind: 'stone', x: 366, z: -126, r: 4, pad: 0.5, h: 5 }, { kind: 'stone', x: 342, z: -78, r: 4.4, pad: 0.5, h: 5.5 }, { kind: 'stone', x: 312, z: -106, r: 3.4, pad: 0.4, h: 4.5 }, { kind: 'stone', x: 290, z: -48, r: 3.4, pad: 0.4, h: 4.2 }, // pad: they are drawn r * 1.12 across, see wild.js
   ],
   hills: [
     { x: 92, z: -258, r: 56, h: 46, kind: 'green' }, { x: 150, z: -340, r: 60, h: 66, kind: 'green' }, { x: 296, z: -236, r: 30, h: 42, kind: 'rock' }, { x: 510, z: -276, r: 58, h: 46, kind: 'green' }, { x: 400, z: -196, r: 26, h: 27, kind: 'rock' },

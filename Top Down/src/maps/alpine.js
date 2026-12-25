@@ -54,7 +54,7 @@ export default {
     { field: 'lake', path: [[98, -50, 6.8], [146, -14, 6], [188, 26, 6], [212, 60, 6.6]], r: 40, surf: 'snow', land: 'snow', wave: 0.3, bumps: [[118, 4, 18, 1.6], [186, -20, 18, 1.8], [226, 26, 16, 1.4]] },
   ],
   spills: [{ surf: 'ice', x: 150, z: -8, rx: 27, rz: 19, seed: 0.7 }],
-  solids: [{ kind: 'stone', x: 122, z: 8, r: 3.6, h: 5 }, { kind: 'stone', x: 186, z: -20, r: 4, h: 5.5 }, { kind: 'stone', x: 226, z: 24, r: 3.4, h: 4.6 }, { kind: 'stone', x: 158, z: 40, r: 3.4, h: 4.6 }],
+  solids: [{ kind: 'stone', x: 122, z: 8, r: 3.6, pad: 0.45, h: 5 }, { kind: 'stone', x: 186, z: -20, r: 4, pad: 0.5, h: 5.5 }, { kind: 'stone', x: 226, z: 24, r: 3.4, pad: 0.4, h: 4.6 }, { kind: 'stone', x: 158, z: 40, r: 3.4, pad: 0.4, h: 4.6 }], // pad: they are drawn r * 1.12 across, see wild.js
   hills: [
     { x: 404, z: -148, r: 20, h: 32, kind: 'snow' }, { x: 380, z: -246, r: 26, h: 52, kind: 'snow' }, { x: 230, z: -240, r: 44, h: 62, kind: 'snow' }, { x: 560, z: -176, r: 40, h: 58, kind: 'snow' }, { x: 566, z: -40, r: 32, h: 36, kind: 'snow' },
     { x: 330, z: -372, r: 44, h: 84, kind: 'snow' }, { x: 480, z: -364, r: 46, h: 78, kind: 'snow' }, { x: 180, z: -392, r: 46, h: 82, kind: 'snow' }, { x: 36, z: -322, r: 46, h: 64, kind: 'snow' }, { x: -48, z: -170, r: 40, h: 52, kind: 'snow' },

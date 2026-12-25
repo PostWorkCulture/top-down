@@ -47,7 +47,7 @@ export default {
     { box: [-186, 232, 104, 410], y: PATCH },
   ],
   solids: [
-    { kind: 'stump', x: 52, z: -78, r: 9, h: 8 }, { kind: 'rock', x: -15, z: -115, r: 7, h: 7 }, { kind: 'rock', x: -26, z: -48, r: 6, h: 6 },
+    { kind: 'stump', x: 52, z: -78, r: 9, pad: 1.9, h: 8 }, { kind: 'rock', x: -15, z: -115, r: 7, h: 7 }, { kind: 'rock', x: -26, z: -48, r: 6, h: 6 },
     { kind: 'cabbage', x: -38, z: 300, r: 10, h: 9 }, { kind: 'cabbage', x: 28, z: 306, r: 10, h: 9 }, { kind: 'cabbage', x: 18, z: 352, r: 9, h: 8 }, { kind: 'pumpkin', x: -58, z: 320, r: 10, h: 10 }, { kind: 'pumpkin', x: -24, z: 386, r: 12, h: 12 }, { kind: 'cabbage', x: -78, z: 382, r: 9, h: 8 },
   ],
   covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [17.7, 18.5], open: 4, hoops: 4 }],

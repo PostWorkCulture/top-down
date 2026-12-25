@@ -5,6 +5,8 @@
 import { spot, locate } from './track.js';
 import { press } from './wild.js';
 import { spinOut } from './sim.js';
+import { near } from './shape.js';
+const reaches = (c, x, z, r) => { const [px, pz, w] = near(c, x, z); return Math.hypot(px - x, pz - z) < r + w; }; // its bodywork is touching something round
 import { dice, seeded } from './luck.js';
 
 export const R = 7; // radius
@@ -110,7 +112,7 @@ export class Balls {
   /* ---------- Against cars ---------- */
   bump(b, c, dt, solid = false) {
     if (c.out || c.invuln || c.y - b.y > R * 1.5 || b.y - c.y > R) return;
-    const dx = c.x - b.x, dz = c.z - b.z, d = Math.hypot(dx, dz) || 1, r = R + 1.2; if (d > r) return;
+    const [px, pz, w] = near(c, b.x, b.z), dx = px - b.x, dz = pz - b.z, d = Math.hypot(dx, dz) || 1, r = R + w; if (d > r) return; // from the nearest part of the car, not its middle
     const nx = dx / d, nz = dz / d; c.x += nx * (r - d); c.z += nz * (r - d); const rel = (b.vx - c.vx) * nx + (b.vz - c.vz) * nz; if (rel <= 0) return;
     const own = b.vx * nx + b.vz * nz, j = (rel * 1.45) / (solid ? 1 : 1 + 1 / MASS); c.vx += nx * j; c.vz += nz * j; if (!solid) { b.vx -= (nx * j) / MASS; b.vz -= (nz * j) / MASS; }
     c.hit = Math.max(c.hit, rel * 0.6); // slide off round it, so nobody is left pushing
@@ -142,7 +144,7 @@ export class Balls {
     const { T } = this, [a, e] = this.lane, len = e - a, V = this.D.alley.speed; this.alleyT += dt; const w = (this.alleyT * V) / len, s = a + (0.5 - 0.5 * Math.cos(w * 2)) * len, i = Math.floor(s), f = s - i, x = T.x[i] + (T.x[i + 1] - T.x[i]) * f, z = T.z[i] + (T.z[i + 1] - T.z[i]) * f;
     const go = Math.hypot(x - b.x, z - b.z) < 5; b.vx = go ? (x - b.x) / dt : 0; b.vz = go ? (z - b.z) / dt : 0; if (go) { b.dx += x - b.x; b.dz += z - b.z; } b.x = x; b.z = z; b.y = 0; b.i = i; b.lat = 0; b.by = -1;
     // It fills the alley, so you are bowled over it rather than pinned behind it.
-    for (const c of cars) if (Math.hypot(c.x - x, c.z - z) < R + 1.3 && Math.abs(c.y) < 4 && !c.invuln && !c.out && !(c.ballT > this.time)) {
+    for (const c of cars) if (Math.abs(c.x - x) < R + 7 && Math.abs(c.z - z) < R + 7 && Math.abs(c.y) < 4 && !c.invuln && !c.out && !(c.ballT > this.time) && reaches(c, x, z, R)) {
       const v = Math.hypot(c.vx, c.vz), d = Math.sign(c.vx * T.tx[i] + c.vz * T.tz[i]) || 1; c.ballT = this.time + 1.1; c.air = true; c.y += 0.3; c.vy = 11.5; const go2 = Math.max(16, v * 0.62); c.vx = T.tx[i] * d * go2; c.vz = T.tz[i] * d * go2; c.hit = 16; spinOut(c, 0.9, 1); this.play.emit('clack', b, { car: c.id, v: 40 });
     }
   }

@@ -2,6 +2,7 @@
 // the rolling boulder, the falling tree and the beach toys. Pure logic.
 import { locate, spot } from './track.js';
 import { spinOut } from './sim.js';
+import { body, near, reach } from './shape.js';
 import { Balls } from './balls.js';
 import { Hazards } from './hazards.js';
 
@@ -50,7 +51,7 @@ class Train {
       c.trainT = Math.max(0, (c.trainT || 0) - dt);
       const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 60 || Math.abs(dz) > 60 || Math.abs(c.y - this.y) > 3 || c.trainT || c.out) continue;
       const a = dx * this.ax + dz * this.az, p = dx * -this.az + dz * this.ax;
-      if (Math.abs(p) > 2.9 || a > f + 1.2 || a < f - this.len - 1.2) continue;
+      const B = body(c), sp = p < 0 ? 1 : -1; if (Math.abs(p) > 1.7 + reach(B, -this.az * sp, this.ax * sp) || a > f + reach(B, -this.ax, -this.az) || a < f - this.len - reach(B, this.ax, this.az)) continue; // as soon as its bodywork touches
       const s = Math.sign(p) || 1; c.trainT = 1; c.air = true; c.y += 0.2; c.vy = 8;
       c.vx = this.ax * 17 + -this.az * s * 13; c.vz = this.az * 17 + this.ax * s * 13; c.hit = 22; spinOut(c, 1.4, 3); play.emit('train', c, { car: c.id });
     }
@@ -71,7 +72,7 @@ class Boulder {
     else this.g = this.g === undefined || d < 1 ? base : this.g + (base - this.g) * Math.min(1, dt * 9);
     this.size = Math.min(1, d / 5, (total - d) / 5); this.y = this.g + r * this.size + Math.abs(Math.sin((d / 11) * Math.PI)) * 1.5; this.roll = d / r;
     for (const c of cars) {
-      const dx = c.x - this.x, dz = c.z - this.z, q = Math.hypot(dx, dz); if (q > r + 1.4 || Math.abs(this.y - c.y) > r + 1.2 || c.invuln || c.out || c.rockT > 0) { c.rockT = Math.max(0, (c.rockT || 0) - dt); continue; }
+      const [px, pz, w] = near(c, this.x, this.z), dx = px - this.x, dz = pz - this.z, q = Math.hypot(dx, dz); if (q > r + w || Math.abs(this.y - c.y) > r + 1.2 || c.invuln || c.out || c.rockT > 0) { c.rockT = Math.max(0, (c.rockT || 0) - dt); continue; }
       c.rockT = 0.8; c.vx += -D.side * T.nx[i] * 13 + (dx / (q || 1)) * 7; c.vz += -D.side * T.nz[i] * 13 + (dz / (q || 1)) * 7; c.vx *= 0.7; c.vz *= 0.7; c.hit = 16; if (!c.air) { c.air = true; c.vy = 4.5; c.y += 0.1; } spinOut(c, 0.9, 2); T_.emit('rock', c, { car: c.id });
     }
   }
@@ -86,10 +87,10 @@ class Tree {
     const T = this.T, at = { x: T.x[this.i], y: T.y[this.i], z: T.z[this.i] };
     if (this.state === 'up') { const L = race.order?.[0]; if (L && !L.finished && L.lap === race.laps - 1) { const d = this.i - T.prog(L.i); if (d > 0 && d < 95) { this.state = 'falling'; play.emit('timber', at, {}); } } return; }
     if (this.state === 'falling') { this.v += (0.35 + this.fall * 2.6) * dt; this.fall += this.v * dt; const land = this.fall >= 1; if (land) { this.fall = 1; this.state = 'down'; play.emit('treedown', at, {}); } if (this.fall < (this.half > 5 ? 1 : 0.8)) return; if (land) this.squash(race, play); } // a big box flattens whoever is under it, so it only starts pushing cars once it is down
-    const tip = this.root - this.D.side * this.len, lo = Math.min(this.root, tip) - 1.1, hi = Math.max(this.root, tip) + 1.1, H = this.half + 1.1, R = this.half + 16;
+    const tip = this.root - this.D.side * this.len, R = this.half + 16;
     for (const c of race.cars) {
       const dx = c.x - T.x[this.i], dz = c.z - T.z[this.i]; if (Math.abs(dx) > R || Math.abs(dz) > R || Math.abs(c.y - at.y) > 2) continue;
-      const a = dx * T.tx[this.i] + dz * T.tz[this.i], l = dx * T.nx[this.i] + dz * T.nz[this.i]; if (Math.abs(a) > H || l < lo || l > hi) continue;
+      const a = dx * T.tx[this.i] + dz * T.tz[this.i], l = dx * T.nx[this.i] + dz * T.nz[this.i], B = body(c), sa = a < 0 ? 1 : -1, H = this.half + reach(B, T.tx[this.i] * sa, T.tz[this.i] * sa), lo = Math.min(this.root, tip) - reach(B, T.nx[this.i], T.nz[this.i]), hi = Math.max(this.root, tip) + reach(B, -T.nx[this.i], -T.nz[this.i]); if (Math.abs(a) > H || l < lo || l > hi) continue; // as far as its bodywork reaches
       const inn = this.D.side > 0 ? l - lo : hi - l; // how far in from the tip
       if (inn < Math.max(4, this.half * 0.4) && inn < H - Math.abs(a) + (this.half > 5 ? 5 : 0)) { // clipping the end: pushed into the clear lane
         const o = -this.D.side, vl = (c.vx * T.nx[this.i] + c.vz * T.nz[this.i]) * o, out = Math.min(inn, 0.25 + inn * 12 * dt); c.x += T.nx[this.i] * o * out; c.z += T.nz[this.i] * o * out;
@@ -163,15 +164,16 @@ export class Things {
   }
   update(dt, race) {
     const { T, play } = this, cars = race.cars;
-    // Breakables
+    // Breakables. A car breaks one a step: its bodywork can reach two in a row at once, and each is a hit of its own
+    let busy = 0;
     for (const p of this.props) {
       if (p.t > 0) { p.t -= dt; if (p.t <= 0 && cars.some((c) => Math.abs(c.x - p.x) < 60 && Math.abs(c.z - p.z) < 60)) p.t = 1; continue; }
       const K = SMASH[p.kind];
-      for (const c of cars) {
-        const dx = c.x - p.x, dz = c.z - p.z; if (Math.abs(dx) > 12 || Math.abs(dz) > 12 || c.y - p.y > 2.4 || p.y - c.y > 1.5) continue;
-        const v = Math.hypot(c.vx, c.vz), hit = K.wide ? Math.abs(dx * T.tx[p.i] + dz * T.tz[p.i]) < 2.4 && Math.abs(dx * T.nx[p.i] + dz * T.nz[p.i]) < K.wide : dx * dx + dz * dz < (K.r + 1.25 * c.size) ** 2;
+      for (let k = 0; k < cars.length; k++) {
+        const c = cars[k]; if ((busy >> k) & 1 || Math.abs(c.x - p.x) > 12 || Math.abs(c.z - p.z) > 12 || c.y - p.y > 2.4 || p.y - c.y > 1.5) continue; const [qx, qz, w] = near(c, p.x, p.z), dx = qx - p.x, dz = qz - p.z; // it goes as the bodywork reaches it, not when the middle of the car does
+        const v = Math.hypot(c.vx, c.vz), hit = K.wide ? Math.abs(dx * T.tx[p.i] + dz * T.tz[p.i]) < 1.1 + w && Math.abs(dx * T.nx[p.i] + dz * T.nz[p.i]) < K.wide : dx * dx + dz * dz < (K.r + w) ** 2;
         if (!hit || v < 2) continue;
-        p.t = BACK; if (c.size < 1.35) { c.vx *= K.keep; c.vz *= K.keep; } c.smashed++;
+        p.t = BACK; busy |= 1 << k; if (c.size < 1.35) { c.vx *= K.keep; c.vz *= K.keep; } c.smashed++;
         play.emit('smash', p, { kind: p.kind, h: p.h, vx: c.vx, vz: c.vz, car: c.id }); break;
       }
     }
@@ -181,8 +183,8 @@ export class Things {
     if (this.cow) {
       const C = this.cow, i = C.i; C.t += dt; C.moo = Math.max(0, C.moo - dt); const a = C.t * 0.16; C.lat = Math.sin(a) * 4.6; C.x = T.x[i] + T.nx[i] * C.lat; C.z = T.z[i] + T.nz[i] * C.lat; C.y = T.y[i]; C.h = Math.atan2(T.nz[i], T.nx[i]) + (Math.cos(a) < 0 ? Math.PI : 0);
       for (const c of cars) {
-        const dx = c.x - C.x, dz = c.z - C.z, d = Math.hypot(dx, dz); if (d > 3.1 || Math.abs(c.y - C.y) > 2) continue;
-        const ux = dx / (d || 1), uz = dz / (d || 1), vn = c.vx * ux + c.vz * uz; c.x += ux * (3.1 - d); c.z += uz * (3.1 - d);
+        if (Math.abs(c.x - C.x) > 9 || Math.abs(c.z - C.z) > 9 || Math.abs(c.y - C.y) > 2) continue; const [px, pz, w] = near(c, C.x, C.z), dx = px - C.x, dz = pz - C.z, d = Math.hypot(dx, dz), R = 1.8 + w; if (d > R) continue; // the cow is 1.8 round
+        const ux = dx / (d || 1), uz = dz / (d || 1), vn = c.vx * ux + c.vz * uz; c.x += ux * (R - d); c.z += uz * (R - d);
         if (vn < 0) { c.vx -= ux * vn * 1.5; c.vz -= uz * vn * 1.5; c.hit = Math.max(c.hit, -vn); if (vn < -4 && !C.moo) { C.moo = 1.6; play.emit('moo', C, { car: c.id }); } }
         c.vx += -uz * 5 * dt * (c.lat < C.lat ? 1 : -1); c.vz += ux * 5 * dt * (c.lat < C.lat ? 1 : -1);
       }
@@ -199,7 +201,7 @@ export class Things {
   toy(b, cars, dt) {
     const { T, play } = this, ball = b.kind === 'ball', far = Math.hypot(b.x - b.hx, b.z - b.hz);
     for (const c of cars) {
-      const dx = b.x - c.x, dz = b.z - c.z, d = Math.hypot(dx, dz), R = b.r + 1.3; if (d > R || Math.abs(b.y - c.y) > 3 || c.invuln) continue;
+      if (Math.abs(b.x - c.x) > b.r + 7 || Math.abs(b.z - c.z) > b.r + 7 || Math.abs(b.y - c.y) > 3 || c.invuln) continue; const [px, pz, w] = near(c, b.x, b.z), dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz), R = b.r + w; if (d > R) continue;
       const ux = dx / (d || 1), uz = dz / (d || 1), rel = (c.vx - b.vx) * ux + (c.vz - b.vz) * uz; b.x += ux * (R - d); b.z += uz * (R - d);
       if (rel <= 0) continue;
       const own = -(b.vx * ux + b.vz * uz); // how fast the toy itself was coming in

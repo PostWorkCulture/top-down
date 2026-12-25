@@ -53,7 +53,9 @@ export default {
   ground: [
     { field: 'lakebed', path: [[612, -218, 4.6], [606, -150, 4], [584, -90, 4], [552, -44, 4.6]], r: 46, surf: 'sand', land: 'sand', wave: 0.2, bumps: [[640, -120, 20, 1.4], [570, -140, 18, 1.2], [620, -70, 18, 1.4]] },
   ],
-  solids: [{ kind: 'rock', x: 636, z: -176, r: 4, h: 8 }, { kind: 'rock', x: 574, z: -150, r: 3.6, h: 7 }, { kind: 'rock', x: 618, z: -98, r: 3.8, h: 7 }, { kind: 'rock', x: 556, z: -84, r: 3.4, h: 6 }],
+  solids: [{ kind: 'rock', x: 636, z: -176, r: 4, pad: 0.6, h: 8 }, { kind: 'rock', x: 574, z: -150, r: 3.6, pad: 0.55, h: 7 }, { kind: 'rock', x: 618, z: -98, r: 3.8, pad: 0.6, h: 7 }, { kind: 'rock', x: 556, z: -84, r: 3.4, pad: 0.5, h: 6 }, // pad: they are drawn r * 1.15 across, see wild.js
+    // the smaller rock that leans on each one (scenes/canyon.js): nothing is drawn from these, and they only bump
+    { kind: 'boulder', x: 639.6, z: -174, r: 2.9, h: 3.2, soft: true }, { kind: 'boulder', x: 577.2, z: -148.2, r: 2.6, h: 2.9, soft: true }, { kind: 'boulder', x: 621.4, z: -96.1, r: 2.7, h: 3, soft: true }, { kind: 'boulder', x: 559.1, z: -82.3, r: 2.4, h: 2.7, soft: true }],
   hills: [
     { x: 446, z: -210, r: 40, h: 46, kind: 'mesa' }, { x: -10, z: -96, r: 56, h: 32, kind: 'mesa' }, { x: 150, z: -84, r: 62, h: 34, kind: 'mesa' }, { x: -4, z: -206, r: 60, h: 42, kind: 'mesa' }, { x: 180, z: -226, r: 64, h: 42, kind: 'mesa' },
     { x: 196, z: -412, r: 66, h: 46, kind: 'mesa' }, { x: 60, z: -376, r: 58, h: 50, kind: 'mesa' }, { x: 512, z: -456, r: 58, h: 36, kind: 'mesa' }, { x: 520, z: -322, r: 36, h: 26, kind: 'mesa' }, { x: 690, z: -300, r: 60, h: 34, kind: 'mesa' }, { x: 690, z: -40, r: 58, h: 30, kind: 'mesa' },

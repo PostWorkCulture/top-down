@@ -21,12 +21,13 @@ export const HIT = {
 export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
-export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0 });
+export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0 });
 // over: flying outside the barrier. airT: how long it has been in the air. flow: perfect landings in a row. sweet: the same number, just after one, for the sound and the picture.
 // twist: extra turning from a hit. daze: seconds of poor grip. flipT: seconds of rolling left, of flipL.
 // firm: seconds before it can roll again. spared: seconds before it can go through a barrier again. knock: seconds since-a-hit window. out: seconds spent beyond the barrier.
 // boom: seconds until a car in pieces is put back, at sample `back`. loose: the last sample of open ground, until it is on the road again.
-export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = 0; c.knockBy = c.loose = -1; }
+// vault: seconds left of going straight up, so a car knocked over a wall clears the top of it and does not pass through it.
+export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = c.vault = 0; c.knockBy = c.loose = -1; }
 
 // Nearest points of two spines: [on a, on b, distance]
 function nearest(a, b) {
@@ -127,14 +128,14 @@ export function blown(c, dt) { c.out += dt; c.boom -= dt; return c.boom <= 0; }
 export function breach(T, c, side, vn, ground) {
   const kind = T.edge[c.i], hurt = c.knock > 0 || c.flipT > 0, need = HIT[kind]; if (!need || !hurt || T.closed[c.i] || T.map.bounce || c.guard > 0 || c.spared > 0) return false;
   if (vn < need && !(kind === 'wall' && c.flipT > 0 && c.y > ground + 1.4 && vn > 4)) return false;
-  c.out = 0.001; c.spared = 9; c.air = true; c.vy = Math.max(c.vy, kind === 'wall' ? 7.5 : 4); c.broke = { i: c.i, side, kind, v: vn, by: c.knockBy };
+  c.out = 0.001; c.spared = 9; c.air = true; c.vy = Math.max(c.vy, kind === 'wall' ? 10 : 4); c.vault = kind === 'wall' ? 0.2 : 0; c.broke = { i: c.i, side, kind, v: vn, by: c.knockBy }; // a fence or a row of tyres breaks (see breaks.js), a wall has to be cleared
   if (c.flipT <= 0) { c.flipDir = side * (Math.cos(c.h) * T.tx[c.i] + Math.sin(c.h) * T.tz[c.i] < 0 ? -1 : 1); c.flipN = 1; c.flipT = c.flipL = 0.95; }
   c.vx *= 0.8; c.vz *= 0.8; return true;
 }
 
 // Beyond the barrier: fly, bounce and slide. True when it is time to be put back.
 export function thrown(T, c, dt) {
-  c.out += dt; tumble(c, dt); c.h += c.twist * dt; c.vy -= 24 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; c.speed = c.vx * Math.cos(c.h) + c.vz * Math.sin(c.h); c.slip = 0;
+  c.out += dt; tumble(c, dt); c.h += c.twist * dt; c.vy -= 24 * dt; if (c.vault > 0) c.vault -= dt; else { c.x += c.vx * dt; c.z += c.vz * dt; } c.y += c.vy * dt; c.speed = c.vx * Math.cos(c.h) + c.vz * Math.sin(c.h); c.slip = 0;
   const under = T.dry ? T.under(c.x, c.z, c.y) : null, ground = T.dry ? (under ? under.y : -Infinity) : T.groundAt ? T.groundAt(c.x, c.z) : T.y[c.i];
   if (under?.pool && c.y <= ground) { c.dunk = { x: c.x, y: under.y, z: c.z }; return true; }
   if (c.y < ground) {

@@ -1,5 +1,6 @@
 // Mixes the sounds from synth.js: engines, tyres, surfaces, crowd, one-shots and callouts.
 import * as S from './synth.js';
+import { room } from './shape.js';
 
 const RIVALS = 3; // how many other engines you can hear at once
 const TOP = [0, 9, 18, 27, 37, 62]; // speed at which each gear starts
@@ -135,7 +136,7 @@ export class Sound {
       set(this.ground[k].g.gain, on * (here ? go * GROUND[k] * (1 + slide * 0.6) : 0), 0.06); set(this.ground[k].s.playbackRate, 0.72 + v * 0.012, 0.1);
     }
     // Bodywork along a wall
-    const T = race.T, rub = !c.air && !(T.wild?.[c.i] > 0) && T.edge[c.i] !== 'open' && !((T.cut[c.i] | T.drop[c.i]) & (c.lat < 0 ? 1 : 2)) && Math.abs(c.lat) > T.limit[c.i] - 0.12 && v > 5 ? 1 : 0;
+    const T = race.T, rub = !c.air && !(T.wild?.[c.i] > 0) && T.edge[c.i] !== 'open' && !((T.cut[c.i] | T.drop[c.i]) & (c.lat < 0 ? 1 : 2)) && Math.abs(c.lat) > room(T, c.i, c, c.lat < 0 ? -1 : 1) - 0.12 && v > 5 ? 1 : 0;
     set(this.wall.g.gain, on * rub * (T.edge[c.i] === 'tyres' ? 0.08 : 0.24) * Math.min(1, v / 22), rub ? 0.02 : 0.07); set(this.wall.s.playbackRate, 0.7 + v * 0.014, 0.06);
     // A rocket after you: rushing air that builds as it closes in
     let hot = 0; if (race.human?.(c)) for (const r of race.play?.gear?.rockets || []) if (r.target === c && r.owner !== c.id) hot = Math.max(hot, clamp(1 - Math.hypot(r.x - c.x, r.z - c.z) / 90, 0.25, 1)); set(this.hunt.g.gain, on * hot * 0.4, hot ? 0.09 : 0.16); set(this.hunt.s.playbackRate, 0.85 + hot * 0.4, 0.1);

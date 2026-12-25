@@ -73,6 +73,9 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = [], o
     for (let d = 3; d < h * 0.72; d += 3) if (A(terrain.road, x, z - d) < 10.5) return false;
     return true;
   };
+  // A car that runs wide across open ground gets some way past its edge before it is turned back: further than a tree keeps from the road.
+  // So no tree stands that near open ground. It is left out after its place is chosen, so every other tree stays where it was
+  const reached = (x, z) => { for (let i = 0; i < T.n; i += 2) if (T.wild[i] && (x - T.x[i]) ** 2 + (z - T.z[i]) ** 2 < (T.limit[i] + 17) ** 2) return true; return false; };
   for (let i = 0; i < quality.trees * 0.45 * Math.max(1, woods); i++) { // woods here and there with open grass between, so the road is easy to pick out
     const x = terrain.x0 + r() * (X1 - terrain.x0), z = terrain.z0 + r() * (Z1 - terrain.z0), y = terrain.height(x, z);
     if (y < 1.3 || A(terrain.rock, x, z) > 0.35 || A(terrain.sand, x, z) > 0.6 || A(terrain.dirt, x, z) > 0.2) continue;
@@ -88,7 +91,8 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = [], o
     const gap = h < 3 ? 2.5 : 4.6 * s;
     if (taken.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (gap + q.gap) ** 2 * 0.5)) continue;
     taken.push({ x, z, gap });
-    place[kind].push({ x, y: y - 0.15, z, r: r() * 6.28, s, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1, c: new THREE.Color().setHSL(0, 0, 0.82 + r() * 0.18).lerp(new THREE.Color(r() < 0.5 ? 0xffe9a0 : 0xa8e0ff), r() * 0.35) });
+    const tree = { x, y: y - 0.15, z, r: r() * 6.28, s, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1, c: new THREE.Color().setHSL(0, 0, 0.82 + r() * 0.18).lerp(new THREE.Color(r() < 0.5 ? 0xffe9a0 : 0xa8e0ff), r() * 0.35) };
+    if (h < 3 || !reached(x, z)) place[kind].push(tree);
   }
   // Undergrowth around the feet of the trees and along the grass edges
   for (let i = 0; i < quality.trees * 0.2 * (o.under ?? 1); i++) {
@@ -140,8 +144,11 @@ function buildProps(T, terrain, g, r, crowded, o) {
     for (let h = 0; h < 2; h++) T2(x + (r() - 0.5) * 0.2, T.high(i, o) + 0.15 + h * 0.62, z + (r() - 0.5) * 0.2);
   }
   for (const J of T.jumps) for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
-    if (at >= T.n && T.bridge[at]) continue; const i = T.next(at, dir * (1 + k * 1.9 | 0)), o = (at < T.n ? 8.8 : 5.3) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o;
-    for (let h = 0; h < 3 - (k > 2 ? 1 : 0); h++) T2(x, T.y[i] + 0.3 + h * 0.62, z);
+    if (at >= T.n && T.bridge[at]) continue; const i = T.next(at, dir * (1 + k * 1.9 | 0)), e = T.edge[i], main = at < T.n, wide = T.wide[i] || 0;
+    // They stand on the barrier or just behind it, never on ground a car can reach: it is the barrier that stops a car (see shape.js), so one on the ground in front of it would be driven through
+    const [o, up] = e === 'wall' && main ? [11 + wide, 1.87] : e === 'tyres' && main ? [10.6, 1.45] : e === 'fence' ? [(main ? 12.75 + wide : T.limit[i] + 0.75) + 1.6, 0.3] : [0, 0]; if (!o) continue;
+    const x = T.x[i] + T.nx[i] * o * side, z = T.z[i] + T.nz[i] * o * side;
+    for (let h = 0; h < (up > 1 ? 2 : 3) - (k > 2 ? 1 : 0); h++) T2(x, T.high(i, o * side) + up + h * 0.62, z);
   }
   const tyre = new THREE.TorusGeometry(0.62, 0.32, 7, 12);
   scatter(g, tyre, rubber, tyres, { cell: 90, cast: true });

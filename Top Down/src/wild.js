@@ -53,9 +53,11 @@ export function openGround(T, map) {
 }
 
 // How far a point (with some room round it) pushes into a solid: [out x, out z, depth] or null.
+// A solid is a circle (r) or a box (w, d, turn). In a map it may also say `square: true`, for one that is drawn square although it has an r, and
+// `pad`, how much further out than that shape it is drawn where a car meets it (see sink in shape.js), so that no car is drawn part-way inside it.
 export function press(S, x, z, pad) {
   const dx = x - S.x, dz = z - S.z;
-  if (S.r) { const d = Math.hypot(dx, dz) || 1e-3; return d < S.r + pad ? [dx / d, dz / d, S.r + pad - d] : null; }
+  if (S.r && !S.square) { const d = Math.hypot(dx, dz) || 1e-3; return d < S.r + pad ? [dx / d, dz / d, S.r + pad - d] : null; }
   const a = dx * S.c - dz * S.s, b = dx * S.s + dz * S.c, W = S.w / 2, D = S.d / 2, qa = Math.max(-W, Math.min(W, a)), qb = Math.max(-D, Math.min(D, b)); let na = a - qa, nb = b - qb, d = Math.hypot(na, nb), deep;
   if (d >= pad) return null;
   if (d > 1e-3) { na /= d; nb /= d; deep = pad - d; } else { const ea = W - Math.abs(a), eb = D - Math.abs(b); na = ea < eb ? Math.sign(a) || 1 : 0; nb = ea < eb ? 0 : Math.sign(b) || 1; deep = Math.min(ea, eb) + pad; }
@@ -94,7 +96,7 @@ export function planWays(T) {
     for (let r = 0; r < rows; r++) for (let b = -B; b <= B; b++) {
       const i = at(r), l = b * W, x = T.x[i] + T.nx[i] * l, z = T.z[i] + T.nz[i] * l; let c = l * l * 0.0015;
       if (Math.abs(l) > T.limit[i] - 2 || [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, q]) => T.lay(x + a, z + q) === -Infinity)) c = 1e6;
-      else for (const O of T.hold[i] || []) { const p = press(O, x, z, 6.5); if (p) c += p[2] > 3.4 ? 1e5 : p[2] * 0.7; }
+      else for (const O of T.hold[i] || []) { const p = press(O, x, z, 6.5 + (O.pad || 0)); if (p) c += p[2] > 3.4 ? 1e5 : p[2] * 0.7; }
       base.push(c + (r === 0 ? (l / 4) ** 2 : r === rows - 1 ? (l / 3) ** 2 : 0));
     }
     for (let way = 0; way < 3; way++) {

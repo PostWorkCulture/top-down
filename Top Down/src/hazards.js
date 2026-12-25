@@ -42,6 +42,7 @@
 import { spot, locate, sampleOf } from './track.js';
 import { spinOut } from './sim.js';
 import { resize } from './size.js';
+import { body, near, reach, room } from './shape.js';
 import { dice, seeded } from './luck.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), TAU = Math.PI * 2, wrap = (v, n) => ((v % n) + n) % n;
@@ -59,10 +60,10 @@ class Press {
     const down = was < 1 && this.k === 1 && up < 0; if (down) { this.beats++; play.emit('strike', this, { look: D.look, w: D.w }); } if (this.k < 0.5) return;
     for (const c of race.cars) {
       const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 30 || Math.abs(dz) > 30 || Math.abs(c.y - this.y) > 2.6 || c.out || c.invuln) continue;
-      const a = dx * T.tx[i] + dz * T.tz[i], l = dx * T.nx[i] + dz * T.nz[i], ea = D.l + 1.2 - Math.abs(a), el = D.w + 1.1 - Math.abs(l); if (ea <= 0 || el <= 0) continue;
+      const a = dx * T.tx[i] + dz * T.tz[i], l = dx * T.nx[i] + dz * T.nz[i], B = body(c), sa = a < 0 ? 1 : -1, sl = l < 0 ? 1 : -1, pad = reach(B, T.nx[i] * sl, T.nz[i] * sl), ea = D.l + reach(B, T.tx[i] * sa, T.tz[i] * sa) - Math.abs(a), el = D.w + pad - Math.abs(l); if (ea <= 0 || el <= 0) continue; // as far as its bodywork reaches towards it
       if (down || (D.full && !c.machT)) { c.machT = 1; c.vx *= 0.5; c.vz *= 0.5; c.hit = 16; spinOut(c, 0.9, 1); if (D.full) { c.vx += T.tx[i] * 14; c.vz += T.tz[i] * 14; c.air = true; c.vy = 5; c.y += 0.1; } play.emit('rock', c, { car: c.id }); }
       if (D.full) continue;
-      if (el < ea || down) { const s = this.lat ? -Math.sign(this.lat) : Math.sign(l) || 1, e = Math.sign(l) === s || !down ? Math.sign(l) || s : s, out = D.w + 1.1 - l * e; c.x += T.nx[i] * e * Math.min(out, 3); c.z += T.nz[i] * e * Math.min(out, 3); const v = (c.vx * T.nx[i] + c.vz * T.nz[i]) * e; if (v < 0) { c.vx -= T.nx[i] * e * v * 1.3; c.vz -= T.nz[i] * e * v * 1.3; } }
+      if (el < ea || down) { const s = this.lat ? -Math.sign(this.lat) : Math.sign(l) || 1, e = Math.sign(l) === s || !down ? Math.sign(l) || s : s, out = Math.min(D.w + pad - l * e, 3, Math.max(0, room(T, c.i, c, e) - c.lat * e)); c.x += T.nx[i] * e * out; c.z += T.nz[i] * e * out; c.lat += e * out; /* never into the wall beside it */ const v = (c.vx * T.nx[i] + c.vz * T.nz[i]) * e; if (v < 0) { c.vx -= T.nx[i] * e * v * 1.3; c.vz -= T.nz[i] * e * v * 1.3; } }
       else { const s = Math.sign(a) || -1, v = (c.vx * T.tx[i] + c.vz * T.tz[i]) * s; c.x += T.tx[i] * s * ea; c.z += T.tz[i] * s * ea; if (v < 0) { c.vx -= T.tx[i] * s * v * 1.35; c.vz -= T.tz[i] * s * v * 1.35; c.hit = Math.max(c.hit, -v); } const o = this.lat ? -Math.sign(this.lat) : Math.sign(l) || 1; c.vx += T.nx[i] * o * 30 * dt; c.vz += T.nz[i] * o * 30 * dt; }
     }
   }
@@ -71,7 +72,8 @@ class Press {
 
 // A car touching something round that moves. Returns how hard they met
 function meet(o, c, play, { soft, tall, look, push = 1 }) {
-  const R = o.r + 1.35, dx = c.x - o.x, dz = c.z - o.z; if (Math.abs(dx) > R || Math.abs(dz) > R || Math.abs(c.y - o.y) > tall || c.invuln || c.out) return 0; const d = Math.hypot(dx, dz); if (d >= R) return 0;
+  const far = o.r + 7; if (Math.abs(c.x - o.x) > far || Math.abs(c.z - o.z) > far || Math.abs(c.y - o.y) > tall || c.invuln || c.out) return 0;
+  const [px, pz, w] = near(c, o.x, o.z), R = o.r + w, dx = px - o.x, dz = pz - o.z, d = Math.hypot(dx, dz); if (d >= R) return 0; // from the nearest part of the car, not its middle
   const ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0, rel = (o.vx - c.vx) * ux + (o.vz - c.vz) * uz, out = Math.min(R - d, 1); c.x += ux * out; c.z += uz * out; /* never far in one step, or a car caught against something flickers */ if (rel <= 0) return 0; const k = (soft ? 1.25 : 1.1) * push;
   c.vx += ux * rel * k; c.vz += uz * rel * k; c.hit = Math.max(c.hit, Math.min(16, rel * push)); if (c.machT || rel < 5) return rel; c.machT = 0.8;
   if (soft) play.emit('nudge', o, { car: c.id, v: rel * push, look }); else { if (!c.air) { c.air = true; c.vy = 4.2; c.y += 0.1; } spinOut(c, 0.9, 2); play.emit('rock', c, { car: c.id, look }); }
@@ -235,7 +237,7 @@ class Gift {
   wrap() { this.first = (this.first + 1 + Math.floor(this.luck() * (SORTS.length - 1))) % SORTS.length; this.inside = this.D.what || SORTS[this.first]; this.state = 'up'; this.next = Math.max(this.D.lap, this.done + 1); }
   update(dt, race) {
     if (this.off) return; if (race.solo && !this.D.what) { this.state = 'off'; return; } /* no surprises in a time trial */ const { T, D } = this, L = race.order?.[0]; this.gone += dt; this.f = Math.min(1, this.f + dt * 2.2);
-    if (this.state === 'up') { for (const c of race.cars) { const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 20 || Math.abs(dz) > 20 || Math.abs(c.y - this.y) > 5 || c.out || this.f < 0.6) continue; if (Math.abs(dx * T.tx[this.i] + dz * T.tz[this.i]) < D.l + 1.3 && Math.abs(dx * T.nx[this.i] + dz * T.nz[this.i]) < WIDE) { this.burst(c, race); break; } } }
+    if (this.state === 'up') { for (const c of race.cars) { const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 20 || Math.abs(dz) > 20 || Math.abs(c.y - this.y) > 5 || c.out || this.f < 0.6) continue; const a = dx * T.tx[this.i] + dz * T.tz[this.i], s = a < 0 ? 1 : -1; if (Math.abs(a) < D.l + reach(body(c), T.tx[this.i] * s, T.tz[this.i] * s) && Math.abs(dx * T.nx[this.i] + dz * T.nz[this.i]) < WIDE) { this.burst(c, race); break; } } }
     // Wrapped again for the next lap, once the leader is half a lap away and nobody is about
     else if (L && !L.finished) { const next = Math.max(D.lap, this.done + 1), to = next * T.n + this.i - (L.lap * T.n + T.prog(L.i)); if (next < race.laps && to < T.n * 0.55 && to > 45 && !race.cars.some((c) => Math.abs(c.x - this.x) < 80 && Math.abs(c.z - this.z) < 80)) { this.wrap(); this.f = 0; this.items = []; } }
     for (const q of this.items) this.move(q, dt, race);
@@ -299,7 +301,7 @@ class Tilt {
     const on = this.way >= 0, s = this.t - rest, W = WAYS[Math.max(0, this.way)], ramp = (a, b) => (on ? ease(clamp((s - a) / 0.8, 0, 1)) * ease(clamp((D.lean + b - s) / 0.7, 0, 1)) : 0);
     // Marbles go first, then what you see, then the cars
     const early = ramp(0, 0), seen = ramp(0.25, 0), late = ramp(0.75, 0); tilt.x = W[0] * seen; tilt.z = W[1] * seen; tilt.ax = W[0] * late * D.push; tilt.az = W[1] * late * D.push; const mx = W[0] * early * 26, mz = W[1] * early * 26;
-    if (late > 0) for (const c of race.cars) { if (c.air || c.out || c.boom > 0 || c.y < D.floor) continue; const s = c.lat * (tilt.ax * T.nx[c.i] + tilt.az * T.nz[c.i]) > 0, k = s && !T.wild[c.i] ? clamp((T.limit[c.i] - Math.abs(c.lat)) / 3, 0.15, 1) : 1; c.vx += tilt.ax * k * dt; c.vz += tilt.az * k * dt; } // gentler once you are against the low side
+    if (late > 0) for (const c of race.cars) { if (c.air || c.out || c.boom > 0 || c.y < D.floor) continue; const s = c.lat * (tilt.ax * T.nx[c.i] + tilt.az * T.nz[c.i]) > 0, k = s && !T.wild[c.i] ? clamp((room(T, c.i, c, Math.sign(c.lat) || 1) - Math.abs(c.lat)) / 3, 0.15, 1) : 1; c.vx += tilt.ax * k * dt; c.vz += tilt.az * k * dt; } // gentler once you are against the low side
     if (!this.spilt && this.marbles.some((q) => q.last)) { const L = this.marbles.find((q) => q.last); if (finale(T, race, L.home) && race.order[0] && T.prog(race.order[0].i) < L.home + 30) { this.spilt = true; play.emit('loose', { x: T.x[L.home], y: T.y[L.home], z: T.z[L.home] }, { look: 'marbles' }); } }
     for (const q of this.marbles) {
       if (q.last && !q.on) { if (!this.spilt) continue; q.on = true; q.drop = 1 + q.k * 0.16; const e = (T.limit[q.home] + 7) * (q.k % 2 ? 1 : 1); q.x = T.x[q.home] + T.nx[q.home] * e; q.z = T.z[q.home] + T.nz[q.home] * e; q.i = q.home; q.vx = -T.nx[q.home] * (18 + q.k * 3) + T.tx[q.home] * (q.k - 2) * 6; q.vz = -T.nz[q.home] * (18 + q.k * 3) + T.tz[q.home] * (q.k - 2) * 6; }

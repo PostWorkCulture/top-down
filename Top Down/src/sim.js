@@ -1,6 +1,6 @@
 // Driving, AI and race rules. Pure logic so it can be tested without a browser.
 import { locate, inSpill } from './track.js';
-import { press } from './wild.js';
+import { body, faces, lean, room, sink } from './shape.js';
 import { follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
@@ -114,6 +114,17 @@ export function spinOut(c, secs, turns) {
   c.spin = c.spinT = secs; c.turns = turns; c.boost = 0; return true;
 }
 
+// The last word each step goes to whatever cannot move. Another car, a press or something rolling may have shoved this car since step() looked,
+// and it is better drawn overlapping one of those for a moment than part-way inside a wall or a rock. Only its place changes, and only by a little:
+// a car well past a barrier is on its way through or over it, which is step()'s business.
+function pen(T, c) {
+  if (c.out > 0 || c.boom > 0 || c.over || c.fell || c.far || c.waiting) return; const i = c.i; if (!T.face) faces(T);
+  const S = T.hold[i], E = T.ends[i]; if (S || E) for (const Q of S && E ? S.concat(E) : S || E) { if (Q.crush || Q.kick || c.y > Q.y + Q.h || c.y < Q.y - 3) continue; const p = sink(Q, c); if (p && p[2] < 1.5) { c.x += p[0] * p[2]; c.z += p[1] * p[2]; } }
+  if (T.wild[i] > 0 || (i < T.n && T.apron[i] >= 0) || T.gap[i] || T.edge[i] === 'open') return;
+  const lat = (c.x - T.x[i]) * T.nx[i] + (c.z - T.z[i]) * T.nz[i], side = lat < 0 ? -1 : 1, bit = side < 0 ? 1 : 2; if ((T.cut[i] | T.drop[i]) & bit || (c.air && c.y > T.high(i, lat) + HIT.over)) return;
+  const over = Math.abs(lat) - room(T, i, c, side, T.limit[i] - (c.size > 1 ? (c.size - 1) * 1.1 : 0)); if (over > 0 && over < 1.5) { c.x -= T.nx[i] * side * over; c.z -= T.nz[i] * side * over; }
+}
+
 export function step(T, c, input, dt) {
   if (c.size !== 1 || c.sizeT > 0 || c.spare > 0) sized(c, dt); if (c.flat > 0) input = { ...input, throttle: input.throttle * 0.3 };
   if (input.manual && !c.out) { if (!input.use) c.armed = true; else if (c.armed) useItem(c); } // nothing to press while the car is off the course or in pieces
@@ -174,12 +185,27 @@ export function step(T, c, input, dt) {
   const gap = (T.gap[i] === 1 && short < 0) || off; // off the side of a pier counts as a gap
   const ground = gap ? -Infinity : wild ? lay : Math.max(T.y[i] + T.slope[i] * along + T.lean[i] * c.lat, T.sea.y > -900 ? T.afloat(c.x, c.z) : -Infinity);
   const lim = T.limit[short >= 0 ? short : i] - (c.size > 1 && !wild ? (c.size - 1) * 1.1 : 0); // a huge car needs more room
+  // A barrier stops the bodywork, so the middle of the car stops short of it by as far as the car reaches that way (see shape.js). High in the air it is above the barrier
+  if (!T.face) faces(T); const most = wild || open || (c.air && c.y > T.high(i, c.lat) + HIT.over) ? lim : room(T, i, c, c.lat < 0 ? -1 : 1, lim);
+  if (T.funnel[i] && short < 0 && !gap && !c.over) { // the last of the open ground narrows to the mouth of the road (see shape.js): eased in, not stopped
+    const side = c.lat < 0 ? -1 : 1, wide = Math.abs(c.lat) - room(T, i, c, side, lim), ox = T.nx[i] * side, oz = T.nz[i] * side, vn = c.vx * ox + c.vz * oz;
+    // Only a car on its way to the mouth and near enough to be let in: one further out has missed it, and one heading out across the ground is going somewhere else
+    if (wide > 0 && Math.abs(c.lat) < T.funnel[i] + HIT.miss && c.vx * T.tx[i] + c.vz * T.tz[i] > Math.abs(vn)) { const fix = wide * Math.min(1, 8 * dt), slow = Math.min(1, 10 * dt); c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix; if (vn > 0) { c.vx -= ox * vn * slow; c.vz -= oz * vn * slow; } }
+  }
+  const flare = !wild && !gap && !c.over && !(T.drop[i] & bit && !open) ? T.taper[i * 2 + (c.lat < 0 ? 0 : 1)] : Infinity;
+  // The road narrows to the end of a barrier (see shape.js), so at a fork a computer driver is steered on to one road or the other and not into the point between them:
+  // it does not see the end coming. A person does, and meets the end itself: steered by something that is not there, on a narrow road, they are thrown off their line
+  if (!input.manual && flare < (open ? Infinity : T.face[i] - 0.05) && !(c.air && c.y > T.high(i, c.lat) + HIT.over)) {
+    const side = c.lat < 0 ? -1 : 1, wide = Math.abs(c.lat) - Math.max(Math.min(lim, 1), flare - lean(T, i, body(c), side)), ox = T.nx[i] * side, oz = T.nz[i] * side, vn = c.vx * ox + c.vz * oz;
+    // Only a car going along this road and near that line: one crossing it, or well outside, is on the other road where two meet
+    if (wide > 0 && wide < 2.5 && Math.abs(c.vx * T.tx[i] + c.vz * T.tz[i]) > Math.abs(vn)) { const fix = Math.min(wide, 0.6); c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix; if (vn > 0) { c.vx -= ox * vn; c.vz -= oz * vn; } }
+  }
 
   // Edges
   if (gap && !off && !wild && c.loose >= 0 && missed(T, c, i, Math.abs(c.lat) - lim)) return; // open ground that ends in a ramp, and you went past the side of it
   if (c.over && (!c.air || c.y < (gap ? T.y[i] - 1.5 : ground + 0.4))) { if (Math.abs(c.lat) > lim) { burst(c, i, rerun(T, c), 'over'); return; } c.over = 0; } // flew over the barrier and came down off the road
   if (c.air && !c.fell && !gap && !wild && T.edge[i] !== 'open' && !T.closed[i] && Math.abs(c.lat) > lim && c.y > T.high(i, c.lat) + HIT.over) c.over = 1;
-  if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > lim) {
+  if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > most) {
     const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
     if (c.air && c.y < ground - 1.5) return respawn(T, c);
     const vn = c.vx * ox + c.vz * oz;
@@ -188,31 +214,44 @@ export function step(T, c, input, dt) {
       c.vx -= ox * (over * 9 + Math.max(0, vn) * 3) * dt; c.vz -= oz * (over * 9 + Math.max(0, vn) * 3) * dt;
       c.vx *= 1 - 0.9 * dt; c.vz *= 1 - 0.9 * dt;
     } else {
-      const push = Math.abs(c.lat) - lim;
-      if (missed(T, c, i, push) || breach(T, c, side, vn, ground)) return; if (vn > HIT.head && T.edge[i] === 'wall' && !T.map.bounce && !shielded(c)) { burst(c, i, rerun(T, c), 'wall'); return; }
+      const push = Math.abs(c.lat) - most;
+      if (missed(T, c, i, Math.abs(c.lat) - lim) || breach(T, c, side, vn, ground)) return; if (vn > HIT.head && T.edge[i] === 'wall' && !T.map.bounce && !shielded(c)) { burst(c, i, rerun(T, c), 'wall'); return; }
       const fix = push > 1 ? Math.max(0.6, push * 0.15) : push; // from well outside you slide back on over a few steps, not all at once
-      c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (lim + push - fix);
+      c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (most + push - fix);
       if (vn > 0) {
         const back = 1.35 + (T.map.bounce ? T.map.bounce - 0.35 : 0); c.vx -= ox * vn * back; c.vz -= oz * vn * back; if (T.map.bounce && vn > 7) c.bounced = vn;
-        const keep = 1 - clamp(vn * (T.map.bounce ? 0.006 : 0.012), 0, 0.3);
+        const keep = 1 - clamp(vn * (T.map.bounce ? 0.004 : 0.008), 0, 0.3); // (a third less than when the middle of the car was what touched: bodywork touches sooner, so faster into the wall, and the same mistake should cost the same)
         c.vx *= keep; c.vz *= keep;
         if (vn > 3) { c.hit = Math.max(c.hit, vn); c.scrape = { i, side, v: vn }; }
         // Nudge the nose along the wall so you never get wedged.
         const th = Math.atan2(T.tz[i], T.tx[i]);
         const diff = wrap(th - c.h);
-        if (Math.abs(diff) < 2) c.h = wrap(c.h + diff * clamp(vn * 0.03, 0.03, 0.4));
+        if (Math.abs(diff) < 2) {
+          c.h = wrap(c.h + diff * clamp(vn * 0.03, 0.03, 0.4));
+          // It turns about the corner that touches, not about its middle: as it straightens it has more room, and it takes that at once.
+          // Left to creep out to the wall again before the next nudge, a car nose-in at no speed would sit there
+          const more = push <= 1 ? room(T, i, c, side, lim) - most : 0; if (more > 0) { c.x += ox * more; c.z += oz * more; c.lat += side * more; }
+        }
       }
     }
   }
 
   // Solid things on open ground
-  if (T.hold[i]) for (const S of T.hold[i]) {
-    if (c.y > S.y + S.h || c.y < S.y - 3) continue; const p = press(S, c.x, c.z, 1.5 * c.size); if (!p) continue; if (S.crush && (S.flatT > 0 || c.size > 1.35)) { if (!(S.flatT > 0)) c.crushed = S; S.flatT = 9; continue; } // squashed flat, and anybody can drive over it for a while
+  const held = T.hold[i], ends = T.ends[i]; // ends: where a wall or fence stops, see shape.js
+  if (held || ends) for (const S of held && ends ? held.concat(ends) : held || ends) {
+    if (c.y > S.y + S.h || c.y < S.y - 3) continue; const p = sink(S, c); if (!p) continue; if (S.crush && (S.flatT > 0 || c.size > 1.35)) { if (!(S.flatT > 0)) c.crushed = S; S.flatT = 9; continue; } // squashed flat, and anybody can drive over it for a while
     c.x += p[0] * p[2]; c.z += p[1] * p[2]; const vn = c.vx * p[0] + c.vz * p[1]; if (vn >= 0) continue;
     if (S.kick) { const k = Math.max(S.kick, -vn * 1.1); c.vx += p[0] * (k - vn); c.vz += p[1] * (k - vn); c.bumped = S; continue; }
     if (-vn > HIT.solid && !S.soft && !shielded(c)) { c.hit = -vn; c.bang = S; burst(c, i, rerun(T, c), 'solid'); return; } // too fast into something solid
+    const tx = -p[1], tz = p[0];
+    if (S.end) { // The end of a barrier shoulders you aside more than it stops you: across the road it is as solid as the barrier, along the road a third as much, and it does not throw you back
+      const mid = c.lat < 0 ? 2 : -2, e = Math.sign((T.tx[i] + T.nx[i] * mid) * tx + (T.tz[i] + T.nz[i] * mid) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; } // off it towards the middle of the road you are on
+      const a = (p[0] * T.tx[i] + p[1] * T.tz[i]) * 0.3, l = p[0] * T.nx[i] + p[1] * T.nz[i], m = Math.hypot(a, l), qx = m > 0.05 ? (T.tx[i] * a + T.nx[i] * l) / m : p[0], qz = m > 0.05 ? (T.tz[i] * a + T.nz[i] * l) / m : p[1], vq = c.vx * qx + c.vz * qz;
+      if (vq < 0) { c.vx -= qx * vq; c.vz -= qz * vq; if (vq < -3) c.hit = Math.max(c.hit, -vq); }
+      c.h = wrap(c.h + wrap(Math.atan2(tz * e + T.tz[i], tx * e + T.tx[i]) - c.h) * clamp(-vn * 0.03, 0.06, 0.35)); continue; // and the nose comes round to the road, not across it
+    }
     // Slide off round the nearest end, so nobody is left pushing against it.
-    const tx = -p[1], tz = p[0], e = Math.sign(S.wall ? T.tx[i] * tx + T.tz[i] * tz : S.r ? cs * tx + sn * tz : (c.x - S.x) * tx + (c.z - S.z) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; }
+    const e = Math.sign(S.wall ? T.tx[i] * tx + T.tz[i] * tz : S.r ? cs * tx + sn * tz : (c.x - S.x) * tx + (c.z - S.z) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; }
     c.vx -= p[0] * vn * 1.35; c.vz -= p[1] * vn * 1.35; if (vn < -3) c.hit = Math.max(c.hit, -vn);
     const turn = wrap(Math.atan2(p[0], -p[1]) - c.h), way = S.wall ? wrap(Math.atan2(tz * e, tx * e) - c.h) : Math.abs(turn) < Math.PI / 2 ? turn : wrap(turn + Math.PI); c.h = wrap(c.h + way * clamp(-vn * 0.03, S.wall ? 0.06 : 0.03, 0.35)); // glance off along its side
   }
@@ -460,7 +499,7 @@ export class Race {
       if (c.flattened) { this.play?.emit('flatten', c, { car: c.id, by: c.flattened.by }); c.flattened = null; }
       if (c.crushed) { const S = c.crushed; c.crushed = null; this.play?.emit('crush', S, { car: c.id, look: S.kind }); }
     }
-    this.play?.update(dt, this); this.duel?.settle();
+    this.play?.update(dt, this); for (const c of this.cars) pen(this.T, c); this.duel?.settle();
     this.rank();
     if (this.player.finished && !(this.duel && this.time < this.player.finished + 0.35)) this.over = true; // against a friend, a moment for a close finish to reach us
   }

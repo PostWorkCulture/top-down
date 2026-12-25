@@ -1,0 +1,87 @@
+// The room each car takes up on the ground. Walls, barriers and solid things stop its bodywork and not just its
+// middle, so a car is never drawn part-way inside one. Pure logic, no drawing.
+import { press } from './wild.js';
+
+// By car, in the order of STYLES: how far it reaches in front of its middle, behind it, and to each side.
+// test/shape.mjs builds every car and checks that it fits inside these.
+export const FOOT = [[2.7, 2.6, 1.3], [3.05, 2.98, 1.37], [3.12, 3.22, 1.27], [3.73, 2.82, 1.46], [3.6, 2.55, 1.65], [2.88, 2.97, 1.59], [3.1, 2.7, 1.83], [2.88, 2.84, 1.29], [2.8, 2.93, 1.3], [3.08, 3.14, 1.34], [3.05, 3.15, 1.31], [3.15, 3.08, 1.47]];
+const ROUND = 0.5; // how rounded its corners are
+
+// Where the inner side of the barriers is drawn, measured from the middle of the road. Where the road is wider they move out with it.
+// Island circuit and the other outdoor circuits (road.js and nature.js): walls, fences and tyre walls each stand somewhere of their own. The tyres stacked beside every ramp stand on them or behind them.
+export const ISLAND = { wall: 10.2, fence: 12.75, tyres: 9.5, post: 0.75, pier: 0.25 }; // post, pier: a side road's fence, past the room its cars have
+// Everywhere else the walls are a row of pieces (wallsOf in stage-kit.js) with their middle 11.45 out, 6.45 on a side road, and each
+// track's pieces are a different thickness. This is the inner side of the main road's; a side road's is 5 nearer.
+export const WALLS = { ultra: 10.4, picnic: 10.45, garden: 10.4, breakfast: 10.55, sushi: 10.4, pool: 10.25, maze: 10.35, golf: 10.5, workbench: 10.45, music: 10.3, desk: 10.45, bath: 10.4 };
+const PLAIN = 10.2; // a track that is not listed
+const outdoor = (map) => map.id === 'island' || !!map.country; // drawn by road.js and nature.js, as Island circuit is
+
+// T.face: for every sample, how far out the inner side of the barrier is, or Infinity where nothing stands
+export function faces(T) {
+  const { n, total } = T, F = (T.face = new Float32Array(total).fill(Infinity)), id = T.map.id, own = outdoor(T.map) ? null : WALLS[id] ?? PLAIN;
+  for (let i = 0; i < total; i++) {
+    const main = i < n, e = T.edge[i], wide = T.wide[i] || 0; if (main && T.wild[i]) continue;
+    if (own) { if (e === 'wall') F[i] = (main ? own : own - 5) + wide; continue; }
+    F[i] = e === 'wall' ? ISLAND.wall + wide : e === 'fence' ? (main ? ISLAND.fence + wide : T.limit[i] + (T.bridge[i] ? ISLAND.pier : ISLAND.post)) : e === 'tyres' ? ISLAND.tyres : Infinity;
+  }
+  const thick = new Float32Array(total).fill(own ? 2 * (11.45 - own) : 0); if (!own) for (let i = 0; i < total; i++) thick[i] = T.edge[i] === 'wall' ? 0.85 : T.edge[i] === 'tyres' ? 2 : 0.45;
+  // Where a barrier stops or steps back, its end is something to run into as well: a short solid across it (see `Solid things` in sim.js).
+  // T.ends: for every sample, the ones near enough to matter
+  const E = (T.ends = new Array(total).fill(null)), taper = (T.taper = new Float32Array(total * 2).fill(Infinity)), mouth = (T.funnel = new Float32Array(total)), at = (i, s) => ((T.cut[i] | T.drop[i]) & (s < 0 ? 1 : 2) || T.gap[i] || mouth[i] ? Infinity : F[i]);
+  // T.funnel: the last of the open ground before a barrier begins narrows to the mouth of the road, half a step wider with every step back from it.
+  // step() in sim.js eases cars in there, so nobody arrives outside the barrier and has to come through it. Where the barrier stops and the open
+  // ground starts there is none: you leave the road as sharply as you like. It holds how wide the road is at the mouth: further out than
+  // that and a bit, you have missed the way in, and that has its own price (missed() in sim.js)
+  for (let i = 0; i < n; i++) { if (T.wild[i] || F[i] === Infinity) continue; for (let k = 1; k <= 16; k++) { const j = (i - k + n) % n; if (!T.wild[j]) break; if (F[i] + k * 0.5 < F[j]) { F[j] = F[i] + k * 0.5; mouth[j] = T.limit[i]; } } }
+  const beside = (i, d) => { if (i < n) return (i + d + n) % n; const B = T.branches[T.path[i]], j = i + d; return j < B.start || j >= B.start + B.len ? -1 : j; };
+  for (let i = 0; i < total; i++) for (const s of [-1, 1]) {
+    const f = at(i, s); if (f === Infinity) continue;
+    for (const d of [-1, 1]) {
+      const j = beside(i, d); if (j < 0 || at(j, s) <= f + 0.3) continue;
+      // Drawn, a barrier stops somewhere in the step before its last point (measured: at that point on some, up to 1.8 short of it on others)
+      const o = (f + thick[i] / 2) * s, S = { kind: 'end', end: true, soft: true, x: T.x[i] + T.nx[i] * o - T.tx[i] * d * 0.7, z: T.z[i] + T.nz[i] * o - T.tz[i] * d * 0.7, y: T.y[i] - 0.5, h: 2.1, w: 1.4, d: thick[i], c: T.tx[i], s: -T.tz[i] }, round = Math.hypot(0.7, thick[i] / 2);
+      for (let q = 0; q < total; q++) { // on whichever road, where two meet
+        const dx = S.x - T.x[q], dz = S.z - T.z[q]; if (Math.abs(dx) >= 13 || Math.abs(dz) >= 13 || Math.abs(T.y[q] - T.y[i]) >= 4) continue; (E[q] ||= []).push(S);
+        // T.taper: the road narrows to the end of a barrier, half a step for every step, on the side it stands and whichever road it belongs to: where the
+        // barrier opens for a side road, and where the one from the other road pokes into this one. step() in sim.js keeps cars inside that, so they
+        // come to the end already clear of it, on one road or the other
+        const l = dx * T.nx[q] + dz * T.nz[q]; if (Math.abs(dx * T.tx[q] + dz * T.tz[q]) > 0.75 || (q < n && T.wild[q])) continue; // the point it stands beside
+        const mine = q < n ? i < n : i >= n && T.path[q] === T.path[i], side = l < 0 ? 0 : 1, edge = Math.abs(l) - (mine ? thick[i] / 2 : round); // on another road it stands at an angle
+        for (let k = 0, p = q; k <= 12 && p >= 0; k++, p = beside(p, -1)) taper[p * 2 + side] = Math.min(taper[p * 2 + side], edge + k * 0.5); // on the way to it only: past it, the road is as wide as it is
+      }
+    }
+  }
+  // A car reaches about three steps in front of its middle, and its nose gets to the end of the barrier first
+  const loose = taper.slice(); for (let p = 0; p < total; p++) for (const a of [0, 1]) for (let k = 1, q = beside(p, 1); k <= 3 && q >= 0; k++, q = beside(q, 1)) taper[p * 2 + a] = Math.min(taper[p * 2 + a], loose[q * 2 + a]);
+  return T;
+}
+
+// How long and wide a car is now, and which way it is drawn facing. A spin whirls the body round, not the heading
+export function body(c) { const F = FOOT[c.style] || FOOT[0], z = c.size || 1, a = c.h - (c.whirl || 0); return { f: F[0] * z, b: F[1] * z, w: F[2] * z, cs: Math.cos(a), sn: Math.sin(a) }; }
+
+// How far it reaches from its middle towards (ux, uz), which has length 1
+export function reach(B, ux, uz) { const a = ux * B.cs + uz * B.sn, l = Math.abs(uz * B.cs - ux * B.sn), r = Math.min(ROUND, B.w); return ((a > 0 ? B.f : B.b) - r) * Math.abs(a) + (B.w - r) * l + r; }
+
+// The same for a wall along the road: `side` is 1 for the one on the right and -1 for the left. On the outside of a bend the
+// wall curves round the car, so its ends come nearer than its middle
+export function lean(T, i, B, side) {
+  const ux = T.nx[i] * side, uz = T.nz[i] * side, out = Math.max(0, -T.k[i] * side), half = (B.f + B.b) * 0.5 * Math.abs(uz * B.cs - ux * B.sn);
+  return reach(B, ux, uz) + (out * half * half) / (2 + 20 * out);
+}
+
+// How far out its middle may go on that side before its bodywork meets the barrier. lim: the room it has anyway
+export function room(T, i, c, side, lim = T.limit[i], B = body(c)) { const F = (T.face || faces(T).face)[i]; return F === Infinity ? lim : Math.max(Math.min(lim, 1), Math.min(lim, F - lean(T, i, B, side))); }
+
+// Its middle line runs from just behind the nose to just ahead of the tail, and it is B.w wide either side of that.
+// The point on that line nearest to (x, z): [x, z, half width]
+export function near(c, x, z, B = body(c)) { const t = Math.max(B.w - B.b, Math.min(B.f - B.w, (x - c.x) * B.cs + (z - c.z) * B.sn)); return [c.x + B.cs * t, c.z + B.sn * t, B.w]; }
+
+// How far its bodywork pushes into a solid (see wild.js): [out x, out z, depth] or null
+export function sink(S, c, B = body(c)) {
+  const lo = B.w - B.b, hi = B.f - B.w, at = (t) => press(S, c.x + B.cs * t, c.z + B.sn * t, B.w + (S.pad || 0)); // pad: how much further out than its own shape it is drawn, see press in wild.js
+  if (S.r && !S.square) return at(Math.max(lo, Math.min(hi, (S.x - c.x) * B.cs + (S.z - c.z) * B.sn)));
+  // A box: the two ends and the middle of the line, and the places on it nearest to each corner
+  let best = null; const keep = (p) => { if (p && (!best || p[2] > best[2])) best = p; }; keep(at(lo)); keep(at(hi)); keep(at((lo + hi) / 2));
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = S.x + (a * S.w * S.c + b * S.d * S.s) / 2, z = S.z + (b * S.d * S.c - a * S.w * S.s) / 2; keep(at(Math.max(lo, Math.min(hi, (x - c.x) * B.cs + (z - c.z) * B.sn)))); }
+  return best;
+}

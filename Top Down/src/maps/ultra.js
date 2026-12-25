@@ -56,7 +56,7 @@ export default {
   ],
   ground: [],
   solids: [ // three plain blocks on the plaza, all well clear of the middle
-    { kind: 'block', x: 500, z: 128, r: 6, h: 11, turn: 0.4 }, { kind: 'block', x: 588, z: 166, r: 6, h: 11, turn: -0.3 }, { kind: 'block', x: 604, z: 104, r: 6, h: 9, turn: 0.2 },
+    { kind: 'block', x: 500, z: 128, r: 6, w: 10.5, d: 10.5, square: true, h: 11, turn: 0.4 }, { kind: 'block', x: 588, z: 166, r: 6, w: 10.5, d: 10.5, square: true, h: 11, turn: -0.3 }, { kind: 'block', x: 604, z: 104, r: 6, w: 10.5, d: 10.5, square: true, h: 9, turn: 0.2 }, // w, d: r * 1.75, as scenes/ultra.js draws them. square: see press in wild.js
   ],
   routes: [
     { name: 'The needle', from: 9.4, to: 14.3, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'beam', bridge: true, ai: 0.25, points: [[212, -188, 0, { drop: 'both' }], [205, -140, 0], [208, -98, 0, { drop: 'left' }]] },

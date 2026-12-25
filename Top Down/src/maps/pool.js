@@ -62,11 +62,11 @@ export default {
   ],
   ground: [{ box: [-146, 388, 150, 520], y: SEAT, spring: true }],
   solids: [
-    // The triangle stands on three cubes of chalk. r: cars slide round them instead of catching on the corners
-    { kind: 'chalk', x: -62.1, z: 46.2, r: 6.8, w: 11, d: 11, h: 11, turn: 0.4 }, { kind: 'chalk', x: 2.8, z: 3.1, r: 6.8, w: 11, d: 11, h: 11, turn: 0.9 }, { kind: 'chalk', x: -67, z: -31.4, r: 6.8, w: 11, d: 11, h: 11, turn: 0.1 },
+    // The triangle stands on three cubes of chalk. r: how big the triangle's feet are. square: cars are stopped by the cube itself, which they meet with their bodywork (see shape.js), so they still slide round its corners
+    { kind: 'chalk', x: -62.1, z: 46.2, r: 6.8, w: 11, d: 11, square: true, h: 11, turn: 0.4 }, { kind: 'chalk', x: 2.8, z: 3.1, r: 6.8, w: 11, d: 11, square: true, h: 11, turn: 0.9 }, { kind: 'chalk', x: -67, z: -31.4, r: 6.8, w: 11, d: 11, square: true, h: 11, turn: 0.1 },
     // The armchair
     { kind: 'back', x: 161, z: 454, y: SEAT, w: 22, d: 176, h: 46, wall: true }, { kind: 'arm', x: 2, z: 531, y: SEAT, w: 296, d: 22, h: 11, wall: true }, { kind: 'arm', x: 66, z: 377, y: SEAT, w: 168, d: 22, h: 11, wall: true },
-    { kind: 'remote', x: 0, z: 430, w: 34, d: 10, h: 4, turn: 0.15 }, { kind: 'pillow', x: -126, z: 468, y: SEAT, w: 50, d: 13, h: 20, turn: -0.785, wall: true },
+    { kind: 'remote', x: 0, z: 430, w: 34, d: 10, h: 4, turn: 0.15 }, { kind: 'pillow', x: -126, z: 468, y: SEAT, w: 50, d: 13, pad: 1.6, h: 20, turn: -0.785, wall: true },
   ],
   roofs: [{ kind: 'triangle', x: -42, z: 6, r: 45, turn: -0.459, y: 10.6 }],
   covers: [{ kind: 'pocket', u: [9.7, 10.75], open: true }, { kind: 'pocket', u: [11.55, 12.35], open: true }], // two gutters with no lid, so you are never out of sight
