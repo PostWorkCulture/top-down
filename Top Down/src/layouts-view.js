@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { decal, arrowTexture } from './road.js';
 import { strip } from './gear-view.js';
 
-const COLORS = { picnic: [0xd8382e, 0xf2e8d0], breakfast: [0xf07a1c, 0xf3e6c8], pool: [0x2f7fd6, 0xf1ead8], bath: [0xff8fb4, 0xfff4ee], workbench: [0xd9a566, 0x3a3a3e], desk: [0x1f4a3a, 0xffc21e], golf: [0xff7fae, 0x2fc4b8], sushi: [0xb3202c, 0xffd76a], music: [0xb026c9, 0x7af2ff], garden: [0x4b3bd6, 0xffe06a], maze: [0xd23b2f, 0xf0d9a8], }, PLAIN = [0xdf2b2b, 0xf2efe8]; // two for each map
+const COLORS = { ultra: [0xf4f2ec, 0x17181c], picnic: [0xd8382e, 0xf2e8d0], breakfast: [0xf07a1c, 0xf3e6c8], pool: [0x2f7fd6, 0xf1ead8], bath: [0xff8fb4, 0xfff4ee], workbench: [0xd9a566, 0x3a3a3e], desk: [0x1f4a3a, 0xffc21e], golf: [0xff7fae, 0x2fc4b8], sushi: [0xb3202c, 0xffd76a], music: [0xb026c9, 0x7af2ff], garden: [0x4b3bd6, 0xffe06a], maze: [0xd23b2f, 0xf0d9a8], }, PLAIN = [0xdf2b2b, 0xf2efe8]; // two for each map
 const BLOCK = 2.5, SPACE = 2.72;
 
 export function layoutView(T, uniforms) {

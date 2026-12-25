@@ -45,6 +45,7 @@ export const MAPS = {
   maze: livery('#2b5788', ENAMEL, ENAMEL, '#224771', [GOLD, ENAMEL, RED], { line: 'Hold on, it is tipping again.' }),
   picnic: livery('#8aa552', ENAMEL, INK, '#768f42', [RED, ENAMEL, NAVY], { line: 'Sunshine, sandwiches, no hurry.' }),
   garden: livery('#322c77', '#eecb60', ENAMEL, '#272261', ['#eecb60', ENAMEL, '#6fb08a'], { line: 'Headlights on.' }),
+  ultra: livery('#121317', ENAMEL, ENAMEL, '#24262d', [ENAMEL, '#7d8087', ENAMEL], { line: 'Black. White. Flat out.', key: '#3a3d46', keyOn: ENAMEL }),
 };
 // The tournament's cups (see tournament.js). night: the sky at the prize giving
 export const CUPS = {

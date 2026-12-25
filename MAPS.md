@@ -2,7 +2,7 @@
 
 ![Layouts for all ten maps](map-layouts.png)
 
-**Where things stand (24 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. The other twelve were then scored against Island circuit. Eight of them turned out to be the same loop with different scenery: up one side, round the top, across open ground, off the edge and back. Five are off the menu for now: Crazy golf, Workbench, Music room, School desk and Bathtub (`RESTING` in `src/maps/index.js`). They are still here, still tested, and still open with `?map=<id>` in the address. Seven are on the menu. The order of work: Island circuit and Breakfast table have been improved, then come Marble maze and Picnic blanket, then rebuild Garden at night, Sushi bar and Pool table one at a time, each driven as plain road before it gets any scenery. A rebuilt track has a lap of about a minute, 15 bends or more, about four fifths of it real road, one open stretch, and a shape no other track has. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
+**Where things stand (25 December 2026).** There were nineteen tracks and most of them had wandered too far from what made the first one good. Seven are gone: Birthday cake, Under the Christmas tree, Bedtime, Pinball, Science lab, Sandpit and Chess board. The other twelve were then scored against Island circuit. Eight of them turned out to be the same loop with different scenery: up one side, round the top, across open ground, off the edge and back. Five are off the menu for now: Crazy golf, Workbench, Music room, School desk and Bathtub (`RESTING` in `src/maps/index.js`). They are still here, still tested, and still open with `?map=<id>` in the address. Eight are on the menu. The order of work: Island circuit and Breakfast table have been improved, and Ultra is new and online as a plain road, to be driven before it gets the rest of its look. Next come Jungle (new), Marble maze and Picnic blanket, then rebuild Garden at night, Sushi bar and Pool table one at a time, each driven as plain road before it gets any scenery. A rebuilt track has a lap of about a minute, 15 bends or more, about four fifths of it real road, one open stretch, and a shape no other track has. The tournament is switched off for now (`ON` in `src/tournament.js`), so the game is Race and Time trial. The seven tracks are still in the git history, in the commit before the one that took them out, and a few machines and sounds only they used are still in the engine.
 
 Black is the main road, orange is a risky side road, red is the start line. These are the first sketches: every map was reshaped while it was being built, so the pictures here are out of date. The starting points for these layouts are in `map-layouts.mjs`, in the same format as the island map.
 
@@ -176,6 +176,17 @@ Black is the main road, orange is a risky side road, red is the start line. Thes
 ### Picnic blanket (built)
 *The gentlest one.* A wide plain road, soft colours, easy jumps, one short stretch with no road, and two side roads with a kerb along nearly all of them. Over a jam sandwich, round the top of the blanket, down past the hamper and across the grass. Side roads: *Breadstick bridge* and *Tablecloth hem*.
 
+### 15. Ultra (built as a plain road, the rest of the look to come)
+*Black. White. Flat out.*
+- **Big idea:** two halves, one white with a black road and one black with a white road. The road changes colour as you cross the line between them.
+- **Shape:** a figure of eight. Up the first straight, round a high banked bend, under your own road into the black half, off the edge on to an open plaza, up the second straight, round the highest banked bend, then along a high road and a long leap back over where you came from. About 45 seconds a lap, 134 climbed, four banked bends.
+- **Big jumps:** off the edge on to the plaza, a gap in the second straight, and the leap over the crossing, 18 down on to the road.
+- **Leave the road:** the plaza, one wide pale lane between four big blocks.
+- **Side roads:** *The needle*, a thin blade across the inside of the S-bends. *The beam*, a narrow bridge over the plaza with a gap in it: fall off the beam and you are put back on the main road.
+- **Smash:** dominoes and dice.
+- **Last lap:** black and white swap over, spreading out from the crossing.
+- **How it is drawn:** `src/scenes/ultra-road.js` draws the road itself instead of the usual one (`roads` in `src/stage-kit.js`). There are no colours in the scenery at all, so the cars and pickups are the only colour on the screen.
+
 Spare ideas are at the end of `MAPS-NEXT.md`.
 
 ## Easy, medium and hard
@@ -184,7 +195,7 @@ The track menu shows every track on one page, a row for each group, with a pictu
 
 | Group | Tracks |
 |---|---|
-| Easy | Island circuit, Picnic blanket, Garden at night |
+| Easy | Island circuit, Ultra, Picnic blanket, Garden at night |
 | Medium | Breakfast table, Sushi bar |
 | Hard | Pool table, Marble maze |
 | Off the menu for now | Crazy golf, Workbench, Music room, School desk, Bathtub |
@@ -207,7 +218,7 @@ The groups are `LEVELS` in `src/maps/index.js`. A new map goes in exactly one of
 
 ## What has been checked so far
 
-Every test passes on all twelve maps. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
+Every test passes on all thirteen maps. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
 
 **The jumps (24 December 2026):** twenty jumps used to throw every car up in the air, off a toaster, a mousetrap, a whale and so on. They felt like being flung, not like jumping, so all of them were taken out. Every jump is now a plain ramp and gap, up to 12 high and under three seconds, and your own speed decides how far you go. Where the landing is higher, the road climbs to it first. Rows of small bumps came in at the same time and felt awkward, so they were replaced by the BMX jumps and hills of rule 21.
 
@@ -229,6 +240,7 @@ Every test passes on all twelve maps. The jumps were looked at one by one in pic
 | Garden at night | 45% | 29% | 26% |
 | Marble maze | 43% | 35% | 22% |
 | Picnic blanket | 37% | 26% | 37% |
+| Ultra | 37% | 42% | 20% |
 
 The Pool table (37, 32, 31) is the least any map may have.
 
@@ -242,7 +254,7 @@ No race runs backwards any more: a drop off a table has no natural way back up. 
 
 **Showing the way across open ground:** `src/hints.js` lays faint arrows along the cleanest line through every stretch with no road. They work themselves out for a new map. They show in single races and in the Warm-up, Easy and Medium cups, never in the Hard and Expert ones. On pale ground such as snow or sand, put `arrows: 'dark'` in the map file, or `arrows: { darkAbove: y }` or `{ darkBelow: y }` where only some of the ground is pale. `test/hints.mjs` checks them.
 
-**Keeping colours calm:** `src/calm.js` makes everything away from the road a little softer, darker and flatter, so the road and the cars stand out. `calm: 0` to `1` in a map file sets how much (0.5 if left out). Kerbs use two colours at most.
+**Keeping colours calm:** `src/calm.js` makes everything away from the road a little softer, darker and flatter, so the road and the cars stand out. `calm: 0` to `1` in a map file sets how much (0.5 if left out), and `-1` turns it off. Kerbs use two colours at most.
 
 **Tilting:** `{ kind: 'tilt', push, period, lean, floor }` in `hazards` leans the whole table and the view with it. `push` is how hard cars slide, `period` the seconds between leans. Breakfast table, Pool table, School desk and Marble maze have it.
 

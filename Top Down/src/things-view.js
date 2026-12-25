@@ -191,7 +191,7 @@ export class ThingsView {
     const T = this.T, up = (x, z, y) => Math.max(this.terrain.height(x, z), T.y[0] * 0 + y - 1.2);
     for (const G of T.gores) if (G.fork) {
       const B = T.branches.find((b) => (G.i - b.from + T.n) % T.n < 90); if (!B) continue; const q = B.start + 30, a = Math.atan2(T.tz[q], T.tx[q]);
-      this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, '#ffc21e'); g.save(); g.translate(w / 2, 104); g.rotate(a); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); g.restore(); g.font = 'italic 700 78px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(B.name, w / 2, 254); }), G.x, up(G.x, G.z, G.y), G.z, 6.4, 3.6);
+      this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, this.models.board || '#ffc21e'); g.save(); g.translate(w / 2, 104); g.rotate(a); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); g.restore(); g.font = 'italic 700 78px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(B.name, w / 2, 254); }), G.x, up(G.x, G.z, G.y), G.z, 6.4, 3.6);
     }
     for (const G of T.signs || []) this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, '#ffc21e'); g.translate(w / 2, h / 2); g.rotate(G.a); g.scale(1.45, 1.45); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); }), G.x, up(G.x, G.z, G.y), G.z, 6.4, 3.6);
     if (this.th.boulder) {

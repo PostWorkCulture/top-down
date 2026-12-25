@@ -15,7 +15,7 @@ export const CUPS = [
   { id: 'paper', name: 'Paper Cup', grade: 'Warm-up', line: 'Four gentle tracks to find your feet on.', level: { pace: 0.86, slot: 1, lead: 4, rivals: { lag: 0.12, chase: 0, eager: 6 } },
     races: [{ map: 'island', laps: 2, shut: [0, 1] }, { map: 'picnic', laps: 3, shut: [0, 1] }, { map: 'garden', laps: 3, shut: [0, 1] }, { map: 'sushi', laps: 3, shut: [0, 1] }] },
   { id: 'sippy', name: 'Tin Cup', grade: 'Easy', line: 'Main roads only, against friendly rivals.', level: { pace: 0.9, slot: 2, lead: 3, rivals: { lag: 0.1, chase: 0, eager: 4 } },
-    races: [{ map: 'breakfast', laps: 3, shut: [0, 1] }, { map: 'music', laps: 3, shut: [0, 1] }, { map: 'golf', laps: 3, shut: [0, 1] }, { map: 'desk', laps: 3, shut: [0, 1] }] },
+    races: [{ map: 'breakfast', laps: 3, shut: [0, 1] }, { map: 'music', laps: 3, shut: [0, 1] }, { map: 'golf', laps: 3, shut: [0, 1] }, { map: 'ultra', laps: 3, shut: [0, 1] }] },
   { id: 'egg', name: 'Egg Cup', grade: 'Medium', line: 'The short cuts are the main road now.', level: { pace: 0.94, slot: 4, lead: 5, rivals: { lag: 0.08, chase: 0.04, eager: 2 } },
     races: [{ map: 'breakfast', laps: 2, via: [0, 1] }, { map: 'music', laps: 3, via: [0, 1] }, { map: 'maze', laps: 3, via: [0, 1] }, { map: 'picnic', laps: 3, via: [0, 1] }] },
   { id: 'tea', name: 'Tea Cup', grade: 'Hard', line: 'Tracks you know, laid out a new way.', level: { pace: 1.02, slot: 6, lead: 2, rivals: { lag: 0.07, chase: 0.06, eager: 1 } },

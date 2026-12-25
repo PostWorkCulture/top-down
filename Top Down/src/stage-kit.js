@@ -114,9 +114,9 @@ export const slides = (make, { up = 0, tilt = null } = {}) => (H, stage) => { co
 export const rolls = (make) => (H, stage) => { const m = holder(stage, make(H, stage)); return (dt) => { m.visible = H.on; if (!H.on) return; m.position.set(H.x, H.y + H.r * H.size, H.z); m.scale.setScalar(Math.max(0.01, H.size)); const v = Math.hypot(H.vx, H.vz); if (v > 0.1) m.quaternion.premultiply(Q0.setFromAxisAngle(AX.set(H.vz / v, 0, -H.vx / v), (v * dt) / H.r)); }; };
 
 export class Stage {
-  constructor(ctx, { seed = 5, env = 0.6, road = {}, walls, blocks = [], spill = true }) {
+  constructor(ctx, { seed = 5, env = 0.6, road = {}, walls, blocks = [], spill = true, roads = null }) { // roads: draws the whole road itself, instead of tableRoad
     Object.assign(this, ctx); const { T, map, noise, uniforms } = ctx; this.kit = kitMaterial(noise, { env, mirror: true }); this.group = new THREE.Group(); this.r = rng(seed); this.moves = []; this.focus = new THREE.Vector3();
-    this.top = new TableTop(T, map, blocks); this.group.add((this.roads = tableRoad(T, noise, this.kit, { chalk: true, ...road }, walls))); if (spill && T.spills.length) this.group.add(spills(T, noise, uniforms));
+    this.top = new TableTop(T, map, blocks); this.group.add((this.roads = roads ? roads() : tableRoad(T, noise, this.kit, { chalk: true, ...road }, walls))); if (spill && T.spills.length) this.group.add(spills(T, noise, uniforms));
   }
   add(shapes, { mat = this.kit, cast = true, parent = this.group } = {}) { const m = new THREE.Mesh(shapes.isBufferGeometry ? shapes : join(shapes), mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
   show(...o) { this.group.add(...o); return o[0]; }
