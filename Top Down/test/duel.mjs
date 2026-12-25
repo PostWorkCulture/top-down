@@ -17,12 +17,13 @@ function side(map, G, host, fps, net) {
   const duel = (S.duel = new Duel(race, { send: (m) => { S.sent.e++; S.sure = Math.max(S.sure, late()); post('e', JSON.parse(JSON.stringify(m)), S.sure); }, fast: (b) => { S.sent.f += b.byteLength; if (Math.random() > net.loss) post('f', b.buffer.slice(0), late()); } }));
   race.pick = G.cars[host ? 0 : 1]; duel.begin(G, host); race.duel = duel; race.crew(duel.size); race.rules(G.laps, {}); setSeed(G.seed); race.reset(); race.count = 0.6; return S;
 }
+// Counts what has happened on this screen, by the kind of thing and whose car
+function note({ race, duel, seen }) { for (const e of race.play.events.splice(0)) { const k = `${e.type}${e.car >= 0 ? duel.out(e.car) : ''}`; seen[k] = (seen[k] || 0) + 1; } }
 function frame(S, secs, net) {
   const { race, duel } = S, due = S.box.filter((q) => q.at <= net.t); S.box = S.box.filter((q) => q.at > net.t); for (const m of due) if (m.kind === 'e') duel.message(m.m); else duel.data(m.m);
   const p = race.player, A = aiInput(race.T, p, race.cars, race.time, race.progress(p), race.play.avoid, race.play.things.train, race.play.gear.goal(p)), n = Math.ceil(secs * PACE * 120); // a robot at the wheel, which uses what it picks up
   for (let k = 0; k < n; k++) race.update(secs / n, { ...A, use: Math.floor(race.time * 1.3) % 2 === 0 });
-  for (const e of race.play.events.splice(0)) { const k = `${e.type}${e.car >= 0 ? duel.out(e.car) : ''}`; S.seen[k] = (S.seen[k] || 0) + 1; }
-  for (const c of race.cars) { c.hit = 0; c.landed = 0; c.newLap = false; c.dunk = c.plunge = null; } duel.tick(secs);
+  note(S); for (const c of race.cars) { c.hit = 0; c.landed = 0; c.newLap = false; c.dunk = c.plunge = null; } duel.tick(secs);
 }
 const at = (list, q) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0; };
 export function play(map, { bots = 0, lag = 0.05, jitter = 0.03, loss = 0.05, laps = 2, cut = 1e9, longest = 200, first = 0, gone = null } = {}) {
@@ -38,6 +39,7 @@ export function play(map, { bots = 0, lag = 0.05, jitter = 0.03, loss = 0.05, la
     }
     if (left.every((S) => S.race.cars.every((c) => c.finished)) && ++after > 240) break;
   }
+  if (!gone) for (const S of [H, F]) { for (const m of S.box) if (m.kind === 'e') S.duel.message(m.m); note(S); } // what was still on its way when we stopped
   const say = (S) => S.race.cars.map((c) => [S.duel.out(c.id), c.finished]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
   return { H, F, net, mid: Math.max(at(errs.H, 0.5), at(errs.F, 0.5)), most: Math.max(at(errs.H, 0.95), at(errs.F, 0.95)), moving: at(moving, 0.95), balls: at(balls, 0.95), order: [H, F].map((S) => S.race.order.map((c) => S.duel.out(c.id)).join('')), times: [say(H), say(F)] };
 }
@@ -50,10 +52,11 @@ for (const m of maps) for (const bots of [0, 4]) {
   check(R.times[0].every((t, k) => Math.abs(t - R.times[1][k]) < 0.01), `${name}: the same times`); check(R.mid < 1 && R.most < 4.5, `${name}: cars are shown where they are (${R.mid.toFixed(2)}, ${R.most.toFixed(2)})`); check(R.moving < 1.5, `${name}: hazards are in the same place (${R.moving.toFixed(2)})`);
 }
 // What is told apart from the reports: everybody's pickups, rockets and spins turn up on both screens
+const NEWS = ['pickup', 'zoom', 'rocket', 'oil', 'shock', 'shield', 'pop-shield', 'spin', 'flip', 'breach', 'boom'];
 if (!only || only === 'picnic') {
   const map = MAPS.find((m) => m.id === 'picnic'), R = play(map, { bots: 4, loss: 0.15, lag: 0.12, jitter: 0.06 }), near = (k) => [...Array(6).keys()].reduce((n, id) => n + (R.H.seen[k + id] || 0), 0), far = (k) => [...Array(6).keys()].reduce((n, id) => n + (R.F.seen[k + id] || 0), 0);
-  if (TALK) console.log('poor line:', `out by ${R.mid.toFixed(2)}, 95% under ${R.most.toFixed(2)}`, ['pickup', 'rocket', 'oil', 'shock', 'shield', 'spin', 'flip', 'boom'].map((k) => `${k} ${near(k)}/${far(k)}`).join(', '));
-  check(near('pickup') > 5 && ['pickup', 'rocket', 'oil', 'shock', 'shield', 'spin', 'flip', 'boom'].every((k) => near(k) === far(k)), 'on a poor line: what happens on one screen happens on the other'); check(R.order[0] === R.order[1] && R.mid < 2, 'on a poor line: still the same race');
+  if (TALK) console.log('poor line:', `out by ${R.mid.toFixed(2)}, 95% under ${R.most.toFixed(2)}`, NEWS.map((k) => `${k} ${near(k)}/${far(k)}`).join(', '));
+  const apart = NEWS.filter((k) => near(k) !== far(k)).map((k) => `${k} ${near(k)}/${far(k)}`); check(near('pickup') > 5 && !apart.length, `on a poor line: what happens on one screen happens on the other (${apart})`); check(R.order[0] === R.order[1] && R.mid < 2, 'on a poor line: still the same race');
   for (const gone of ['host', 'friend']) {
     const Q = play(map, { bots: 4, cut: 14, gone, longest: 120 }), S = gone === 'host' ? Q.F : Q.H; if (TALK) console.log(`the ${gone} drops out:`, S.race.cars.map((c) => c.finished.toFixed(1)).join(' '));
     check(S.duel.alone && S.race.cars.every((c) => !c.far && c.finished > 0), `the ${gone} drops out: the computer takes over and every car still finishes (${S.race.cars.map((c) => c.finished.toFixed(1))})`);
