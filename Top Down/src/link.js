@@ -3,7 +3,7 @@
 // services, under a name made from the race code, and once the direct line is up those are hung up again.
 // Anybody can read those services, so all a note shows is a public key: the rest is encrypted, and only the
 // two browsers can work out the key.
-export const VERSION = 4; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
+export const VERSION = 5; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
 export const SIZE = 5, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no code spells anything
 const MEET = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']; // two, in case one is down
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
