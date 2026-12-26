@@ -85,3 +85,29 @@ export function sink(S, c, B = body(c)) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = S.x + (a * S.w * S.c + b * S.d * S.s) / 2, z = S.z + (b * S.d * S.c - a * S.w * S.s) / 2; keep(at(Math.max(lo, Math.min(hi, (x - c.x) * B.cs + (z - c.z) * B.sn)))); }
   return best;
 }
+
+// Two cars: where their bodywork meets. [x, z, how deep, px, pz]: the way from the first to the second (length 1), how far they overlap, and
+// the point where they touch. Or null. Each is its rectangle with the corners rounded off, as reach() has it: its own length and width, nose
+// and tail as square as they are drawn, so neither is drawn part-way inside the other
+const ALONG = 0.3; // two sides this near to parallel touch all along, not at one corner
+const core = (c, B) => { const r = Math.min(ROUND, B.w), m = (B.f - B.b) / 2; return { x: c.x + B.cs * m, z: c.z + B.sn * m, cs: B.cs, sn: B.sn, l: (B.f + B.b) / 2 - r, w: B.w - r, r }; }; // the rectangle inside the rounding
+const corners = (R) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [R.x + R.cs * R.l * a - R.sn * R.w * b, R.z + R.sn * R.l * a + R.cs * R.w * b]);
+const onto = (R, p) => { const dx = p[0] - R.x, dz = p[1] - R.z, u = Math.max(-R.l, Math.min(R.l, dx * R.cs + dz * R.sn)), v = Math.max(-R.w, Math.min(R.w, dz * R.cs - dx * R.sn)); return [R.x + R.cs * u - R.sn * v, R.z + R.sn * u + R.cs * v]; }; // the nearest place on it
+export function touch(p, q, A = body(p), B = body(q)) {
+  const P = core(p, A), Q = core(q, B), cp = corners(P), cq = corners(Q), room = P.r + Q.r; let gap = -Infinity, ax = 1, az = 0;
+  // The widest gap between them, looking along each of their sides in turn. None: one rectangle is inside the other
+  for (const [R, other, way] of [[P, cq, 1], [Q, cp, -1]]) for (const [ux, uz, half] of [[R.cs, R.sn, R.l], [-R.sn, R.cs, R.w]]) {
+    let lo = Infinity, hi = -Infinity; for (const c of other) { const d = (c[0] - R.x) * ux + (c[1] - R.z) * uz; if (d < lo) lo = d; if (d > hi) hi = d; }
+    if (lo - half > gap) { gap = lo - half; ax = ux * way; az = uz * way; } if (-hi - half > gap) { gap = -hi - half; ax = -ux * way; az = -uz * way; }
+  }
+  if (gap >= room) return null;
+  if (gap <= 0) { // in deep: apart by the shortest way out
+    const inside = (R, c) => { const dx = c[0] - R.x, dz = c[1] - R.z; return Math.abs(dx * R.cs + dz * R.sn) <= R.l && Math.abs(dz * R.cs - dx * R.sn) <= R.w; }, in_ = [...cp.filter((c) => inside(Q, c)), ...cq.filter((c) => inside(P, c))];
+    const n = in_.length; return n ? [ax, az, room - gap, in_.reduce((s, c) => s + c[0], 0) / n, in_.reduce((s, c) => s + c[1], 0) / n] : [ax, az, room - gap, (P.x + Q.x) / 2, (P.z + Q.z) / 2];
+  }
+  // Apart: the nearest two places are a corner of one and somewhere on the other
+  const pairs = [...cp.map((c) => [c, onto(Q, c)]), ...cq.map((c) => [onto(P, c), c])].map(([a, b]) => [a, b, Math.hypot(b[0] - a[0], b[1] - a[1])]); let d = Infinity, best = null; for (const k of pairs) if (k[2] < d) { d = k[2]; best = k; }
+  if (d >= room) return null;
+  let x = 0, z = 0, sum = 0; for (const [a, b, l] of pairs) { const k = 1 - (l - d) / ALONG; if (k > 0) { x += (a[0] + b[0]) * 0.5 * k; z += (a[1] + b[1]) * 0.5 * k; sum += k; } }
+  return d > 1e-6 ? [(best[1][0] - best[0][0]) / d, (best[1][1] - best[0][1]) / d, room - d, x / sum, z / sum] : [ax, az, room - d, x / sum, z / sum];
+}

@@ -1,13 +1,15 @@
 // Cars hitting cars: shoves, spins, rolling over, and going through or over the
 // barriers. Pure logic, no drawing, so it can be tested on its own.
 //
-// Each car is a capsule lying along its heading. A hit pushes along the line of
-// contact and turns both cars, depending on where it lands and what they weigh.
+// Each car is as long and as wide as it is drawn (touch() in shape.js), so no two are drawn part-way inside each other.
+// A hit pushes along the line of contact and turns both cars, depending on where it lands and what they weigh.
 
 import { flatten, weight } from './size.js';
+import { touch } from './shape.js';
 
 export const HIT = {
-  long: 1.2, round: 1.25, // capsule: half the length of its spine, and its radius
+  apart: 1, // the most two cars are moved apart in one step: one that comes down on another slides off it, it does not jump. More than anything pulls them together (the narrowing of the road in step(), say)
+  blink: 0.2, // a car that has just been put back goes on blinking while it is inside another, and others still pass through it
   bounce: 0.3, rub: 0.22, spinR2: 2.6, // how springy, how much sides drag, resistance to turning
   ram: 1.35, // a car on turbo hits as if it were this much heavier
   guarded: 2.2, // and one with a shield up, this much
@@ -29,17 +31,6 @@ export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, fl
 // vault: seconds left of going straight up, so a car knocked over a wall clears the top of it and does not pass through it.
 export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = c.vault = 0; c.knockBy = c.loose = -1; }
 
-// Nearest points of two spines: [on a, on b, distance]
-function nearest(a, b) {
-  const La = HIT.long * a.size, Lb = HIT.long * b.size, ax = Math.cos(a.h) * La, az = Math.sin(a.h) * La, bx = Math.cos(b.h) * Lb, bz = Math.sin(b.h) * Lb; let best = null;
-  const on = (px, pz, c, ux, uz) => { const t = clamp(((px - c.x) * ux + (pz - c.z) * uz) / (ux * ux + uz * uz), -1, 1); return [c.x + ux * t, c.z + uz * t]; };
-  const keep = (p, q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!best || d < best[2]) best = [p, q, d]; };
-  const D = ax * bz - az * bx;
-  if (Math.abs(D) > 1e-6) { const ex = b.x - a.x, ez = b.z - a.z, s = (ex * bz - ez * bx) / D, t = (ex * az - ez * ax) / D; if (Math.abs(s) <= 1 && Math.abs(t) <= 1) { const p = [a.x + ax * s, a.z + az * s]; return [p, p, 0]; } }
-  for (const s of [-1, 1]) { const p = [a.x + ax * s, a.z + az * s], q = [b.x + bx * s, b.z + bz * s]; keep(p, on(p[0], p[1], b, bx, bz)); keep(on(q[0], q[1], a, ax, az), q); }
-  return best;
-}
-
 // A shield takes the hit instead.
 function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } return c.guard > 0; }
 
@@ -51,16 +42,27 @@ export function rollOver(c, dir, power, by = -1) {
   c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + 7; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
 }
 
+// Two cars that touch are moved apart. Returns where they touch and what they weigh, or null: they do not touch, one is off the course or well above
+// the other, or one has just been put back and is driven through
+function part(p, q, held) {
+  if ((p.far && q.far) || p.out > 0 || q.out > 0) return null;
+  const far = 4 * Math.max(2, p.size + q.size); if (Math.abs(p.x - q.x) > far || Math.abs(p.z - q.z) > far || Math.abs(p.y - q.y) > 1.7) return null;
+  const ghost = p.invuln > 0 || q.invuln > 0, ending = (c) => c.invuln > 0 && c.invuln < HIT.blink; if (ghost && !ending(p) && !ending(q)) return null;
+  const hit = touch(p, q); if (!hit) return null; if (ghost) { for (const c of [p, q]) if (ending(c)) c.invuln = HIT.blink; return null; }
+  const [nx, nz, deep] = hit, mp = (MASS[p.style] || 1) * weight(p), mq = (MASS[q.style] || 1) * weight(q), d = Math.min(deep, HIT.apart);
+  const fp = !!held && held.has(p), fq = !!held && held.has(q), sp = fp === fq ? mq / (mp + mq) : fp ? 0 : 1; // the lighter car gives way more, and one a wall is holding not at all
+  p.x -= nx * d * sp; p.z -= nz * d * sp; q.x += nx * d * (1 - sp); q.z += nz * d * (1 - sp); return [hit, mp, mq];
+}
+// The same once more at the end of a step, when a conveyor, a ball or a wall has moved cars since: only moved apart. held: the cars a wall or something
+// solid has just put back, which stay where they are, so the other one is what moves
+export function apart(cars, held) { for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) part(cars[a], cars[b], held); }
+
 // Every pair of cars that touch. Returns nothing: the cars are moved and marked.
 export function collide(cars) {
   for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
-    const p = cars[a], q = cars[b]; if ((p.far && q.far) || p.invuln || q.invuln || p.out > 0 || q.out > 0) continue;
-    const R = HIT.round * (p.size + q.size), far = 3 * Math.max(2, p.size + q.size); if (Math.abs(p.x - q.x) > far || Math.abs(p.z - q.z) > far || Math.abs(p.y - q.y) > 1.7) continue;
-    const [A, B, d] = nearest(p, q); if (d >= R) continue;
-    let nx = B[0] - A[0], nz = B[1] - A[1]; if (d < 0.05) { nx = q.x - p.x; nz = q.z - p.z; } const l = Math.hypot(nx, nz); if (l < 1e-4) { nx = 1; nz = 0; } else { nx /= l; nz /= l; }
-    const mp = (MASS[p.style] || 1) * weight(p), mq = (MASS[q.style] || 1) * weight(q), part = (R - d) / (mp + mq); // the lighter car gives way more
-    p.x -= nx * part * mq; p.z -= nz * part * mq; q.x += nx * part * mp; q.z += nz * part * mp;
-    const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2, px = cx - p.x, pz = cz - p.z, qx = cx - q.x, qz = cz - q.z, wp = p.yaw + p.twist, wq = q.yaw + q.twist;
+    const p = cars[a], q = cars[b], met = part(p, q); if (!met) continue;
+    const [[nx, nz, , cx, cz], mp, mq] = met;
+    const px = cx - p.x, pz = cz - p.z, qx = cx - q.x, qz = cz - q.z, wp = p.yaw + p.twist, wq = q.yaw + q.twist;
     const rvx = p.vx - pz * wp - (q.vx - qz * wq), rvz = p.vz + px * wp - (q.vz + qx * wq), rel = rvx * nx + rvz * nz; if (rel <= 0) continue;
     for (const [o, c] of [[p, q], [q, p]]) if (rel > 2 && o.size > c.size * 1.9 && !blocked(c)) flatten(c, o);
     const Mp = mp * (p.boost > 0 ? HIT.ram : 1) * (p.shield > 0 ? HIT.guarded : 1), Mq = mq * (q.boost > 0 ? HIT.ram : 1) * (q.shield > 0 ? HIT.guarded : 1), Ip = Mp * HIT.spinR2, Iq = Mq * HIT.spinR2, cp = px * nz - pz * nx, cq = qx * nz - qz * nx;

@@ -18,8 +18,8 @@ const fresh = () => { const r = new Race(T); r.count = 0; r.cars.forEach((c, k) 
 { // oil: a big puddle that catches several cars
   const r = fresh(), [p, a] = r.cars; place(T, p, flat, 0, 20); r.play.spill(p); const s = r.play.slicks[0]; for (const lat of [3, -3]) { a.spin = 0; place(T, a, s.i, s.lat + lat, 25); a.speed = 25; r.play.update(dt, r); assert(a.spin > 1.3, `missed it from ${lat} away`); a.spin = 0; place(T, a, T.next(flat, 900), 0); } assert.equal(r.play.slicks.length, 1);
 }
-{ // a shield makes you the heavy one
-  const push = (shield) => { const r = fresh(), [p, a] = r.cars; place(T, p, flat, 0, 34); place(T, a, T.next(flat, 2), 0, 24); p.shield = shield; const v = a.speed = 24; collide([p, a]); return Math.hypot(a.vx, a.vz) - v; }; assert(push(5) > push(0) * 1.2, `${push(5).toFixed(1)} against ${push(0).toFixed(1)}`);
+{ // a shield makes you the heavy one (your nose just into the tail of the car ahead)
+  const push = (shield) => { const r = fresh(), [p, a] = r.cars; place(T, p, flat, 0, 34); place(T, a, T.next(flat, 5), 0, 24); p.shield = shield; const v = a.speed = 24; collide([p, a]); return Math.hypot(a.vx, a.vz) - v; }; assert(push(5) > push(0) * 1.2, `${push(5).toFixed(1)} against ${push(0).toFixed(1)}`);
 }
 { // a boost from a pickup beats the arrows
   const top = (zoom) => { const r = fresh(), p = r.player; place(T, p, flat, 0, 40); p.boost = 1.3; p.zoom = zoom; for (let k = 0; k < 130; k++) step(T, p, { ...idle, throttle: 1, manual: true }, dt); return p.speed; }; assert(top(GEAR.turbo) > top(0) + 1.5, `${top(GEAR.turbo).toFixed(1)} against ${top(0).toFixed(1)}`);

@@ -16,7 +16,7 @@ const put = (c, x, z, h, v) => { c.x = 1000 + x; c.z = 1000 + z; c.h = h; c.vx =
   const heavy = MASS.indexOf(Math.max(...MASS)), light = MASS.indexOf(Math.min(...MASS)), [a, b] = pair([heavy, light]); put(a, 0, 0, 0, 20); put(b, 4.7, 0, Math.PI, 20); collide([a, b]); assert(Math.abs(20 - a.vx) < Math.abs(-20 - b.vx));
 }
 { // clipping a back corner turns a car round
-  const [a, b] = pair(); put(a, 0, 0, 0, 40); put(b, 4, 1.6, 0, 28); collide([a, b]); assert(Math.abs(b.twist) > 0.4, `twist ${b.twist}`);
+  const [a, b] = pair(); put(a, 0, 0, 0, 40); put(b, 5.2, 1.6, 0, 28); collide([a, b]); assert(Math.abs(b.twist) > 0.4, `twist ${b.twist}`); // its nose just reaches the other's tail, off to one side
 }
 const drive = (r, c, secs, cmd = idle) => { let rolled = 0, back = 0, out = 0; for (let k = 0; k < secs * 120; k++) { step(T, c, cmd, dt); rolled = Math.max(rolled, Math.abs(c.roll)); if (c.out > 0) out = 1; if (c.respawned) { back++; c.respawned = 0; } } return { rolled, back, out }; };
 const side = (c, i, lat, v) => { place(T, c, i, lat); c.vx = T.nx[i] * v; c.vz = T.nz[i] * v; }; // sliding sideways

@@ -1,10 +1,10 @@
 // Driving, AI and race rules. Pure logic so it can be tested without a browser.
 import { locate, inSpill } from './track.js';
-import { body, faces, lean, room, sink } from './shape.js';
+import { FOOT, body, faces, lean, room, sink } from './shape.js';
 import { follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
-import { HIT, blown, breach, burst, rerun, shielded, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
+import { HIT, apart, blown, breach, burst, rerun, shielded, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, landed, takeOff } from './jump.js';
 import { hop, sweet, SMOOTH, HARD } from './bmx.js';
@@ -119,12 +119,14 @@ export function spinOut(c, secs, turns) {
 // The last word each step goes to whatever cannot move. Another car, a press or something rolling may have shoved this car since step() looked,
 // and it is better drawn overlapping one of those for a moment than part-way inside a wall or a rock. Only its place changes, and only by a little:
 // a car well past a barrier is on its way through or over it, which is step()'s business.
+// Returns whether it moved the car.
 function pen(T, c) {
-  if (c.out > 0 || c.boom > 0 || c.over || c.fell || c.far || c.waiting) return; const i = c.i; if (!T.face) faces(T);
-  const S = T.hold[i], E = T.ends[i]; if (S || E) for (const Q of S && E ? S.concat(E) : S || E) { if (Q.crush || Q.kick || c.y > Q.y + Q.h || c.y < Q.y - 3) continue; const p = sink(Q, c); if (p && p[2] < 1.5) { c.x += p[0] * p[2]; c.z += p[1] * p[2]; } }
-  if (T.wild[i] > 0 || (i < T.n && T.apron[i] >= 0) || T.gap[i] || T.edge[i] === 'open') return;
-  const lat = (c.x - T.x[i]) * T.nx[i] + (c.z - T.z[i]) * T.nz[i], side = lat < 0 ? -1 : 1, bit = side < 0 ? 1 : 2; if ((T.cut[i] | T.drop[i]) & bit || (c.air && c.y > T.high(i, lat) + HIT.over)) return;
-  const over = Math.abs(lat) - room(T, i, c, side, T.limit[i] - (c.size > 1 ? (c.size - 1) * 1.1 : 0)); if (over > 0 && over < 1.5) { c.x -= T.nx[i] * side * over; c.z -= T.nz[i] * side * over; }
+  if (c.out > 0 || c.boom > 0 || c.over || c.fell || c.far || c.waiting) return false; const i = c.i; if (!T.face) faces(T); let moved = false;
+  const S = T.hold[i], E = T.ends[i]; if (S || E) for (const Q of S && E ? S.concat(E) : S || E) { if (Q.crush || Q.kick || c.y > Q.y + Q.h || c.y < Q.y - 3) continue; const p = sink(Q, c); if (p && p[2] < 1.5) { c.x += p[0] * p[2]; c.z += p[1] * p[2]; moved = true; } }
+  if (T.wild[i] > 0 || (i < T.n && T.apron[i] >= 0) || T.gap[i] || T.edge[i] === 'open') return moved;
+  const lat = (c.x - T.x[i]) * T.nx[i] + (c.z - T.z[i]) * T.nz[i], side = lat < 0 ? -1 : 1, bit = side < 0 ? 1 : 2; if ((T.cut[i] | T.drop[i]) & bit || (c.air && c.y > T.high(i, lat) + HIT.over)) return moved;
+  const over = Math.abs(lat) - room(T, i, c, side, T.limit[i] - (c.size > 1 ? (c.size - 1) * 1.1 : 0)); if (over > 0 && over < 1.5) { c.x -= T.nx[i] * side * over; c.z -= T.nz[i] * side * over; moved = true; }
+  return moved;
 }
 
 export function step(T, c, input, dt) {
@@ -346,7 +348,8 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   let dodge = 0; const wide = T.wide[t]; // a wider stretch is for overtaking: pull out sooner and further, and spread over three lanes
   for (const o of cars) if (o !== c) {
     const ahead = T.ahead(c.i, o.i);
-    const see = 14 + wide * 3; if (ahead > 0 && ahead < see && Math.abs(o.lat - c.lat) < 3.4) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / see) * (4 + wide);
+    const see = 15.5 + wide * 3, both = ((FOOT[c.style] || FOOT[0])[2] * c.size + (FOOT[o.style] || FOOT[0])[2] * o.size) + 0.8; // room for the two of them side by side, and a little over
+    if (ahead > 0 && ahead < see && Math.abs(o.lat - c.lat) < Math.max(3.4, both)) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / see) * (4 + wide);
   }
   // A few like to lean on whoever is alongside, where the road has sides.
   if (c.id % 3 === 1 && c.i < T.n && !T.wild[c.i] && !T.drop[c.i] && !c.daze && Math.sin(time * 1.1 + c.wobble) > 0.2) for (const o of cars) if (o !== c && !o.out) {
@@ -506,7 +509,11 @@ export class Race {
       if (c.flattened) { this.play?.emit('flatten', c, { car: c.id, by: c.flattened.by }); c.flattened = null; }
       if (c.crushed) { const S = c.crushed; c.crushed = null; this.play?.emit('crush', S, { car: c.id, look: S.kind }); }
     }
-    this.play?.update(dt, this); for (const c of this.cars) pen(this.T, c); this.duel?.settle();
+    this.play?.update(dt, this);
+    // Walls and solid things have the last word, and then the cars once more: a conveyor or a ball may have carried one into another, and a wall may have
+    // put one back into the car that was pushing it there. That one stays, and the other makes room
+    const held = new Set(this.cars.filter((c) => pen(this.T, c))); apart(this.cars, held); for (const c of this.cars) if (!held.has(c)) pen(this.T, c);
+    this.duel?.settle();
     this.rank();
     if (this.player.finished && !(this.duel && this.time < this.player.finished + 0.35)) this.over = true; // against a friend, a moment for a close finish to reach us
   }
