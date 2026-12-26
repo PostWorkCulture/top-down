@@ -4,8 +4,8 @@ import { rng } from '../noise.js';
 import { CLOTH } from '../track.js';
 import { kitMaterial, join, put } from '../shapes.js';
 import { jumpAt, stack, lite } from '../launch.js';
-import { frameAt } from '../stage-kit.js';
-import { shape as S, range, ball, rbox, tube, HALF } from '../shapes.js';
+import { frameAt, plank, under } from '../stage-kit.js';
+import { shape as S, range, ball, rbox, rod, tube, HALF } from '../shapes.js';
 import { TableTop, tableRoad, spills } from '../table.js';
 import * as P from './pool-table.js';
 import * as X from './pool-things.js';
@@ -16,7 +16,8 @@ export const look = {
   // Three pools of warm light under the table lamp, a standard lamp by the chair, and dusk everywhere else.
   shade: `float lit = 0.; for (int i = -1; i < 2; i++) { vec2 q = (w.xz - vec2(0., float(i) * 205.)) / vec2(215., 190.); lit += exp(-dot(q, q) * 1.15); }
           vec2 q2 = (w.xz - vec2(4., 458.)) / vec2(175., 115.); float chair = exp(-dot(q2, q2) * 1.1) * smoothstep(-90., -20., w.y), table = min(1.25, lit * 1.02) * smoothstep(-105., 0., w.y);
-          c *= mix(vec3(.3,.36,.56), vec3(1.05,1.,.92), clamp(table * .95, 0., 1.15)) + vec3(1.05,.72,.42) * chair * .85;`,
+          vec2 q3 = (w.xz - vec2(-92., 436.)) / vec2(44., 38.); float spot = exp(-dot(q3, q3) * 1.3) * smoothstep(-60., -21., w.y) * smoothstep(2., -14., w.y); // one more lamp, over the place where you come down
+          c *= mix(vec3(.3,.36,.56), vec3(1.05,1.,.92), clamp(table * .95, 0., 1.15)) + vec3(1.05,.72,.42) * chair * .85 + vec3(1.5,1.25,.9) * spot;`,
 };
 
 export async function build({ T, map, noise, uniforms, quality, touch }) {
@@ -26,6 +27,7 @@ export async function build({ T, map, noise, uniforms, quality, touch }) {
   group.add(P.barFloor(noise), P.baize(T, map, noise), tableRoad(T, noise, kit, P.CLOTH_ROAD, P.cushionWalls), spills(T, noise, uniforms), P.slotSides(T, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.2, side: THREE.DoubleSide })), party.root);
 
   add(P.rails(T, map)); add(P.pipes(T)); add(join(map.things.map((Q) => put(X.KINDS[Q.kind](), Q.x, Q.y, Q.z, Q.turn || 0))));
+  const rail = T.branches[1]; add(join(plank(T, rail, [[-5.2, -1.5], [-5.2, -0.05], [-4.4, -0.05], [4.4, -0.05], [5.2, -0.05], [5.2, -1.5], [-5.2, -1.5]], { c: (k, s) => (s === 1 || s === 3 ? 0xcaa877 : s === 2 ? [0x8a4a2a, 0x7f4326, 0x93512f][Math.floor(k / 24) % 3] : 0x4a2212), r: 0.4, g: 'polish' }), under(T, rail, 26, 14).filter((q) => q.y > 2 && top.road(q.x, q.z, 8) > 0).map((q) => S(rod(1.1, q.y - 1.4, 1.1, 14), P.BRASS, q.x, (q.y - 1.4) / 2, q.z)))); // polished wood on brass legs
   const covers = (k) => T.covers.filter((q) => q.kind === k); add(join(...covers('case').map((C) => G.cueCase(T, C)), ...covers('pocket').map((C) => G.ballReturn(T, C)), G.triangle(tri, T.solids)));
   add(join(T.solids.filter((Q) => Q.kind === 'chalk').map((Q) => put(X.KINDS.chalk(), Q.x, CLOTH, Q.z, Q.turn, Q.w / 10)))); add(join(G.armchair(seat, T.solids)));
   const stage = lite({ T, group, kit, seed: 14 }), CHALK = [0x2f74d0, 0x3b83dc, 0x2a68bd];

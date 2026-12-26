@@ -1,8 +1,9 @@
 // Pool table. x = east, z = south (towards the camera), the cloth is y = 0.
 // The long side runs up the screen, so the start straight is all uphill to the
 // eye: up the right, across the top, down a pocket and through the ball return,
-// over the rail and across the bare cloth, round a bend, off the near end on to
-// an armchair, and back up. Same format as breakfast.js, plus:
+// over the rail and across the bare cloth, three times across the table through
+// long bends and over hills, off the near end on to an armchair, back up, and
+// left and right to the line. Same format as breakfast.js, plus:
 //   bounce: how much speed the cushions give back
 //   rail: how wide and high the wooden rim is; pockets: [x, z, r]
 //   holes: [x, z, r] where the cloth gives way to the road going down the pocket
@@ -22,9 +23,9 @@ export default {
     [130, -35, 1.2],
     [130, -98, 7, { jump: true }], // over the rolling balls
     [129, -154, 6],
-    [118, -238, 0],
-    [78, -280, 0, { mark: 'arrow' }],
-    [20, -288, 0],
+    [124, -246, 0],
+    [88, -290, 0, { mark: 'arrow' }],
+    [22, -293, 0],
     [-40, -284, 0],
     [-92, -284, 0],
     [-140, -298, -4], // down the corner pocket
@@ -40,25 +41,36 @@ export default {
     [-74, -10, 0],
     [-16, 18, 0],
     [44, 46, 0, { wild: false }], // back on the road, and zigzag down the table
-    [80, 74, 0],
-    [84, 113, 0],
-    [52, 143, 0],
-    [-8, 168, 0],
-    [-68, 196, 0],
-    [-101, 230, 0],
-    [-107, 270, 4.4],
-    [-104, 314, 9.3],
+    [84, 72, 0],
+    [86, 114, 0],
+    [44, 138, 0], // left across the table
+    [-16, 128, 0],
+    [-78, 122, 0],
+    [-123, 140, 0],
+    [-130, 184, 0], // right
+    [-82, 206, 0],
+    [-18, 192, 0],
+    [38, 188, 0],
+    [66, 224, 0], // and left again
+    [28, 263, 0],
+    [-38, 266, 0],
+    [-92, 278, 1],
+    [-104, 314, 6],
     [-100, 353, 10, { jump: true }], // off the end of the table
     [-95, 403, SEAT, { wild: 56 }], // the armchair
-    [-58, 455, SEAT],
-    [10, 475, SEAT],
-    [80, 452, SEAT + 0.4, { wild: false }], // back up
-    [116, 404, SEAT + 0.4, { jump: true }], // a hop back to the table
+    [-62, 452, SEAT],
+    [-2, 474, SEAT],
+    [60, 474, SEAT + 0.4, { wild: false }], // the way back up is straight ahead of the last jump
+    [106, 464, -13],
+    [128, 430, -3],
+    [130, 404, 6, { jump: true }], // a hop back to the table
     [130, 326, 9],
-    [131, 294, 5.4],
-    [131, 256, 0.6],
-    [130, 180, 0],
-    [130, 96, 0],
+    [128, 290, 4],
+    [104, 250, 0], // left and right
+    [102, 214, 0],
+    [126, 176, 0],
+    [130, 130, 0],
+    [130, 72, 0],
   ],
   ground: [{ box: [-146, 388, 150, 520], y: SEAT, spring: true }],
   solids: [
@@ -73,7 +85,7 @@ export default {
   routes: [
     { name: 'Cue ball alley', from: 1.03, to: 6.95, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.18,
       points: [[124, -78, 0], [104, -120, 0], [60, -180, 0], [16, -236, 0], [-18, -272, 0]] },
-    { name: 'High rail', from: 7.55, to: 16.05, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.25,
+    { name: 'High rail', from: 7.55, to: 16.05, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'rim', ai: 0.25,
       points: [[-112, -272, 1], [-146, -252, 7], [-178, -226, 10, { drop: 'right' }], [-188, -190, 10], [-184, -155, 9.8], [-190, -118, 9.5]] },
   ],
   balls: {
@@ -86,17 +98,17 @@ export default {
     { kind: 'glass', x: 187, z: -150, y: 7, r: 7, h: 21 }, { kind: 'nutbowl', x: 188, z: 146, y: 7, r: 11, h: 7 }, { kind: 'chalk', x: 186, z: 28, y: 7, w: 10, d: 10, h: 10, turn: 0.5 }, { kind: 'chalk', x: 48, z: -337, y: 7, w: 10, d: 10, h: 10, turn: 0.2 },
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
-  spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: 124, z: 170, rx: 8, rz: 13, seed: 3.1 }],
-  camber: [[12.46, 15.25, 0.42], [26.37, 29.37, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
-  heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.01, 8], [26.21, 8], [27.9, 1.6], [28.04, 1.6], [29.32, 7.2], [29.99, 7.2], [30.01, 0], [38.41, 0], [38.95, 3.2], [39.29, 3.2], [40.44, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[23.21, ['table', 'double'], 0.94], [36.51, ['table'], 0.77]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[-3.4, 474.3, -0.08, 'double', 0.68], [-67.1, 447.9, 0.51, 'table', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
+  spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: -20, z: 256, rx: 13, rz: 7, seed: 3.1 }],
+  camber: [[12.46, 15.25, 0.42], [26.6, 28.4, 0.42], [31.3, 33.1, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.6, 10], [24, 10], [26.2, 0], [26.5, 0], [28.6, 13], [28.9, 13], [30.9, 2], [31.2, 2], [33.2, 13], [33.5, 13], [35.2, 3], [35.3, 3], [36.3, 7.2], [36.99, 7.2], [37.01, 0], [46.2, 0], [47.7, 8], [47.9, 8], [49.3, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[24.5, ['table'], 0.9], [29.3, ['double'], 0.85], [49.5, ['table'], 0.77]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[-28, 466, 0.2, 'double', 0.66]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0x74503a, 0x4e3424], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
-  wide: [[23.5, 26, 4.5], [37.3, 39.8, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 26.31, lat: -4 }, { u: 39.4, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
-  boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 38.66, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],
+  wide: [[33.3, 34.9, 4.5], [50.9, 51.9, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
+  pickups: [{ u: 4.6, lat: -4 }, { u: 13.2, lat: 4 }, { u: 23, lat: -4 }, { u: 28.6, lat: 4 }, { u: 34.6, lat: -4 }, { u: 46.6, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
+  boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 33.8, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],
   smash: [
-    { u: 6.9, kind: 'nuts', lat: 8, n: 2, gap: 3 }, { u: 20, kind: 'cubes', lat: -17, n: 2, gap: 7 }, { u: 32, kind: 'nuts', lat: 17, n: 2, gap: 4 }, { u: 40.4, kind: 'coins', lat: 8, n: 2, gap: 4 },
+    { u: 6.9, kind: 'nuts', lat: 8, n: 2, gap: 3 }, { u: 20, kind: 'cubes', lat: -17, n: 2, gap: 7 }, { u: 39.3, kind: 'nuts', lat: -18, n: 2, gap: 4 }, { u: 47.6, kind: 'coins', lat: 8, n: 2, gap: 4 },
     { route: 0, at: 0.1, kind: 'cubes', lat: 3.2 }, { route: 1, at: 0.44, kind: 'coins', lat: -2.6 }, { route: 1, at: 0.6, kind: 'cubes', lat: 2.6 },
   ],
   herds: [{ u: 13.6, kind: 'bunny', n: 5, spread: 7 }],
@@ -107,7 +119,7 @@ export default {
     { u: 3.2, side: 1, n: 24, spread: 12 },
     { u: 4.4, side: -1, n: 22, spread: 9 },
     { u: 8.55, side: 1, n: 18, spread: 7 },
-    { u: 25.6, side: 'both', n: 24, spread: 8 },
-    { u: 39.6, side: 'both', n: 26, spread: 11 },
+    { u: 33.8, side: 'both', n: 24, spread: 8 },
+    { u: 50.8, side: 'both', n: 26, spread: 11 },
   ],
 };

@@ -115,7 +115,8 @@ export function barFloor(noise, y = -118) {
 }
 
 /* ---------- Walls ---------- */
-// Little cushions along the road: green on the straights, red round the bends.
+// Low rails along the road: plain wood on the straights, pale wood round the bends.
+const turn = (T, i) => { let s = 0; for (let k = -16; k <= 16; k += 4) s += T.k[i < T.n ? T.next(i, k) : i]; return s / 9; }; // how much it bends round here, so a wiggle does not make a stripe
 export function cushionWalls(T, kit, group) {
   const lists = { green: [], red: [] }, LEN = 7.1; let count = 0;
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => !T.gap[i] && !T.wild[i] && !(T.cut[i] & bit) && !(T.drop[i] & bit), true)) {
@@ -123,11 +124,11 @@ export function cushionWalls(T, kit, group) {
     for (let k = 0; k < len; k++) {
       const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.high(i, e), T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; } if (gone < LEN) continue;
       const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), back = s < 0; count++;
-      lists[Math.abs(T.k[from[3]]) > 0.0105 ? 'red' : 'green'].push({ x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx) + (back ? Math.PI : 0), rz: Math.atan2(dy, l) * (back ? -1 : 1), s: 1, sx: (l - 0.1) / LEN }); from = p; gone = 0;
+      lists[Math.abs(turn(T, from[3])) > 0.0105 ? 'red' : 'green'].push({ x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx) + (back ? Math.PI : 0), rz: Math.atan2(dy, l) * (back ? -1 : 1), s: 1, sx: (l - 0.1) / LEN }); from = p; gone = 0;
     }
   }
   // Road side is -z. Cloth nose, wooden back, a pearl in each
   const block = (c) => join(S(slab([[-0.05, 0], [-0.05, 1.7], [-0.55, 1.62], [-1.02, 1.3], [-1.02, 1.05], [-0.72, 0]], LEN - 0.3, 0.1, 2).rotateY(-HALF).scale(1, 1, 1), { c, r: 0.95 }), S(rbox(LEN - 0.04, 2.1, 1.05, 0.22, 3), MAHOGANY, 0, 0.95, 0.5), S(rod(0.27, 0.06, 0.27, 14), PEARL, 0, 2.01, 0.5));
-  for (const [k, c] of [['green', 0x12a05a], ['red', 0xb01c28]]) if (lists[k].length) scatter(group, block(c), kit, lists[k], { cell: 80, cast: true });
+  for (const [k, c] of [['green', 0x7a4326], ['red', 0xd8bd90]]) if (lists[k].length) scatter(group, block(c), kit, lists[k], { cell: 80, cast: true });
 }
-export const CLOTH_ROAD = { chalk: true, dark: [0.0035, 0.026, 0.019], light: [0.01, 0.064, 0.044], stitch: [0.82, 0.84, 0.78], ribbon: [0.045, 0.17, 0.42] };
+export const CLOTH_ROAD = { chalk: true, plain: true, dark: [0.011, 0.0115, 0.0135], light: [0.03, 0.031, 0.035], stitch: [0.82, 0.84, 0.78], ribbon: [0.045, 0.17, 0.42] };

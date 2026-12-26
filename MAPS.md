@@ -56,11 +56,11 @@ Black is the main road, orange is a risky side road, red is the start line. Thes
 - **Big idea:** the break. As the lights go green, the cue ball smashes the rack beside the grid. The balls stay where they stop, so every race is different. Hit one and it rolls away. One rolling fast sends you spinning.
 - **Race through:** down a corner pocket, along the open ball return, and under the wooden triangle stood on cubes of chalk. Now and then somebody leans on the table and it tips.
 - **Big jumps:** off a ramp of chalk over two balls that roll and clack underneath, off the rail on to the cloth, off the table on to the armchair, and up a ramp and a hop back to the table.
-- **Shape:** the table stands upright, so the start straight and the long run home are one flat-out blast up the right-hand side.
-- **Leave the road:** at the top left you jump off the rail on to bare green cloth, with the balls wherever the break left them. Then you jump off the near end of the table on to a leather armchair, find your way round a cushion and a remote, and climb back up.
+- **Shape (26 December 2026):** the table stands upright, so the start straight is a blast up the right-hand side. After the bare cloth the road goes three times across the table through long bends and over hills, off the near end, back up, and left and right to the line. About 48 seconds a lap. The road is charcoal with plain wooden edges, paler where it bends, and nothing is painted down the middle (`plain` in `src/table.js`).
+- **Leave the road:** at the top left you jump off the rail on to bare green cloth, with the balls wherever the break left them. Then you jump off the near end of the table on to a leather armchair, find your way round a cushion and a remote, and climb back up by the road straight ahead of you.
 - **Look:** glowing green cloth in a dark room, glossy balls, brass and dark wood.
 - **Surfaces:** the road, and patches of slippery blue chalk dust.
-- **Side roads:** *Cue ball alley*, a narrow short cut with the cue ball rolling up and down it. It saves about 1.2 seconds, or bowls you over. *High rail*, up on the wooden rim with one side open. It saves about 2 seconds.
+- **Side roads:** *Cue ball alley*, a narrow short cut with the cue ball rolling up and down it. It saves about 1.2 seconds, or bowls you over. *High rail*, polished boards up on the wooden rim with one side open. It saves about 1.3 seconds.
 - **Hazards:** the balls. The cushions bounce you instead of scraping you.
 - **Smash and scatter:** cubes of chalk, stacks of coins, nuts, and dust bunnies.
 - **Last lap:** the black ball drops in ahead of the leader and rolls round the track.
@@ -148,12 +148,13 @@ Black is the main road, orange is a risky side road, red is the start line. Thes
 *Headlights on.*
 - **Big idea:** the dark. Your headlights show the way, and fireflies and little solar lamps mark the edges so you never lose the road.
 - **Race through:** a hollow log, one of the few real tunnels, and the open greenhouse.
-- **Big jumps:** over a lily pond, down into the vegetable patch, and up a ramp and back over the hedge.
-- **Leave the road:** the long grass. Your tyres flatten it, so by lap 3 you can see everyone's favourite way through. Then the vegetable patch, in and out of cabbages by headlight.
+- **Shape (26 December 2026):** up the left, round the far corner, through the long grass, out through the greenhouse, twice across the lawn through two long bends and over three hills, down into the vegetable patch, round it and back up. About 40 seconds a lap; it was 32, with three real bends.
+- **Big jumps:** over a lily pond, down into the vegetable patch, and up a ramp and back through a gap in the hedge.
+- **Leave the road:** the long grass. Your tyres flatten it, so by lap 3 you can see everyone's favourite way through. You choose a side of the old tree stump: a short muddy way, or a longer dry one. Then the vegetable patch by headlight, round either side of a giant pumpkin.
 - **Look:** blue moonlight, warm lamps, giant daisies, glowing snail trails. It reuses the island's grass and flowers.
 - **Surfaces:** path, lawn, mud.
-- **Side roads:** *Hosepipe*, squeezing along beside the hose. *Flowerpot jump*, off a broken pot.
-- **Hazards:** a robot mower on a fixed loop with its own light.
+- **Side roads:** *Hosepipe*, beside the hose, cutting off the far corner. *Flowerpot jump*, off a broken pot and over the grass, cutting off the second long bend. Each saves about 2 seconds.
+- **Hazards:** none on the road. A robot mower with its own light keeps busy in a corner of the lawn.
 - **Last lap:** the sprinklers come on and the wet road reflects everything.
 
 ### Island circuit (built)

@@ -1,7 +1,8 @@
 // Draws the BMX jumps (see bmx.js). On the road they are made of the road itself, which is lighter and darker on their slopes
 // (hillLight in road.js), so all that goes on top is a faint line at the lip and a faint arrow on the way up to it. On open
 // ground they are mounds, light on the way up and dark on the way down.
-// In a map file, moundLook: { c: [up, down], g: texture, r: how rough } for the ones on open ground
+// In a map file, moundLook: { c: [up, down], g: texture, r: how rough } for the ones on open ground.
+// each: [[up, down], [up, down]] gives every one its own colours, where one is on grass and another on earth
 import * as THREE from 'three';
 import { FLAT, FALL } from './bmx.js';
 import { MIDDLE, strip as landing } from './jump.js';
@@ -38,10 +39,10 @@ export function moundMesh(L, mat) {
     }
   }
   // On open ground: the whole mound, with its sloping sides
-  for (const Q of T.mounds) {
+  T.mounds.forEach((Q, n) => { const own = T.map.moundLook?.each?.[n]; if (own) { up.set(own[0]); down.set(own[1]); }
     const len = Q.M.len, W = FLAT + FALL, rows = Math.ceil(len / 1.1) + 1, cols = 33, R = 7, dOf = (row) => (len * row) / (rows - 1), wide = (d) => { const e = Math.min(R, d, len - d); return W - R + Math.sqrt(Math.max(0, R * R - (R - e) ** 2)); }, lOf = (col, d) => wide(d) * ((2 * col) / (cols - 1) - 1); // R: how round its corners are
     put(grid(rows, cols, (row, col) => { const d = dOf(row), l = lOf(col, d), x = Q.x + Q.c * d - Q.s * l, z = Q.z + Q.s * d + Q.c * l, y = T.lay(x, z); return [x, (y > -900 ? y : 0) + (row % (rows - 1) && col % (cols - 1) ? 0.05 : -0.1), z]; }),
       (v) => { const d = dOf(Math.floor(v / cols)), l = Math.abs(lOf(v % cols, d)); return l < FLAT - 0.4 && d > Q.M.up - 2.6 && d < Q.M.up + 0.2 ? K.copy(up).lerp(PALE, 0.3) : l > FLAT + 1 ? K.copy(down).multiplyScalar(0.92) : tone((Q.M.y(d + 0.5) - Q.M.y(d - 0.5))); }, true);
-  }
+  });
   return group;
 }

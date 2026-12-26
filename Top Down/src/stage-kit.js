@@ -40,6 +40,7 @@ export function surface(noise, uniforms, code, { extra = {}, head = '', env = 0.
 // Little pieces laid end to end along the road. Each is LEN long in x, with the road on its -z side.
 //   { straight: [shapes, ...], bend: shapes, air: shapes }
 // skip(sample, side) leaves some out.
+const turn = (T, i) => { if (i >= T.n) return T.k[i]; let s = 0; for (let k = -16; k <= 16; k += 4) s += T.k[T.next(i, k)]; return s / 9; }; // how much the road bends round here, so that a wiggle does not make a stripe
 export function wallsOf(make, LEN = 7.1, skip = null) {
   return (T, kit, group) => {
     const kinds = make(LEN), lists = {}; let count = 0;
@@ -47,7 +48,7 @@ export function wallsOf(make, LEN = 7.1, skip = null) {
       const o = (a < T.n ? 11.45 : 6.45) * s; let from = null, last = null, gone = 0;
       for (let k = 0; k < len; k++) {
         const i = a < T.n ? (a + k) % T.n : a + k, e = o + T.wide[i] * s, p = [T.x[i] + T.nx[i] * e, T.high(i, e), T.z[i] + T.nz[i] * e, i]; if (last) gone += Math.hypot(p[0] - last[0], p[2] - last[2]); last = p; if (!from) { from = p; continue; } if (gone < LEN) continue;
-        const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), back = s < 0, kind = kinds.air && p[1] < -1.5 ? 'air' : kinds.bend && Math.abs(T.k[from[3]]) > 0.0105 ? 'bend' : (count++, 0); // one plain piece all along the straights, stripes only where the road bends
+        const dx = p[0] - from[0], dy = p[1] - from[1], dz = p[2] - from[2], l = Math.hypot(dx, dz), back = s < 0, kind = kinds.air && p[1] < -1.5 ? 'air' : kinds.bend && Math.abs(turn(T, from[3])) > 0.0105 ? 'bend' : (count++, 0); // one plain piece all along the straights, stripes only where the road bends
         (lists[kind] ||= []).push({ x: (p[0] + from[0]) / 2, y: (p[1] + from[1]) / 2, z: (p[2] + from[2]) / 2, r: -Math.atan2(dz, dx) + (back ? Math.PI : 0), rz: Math.atan2(dy, l) * (back ? -1 : 1), s: 1, sx: (l - 0.08) / LEN }); from = p; gone = 0;
       }
     }
