@@ -12,6 +12,8 @@ import { fieldAt } from './wild.js';
 //   under                   how low the ground goes under a bridge
 //   rivers: [{ path: [[x, z], ...], w, bed, bank }]   cut into the land, w each side of the path. Water lies wherever the land is below 0
 //   dry: true               no water at all, however low the ground goes
+//   sides: [[from, to, left, right], ...]   along that stretch of road the land beside it is this much lower (or higher, above 0) than it would be: a cliff
+//                           below the road, or a wall of rock above it. Left and right as you drive. It shows best on the side towards the camera
 //   white: true             snow on everything but bare rock. A river marked `ice` is frozen, in the colour of sand
 //   bands                   how strongly the red rock is striped: 0.4 on Island circuit
 // and hills can also be 'mesa' (red, steep, with a flat top and a ragged outline) or 'green' (a plain hill that trees grow on).
@@ -47,6 +49,8 @@ export class Terrain {
     // the busiest loop of getting a track ready: plain sums on plain numbers here save a phone a second or two.
     const RX = Float64Array.from(T.x), RZ = Float64Array.from(T.z), RY = Float64Array.from(T.y), IN = Float64Array.from({ length: T.total }, (_, i) => T.inset[i]), LOW = Float64Array.from({ length: T.total }, (_, i) => T.y[i] - (T.lift[i] || 0));
     const KIND = Uint8Array.from({ length: T.total }, (_, i) => (T.wild[i] ? 1 : 0) + (T.gap[i] ? 2 : 0) + (T.bridge[i] ? 4 : 0) + (T.land[i] === 'snow' ? 8 : 0) + (T.land[i] === 'sand' ? 16 : 0)); let slim = 0; for (const v of IN) slim = Math.max(slim, -v); const FAR2 = (99 + slim) ** 2;
+    const L = new Float32Array(T.total), R = new Float32Array(T.total), sides = this.land.sides || [], NX = Float64Array.from(T.nx), NZ = Float64Array.from(T.nz);
+    for (const [u0, u1, l, r] of sides) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + T.n) % T.n, ease = Math.min(34, len / 3); for (let k = 0; k <= len; k++) { const i = (a + k) % T.n, f = smooth(0, ease, Math.min(k, len - k)); L[i] += l * f; R[i] += r * f; } }
     const lists = new Map(), round = (cx, cz) => { const key = cx * 1000 + cz; let l = lists.get(key); if (!l) { const all = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const q = hash.get((cx + a) * 1000 + cz + b); if (q) all.push(...q); } lists.set(key, (l = Int32Array.from(all))); } return l; };
     const fields = T.fields.map((F) => { const xs = F.path.map((p) => p[0]), zs = F.path.map((p) => p[1]), m = F.r + 42; return { F, a: Math.min(...xs) - m, b: Math.max(...xs) + m, c: Math.min(...zs) - m, d: Math.max(...zs) + m }; });
     const Q = map.train, ri = Q ? sampleOf(T, Q.u) : 0, { inland, rise = 16, under = -3.8, rivers = [] } = this.land, far = inland ? this.farOut() : null;
@@ -55,7 +59,7 @@ export class Terrain {
       const cx = Math.floor(x / HC), cz = Math.floor(z / HC);
       let dg = 99, ig = -1, db = 99, ib = -1, dj = 99, ij = -1, low = Infinity, lowD = 99, lowI = -1, dr = 99;
       let off0 = 99, layY = 0, open = null; for (const { F, a, b, c, d } of fields) if (x > a && x < b && z > c && z < d) { const [q, y] = fieldAt(F, x, z); if (q - F.r < off0) { off0 = q - F.r; layY = y + T.moundAt(x, z); open = F; } } // off0: how far outside open country, negative inside
-      let ws = 0, wh = 0, wSnow = 0, wSand = 0;
+      let ws = 0, wh = 0, wSnow = 0, wSand = 0, wo = 0;
       const near = round(cx, cz);
       for (let p = 0; p < near.length; p++) {
         const i = near[p], dx = RX[i] - x, dz = RZ[i] - z, d2 = dx * dx + dz * dz; if (d2 > FAR2) continue;
@@ -69,6 +73,7 @@ export class Terrain {
         if (d < 85) {
           const q = d * d + 30, w = 1 / (q * Math.sqrt(q));
           ws += w; wh += w * LOW[i]; // the country stays down where the road climbs, so you can see how high it is
+          if (L[i] || R[i]) wo += w * (dx * NX[i] + dz * NZ[i] > 0 ? L[i] : R[i]); // dx, dz: from here to the road, so to its left
           if (kind & 8) wSnow += w;
           if (kind & 16) wSand += w;
         }
@@ -81,11 +86,11 @@ export class Terrain {
       if (ig >= 0 && ws > 0) {
         const tar = T.surf[ig] === 'tarmac';
         const leant = T.lean[ig] ? T.lean[ig] * Math.max(-12.6, Math.min(12.6, (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig])) - Math.abs(T.lean[ig]) : 0, roadH = T.y[ig] + leant - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
-        const wide = (inland ? lerp(wh / ws, far(x, z) + rise * n1, smooth(34, 78, dg)) : wh / ws) + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
-        const inner = tar ? 12 : 14, up = T.lift[ig] || 0, bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
+        const step = wo / ws * (1 - 0.8 * smooth(46, 96, dg)), wide = step + (inland ? lerp(wh / ws, far(x, z) + rise * n1, smooth(34, 78, dg)) : wh / ws) + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
+        const inner = tar ? 12 : 14, up = Math.max(T.lift[ig] || 0, Math.abs(step) * 0.8), bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
         h = lerp(roadH, wide, smooth(inner, inner + bank, dg));
         // Uneven beaches so the shoreline wanders, with grassy dunes further out
-        if (!tar && T.surf[ig] !== 'dirt') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' ? 0.5 : 1);
+        if (!tar && T.surf[ig] !== 'dirt') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' || T.surf[ig] === 'deep' ? 0.5 : 1);
         if (sandW > 0.4) h += smooth(0.56, 0.7, fbm(x * 0.055, z * 0.055, 2, 0, 39)) * 2.6 * smooth(15, 21, dg);
         const edge = lerp(26 + n1 * 34, 11 + n1 * 16, sandW);
         if (!inland) h = lerp(h, -5.5, smooth(edge, edge + lerp(30, 22, sandW), Math.min(dg, off0 + 14)));
@@ -141,7 +146,7 @@ export class Terrain {
       this.dirt[o] = off === 'dirt' ? 1 - smooth(9, 14, dg + (n2 - 0.5) * 8) : 0;
       if (off === 'dirt') this.snow[o] *= 1 - this.dirt[o];
       this.sand[o] = Math.max(this.land.dry ? 0 : 1 - smooth(1, 2, h + (n2 - 0.5) * 1.2), off === 'sand' || off === 'water' ? 1 : 0);
-      if (open?.surf === 'snow') { const k = 1 - smooth(1, 11, off0 + (n2 - 0.5) * 6); this.snow[o] = Math.max(this.snow[o], k); this.rock[o] *= 1 - k; this.sand[o] *= 1 - k; }
+      if (open?.surf === 'snow' || open?.surf === 'deep') { const k = 1 - smooth(1, 11, off0 + (n2 - 0.5) * 6); this.snow[o] = Math.max(this.snow[o], k); this.rock[o] *= 1 - k; this.sand[o] *= 1 - k; }
       if (ice > 0) { this.sand[o] = Math.max(this.sand[o], ice); this.snow[o] *= 1 - ice; }
       if (ravine > 0.3) { this.rock[o] = 1; this.snow[o] = this.dirt[o] = 0; }
     }
@@ -214,6 +219,8 @@ export class Terrain {
           vec3 wn = normalize(cross(dFdx(vW), dFdy(vW)));
           vec4 a = texture2D(uNoise, vW.xz * .012), b = texture2D(uNoise, vW.xz * .07), c = texture2D(uNoise, vW.xz * .31);
           float j = (b.r - .5) * 1.1 + (c.r - .5) * .5;
+          // Earth and snow lie in wide open stretches, where one pattern can be seen to repeat in squares: so a second one is laid over it, turned and of another size
+          vec4 b2 = texture2D(uNoise, mat2(.809, .588, -.588, .809) * vW.xz * .0437 + .37), c2 = texture2D(uNoise, mat2(.601, -.799, .799, .601) * vW.xz * .173 + .71); float bb = clamp((b.r + b2.r - 1.) * .75 + .5, 0., 1.), cc = clamp((c.r + c2.r - 1.) * .75 + .5, 0., 1.), cg = clamp((c.g + c2.g - 1.) * .75 + .5, 0., 1.);
           float snow = smoothstep(.42, .5, vBio.x + j * .55);
           float sand = smoothstep(.4, .6, vBio.y + j * .5);
           float dirt = smoothstep(.4, .52, vBio.z + j * .7);
@@ -223,10 +230,10 @@ export class Terrain {
           vec3 grass = mix(${rgb(C.grass[0])}, ${rgb(C.grass[1])}, a.r * .9 + (c.g - .5) * .5);
           grass = mix(grass, ${rgb(C.grass[2])}, smoothstep(.5, .7, b.r) * .5);
           vec3 sandC = mix(${rgb(C.sand[0])}, ${rgb(C.sand[1])}, smoothstep(.2,.8,b.r * .5 + a.r * .5)) * (.88 + c.g * .24);
-          vec3 dirtC = mix(${rgb(C.dirt[0])}, ${rgb(C.dirt[1])}, smoothstep(.25,.75,b.r * .5 + c.r * .5)) * (.7 + c.g * .6); dirtC = mix(dirtC, ${rgb(C.dirt[2])}, step(.8, texture2D(uNoise, vW.xz * .52).g) * .5);
+          vec3 dirtC = mix(${rgb(C.dirt[0])}, ${rgb(C.dirt[1])}, smoothstep(.25,.75,bb * .5 + cc * .5)) * (.7 + cg * .6); dirtC = mix(dirtC, ${rgb(C.dirt[2])}, step(.8, texture2D(uNoise, vW.xz * .52).g) * .5);
           vec3 rockC = mix(${rgb(C.rock[0])}, ${rgb(C.rock[1])}, smoothstep(.0,.55, cr.b * .7 + cf.b * .3)) * mix(vec3(.82,.88,1.), vec3(1.12,1.03,.92), smoothstep(.35,.65,cr.r));
           vec3 redC = mix(${rgb(C.red[0])}, ${rgb(C.red[1])}, smoothstep(.05,.8, cr.b * .72 + cf.b * .32)) * (.8 + ${(this.land.bands ?? 0.4).toFixed(2)} * sin(vW.y * 2.4 + cr.r * 5.));
-          vec3 snowC = mix(${rgb(C.snow[0])}, ${rgb(C.snow[1])}, smoothstep(.3,.7,b.r)) * (.93 + c.g * .14) ;
+          vec3 snowC = mix(${rgb(C.snow[0])}, ${rgb(C.snow[1])}, smoothstep(.3,.7,bb)) * (.93 + cg * .14) ;
           vec3 col = mix(grass, sandC, sand);
           col = mix(col, dirtC, dirt);
           col = mix(col, mix(rockC, redC, vRed), rock);

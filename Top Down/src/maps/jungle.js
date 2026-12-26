@@ -33,10 +33,10 @@ export default {
     [306, -84, 0.8],
     [268, -50, 1.4],
     [240, -10, 3],
-    [224, 38, 6],
-    [244, 84, 10],
-    [294, 98, 15],
-    [338, 72, 20],
+    [212, 42, 6],
+    [226, 110, 10],
+    [294, 130, 15],
+    [344, 84, 20],
     [384, 52, 24],
     [432, 46, 26, { jump: true, gap: 52 }], // over the gorge
     [504, 58, 15],
@@ -54,13 +54,14 @@ export default {
     [54, 186, 6],
   ],
   country: { inland: true, rise: 26, rivers: [{ path: RIVER, w: 13, bed: -4, bank: 13 }], under: 6,
+    sides: [[5.2, 7.2, 0, -12], [9.6, 13.6, -21, 0], [13.7, 15.8, 6, -23], [17.3, 19, 0, -10], [27.6, 30.7, 0, -14], [36, 37.8, -14, 0]],
     paint: { grass: [[0.02, 0.062, 0.01], [0.055, 0.12, 0.014], [0.035, 0.1, 0.02]], moss: [0.05, 0.1, 0.012], rock: [[0.07, 0.062, 0.05], [0.42, 0.37, 0.29]], dirt: [[0.22, 0.09, 0.03], [0.42, 0.18, 0.062], [0.5, 0.27, 0.12]], sand: [[0.46, 0.36, 0.24], [0.62, 0.5, 0.35]], water: [[0.16, 0.55, 0.46], [0.028, 0.3, 0.27], [0.012, 0.19, 0.2]] } },
   ground: [
-    { field: 'river', path: [[402, -117, 3.4], [356, -104, 1.1], [306, -84, 0.9], [270, -52, 1.7]], r: 38, surf: 'sand', land: 'sand', wave: 0.3,
-      bumps: [[352, -134, 27, -3.4], [330, -64, 25, -3.4], [374, -80, 18, -2.4], [304, -114, 18, 1.8], [396, -92, 16, 1.6], [288, -52, 14, 1.2]] },
+    { field: 'river', path: [[402, -117, 3.4], [356, -104, 1.1], [306, -84, 0.9], [270, -52, 1.7]], r: 45, surf: 'sand', land: 'sand', wave: 0.3,
+      bumps: [[352, -146, 20, -3.2], [346, -66, 24, -3.4], [326, -52, 24, -3.4], [302, -34, 20, -2.6], [396, -92, 16, 1.6]] },
   ],
   solids: [ // round stones the river left behind, well clear of the middle
-    { kind: 'stone', x: 366, z: -126, r: 4, pad: 0.5, h: 5 }, { kind: 'stone', x: 342, z: -78, r: 4.4, pad: 0.5, h: 5.5 }, { kind: 'stone', x: 312, z: -106, r: 3.4, pad: 0.4, h: 4.5 }, { kind: 'stone', x: 290, z: -48, r: 3.4, pad: 0.4, h: 4.2 }, // pad: they are drawn r * 1.12 across, see wild.js
+    { kind: 'stone', x: 366, z: -126, r: 4, pad: 0.5, h: 5 }, { kind: 'head', x: 314.5, z: -69.5, r: 7.5, pad: 0.4, h: 8, round: true }, // pad: they are drawn r * 1.12 across, see wild.js
   ],
   hills: [
     { x: 92, z: -258, r: 56, h: 46, kind: 'green' }, { x: 150, z: -340, r: 60, h: 66, kind: 'green' }, { x: 296, z: -236, r: 30, h: 42, kind: 'rock' }, { x: 510, z: -276, r: 58, h: 46, kind: 'green' }, { x: 400, z: -196, r: 26, h: 27, kind: 'rock' },
@@ -69,16 +70,16 @@ export default {
   ],
   waterfall: { x: 355, z: -318, y: 46, width: 25 },
   routes: [
-    { name: 'Rope bridge', from: 6.75, to: 13.25, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[150, -194, 24], [156, -232, 30, { edge: 'drop' }], [182, -258, 37, { edge: 'fence' }]] },
-    { name: 'Log bridge', from: 25.4, to: 29.3, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[262, 20, 7], [288, 34, 11, { edge: 'drop' }], [314, 50, 15, { edge: 'fence' }]] },
+    { name: 'Rope bridge', look: 'rope', from: 6.75, to: 13.25, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[150, -194, 24], [156, -232, 30, { edge: 'drop' }], [182, -258, 37, { edge: 'fence' }]] },
+    { name: 'Log bridge', look: 'log', from: 25.3, to: 29.3, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[252, 26, 7], [282, 50, 11, { edge: 'drop' }], [316, 64, 15, { edge: 'fence' }]] },
   ],
-  camber: [[8.2, 10.1, -0.42], [18.1, 19.9, 0.42], [32.7, 35.6, 0.42], [42.7, 44.7, 0.36]],
+  camber: [[8.2, 10.1, 0.42], [18.1, 19.9, -0.42], [32.7, 35.6, -0.42], [42.7, 44.7, -0.36]],
   heights: [[39.2, 0], [40.4, 9], [40.7, 9], [41.8, 0], [41.9, 0], [42.8, 5], [42.9, 5], [43.9, 0]],
   bmx: [[0.9, ['table', 'double', 'table'], 1]],
   wide: [[2.9, 4.8, 4.5], [29.85, 30.8, 3]],
-  pickups: [{ u: 4.6, lat: -4 }, { u: 10.6, lat: 4 }, { u: 19.6, lat: -4 }, { u: 33.8, lat: 4 }, { u: 41, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.3 }, { route: 1, at: 0.7 }],
+  pickups: [{ u: 4.6, lat: -4 }, { u: 10.6, lat: 4 }, { u: 18.6, lat: -4 }, { u: 23, lat: -30 }, { u: 33.8, lat: 4 }, { u: 41, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.3 }, { route: 1, at: 0.7 }],
   boosts: [{ u: 0.45, lat: 5 }, { u: 12, lat: -5 }, { route: 0, at: 0.22, lat: -2.3 }],
-  mounds: [], moundLook: { c: [0xb5632a, 0x8a4519], g: 'crumb', r: 0.95 },
+  mounds: [[329, -116, 2.72, 'table', 0.68]], moundLook: { c: [0xd3bd97, 0xa98f68], g: 'crumb', r: 0.95 },
   smash: [], herds: [], crowds: [{ u: 0.45, side: 1, n: 20, spread: 12 }, { u: 5.4, side: -1, n: 22, spread: 10 }, { u: 19, side: -1, n: 20, spread: 9 }, { u: 29.2, side: 1, n: 22, spread: 9 }, { u: 35, side: -1, n: 20, spread: 9 }, { u: 43, side: -1, n: 20, spread: 9 }],
   calm: 0.35,
 };

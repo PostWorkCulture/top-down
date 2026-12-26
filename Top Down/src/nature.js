@@ -4,6 +4,7 @@ import { fbm, rng, smooth } from './noise.js';
 import { runs } from './road.js';
 import { sampleOf } from './track.js';
 import { tuftGeometry, grassMaterial, flowerGeometry, flowerMaterial, treeKinds } from './foliage.js';
+import { OWN } from './side-looks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const col = (h) => new THREE.Color(h);
@@ -70,7 +71,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = [], o
   const place = Object.fromEntries(Object.keys(kinds).map((k) => [k, []])), taken = people.map((p) => ({ x: p.hx, z: p.hz, gap: 2.4 }));
   const open = (x, z, h) => {
     if (A(terrain.road, x, z) < 14.5) return false;
-    for (let d = 3; d < h * 0.72; d += 3) if (A(terrain.road, x, z - d) < 10.5) return false;
+    for (let d = 3; d < h * (o.view ?? 0.72); d += 3) if (A(terrain.road, x, z - d) < 10.5) return false;
     return true;
   };
   // A car that runs wide across open ground gets some way past its edge before it is turned back: further than a tree keeps from the road.
@@ -120,6 +121,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
   const posts = [], rails = [];
   const Q = T.map.train, ri = Q ? sampleOf(T, Q.u) : 0, onRail = (x, z) => Q && Math.abs((z - T.z[ri]) * T.nx[ri] - (x - T.x[ri]) * T.nz[ri]) < 3.4 && Math.hypot(x - T.x[ri], z - T.z[ri]) < 60;
   for (const [s, len] of runs(T, (i) => T.edge[i] === 'fence' && !T.gap[i], true)) for (const side of [-1, 1]) {
+    if (s >= T.n && OWN.has(T.map.routes?.[T.path[s]]?.look)) continue; // its own edges: side-looks.js
     let prev = null;
     for (let k = 0; k <= len; k += 5) {
       const j = s + Math.min(k, len - 1), i = s < T.n ? j % T.n : j, pier = s >= T.n && T.bridge[i], o = (s < T.n ? 13 + T.wide[i] : T.limit[i] + (pier ? 0.5 : 1)) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, y = pier ? T.y[i] - 0.1 : terrain.height(x, z);
@@ -146,6 +148,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
   for (const J of T.jumps) for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
     if (at >= T.n && T.bridge[at]) continue; const i = T.next(at, dir * (1 + k * 1.9 | 0)), e = T.edge[i], main = at < T.n, wide = T.wide[i] || 0;
     // They stand on the barrier or just behind it, never on ground a car can reach: it is the barrier that stops a car (see shape.js), so one on the ground in front of it would be driven through
+    if (at >= T.n && OWN.has(T.map.routes?.[T.path[at]]?.look)) continue;
     const [o, up] = e === 'wall' && main ? [11 + wide, 1.87] : e === 'tyres' && main ? [10.6, 1.45] : e === 'fence' ? [(main ? 12.75 + wide : T.limit[i] + 0.75) + 1.6, 0.3] : [0, 0]; if (!o) continue;
     const x = T.x[i] + T.nx[i] * o * side, z = T.z[i] + T.nz[i] * o * side;
     for (let h = 0; h < (up > 1 ? 2 : 3) - (k > 2 ? 1 : 0); h++) T2(x, T.high(i, o * side) + up + h * 0.62, z);

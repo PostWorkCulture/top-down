@@ -7,7 +7,7 @@ const TOP = [0, 9, 18, 27, 37, 62]; // speed at which each gear starts
 const MAX = 26; // one-shots at a time
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Surfaces that borrow another one's sound
-const LIKE = { ice: 'snow', chalk: 'snow', enamel: 'water', foam: 'water', sawdust: 'sand', paper: 'butter', ink: 'syrup', wasabi: 'syrup', icing: 'butter', slime: 'syrup', frost: 'snow', felt: 'sand', crushed: 'dirt', rug: 'sand', lawn: 'sand', mud: 'dirt', wet: 'water' };
+const LIKE = { ice: 'snow', deep: 'snow', chalk: 'snow', enamel: 'water', foam: 'water', sawdust: 'sand', paper: 'butter', ink: 'syrup', wasabi: 'syrup', icing: 'butter', slime: 'syrup', frost: 'snow', felt: 'sand', crushed: 'dirt', rug: 'sand', lawn: 'sand', mud: 'dirt', wet: 'water' };
 const GROUND = { dirt: 0.34, snow: 0.34, sand: 0.18, water: 0.3, syrup: 0.32, butter: 0.24 };
 
 // What happens on each map: 'event:look' -> [sound, volume, pitch, how much the pitch varies, more]

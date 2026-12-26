@@ -14,10 +14,10 @@ export const CLOTH = -0.4; // the table top sits just below the road
 // Sides with nothing to stop you falling off: bit 1 is left, bit 2 right.
 export const dropBits = (o) => ({ left: 1, right: 2, both: 3 })[o.drop] ?? (o.edge === 'drop' && o.drop !== false ? 3 : 0);
 
-// Spills are wobbly puddles lying on the road. The same outline is used to draw them.
+// Spills are wobbly puddles lying on the road, or longer patches across open ground: `turn` is which way the long side (rx) lies. The same outline is used to draw them.
 export const spillEdge = (S, a) => 1 + 0.13 * Math.sin(3 * a + S.seed) + 0.09 * Math.sin(5 * a + S.seed * 2.3) + 0.05 * Math.sin(9 * a + S.seed * 3.1);
 export function inSpill(S, x, z) {
-  const dx = (x - S.x) / S.rx, dz = (z - S.z) / S.rz, d = Math.hypot(dx, dz);
+  const c = Math.cos(S.turn || 0), s = Math.sin(S.turn || 0), ox = x - S.x, oz = z - S.z, dx = (ox * c + oz * s) / S.rx, dz = (oz * c - ox * s) / S.rz, d = Math.hypot(dx, dz);
   return d < 1.3 && d < spillEdge(S, Math.atan2(dz, dx));
 }
 

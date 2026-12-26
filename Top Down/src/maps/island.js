@@ -86,8 +86,8 @@ export default {
     [246, -78, 6, { bridge: false }],
     [204, -54, 3.6],
     [160, -42, 2, { bridge: true, land: 'sand' }],
-    [126, -22, 2], // the broken pier cuts this corner
-    [126, 16, 2],
+    [113, -25, 2], // the broken pier cuts this corner
+    [113, 19, 2],
     [160, 34, 2],
     [200, 40, 2.4, { bridge: false, land: 'grass', mark: 'arrow' }],
     [244, 50, 3],
@@ -141,7 +141,7 @@ export default {
     { name: 'Barn jump', from: 22.4, to: 27.6, width: 4.6, surf: 'dirt', edge: 'fence', land: 'snow', ai: 0.25,
       points: [[147, -231, 9.4], [137, -217, 9.6], [134, -204, 9.9, { jump: true }], [134, -189, 8.8], [136, -171, 7.4], [148, -156, 6]] },
     { name: 'Broken pier', from: 65.5, to: 69.7, width: 4.2, surf: 'tarmac', edge: 'fence', land: 'sand', bridge: true, ai: 0.25,
-      points: [[172, -39, 2], [162, -29, 2.2], [158, -16, 2.6, { jump: true, edge: 'drop' }], [158, 0, 2.3, { edge: 'fence' }], [163, 15, 2.1], [175, 30, 2]] },
+      points: [[171, -39, 2], [162, -30, 2.2], [159, -17, 2.6, { jump: true, edge: 'drop' }], [157, 0, 2.3, { edge: 'fence' }], [159, 14, 2.1], [173, 30, 2]] },
   ],
   // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
   camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [72.78, 76.54, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)

@@ -27,6 +27,7 @@ export const SURF = {
   dirt: { grip: 0.8, speed: 0.94 },
   snow: { grip: 0.66, speed: 0.95 },
   sand: { grip: 0.74, speed: 0.88 },
+  deep: { grip: 0.72, speed: 0.87 }, // deep snow: slow, but it holds
   water: { grip: 0.8, speed: 0.78 },
   milk: { grip: 0.4, speed: 0.95 }, // slides like ice
   ice: { grip: 0.34, speed: 1.02 },
@@ -366,7 +367,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   // Line up early for a side road.
   const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null; if (J && (J.from - c.i + T.n) % T.n < 80) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
   // Open ground: each driver takes one of the planned lines, a different one each lap.
-  const W = t < T.n ? T.wayOf[t] : -1; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[(c.id * 5 + Math.max(0, c.lap) + W) % 3][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
+  const W = t < T.n ? T.wayOf[t] : -1, way = (c.id * 5 + Math.max(0, c.lap) + W) % 3; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[way][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
   // Coming off open ground: line up with the way back onto the road.
   const G = c.i < T.n && (T.wild[c.i] || !(J && (J.from - c.i + T.n) % T.n < 110)) ? T.gateIn[c.i] : 0; if (G) off *= G > 50 ? 1 : 0.55;
   // Solid things in the road: aim for whichever side has space.
@@ -384,6 +385,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   const gap = playerProgress - (c.lap * T.n + T.prog(c.i));
   const pace = c.skill * (T.map.pace || 1) * (1 + clamp(gap / (T.n * 0.5), -c.lag, c.chase) + CATCH.rivals * far(gap) - CATCH.wait * far(-gap)), at = T.next(c.i, Math.round(c.speed * 0.3), c.route);
   let want = Math.min(T.speed[at] * pace, Math.max(T.speed[at], T.cap?.[at] || 56)); // in a hurry, but never too fast for a jump
+  const own = way === 2 && at < T.n && T.wayOf[at] === W ? T.ways[W]?.own?.[(at - T.ways[W].from + T.n) % T.n] : 0; if (own) want = Math.min(want, own);
   if (T.wild[c.i] || T.wild[T.next(c.i, 25, c.route)] || T.wild[T.next(c.i, 50, c.route)]) want = Math.min(want * AI.care, AI.open);
   // Level crossing: most drivers stop for the train, a few chance it.
   c.waiting = false;

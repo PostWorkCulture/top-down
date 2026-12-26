@@ -26,11 +26,11 @@ export default {
     [304, -44, 0], // under your own road, and into the dark
     [364, -16, 0],
     [421, 34, 0, { jump: true, gap: 70 }], // off the edge and down on to the plaza
-    [466, 74, 0, { wild: 40 }],
-    [516, 114, 0],
-    [566, 136, 0],
-    [614, 126, 0],
-    [644, 86, 0],
+    [466, 74, 0, { wild: 44 }],
+    [512, 97, 0],
+    [560, 105, 0],
+    [604, 97, 0],
+    [637, 71, 0],
     [650, 34, 0, { wild: false }],
     [650, -30, 0],
     [650, -88, 0, { jump: true, gap: 38 }], // straight up the second straight
@@ -55,8 +55,8 @@ export default {
     [46, 194, 0],
   ],
   ground: [],
-  solids: [ // three plain blocks on the plaza, all well clear of the middle
-    { kind: 'block', x: 500, z: 128, r: 6, w: 10.5, d: 10.5, square: true, h: 11, turn: 0.4 }, { kind: 'block', x: 588, z: 166, r: 6, w: 10.5, d: 10.5, square: true, h: 11, turn: -0.3 }, { kind: 'block', x: 604, z: 104, r: 6, w: 10.5, d: 10.5, square: true, h: 9, turn: 0.2 }, // w, d: r * 1.75, as scenes/ultra.js draws them. square: see press in wild.js
+  solids: [ // one plain block on the plaza: left of it is short and tight, right of it is longer and has the arrows
+    { kind: 'block', x: 577, z: 88.5, r: 7.5, w: 13.1, d: 13.1, square: true, h: 12, turn: 0.3, round: true }, // w, d: r * 1.75, as scenes/ultra.js draws them. square: see press in wild.js
   ],
   routes: [
     { name: 'The needle', from: 9.4, to: 14.3, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'beam', bridge: true, ai: 0.25, points: [[212, -188, 0, { drop: 'both' }], [205, -140, 0], [208, -98, 0, { drop: 'left' }]] },
@@ -66,8 +66,8 @@ export default {
   heights: [[0.66, 0], [1.7, 15], [1.78, 15], [2.7, 2], [4.88, 2], [6.43, 16], [6.88, 16], [8.37, 4], [8.56, 4], [10.03, 12], [10.18, 12], [11.62, 3], [11.85, 3], [13.43, 13], [13.65, 13], [14.81, 0], [15.19, 0], [16.53, 12], [17, 12], [18.04, 0], [23.2, 0], [24.71, 11], [25.17, 11], [25.82, 5], [26.07, 5], [28.38, 22], [29.32, 22], [30.58, 14], [30.7, 14], [32.13, 24], [32.25, 24], [33.34, 16], [33.43, 16], [34.46, 24], [35.25, 24], [35.76, 6], [35.96, 6], [37.17, 0], [37.31, 0], [39.03, 12], [39.15, 12], [40.59, 2], [40.71, 2], [41.92, 9], [42.01, 9], [43.83, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
   bmx: [[2.8, ['double', 'table'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   wide: [[0.78, 2.7, 4.5], [31.3, 33.85, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 2.55, lat: -5 }, { u: 9.0, lat: 4 }, { u: 32.7, lat: 5 }, { u: 38.6, lat: -4 }, { route: 0, at: 0.4 }, { route: 0, at: 0.66 }, { route: 1, at: 0.26 }, { route: 1, at: 0.72 }],
-  boosts: [{ u: 0.55, lat: 5 }, { u: 26.3, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }],
+  pickups: [{ u: 2.55, lat: -5 }, { u: 9.0, lat: 4 }, { u: 20.4, lat: -30 }, { u: 32.7, lat: 5 }, { u: 38.6, lat: -4 }, { route: 0, at: 0.4 }, { route: 0, at: 0.66 }, { route: 1, at: 0.26 }, { route: 1, at: 0.72 }],
+  boosts: [{ u: 0.55, lat: 5 }, { u: 26.3, lat: -5 }, { u: 20, lat: 9 }, { route: 0, at: 0.3, lat: -2.3 }],
   mounds: [], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xe4e4e2, 0xa9acb2], g: 'none', r: 0.5, paint: 0x74767a, strong: 1.9 }, // what the jumps on open ground are made of (see mounds.js). paint: a grey that shows on the white road and on the black one, as the two change places
   smash: [], herds: [], crowds: [], things: [], // nothing beside the road but the steps in the ground, which are worked out from the road itself (scenes/ultra-steps.js)

@@ -46,7 +46,7 @@ export const KIND = { //        r    g    b   alpha size grow life rise drag
 [[6, 1.1, 0.8], [6, 3.4, 0.6], [0.7, 2.6, 6], [1.2, 5, 1.8]].forEach((c, i) => { KIND[`star${i}`] = { c, a: 1, s: 0.75, g: -0.45, l: 1.1, up: 0, drag: 1.6, fall: 4 }; });
 
 // What the wheels throw up, where it is not named after the surface itself
-const KICKS = { enamel: 'drop', foam: 'suds', lawn: 'leaf', vinyl: null, rug: 'fluff', wet: 'drop', paper: null, slime: 'wasabi', frost: 'crushed' };
+const KICKS = { enamel: 'drop', foam: 'suds', lawn: 'leaf', vinyl: null, rug: 'fluff', wet: 'drop', paper: null, slime: 'wasabi', frost: 'crushed', deep: 'snow' };
 
 export class Particles {
   constructor(max, noise) {
@@ -129,7 +129,7 @@ export class Skids {
   }
 }
 
-const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.45], lawn: [[0.02, 0.06, 0.01], 0.35], mud: [[0.03, 0.017, 0.008], 0.6], wasabi: [[0.1, 0.24, 0.03], 0.5], chalk: [[0.03, 0.09, 0.22], 0.3], tarmac: [[0, 0, 0], 0.55], dirt: [[0.05, 0.025, 0.01], 0.5], snow: [[0.36, 0.44, 0.56], 0.55], sand: [[0.36, 0.24, 0.12], 0.4] };
+const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.45], lawn: [[0.02, 0.06, 0.01], 0.35], mud: [[0.03, 0.017, 0.008], 0.6], wasabi: [[0.1, 0.24, 0.03], 0.5], chalk: [[0.03, 0.09, 0.22], 0.3], tarmac: [[0, 0, 0], 0.55], dirt: [[0.05, 0.025, 0.01], 0.5], snow: [[0.36, 0.44, 0.56], 0.55], sand: [[0.36, 0.24, 0.12], 0.4] }; MARK.deep = MARK.snow;
 
 // Decides what each car kicks up this frame.
 export function carEffects(c, fx, skids, dt) {

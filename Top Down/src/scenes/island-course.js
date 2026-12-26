@@ -34,13 +34,17 @@ export const snowman = () => join(S(ball(1.25, 20, 14).scale(1, 0.88, 1), { c: 0
 
 // A frozen pond, following the snow it lies in
 export function pond(T, Q, noise) {
-  const N = 72, R = 12, g = grid(R + 1, N, (r, c) => { const a = (c / N) * TAU, k = (r / R) * spillEdge(Q, a), x = Q.x + Math.cos(a) * k * Q.rx, z = Q.z + Math.sin(a) * k * Q.rz; return [x, T.lay(x, z) + (r === R ? 0.01 : 0.06), z]; }, { closed: true }), rim = new Float32Array((R + 1) * N); for (let i = 0; i < rim.length; i++) rim[i] = Math.floor(i / N) / R; g.setAttribute('aRim', new THREE.BufferAttribute(rim, 1));
+  const C = Math.cos(Q.turn || 0), D = Math.sin(Q.turn || 0), N = Q.rx > 40 ? 120 : 72, R = Q.rx > 40 ? 20 : 12, g = grid(R + 1, N, (r, c) => { const a = (c / N) * TAU, k = (r / R) * spillEdge(Q, a), p = Math.cos(a) * k * Q.rx, q = Math.sin(a) * k * Q.rz, x = Q.x + p * C - q * D, z = Q.z + p * D + q * C; return [x, T.lay(x, z) + (r === R ? 0.01 : 0.06), z]; }, { closed: true }), rim = new Float32Array((R + 1) * N); for (let i = 0; i < rim.length; i++) rim[i] = Math.floor(i / N) / R; g.setAttribute('aRim', new THREE.BufferAttribute(rim, 1));
+  const mesh = new THREE.Mesh(g, iceMaterial(noise)); mesh.receiveShadow = true; mesh.renderOrder = 1; return mesh;
+}
+// Clear blue ice with white cracks, frosted over towards its edge (aRim: 0 in the middle, 1 at the edge)
+export function iceMaterial(noise) {
   const m = new THREE.MeshStandardMaterial({ color: 0x9fd0ea, roughness: 0.1, envMapIntensity: 1.5, transparent: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
   m.onBeforeCompile = (s) => { s.uniforms.uNoise = { value: noise }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRim; varying float vRim; varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = aRim; vP = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying float vRim; varying vec3 vP;').replace('#include <color_fragment>', `#include <color_fragment>
       vec4 a = texture2D(uNoise, vP.xz * .03), b = texture2D(uNoise, vP.xz * .11); float crack = smoothstep(.05, .0, abs(a.b - .3)) + smoothstep(.04, 0., abs(b.b - .22)) * .6, frost = smoothstep(.62, .98, vRim + (b.r - .5) * .5);
       diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(.45,.66,.82), vec3(1.), a.r), vec3(.95,.98,1.), clamp(crack * .75 + frost, 0., 1.)); diffuseColor.a = mix(.86, 0., smoothstep(.93, 1., vRim));`); };
-  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1; return mesh;
+  return m;
 }
 
 /* ---------- Beach ---------- */

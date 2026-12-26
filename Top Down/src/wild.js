@@ -11,9 +11,10 @@
 //   solids: [{ kind, x, z, r, h }, or { kind, x, z, w, d, turn, h }]   things that stop a car.
 //                                                 wall: true sends cars on along the course, not round its nearest end.
 //                                                 kick: speed a bumper throws you away with
+//                                                 round: true stands to one side of the middle, and one computer driver in three goes the other side of it
 // The road ends wherever it runs into a dish or a field, and between points marked { wild: true }.
 import { CLOTH } from './track.js';
-import { moundsOf, moundAt } from './bmx.js';
+import { moundsOf, moundAt, FLAT, FALL } from './bmx.js';
 
 // A sofa or a sleeping dog stops you but does not blow you up
 const SOFT = new Set(['pillow', 'back', 'arm', 'bolster', 'skirt', 'slipper', 'dog', 'lettuce', 'hat', 'bag']);
@@ -88,34 +89,43 @@ export function aprons(T) {
 // Works out three good lines through each open stretch for the computer drivers.
 export function planWays(T) {
   T.gateIn = new Uint8Array(T.n); for (let i = 0; i < T.n; i++) if (T.wild[i] && !T.wild[(i + 1) % T.n]) for (let k = -14; k < 60; k++) T.gateIn[(i - k + T.n) % T.n] = k + 15; // how close the end of the open ground is
-  const { n } = T, S = 3, W = 1.5, B = 24; T.ways = []; T.wayOf = new Int16Array(n).fill(-1);
+  const { n, mounds } = T, S = 3, W = 1.5, B = 24; T.ways = []; T.wayOf = new Int16Array(n).fill(-1);
   for (let from = 0; from < n; from++) {
     if (!T.wild[from] || T.wild[(from - 1 + n) % n]) continue;
     let len = 0; while (T.wild[(from + len) % n]) len++;
+    // What there is to go round: where along the way it is, how far to one side, and how much room it needs
+    const about = T.solids.filter((S) => S.round).flatMap((S) => { let k0 = -1, d = 1e9; for (let k = 0; k < len; k++) { const q = Math.hypot(T.x[(from + k) % n] - S.x, T.z[(from + k) % n] - S.z); if (q < d) { d = q; k0 = k; } } if (d > 60) return []; const i = (from + k0) % n; return [{ k0, lat: (S.x - T.x[i]) * T.nx[i] + (S.z - T.z[i]) * T.nz[i], room: (S.r || 6) + 9 }]; }), wrong = (r, l) => about.some((A) => Math.abs(Math.min(len - 1, r * S) - A.k0) * T.step < A.room && (l - A.lat) * Math.sign(A.lat) < 0);
     const rows = Math.max(2, Math.floor((len - 1) / S) + 1), at = (r) => (from + Math.min(len - 1, r * S)) % n, base = [], lat = [], id = T.ways.length;
     for (let r = 0; r < rows; r++) for (let b = -B; b <= B; b++) {
       const i = at(r), l = b * W, x = T.x[i] + T.nx[i] * l, z = T.z[i] + T.nz[i] * l; let c = l * l * 0.0015;
       if (Math.abs(l) > T.limit[i] - 2 || [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, q]) => T.lay(x + a, z + q) === -Infinity)) c = 1e6;
       else for (const O of T.hold[i] || []) { const p = press(O, x, z, 6.5 + (O.pad || 0)); if (p) c += p[2] > 3.4 ? 1e5 : p[2] * 0.7; }
+      if (about.length) for (const Q of mounds) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.s, off = Math.abs(dz * Q.c - dx * Q.s); if (d > -12 && d < Q.M.len && off > 4 && off < FLAT + FALL + 2) c += 3; }
       base.push(c + (r === 0 ? (l / 4) ** 2 : r === rows - 1 ? (l / 3) ** 2 : 0));
     }
     for (let way = 0; way < 3; way++) {
       const N = 2 * B + 1, cost = new Float64Array(rows * N).fill(1e12), back = new Int8Array(rows * N);
       for (let r = 0; r < rows; r++) for (let b = 0; b < N; b++) {
-        let c = base[r * N + b]; for (const q of lat) c += 1.6 * Math.exp(-((((b - B) * W - q[Math.min(len - 1, r * S)]) / 7) ** 2));
+        let c = base[r * N + b]; if (way === 2 && wrong(r, (b - B) * W)) c += 1e5; for (const q of lat) c += 1.6 * Math.exp(-((((b - B) * W - q[Math.min(len - 1, r * S)]) / 7) ** 2));
         if (!r) { cost[b] = c; continue; }
         for (let d = -2; d <= 2; d++) { const p = b + d; if (p < 0 || p >= N) continue; const v = cost[(r - 1) * N + p] + c + d * d * 0.8; if (v < cost[r * N + b]) { cost[r * N + b] = v; back[r * N + b] = d; } }
       }
       let b = 0; for (let k = 0; k < N; k++) if (cost[(rows - 1) * N + k] < cost[(rows - 1) * N + b]) b = k;
       const row = new Array(rows); for (let r = rows - 1; r >= 0; r--) { row[r] = (b - B) * W; b += back[r * N + b]; }
+      if (way === 2 && about.length) for (let go = 0; go < 1200; go++) for (let r = 3; r < rows - 5; r++) { // round the far side: pulled tight like a string, so it is the shortest way and one easy curve
+        const i = at(r), pt = (q) => { const j = at(q); return [T.x[j] + T.nx[j] * row[q], T.z[j] + T.nz[j] * row[q]]; }, a = pt(r - 1), c = pt(r + 1); let l = ((a[0] + c[0]) / 2 - T.x[i]) * T.nx[i] + ((a[1] + c[1]) / 2 - T.z[i]) * T.nz[i];
+        for (const O of T.hold[i] || []) { const p = press(O, T.x[i] + T.nx[i] * l, T.z[i] + T.nz[i] * l, 6.5 + (O.pad || 0)); if (p) { const o = p[0] * T.nx[i] + p[1] * T.nz[i]; l += Math.sign(O.round ? Math.sign(about[0].lat) : o || 1) * p[2]; } } row[r] = l;
+      }
       const raw = Array.from({ length: len }, (_, k) => { const f = Math.min(rows - 1.001, k / S), r = Math.floor(f); return row[r] + (row[r + 1] - row[r]) * (f - r); });
       lat.push(raw.map((_, k) => { let s = 0, w = 0; for (let q = -7; q <= 7; q++) { const j = Math.max(0, Math.min(len - 1, k + q)), g = Math.exp(-3 * (q / 7) ** 2); s += raw[j] * g; w += g; } return s / w; }));
     }
     for (let k = 0; k < len; k++) T.wayOf[(from + k) % n] = id;
     T.ways.push({ from, len, lat });
-    // Slow enough for the tightest of the three
-    for (const q of lat) { const p = (k) => { k = Math.max(0, Math.min(len - 1, k)); const i = (from + k) % n; return [T.x[i] + T.nx[i] * q[k], T.z[i] + T.nz[i] * q[k]]; };
-      for (let k = 6; k < len - 6; k++) { const a = p(k - 6), b = p(k), c = p(k + 6); let dh = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]); dh = Math.abs(Math.atan2(Math.sin(dh), Math.cos(dh))); const i = (from + k) % n; T.speed[i] = Math.min(T.speed[i], Math.sqrt(52 / Math.max(1e-3, dh / Math.max(1, Math.hypot(c[0] - a[0], c[1] - a[1]) / 2)))); } }
+    // Slow enough for the tightest of the three. Where one goes round the far side of something it has speeds of its own, so it does not slow the others
+    const Y = T.ways.at(-1); if (about.length) Y.own = new Float64Array(len).fill(99);
+    for (const [w, q] of lat.entries()) { const p = (k) => { k = Math.max(0, Math.min(len - 1, k)); const i = (from + k) % n; return [T.x[i] + T.nx[i] * q[k], T.z[i] + T.nz[i] * q[k]]; };
+      for (let k = 6; k < len - 6; k++) { const a = p(k - 6), b = p(k), c = p(k + 6); let dh = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]); dh = Math.abs(Math.atan2(Math.sin(dh), Math.cos(dh))); const i = (from + k) % n, v = Math.sqrt(52 / Math.max(1e-3, dh / Math.max(1, Math.hypot(c[0] - a[0], c[1] - a[1]) / 2))); if (Y.own && w === 2) Y.own[k] = v; else T.speed[i] = Math.min(T.speed[i], v); } }
+    if (Y.own) for (let k = len - 2; k >= 0; k--) Y.own[k] = Math.min(Y.own[k], Math.sqrt(Y.own[k + 1] ** 2 + 48 * T.step));
   }
   if (T.ways.length) for (let i = 2 * n - 1; i >= 0; i--) T.speed[i % n] = Math.min(T.speed[i % n], Math.sqrt(T.speed[(i + 1) % n] ** 2 + 48 * T.step));
 }

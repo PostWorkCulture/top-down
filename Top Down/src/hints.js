@@ -1,5 +1,5 @@
-// Faint arrows on the ground across the stretches with no road, showing one good way through. They appear just ahead
-// of you and are gone behind you. Only for gentler races: see hinted().
+// Faint arrows on the ground across the stretches with no road, showing one good way through: the safe one, not always the quickest. They appear just ahead
+// of you and are gone behind you, and only on the first lap: after that you find your own way. Miss the way and they come back once. Only for gentler races: see hinted().
 // In a map file, arrows: 'dark' is for pale ground such as snow, and arrows: { darkAbove: y } where only the higher ground is pale.
 // One mesh and one draw call for the whole track, and nothing at all is drawn away from open ground.
 import * as THREE from 'three';
@@ -48,9 +48,12 @@ export function paintTrail(T, noise) {
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1.2; mesh.frustumCulled = false; return mesh;
 }
 
+// On open ground, or just past the end of it
+const lost = (T, i) => { for (let k = 0; k < 40; k += 4) if (T.wild[(i - k + T.n) % T.n]) return true; return false; };
+
 export class Hints {
   constructor(T, uTime) {
-    this.T = T; this.on = 0; const list = trail(T), S = 4, pos = [], uv = [], at = [], look = [], idx = [], A = T.map.arrows, tubs = (T.map.ground || []).filter((G) => G.tide); // S: each arrow is a small grid, so it follows bumps in the ground
+    this.T = T; this.on = 0; this.until = 0; const list = trail(T), S = 4, pos = [], uv = [], at = [], look = [], idx = [], A = T.map.arrows, tubs = (T.map.ground || []).filter((G) => G.tide); // S: each arrow is a small grid, so it follows bumps in the ground
     for (const q of list) {
       const first = pos.length / 3, dark = A === 'dark' || T.lay(q.x, q.z) > (A?.darkAbove ?? 1e9) ? 1 : 0, wet = tubs.some(({ box: b }) => q.x > b[0] && q.z > b[1] && q.x < b[2] && q.z < b[3]) ? 1 : 0;
       for (let a = 0; a <= S; a++) for (let b = 0; b <= S; b++) {
@@ -80,7 +83,8 @@ export class Hints {
 
   // Shown while you are racing on the main course with open ground close ahead.
   update(c, racing, dt) {
-    const { T } = this, near = racing && !c.finished && c.i < T.n && T.ways.some((Y) => { const d = (Y.from - c.i + T.n) % T.n; return d * T.step < FAR || (c.i - Y.from + T.n) % T.n < Y.len; });
+    if (c.lap < 0) this.until = 0; if (c.boom > 0 && c.i < this.T.n && lost(this.T, c.i)) this.until = Math.max(this.until, c.lap + 1);
+    const { T } = this, near = racing && c.lap <= this.until && !c.finished && c.i < T.n && T.ways.some((Y) => { const d = (Y.from - c.i + T.n) % T.n; return d * T.step < FAR || (c.i - Y.from + T.n) % T.n < Y.len; });
     this.on += ((near ? 1 : 0) - this.on) * Math.min(1, dt * 5); this.u.uOn.value = this.on; if (c.i < T.n) this.u.uMe.value = c.i; this.u.uSea.value = T.sea.y; this.mesh.visible = this.on > 0.02;
   }
 }

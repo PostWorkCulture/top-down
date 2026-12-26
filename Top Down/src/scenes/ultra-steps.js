@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const RISE = 4.2, LEVELS = [10, 27, 50, 80, 118]; // how high each step is, and how far past the edge of the road it starts
-const G = 10, OPEN = 48; // how fine the grid is, and how far the open plaza reaches each side of its middle
+const G = 10, OPEN = 58; // how fine the grid is, and how far the open plaza reaches each side of its middle
 
 // How far every place on a grid is from the nearest edge of any road, softened so that no contour has a corner
 function field(T) {
