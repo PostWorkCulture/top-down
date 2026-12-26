@@ -11,7 +11,7 @@ const LEARN = 3; // races before the key hints stop showing
 export class Hud {
   constructor(T, cars) {
     this.buildMap(T, cars); this.cache = {}; this.v = new THREE.Vector3(); this.runs = parseInt(localStorage.getItem('drift-runs'), 10) || 0;
-    this.hunted = false;
+    this.hunted = false; const size = () => { this.w = innerWidth; this.h = innerHeight; }; size(); addEventListener('resize', size); // asked for every frame, the size of the window makes the browser lay the page out again each time
   }
   set(id, v) { if (this.cache[id] !== v) { this.cache[id] = v; $(id).textContent = v; } }
 
@@ -58,8 +58,8 @@ export class Hud {
   rig(p, camera, dt) {
     const { v } = this, B = document.body;
     if (camera) {
-      const d = v.set(p.x, p.y, p.z).distanceTo(camera.position), unit = innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360) * d); v.set(p.x, p.y + 0.8, p.z).project(camera);
-      $('rig').style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) scale(${Math.max(0.62, (unit * 9.6) / 120).toFixed(3)})`;
+      const d = v.set(p.x, p.y, p.z).distanceTo(camera.position), unit = this.h / (2 * Math.tan((camera.fov * Math.PI) / 360) * d); v.set(p.x, p.y + 0.8, p.z).project(camera);
+      $('rig').style.transform = `translate(${((v.x + 1) / 2 * this.w).toFixed(1)}px, ${((1 - v.y) / 2 * this.h).toFixed(1)}px) scale(${Math.max(0.62, (unit * 9.6) / 120).toFixed(3)})`;
     }
     this.quiet = p.item || this.hunted ? 0 : (this.quiet || 0) + dt;
     const cls = `${this.quiet > 0.6 ? 'quiet' : ''} ${this.hunted ? 'hunted' : ''}`;
@@ -70,7 +70,7 @@ export class Hud {
   // Your friend's car wears a name tag, so you never lose it among the others
   tag(c, camera) {
     const { v } = this, up = !(c.boom > 0) && v.set(c.x, c.y + 3.4 * c.size, c.z).project(camera).z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; $('tag').style.opacity = up ? 1 : 0;
-    if (up) $('tag').style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+    if (up) $('tag').style.transform = `translate(${((v.x + 1) / 2 * this.w).toFixed(1)}px, ${((1 - v.y) / 2 * this.h).toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   // A few words at the foot of the screen, in answer to a key

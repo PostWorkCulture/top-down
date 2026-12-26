@@ -12,6 +12,18 @@ const REACH = 52; // how far the thumb moves for full lock, in pixels
 // you can still start a drift on any setting.
 export const bend = (x, sensitivity) => Math.sign(x) * Math.abs(x) ** (100 / sensitivity);
 
+// Which pedals a thumb is on. pads: { name, x, y, r } of each round button showing. was: what this thumb held until now.
+// The nearest button counts, a little beyond its edge too, and a thumb that slides off everything keeps what it had, so
+// it never has to be looked at. Rolling up onto Use keeps the pedal it came from held down.
+export function under(pads, x, y, was = []) {
+  let name = null, least = 22; for (const p of pads) { const d = Math.hypot(x - p.x, y - p.y) - p.r; if (d < least) { least = d; name = p.name; } }
+  if (!name) return was; if (name !== 'use') return [name];
+  const pedal = was.find((n) => n !== 'use'); return pedal ? [pedal, 'use'] : ['use'];
+}
+// Where the middle of the stick goes when the thumb is at `to`, along one line: it is dragged along once the thumb is
+// further than `far`, so turning back the other way always answers at once.
+export const drag = (from, to, far) => (to - from > far ? to - far : from - to > far ? to + far : from);
+
 export class Controls {
   constructor({ touch, press, wake }) {
     this.keys = new Set(); this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
@@ -40,8 +52,8 @@ export class Controls {
     });
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== S.id) return;
-      let dx = e.clientX - S.x0, dy = e.clientY - S.y0; const l = Math.hypot(dx, dy);
-      const far = REACH * S.k; if (l > far) { dx *= far / l; dy *= far / l; }
+      const far = REACH * S.k; S.x0 = drag(S.x0, e.clientX, far); S.y0 = drag(S.y0, e.clientY, far); base.style.left = `${S.x0}px`; base.style.top = `${S.y0}px`;
+      let dx = e.clientX - S.x0, dy = e.clientY - S.y0; const l = Math.hypot(dx, dy); if (l > far) { dx *= far / l; dy *= far / l; }
       const x = Math.max(-1, Math.min(1, (e.clientX - S.x0) / far)), dead = 0.12;
       S.x = Math.abs(x) < dead ? 0 : (Math.sign(x) * (Math.abs(x) - dead)) / (1 - dead);
       knob.style.transform = `translate(${dx / S.k}px, ${dy / S.k}px)`;
@@ -51,9 +63,13 @@ export class Controls {
     this.dropStick = () => { S.id = null; S.x = 0; knob.style.transform = ''; base.classList.remove('on'); base.style.left = base.style.top = ''; };
 
     this.pads = [['pedal-go', 'go'], ['pedal-brake', 'brake'], ['pad-use', 'use']].filter(([id]) => $(id));
+    const light = () => { const on = [...this.held.values()].flat(); for (const [id, name] of this.pads) $(id).classList.toggle('on', on.includes(name)); };
+    const round = () => this.pads.map(([id, name]) => { const r = $(id).getBoundingClientRect(); return { name, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }).filter((p) => p.r > 12); // Use shrinks away while there is nothing to use
     for (const [id, name] of this.pads) {
-      const el = $(id), off = (e) => { this.held.delete(e.pointerId); el.classList.toggle('on', [...this.held.values()].includes(name)); };
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); wake(); el.setPointerCapture?.(e.pointerId); this.held.set(e.pointerId, name); this.taps.add(name); el.classList.add('on'); });
+      const el = $(id), off = (e) => { if (this.held.delete(e.pointerId)) light(); }; let pads = [];
+      const at = (e, was) => { const now = under(pads, e.clientX, e.clientY, was); for (const n of now) if (!was?.includes(n)) this.taps.add(n); this.held.set(e.pointerId, now); light(); };
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); wake(); el.setPointerCapture?.(e.pointerId); el.classList.remove('on'); pads = round(); at(e); if (!this.held.get(e.pointerId).length) { this.held.set(e.pointerId, [name]); this.taps.add(name); light(); } });
+      el.addEventListener('pointermove', (e) => { const was = this.held.get(e.pointerId); if (!was) return; if (e.timeStamp - (this.sized || 0) > 250) { this.sized = e.timeStamp; pads = round(); } at(e, was); }); // a thumb can slide from one to the next without lifting
       el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
     }
   }
@@ -62,7 +78,7 @@ export class Controls {
     if (!stickOnly) { this.held.clear(); for (const [id] of this.pads) $(id).classList.remove('on'); }
   }
   read() {
-    const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].includes(n); this.taps = new Set();
+    const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = gp && Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0, b = (i) => gp?.buttons[i]?.value || 0;
     const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5;
     return {

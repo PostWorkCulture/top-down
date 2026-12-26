@@ -2,7 +2,7 @@
 // gets all of its own pixels, Ultra draws as much bigger as still arrives on time and no smaller than the screen, and
 // everything settles.
 import assert from 'node:assert/strict';
-import { Detail, TIERS, FIXED, MOST, bigger } from '../src/detail.js';
+import { Detail, TIERS, PHONE, DOTS, FIXED, MOST, bigger } from '../src/detail.js';
 
 const HD = 1920 * 1080, K4 = 3840 * 2160, EFFECT = [1, 0.95, 0.8, 0.7, 0.6], FILL = [1, 1, 0.7, 0.55, 0.45];
 // A machine: `base` milliseconds a frame however small, `mp` more for each million pixels, on a screen of `hz`.
@@ -42,7 +42,7 @@ for (const m of [{ own: HD, hz: 131, base: 3, mp: 1.9 }, { own: HD, hz: 144, bas
 // A 4K screen gets all of its pixels (there used to be a limit of 3.6 million), and Ultra does not enlarge it by a sliver. No Ultra on a phone.
 { const m = { own: K4, hz: 60, base: 2, mp: 0.5 }, d = start(m), r = run(d, m, 30); assert.equal(d.pixels, K4); assert.equal(d.tier, 0); assert.equal(r.changes.length, 0); assert.ok(d.effects.fine);
   assert.equal(bigger(K4), K4); assert.equal(bigger(HD), 4 * HD); assert.equal(bigger(2560 * 1440), MOST); assert.equal(make(m, { mode: 'ultra' }).pixels, K4); assert.equal(make(m, { mode: 'high' }).pixels, K4);
-  const phone = make({ own: 1e6, hz: 60, touch: true }, { mode: 'ultra' }); assert.equal(phone.mode, 'high'); assert.equal(phone.pixels, 1e6); }
+  const phone = make({ own: 1e6, hz: 60, touch: true }, { mode: 'ultra' }); assert.equal(phone.mode, 'high'); assert.ok(phone.pixels <= 1e6); }
 
 // A middling laptop: a little too slow at full size. Pixels ease down and every effect stays.
 { const m = { own: HD, hz: 60, base: 6, mp: 5.4 }, d = make(m), r = run(d, m, 240);
@@ -69,9 +69,26 @@ for (const m of [{ own: HD, hz: 131, base: 3, mp: 1.9 }, { own: HD, hz: 144, bas
 // A slow screen is not a slow machine: at 50 a second, seen while loading, nothing is given up.
 { const m = { own: HD, hz: 50, base: 2, mp: 6 }, d = make(m), r = run(d, m, 30); assert.equal(d.tier, 0); assert.equal(d.pixels, HD); assert.equal(r.changes.length, 0); }
 
-// Phones keep to their budgets, and step down a tier at a time as before.
-{ const own = 390 * 844 * 1.75 ** 2, m = { own, hz: 60, base: 5, mp: 6, touch: true }, d = start(m), r = run(d, m, 30); assert.equal(d.tier, 0); assert.equal(d.pixels, own); assert.equal(r.changes.length, 0);
-  const slow = { own: 3.2e6, hz: 60, base: 9, mp: 7, touch: true }, e = start(slow); run(e, slow, 60); assert.ok(e.tier >= 2); assert.ok(e.pixels <= TIERS[e.tier].budget); assert.ok(e.fps > 56, `${e.fps} fps`); }
+// Phones. A strong one draws everything, as sharp as its screen shows. One that is not quite up to it draws a little smaller, with every
+// effect, before any goes. A weak one holds 60, and never goes below what its ladder allows.
+{ const points = 390 * 844, own = points * DOTS ** 2, phone = (m, o) => { const d = new Detail({ touch: true, ...o }); d.known = m.hz; return d.screen(own, points); }, off = (m, o) => { const d = phone(m, o); d.bench(() => cost(m, d), 20); return d; };
+  { const m = { hz: 60, base: 3, mp: 2.5 }, d = off(m), r = run(d, m, 30); assert.equal(d.tier, 0); assert.equal(d.pixels, own); assert.equal(r.changes.length, 0); assert.equal(d.every, 1); assert.equal(d.holding, '0 1.000 1'); }
+  { const m = { hz: 60, base: 5, mp: 6 }, d = off(m), r = run(d, m, 60); assert.equal(d.tier, 0); assert.ok(d.pixels < own && d.pixels >= d.low() - 1); assert.ok(r.end > 57, `${r.end} fps`); }
+  { const m = { hz: 60, base: 10, mp: 9 }, d = off(m), r = run(d, m, 90); assert.ok(d.tier >= 2); assert.ok(d.pixels >= d.low() - 1 && d.pixels <= d.high() + 1); assert.ok(r.end > 55, `${r.end} fps`);
+    const e = phone(m, { kept: d.holding || '3 0.300 1' }); assert.ok(e.resumed); assert.equal(e.tier, d.holding ? d.tier : 3, 'the next race should start where this one ended'); assert.deepEqual(e.bench(() => assert.fail('it need not be timed'), 20), []); }
+  // One that was timed while it was still waking up is at the best picture within seconds, and one that cannot hold it comes straight back.
+  { const m = { hz: 60, base: 4, mp: 3 }, d = phone(m); d.bench(() => cost(m, d) * 4, 20); assert.ok(d.tier > 0); run(d, m, 8); assert.equal(d.tier, 0); assert.equal(d.pixels, own);
+    const w = { hz: 60, base: 9, mp: 12 }, e = phone(w); e.bench(() => cost(w, e) * 4, 20); const r = run(e, w, 60); assert.ok(r.end > 55, `${r.end} fps`); assert.ok(r.after(30) <= 4, 'still finding its level after half a minute'); }
+  // It gets hot, and slows down: smaller first, and back again once it has cooled.
+  { const m = { hz: 60, base: 4, mp: 4.2 }, d = off(m), r = run(d, m, 150, { load: (s) => (s > 20 && s < 60 ? 1.35 : 1) }); assert.ok(Math.min(...r.pixels.slice(60, 116)) < r.pixels[30] * 0.95); assert.equal(d.tier, 0); assert.ok(r.end > 57); }
+  // A fast screen: every beat for a phone that manages a good picture in one, and an even 60 for one that does not.
+  { const m = { hz: 120, base: 2, mp: 1.6 }, d = off(m), r = run(d, m, 40); assert.equal(d.every, 1); assert.ok(d.tier <= 1); assert.ok(r.end > 114, `${r.end} fps`); }
+  { const m = { hz: 120, base: 9, mp: 3.5 }, d = off(m); assert.equal(d.every, 2); assert.equal(d.tier, 0); const beat = { ...m, hz: 60 }, r = run(d, beat, 40); assert.equal(Math.round(d.rate), 60); assert.ok(r.end > 57); assert.ok(d.tier <= 1); }
+  { const m = { hz: 120, base: 3.5, mp: 1.5 }, d = off(m); d.every = 1; d.tier = 1; d.pixels = d.low(1); run(d, m, 4, { load: () => 2 }); assert.equal(d.every, 2, 'too slow for every beat'); assert.equal(d.tier, 0); }
+  { const m = { hz: 90, base: 5, mp: 5 }, d = off(m); run(d, m, 60); assert.equal(d.every, 1, '45 a second would be too few'); }
+  for (const kept of ['9 1 1', '0 7 1', 'x', '1 0.5 3', 1.4]) assert.ok(!new Detail({ touch: true, kept }).resumed, 'nonsense is not followed');
+  { const pad = new Detail({ touch: true, mode: 'high' }).screen(1180 * 820 * 4, 1180 * 820); assert.ok(pad.pixels <= 3.6e6); }
+  PHONE.forEach((p, i) => { assert.ok(p.low < p.high); if (i) assert.ok(p.high < PHONE[i - 1].high && p.low < PHONE[i - 1].low && p.high > PHONE[i - 1].low, 'each step meets the next'); }); }
 
 // The settings that hold still do.
 { const m = { own: HD, hz: 60, base: 30, mp: 30 };

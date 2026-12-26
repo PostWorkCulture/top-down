@@ -1,3 +1,4 @@
+import { shelf } from './kept.js';
 import * as THREE from 'three';
 import { fbm, smooth, lerp, makeSlopeTexture } from './noise.js';
 import { sampleOf } from './track.js';
@@ -19,6 +20,7 @@ const PAINT = { grass: [[0.045, 0.08, 0.008], [0.12, 0.16, 0.015], [0.075, 0.13,
   sand: [[0.62, 0.43, 0.215], [0.7, 0.51, 0.28]], snow: [[0.56, 0.65, 0.8], [0.8, 0.83, 0.88]], moss: [0.12, 0.14, 0.01], water: [[0.3, 0.78, 0.62], [0.075, 0.52, 0.47], [0.025, 0.36, 0.4]] };
 const rgb = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
 const along = (P, x, z) => { let best = 1e9; for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return best; };
+const GRIDS = ['h', 'road', 'snow', 'sand', 'dirt', 'rock', 'red'];
 export class Terrain {
   constructor(T, map, cell = 2.5) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -28,11 +30,9 @@ export class Terrain {
     this.x0 = x0 - pad; this.z0 = z0 - pad;
     this.nx = Math.ceil((x1 - x0 + pad * 2) / cell) + 1;
     this.nz = Math.ceil((z1 - z0 + pad * 2) / cell) + 1;
-    const N = this.nx * this.nz;
-    this.h = new Float32Array(N); this.road = new Float32Array(N).fill(99);
-    this.snow = new Float32Array(N); this.sand = new Float32Array(N);
-    this.dirt = new Float32Array(N); this.rock = new Float32Array(N); this.red = new Float32Array(N);
-    this.build();
+    const N = this.nx * this.nz, was = shelf.ground, all = was?.length === N * GRIDS.length ? was : new Float32Array(N * GRIDS.length); // all of it in one piece, so it can be kept for the next visit
+    GRIDS.forEach((k, i) => { this[k] = all.subarray(i * N, (i + 1) * N); }); shelf.ground = null; if (all === was) return;
+    this.road.fill(99); this.build(); shelf.made = all;
   }
 
   build() {
@@ -43,6 +43,11 @@ export class Terrain {
       if (!hash.has(key)) hash.set(key, []);
       hash.get(key).push(i);
     }
+    // Everywhere in one square of the ground looks at the same bits of road, so each square's list is made once. This is
+    // the busiest loop of getting a track ready: plain sums on plain numbers here save a phone a second or two.
+    const RX = Float64Array.from(T.x), RZ = Float64Array.from(T.z), RY = Float64Array.from(T.y), IN = Float64Array.from({ length: T.total }, (_, i) => T.inset[i]), LOW = Float64Array.from({ length: T.total }, (_, i) => T.y[i] - (T.lift[i] || 0));
+    const KIND = Uint8Array.from({ length: T.total }, (_, i) => (T.wild[i] ? 1 : 0) + (T.gap[i] ? 2 : 0) + (T.bridge[i] ? 4 : 0) + (T.land[i] === 'snow' ? 8 : 0) + (T.land[i] === 'sand' ? 16 : 0)); let slim = 0; for (const v of IN) slim = Math.max(slim, -v); const FAR2 = (99 + slim) ** 2;
+    const lists = new Map(), round = (cx, cz) => { const key = cx * 1000 + cz; let l = lists.get(key); if (!l) { const all = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const q = hash.get((cx + a) * 1000 + cz + b); if (q) all.push(...q); } lists.set(key, (l = Int32Array.from(all))); } return l; };
     const fields = T.fields.map((F) => { const xs = F.path.map((p) => p[0]), zs = F.path.map((p) => p[1]), m = F.r + 42; return { F, a: Math.min(...xs) - m, b: Math.max(...xs) + m, c: Math.min(...zs) - m, d: Math.max(...zs) + m }; });
     const Q = map.train, ri = Q ? sampleOf(T, Q.u) : 0, { inland, rise = 16, under = -3.8, rivers = [] } = this.land, far = inland ? this.farOut() : null;
     for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
@@ -51,23 +56,21 @@ export class Terrain {
       let dg = 99, ig = -1, db = 99, ib = -1, dj = 99, ij = -1, low = Infinity, lowD = 99, lowI = -1, dr = 99;
       let off0 = 99, layY = 0, open = null; for (const { F, a, b, c, d } of fields) if (x > a && x < b && z > c && z < d) { const [q, y] = fieldAt(F, x, z); if (q - F.r < off0) { off0 = q - F.r; layY = y + T.moundAt(x, z); open = F; } } // off0: how far outside open country, negative inside
       let ws = 0, wh = 0, wSnow = 0, wSand = 0;
-      for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
-        const list = hash.get((cx + a) * 1000 + cz + b);
-        if (!list) continue;
-        for (const i of list) {
-          const d = Math.hypot(T.x[i] - x, T.z[i] - z) + T.inset[i]; // side roads are narrower
-          if (!T.wild[i] && d < dr) dr = d;
-          if (T.gap[i]) { if (d < dj) { dj = d; ij = i; } continue; }
-          if (T.bridge[i]) { if (d < db) { db = d; ib = i; } continue; }
-          if (d < dg) { dg = d; ig = i; }
-          if (d < 12 && T.y[i] < low - 4) { low = T.y[i]; lowD = d; lowI = i; }
-          else if (lowI >= 0 && d < lowD && Math.abs(T.y[i] - T.y[lowI]) < 4) { lowD = d; lowI = i; low = T.y[i]; }
-          if (d < 85) {
-            const w = 1 / (d * d + 30) ** 1.5;
-            ws += w; wh += w * (T.y[i] - (T.lift[i] || 0)); // the country stays down where the road climbs, so you can see how high it is
-            if (T.land[i] === 'snow') wSnow += w;
-            if (T.land[i] === 'sand') wSand += w;
-          }
+      const near = round(cx, cz);
+      for (let p = 0; p < near.length; p++) {
+        const i = near[p], dx = RX[i] - x, dz = RZ[i] - z, d2 = dx * dx + dz * dz; if (d2 > FAR2) continue;
+        const d = Math.sqrt(d2) + IN[i], kind = KIND[i]; // side roads are narrower
+        if (!(kind & 1) && d < dr) dr = d;
+        if (kind & 2) { if (d < dj) { dj = d; ij = i; } continue; }
+        if (kind & 4) { if (d < db) { db = d; ib = i; } continue; }
+        if (d < dg) { dg = d; ig = i; }
+        if (d < 12 && RY[i] < low - 4) { low = RY[i]; lowD = d; lowI = i; }
+        else if (lowI >= 0 && d < lowD && Math.abs(RY[i] - RY[lowI]) < 4) { lowD = d; lowI = i; low = RY[i]; }
+        if (d < 85) {
+          const q = d * d + 30, w = 1 / (q * Math.sqrt(q));
+          ws += w; wh += w * LOW[i]; // the country stays down where the road climbs, so you can see how high it is
+          if (kind & 8) wSnow += w;
+          if (kind & 16) wSand += w;
         }
       }
       if (lowI >= 0 && lowI !== ig && T.y[lowI] < T.y[ig] - 4) { dg = lowD; ig = lowI; }

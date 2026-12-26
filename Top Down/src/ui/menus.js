@@ -72,7 +72,7 @@ export class Menus {
   sweep(at, instant = false) {
     const w = innerWidth, h = innerHeight, R = 1.25 * Math.max(w, h), tall = w < h * 0.9, el = $('sweep'); this.at = at;
     const edge = Math.max(w * 0.5, Math.min(w * 0.6, 640));
-    const far = Math.max(w * 0.6, Math.min(w * 0.92, parseFloat(getComputedStyle(document.documentElement).fontSize) * 47));
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), far = Math.max(w * 0.6, Math.min(w * 0.92, rem * 47), w * 0.05 + rem * 33 + R - Math.sqrt(R * R - (h * 1.05) ** 2)); // the edge leans in towards the top, and must miss the settings there too
     const [x, y] = { full: [w * 0.5, h * 0.5], side: tall ? [w * 0.12, h * (this.screen === 'title' ? 0.28 : 0.4) + R] : [edge - R, h * 1.05], wide: tall ? [w * 0.12, h * 0.1 + R] : [far - R, h * 1.05], left: tall ? [w * 0.12, h + R + 90] : [-R - 90, h * 1.05], right: tall ? [w * 0.6, -R - 90] : [w + R + 90, h * 0.35] }[at];
     if (instant) el.style.transition = 'none';
     el.style.setProperty('--sx', `${x}px`); el.style.setProperty('--sy', `${y}px`); el.style.setProperty('--sr', `${R}px`);

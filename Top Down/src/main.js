@@ -2,15 +2,16 @@ import '@fontsource/barlow-condensed/700-italic.css';
 import './style.css';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Room } from './room.js';
 import { MAPS, inOrder, listed } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
-import { makeNoiseTexture } from './noise.js';
-import { Fleet, STYLES, portraits, chunks } from './car.js';
+import { makeNoiseTexture, noiseData } from './noise.js';
+import { Fleet, STYLES, portraits, chunks, prepare } from './car.js';
+import { LITE } from './cars/kit.js';
+import { Ready } from './ready.js';
+import { Awake, again, offline } from './phone.js';
+import { kept, keep, shelf } from './kept.js';
 import { Wake } from './wake.js';
 import { Particles, Skids, carEffects } from './fx.js';
 import { Hints, hinted, paintTrail } from './hints.js';
@@ -20,12 +21,14 @@ import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
 import { WorldPass } from './world-pass.js';
-import { LensPass } from './lens.js';
-import { Detail, TIERS, MOST } from './detail.js';
+import { Lens } from './lens.js';
+import { FinalPass, Halo } from './final.js';
+import { Detail, DOTS, MOST } from './detail.js';
 import { ownLight, halo } from './light.js';
 import { Soft, RANGE } from './soft.js';
 import { flakes } from './flake.js';
 import { Dust } from './dust.js';
+import { Split, orderly } from './split.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
@@ -74,20 +77,26 @@ $('loading-text').textContent = friend.room ? friend.room.go ? 'Getting the trac
 const buzz = (ms) => { if (settings.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); };
 const next = () => new Promise((r) => setTimeout(r));
 
+// The bar under the words while a track gets ready. It only ever goes forward.
+let far = 0; const along = (share) => { if (share > far) $('loading-bar').style.setProperty('--at', (far = share).toFixed(3)); };
+
 async function boot() {
+  const pictures = kept(`cars${LITE ? '-lite' : ''}`), grain = kept(`noise${QUALITY.noise}`), ground = kept(`ground-${MAP.id}-${tier}`); along(0.04);
   await Promise.all(['italic 700 40px "Barlow Condensed"', '40px Sansita', '500 20px "Barlow Menu"'].map((f) => document.fonts.load(f))).catch(() => {});
   // base: the track the scenery is built from. T: the way round it in this race, nearly always the same thing.
   const map = MAP.data, base = buildTrack(map), T = CUP ? layout(base, CUP.spec) : base, { look: L0, build } = await MAP.scene();
   if (T.spec?.reverse) base.marks = base.marks.filter((m) => m.kind !== 'arrow'); // these would point the wrong way
   document.body.style.background = `#${L0.background.toString(16).padStart(6, '0')}`;
+  along(0.1); await next();
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV || params.has('check'); // asking whether each shader was built well makes the page wait for it
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = L0.exposure ?? 1; // one measured exposure for each track: see light.js
   renderer.shadowMap.autoUpdate = false;
   // How much is drawn: which effects are on and how many pixels. detail.js decides; apply() further down does it.
-  // Ultra remembers, for each track, how much bigger than the screen it could draw and still be on time.
+  // Ultra remembers, for each track, how much bigger than the screen it could draw and still be on time. A phone remembers where it ended.
   const sharp = (() => { try { return JSON.parse(localStorage.getItem('drift-sharp')) || {}; } catch { return {}; } })();
-  const detail = new Detail({ touch, mode: params.has('level') ? +params.get('level') : settings.graphics, kept: +sharp[MAP.id] || 0 }); let dpr = 1, E = detail.effects;
+  const detail = new Detail({ touch, mode: params.has('level') ? +params.get('level') : settings.graphics, kept: sharp[MAP.id] || 0 }); let dpr = 1, E = detail.effects;
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(L0.background);
   const room = new Room(renderer); scene.environment = room.studio(); scene.environmentIntensity = L0.env; renderer.info.autoReset = false; // the plain studio, which all but the cars take their soft light from
@@ -103,19 +112,19 @@ async function boot() {
   const sunX = new THREE.Vector3(0, 1, 0).cross(sunDir).normalize(), sunY = sunDir.clone().cross(sunX); // the two directions the sun's shadow map runs in
   scene.add(sun, sun.target);
 
-  await next();
-  const noise = makeNoiseTexture(QUALITY.noise);
-  await next();
-  const land = await build({ T: base, map, noise, uniforms, quality: QUALITY, touch });
-  scene.add(...land.parts);
-  await next();
+  along(0.2); await next();
+  let dots = await grain; if (!dots) { dots = noiseData(QUALITY.noise); keep(`noise${QUALITY.noise}`, dots); } const noise = makeNoiseTexture(QUALITY.noise, dots);
+  along(0.25); await next();
+  shelf.ground = await ground; const land = await build({ T: base, map, noise, uniforms, quality: QUALITY, touch });
+  scene.add(...land.parts); const ready = new Ready(renderer, camera); ready.scene(scene); // the graphics driver starts on the shaders while the rest is put together
+  along(0.4); await next();
   const race = new Race(T, { autopilot: true, field: CUP ? DRIVERS.length : FIELD, crowd: QUALITY.crowd, laps: CUP?.laps, level: CUP?.level }), { play } = race;
-  play.settle(land.height, land.stand); scene.add(...land.dress(play));
+  play.settle(land.height, land.stand); const dressing = land.dress(play); scene.add(...dressing);
 
   race.count = 0;
   const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = STYLES[pick] ? pick : 0;
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
-  const fleet = new Fleet(race.cars, room.make(scene, L0, base, MAP.id)); scene.add(fleet.root); // the cars mirror the track's own room (room.js)
+  const fleet = new Fleet(race.cars, scene.environment); scene.add(fleet.root); along(0.45); await next();
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
   wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
@@ -126,38 +135,29 @@ async function boot() {
   const sound = new Sound(), score = new Score(sound), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
   const duel = new Duel(race, { send: (m) => friend.send(m), fast: (b) => friend.fast(b) }), live = () => !!race.duel && !duel.alone; // live: sharing a race with a friend who is still there
 
+  along(0.5); await next();
+
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
   const dust = new Dust(renderer, L0, T, MAP.id, { noise, uTime: uniforms.uTime, sun: sunDir }); // dust in window light (dust.js): only where a room has windows
   const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry, dust });
   composer.addPass(world);
-  const lens = new LensPass(camera, world.rt.depthTexture); composer.addPass(lens);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); halo(bloom); composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uBoost: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uBoost; varying vec2 vUv; void main(){
-      vec2 d = vUv - .5; float r = dot(d,d);
-      vec3 c = vec3(texture2D(tDiffuse, vUv - d*r*uBoost*.014).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + d*r*uBoost*.014).b);
-      float l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, 1.13); c = mix(c, c*c*(3.-2.*c), .22);
-      gl_FragColor = vec4(c * (1. - r*.42), 1.); }`,
-  });
-  composer.addPass(grade);
+  const lens = new Lens(camera, world.rt.depthTexture), bloom = new Halo(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); halo(bloom); composer.addPass(bloom); // the halo is a picture of its own
+  const final = new FinalPass(lens, bloom); composer.addPass(final); // which the last step adds, with the lens, the film look and the colour. Without a lens or a halo, world finishes the picture itself
 
   // The picture is drawn with as many pixels as detail.js says and stretched or shrunk to fit: fewer than the screen
-  // has when frames run slow, more on Ultra. A phone counts no more than 1.75 to a point.
+  // has when frames run slow, more on Ultra.
   let drawn = 0;
   function resize() {
-    const w = innerWidth, h = innerHeight, own = Math.min(MOST, Math.max(1, w * h) * (touch ? Math.min(devicePixelRatio, 1.75) : devicePixelRatio) ** 2);
-    detail.screen(own); dpr = Math.sqrt(detail.pixels / Math.max(1, w * h)); flakes.scale = dust.scale = Math.sqrt(detail.pixels / own); // paint sparkle and dust keep their size on screen (flake.js, dust.js)
-    if (drawn !== (drawn = `${w} ${h} ${dpr}`)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h); }
+    const w = innerWidth, h = innerHeight, own = Math.min(MOST, Math.max(1, w * h) * (touch ? Math.min(devicePixelRatio, DOTS) : devicePixelRatio) ** 2);
+    detail.screen(own, w * h); final.uniforms.uSharp.value = detail.pixels < own * 0.98 ? 0.4 : 0; dpr = Math.sqrt(detail.pixels / Math.max(1, w * h)); flakes.scale = dust.scale = Math.sqrt(detail.pixels / own); // paint sparkle and dust keep their size on screen (flake.js, dust.js)
+    if (drawn !== (drawn = `${w} ${h} ${dpr}`)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(1); composer.setSize(renderer.domElement.width, renderer.domElement.height); } // exactly as many dots as the screen's picture has: half a dot more and every step would blur it
     camera.aspect = w / h; camera.updateProjectionMatrix();
     fx.uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   let grass = 0;
   function apply() {
-    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; dust.on = !!E.dust; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; dust.blur = lens.enabled ? lens.by : 0; resize();
+    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; dust.on = !!E.dust; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; dust.blur = lens.enabled ? lens.by : 0; final.enabled = lens.enabled || bloom.enabled; resize();
     const fine = Math.min(renderer.capabilities.maxTextureSize, QUALITY.shadow * (E.fine ? 2 : 1)); if (sun.shadow.mapSize.x !== fine) { sun.shadow.mapSize.set(fine, fine); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
     if (grass !== E.grass) { grass = E.grass; scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * grass)); }); }
   }
@@ -194,6 +194,14 @@ async function boot() {
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
     snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
   }
+  // The graphics were taken away: phones do this to a game left in the background, or when memory runs short. Everything
+  // on the card is gone, so the track is loaded again, which is quick the second time, and a race starts over.
+  $('view').addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); const racing = state === 'race', back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); if (!again()) { ui.wait('This device keeps running out of graphics memory. Close some other apps or tabs, then load the page again.'); return; } if (racing && !live()) sessionStorage.setItem('drift-go', MAP.id); keepFull(); location.reload(); };
+    if (!document.hidden && touch && detail.mode === 'auto') { sharp[MAP.id] = `${Math.min(4, detail.tier + 1)} 0.3 1`; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing */ } } // while you were playing: it was too much for this phone, so it starts lighter
+    document.addEventListener('visibilitychange', back); setTimeout(back, 300);
+  });
+  const awake = new Awake(() => state === 'race' && !paused); // the screen does not dim in a race, even if you only steer
   // Back to the title, with the computer driving
   function home() { friend.leave(); paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title'); }
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race' && !live()) setPaused(true); });
@@ -221,8 +229,19 @@ async function boot() {
   });
   volumes(); document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
+  // Everything there is to draw is here now. Its shaders are built together, and meanwhile the cars nobody is driving yet are put together for the menu.
+  orderly(renderer, scene); ready.scene(scene); ready.passes(world.steps.concat(bloom.steps)); ready.passes([world.lastQuad.material, final.quad.material], true);
+  for (let k = 0; k < STYLES.length; k++) { prepare(k); along(0.5 + (0.15 * k) / STYLES.length); await next(); }
+  await ready.done((share) => along(0.65 + 0.2 * share));
+  { // the cars mirror the track's own room (room.js), made from a picture of the track alone
+    const others = scene.children.filter((o) => !o.isLight && !land.parts.includes(o) && !dressing.includes(o) && o.visible); others.forEach((o) => { o.visible = false; }); fleet.mirror(room.make(scene, L0, base, MAP.id)); others.forEach((o) => { o.visible = true; });
+  }
+  along(0.88); await next();
+  let pics = (await pictures)?.map((q) => new Blob([q.data], { type: q.type })); // kept as plain bytes: some iPhones lose a picture kept as a file
+  if (!pics) { pics = await portraits(renderer, scene.environment, next); Promise.all(pics.map(async (b) => ({ type: b.type, data: await b.arrayBuffer() }))).then((q) => keep(`cars${LITE ? '-lite' : ''}`, q)); } along(0.93); await next();
+
   const ui = new Menus({
-    friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: portraits(renderer, scene.environment), sound, begin, home,
+    friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: pics.map((b) => URL.createObjectURL(b)), sound, begin, home,
     resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
     pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
     // Another map means loading the page again. It goes straight into the race.
@@ -376,12 +395,14 @@ async function boot() {
     if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen === 'reel' ? 'last' : ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
     return map.id === 'music' ? 'none' : paused ? 'paused' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
   };
-  let last = performance.now(), gradeT = 0, gaps = [], span = 0, shadowAt = 0, throttle = 0;
+  let last = performance.now(), gradeT = 0, gaps = [], span = 0, shadowAt = 0, throttle = 0, changed = false;
   const stats = { fps: 0, frame: 0 }; let gpu = '';
   function frame(now) {
+    if (detail.every > 1 && detail.known && now - last < ((detail.every - 0.5) * 1000) / detail.known) { requestAnimationFrame(frame); return; } // a fast phone screen, drawn on every second beat
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const both = live() && state !== 'menu', hidden = ui.covers && state === 'done' && !both; if (both && !friend.joined && now - lostAt > 8000) parted();
-    if (hidden) playOut(race); advance(both ? shared(raw) : paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); ui.update(dt);
+    awake.update(); if (hidden) playOut(race); advance(both ? shared(raw) : paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); ui.update(dt);
+    if (changed) { changed = false; apply(); } // only now: a change of size wipes the picture, and after drawing it the screen would flash
     draw(); score.play(mood()); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
     if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
     requestAnimationFrame(frame);
@@ -389,9 +410,9 @@ async function boot() {
   // Tells detail.js how the last half second went, and draws more or less if it says so.
   function judge() {
     const fps = gaps.length / span, moved = !paused && detail.judge(gaps); gaps = []; span = 0;
-    stats.fps = fps; if (moved) apply();
+    stats.fps = fps; if (moved) changed = true;
     const holds = detail.holding; if (holds && holds !== sharp[MAP.id]) { sharp[MAP.id] = holds; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing: it finds out again next time */ } }
-    if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${TIERS.length - detail.tier} of ${TIERS.length}, ${c.width} x ${c.height}, ${gpu}`; }
+    if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${detail.tiers.length - detail.tier} of ${detail.tiers.length}, ${c.width} x ${c.height}, ${gpu}`; }
   }
   const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false };
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
@@ -408,7 +429,7 @@ async function boot() {
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
       land.update(dt, { focus, fx, wake, race, play, camera, sound });
       fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
-      gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); grade.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
+      gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;
     if (on) { for (const G of play.groups) crowd = Math.max(crowd, 1 - Math.hypot(G.x - focus.x, G.z - focus.z) / 75); if (land.sea) for (const [a, b] of [[0, 0], [38, 0], [-38, 0], [0, 38], [0, -38]]) if (land.sea(focus.x + a, focus.z + b)) sea += 0.25; }
@@ -417,11 +438,12 @@ async function boot() {
   function draw() {
     const now = performance.now(); if (now - shadowAt >= E.shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
     if (ui.covers) { ui.render(); return; }
-    renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
+    split.update(); renderer.info.reset(); composer.render(); hud.update(race, state !== 'menu', camera); stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
   window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, dust, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
+  const split = window.__game.split = new Split(); for (const o of [...scene.children]) split.take(o, (q) => q === fleet.root || q === fx.mesh || q === skids.mesh || q === ghost.root || q.isLight); // big things are cut up, so that only what is in view is drawn
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.
   const tiny = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: 4 }), was = [];
@@ -434,16 +456,17 @@ async function boot() {
   $('gpu-tip').hidden = touch || !/Radeon\(TM\) (Vega \d+ )?Graphics|Intel|SwiftShader|Basic Render/i.test(full);
   const time = () => { let t = 0; for (let k = 0; k < 4; k++) { if (k === 1) t = performance.now(); renderer.shadowMap.needsUpdate = true; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / 3; };
   // Laptop graphics need a moment to wake up, and a browser that has only just opened needs longer: keep drawing until two timings in a row agree.
-  for (let t = performance.now(), was = 0, ms = time(); performance.now() - t < 2500 && (performance.now() - t < 350 || Math.abs(ms - was) > 0.08 * ms);) { was = ms; ms = time(); }
+  for (let t = performance.now(), was = 0, ms = time(); performance.now() - t < (detail.resumed ? 0 : touch ? 1200 : 2500) && (performance.now() - t < 350 || Math.abs(ms - was) > 0.08 * ms);) { was = ms; ms = time(); }
   // The screen's own pace: with everything loaded and nothing being drawn, frames arrive on the screen's beat. A quarter of a second of them.
   if (!document.hidden) detail.known = await new Promise((done) => { const g = []; let was = 0; const end = setTimeout(() => done(0), 600), beat = (t) => { if (was) g.push(t - was); was = t; if (g.length < 20) requestAnimationFrame(beat); else { clearTimeout(end); g.sort((a, b) => a - b); const hz = 1000 / g[10]; done(hz > 24 && hz < 500 ? hz : 0); } }; requestAnimationFrame(beat); });
   // Timed this way a frame takes longer than it will in the race (the shadows are redrawn every time, and the card is
   // made to finish before the next). So a frame may take a little more than the screen's beat, within limits.
-  stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 20 : Math.max(7.8, Math.min(14, 1250 / (detail.known || 160)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
+  stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 17.5 : Math.max(7.8, Math.min(14, 1250 / (detail.known || 160)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
   draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare();
   friend.loaded(); if (state === 'race') { /* the friend was already waiting */ } else if (friend.room?.go) setTimeout(() => { if (state === 'menu' && ui.screen === 'loading') ui.show('friend'); }, 15000); else if (friend.room) ui.show('friend');
   else if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
-  window.__game.ready = true; requestAnimationFrame((t) => { last = t; frame(t); });
+  if (shelf.made) { const made = shelf.made; shelf.made = null; setTimeout(() => keep(`ground-${MAP.id}-${tier}`, made), 1500); } // for the next visit
+  offline(); window.__game.ready = true; requestAnimationFrame((t) => { last = t; frame(t); });
 }
 
 boot().catch((e) => { console.error(e); $('loading-text').textContent = `The game could not start: ${e.message}. Try updating your browser or turning on hardware acceleration.`; });

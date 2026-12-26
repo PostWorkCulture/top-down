@@ -61,6 +61,7 @@ em { font-style: normal; } .gold { background: var(--gold) !important; color: va
 /* ---------- Loading ---------- */
 #loading { transition-duration: .12s !important; display: grid; place-content: center; justify-items: center; gap: 2.6rem; }
 #loading-text { font-size: 1.25rem; max-width: 34em; padding: 0 1.5rem; text-align: center; }
+#loading-bar { display: block; width: min(17rem, 60vw); height: .5rem; margin-top: -1.5rem; background: color-mix(in srgb, var(--on) 18%, transparent); overflow: hidden; } #loading-bar::before { content: ''; display: block; height: 100%; background: linear-gradient(var(--s1) 33.4%, var(--s2) 0 66.7%, var(--s3) 0); transform-origin: 0 0; transform: scaleX(var(--at, 0)); transition: transform .5s ease-out; }
 
 /* ---------- Title, pause and settings, on the curve ---------- */
 [data-screen='title'] #title { transition-delay: .12s; }
@@ -222,6 +223,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 #knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: var(--white); }
 #stick.on { border-color: var(--white); }
 #pads button { position: absolute; border: 3px solid var(--white); box-shadow: 0 0 0 2px rgb(23 24 29 / .55); border-radius: 50%; padding: 0; touch-action: none; color: var(--white); font: 400 1.2rem/1 var(--show); transition: transform .08s; }
+#pads button::before { content: ''; position: absolute; inset: -18px; border-radius: 50%; } /* a thumb that lands beside a button still counts */
 #pads button.on { transform: scale(.92); filter: brightness(1.12); }
 #pedal-go { right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); width: 108px; height: 108px; font-size: 2rem !important; background: var(--go); }
 #pedal-brake { right: calc(max(22px, env(safe-area-inset-right)) + 118px); bottom: max(20px, env(safe-area-inset-bottom)); width: 78px; height: 78px; background: rgb(23 24 29 / .78); }
@@ -346,3 +348,14 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
   #hud #gap { top: calc(var(--t) + .3rem); left: calc(var(--l) + 12.6rem); } #hud #feed { top: calc(var(--t) + 2.5rem); left: calc(var(--l) + 12.6rem); } #hud #feed li:nth-child(n + 2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; animation-timing-function: steps(1) !important; } #sweep { transition: none; } }
+
+/* Thumbs: rows in the settings are tall enough to hit, whatever the screen. */
+.touch #options .btn.opt { min-height: 2.75rem; } .touch #friend-join .btn { min-height: 2.75rem !important; min-width: 4rem; }
+/* The smallest phones, upright and on their side. */
+@media (max-width: 380px) {
+  .page header { gap: .6rem; } #settings h2, #records h2 { font-size: 1.7rem; } #reset-options, #wipe { min-width: 0; font-size: .92rem; padding-inline: .55em; }
+  #stick { width: 100px; height: 100px; margin: -50px; left: calc(max(20px, env(safe-area-inset-left)) + 50px); top: calc(100% - max(20px, env(safe-area-inset-bottom)) - 50px); } #knob { width: 48px; height: 48px; margin: -24px; }
+}
+@media (max-height: 480px) and (max-width: 700px) and (min-aspect-ratio: 9 / 10) { #results nav { width: 15.5rem; flex-wrap: wrap; } #results nav .main { flex: 1; } #result-home { order: -1; } #results nav .btn:not(.main) { flex: 1 0 40%; } }
+#title [data-do='tour'][hidden] + .btn.main { grid-column: 1 / -1; } /* on its own row while there are no tournaments */
+@media (max-width: 380px) and (max-height: 620px) { #cars .arrow { top: 34%; } #car-stats { gap: .34rem; padding-block: .65rem; font-size: 1.05rem; } }

@@ -65,7 +65,7 @@ function crumple(u, v) {
 
 // One repeating texture shared by every shader:
 // R soft clouds, G fine grain, B crumpled rock, A water caustics.
-export function makeNoiseTexture(size = 256) {
+export function noiseData(size = 256) {
   const data = new Uint8Array(size * size * 4);
   const C = 7, pts = [];
   for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) pts.push([x + hash(x, y, 91), y + hash(x, y, 57)]);
@@ -85,6 +85,9 @@ export function makeNoiseTexture(size = 256) {
     }
     data[o + 3] = Math.pow(Math.max(0, 1 - (d2 - d1) * 2.6), 2.2) * 255;
   }
+  return data;
+}
+export function makeNoiseTexture(size = 256, data = noiseData(size)) { // data: worked out before, to save doing it again
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;

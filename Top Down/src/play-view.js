@@ -1,4 +1,5 @@
 // Draws the oil, shockwaves and crowd from play.js. Pickups and arrows are in gear-view.js.
+import { Near } from './near.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DRIVERS } from './sim.js';
@@ -75,6 +76,7 @@ export class PlayView {
       for (let i = 0; i < N; i++) mesh.setColorAt(i, pick(palette[k]));
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.crowd.push(mesh); this.root.add(mesh);
     }
+    this.close = N ? new Near(this.crowd) : null;
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.v = new THREE.Vector3(); this.o = new THREE.Vector3(); this.sc = new THREE.Vector3();
   }
 
@@ -105,8 +107,8 @@ export class PlayView {
       else if (p.state === 'down') { mid = 0.42 * s; e.set(-Math.PI / 2, yaw, 0); }
       else { const up = Math.min(1, p.t / 0.45); mid = (0.42 + 0.63 * up) * s; y += up >= 1 ? Math.abs(Math.sin(t * 13 + ph)) * 0.22 : 0; e.set(-Math.PI / 2 * (1 - up) + 0.15 * up, yaw, up >= 1 ? Math.sin(t * 13 + ph) * 0.13 : 0); }
       q.setFromEuler(e); o.set(0, -1.05 * s, 0).applyQuaternion(q); v.set(p.x + o.x, y + mid + o.y, p.z + o.z);
-      this.crowd[0].setMatrixAt(i, m.compose(v, q, sc.setScalar(s)));
+      this.close.set(i, m.compose(v, q, sc.setScalar(s)));
     });
-    this.ready = true; this.crowd[0].instanceMatrix.needsUpdate = true;
+    this.ready = true; this.close.update(focus);
   }
 }

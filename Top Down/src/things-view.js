@@ -1,5 +1,6 @@
 // Draws everything in things.js: breakables and their debris, animals, the
 // train, boulder, falling tree and beach toys, plus the barn, pier and signs.
+import { Near } from './near.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { spot } from './things.js';
@@ -74,11 +75,11 @@ class Bits {
   constructor(root, geo, mat, max) {
     this.mesh = new THREE.InstancedMesh(geo, mat, max); this.max = max; this.i = 0; this.live = 0; this.list = Array.from({ length: max }, () => ({ t: 0 }));
     const zero = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color(1, 1, 1); for (let k = 0; k < max; k++) { this.mesh.setMatrixAt(k, zero); this.mesh.setColorAt(k, white); }
-    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; root.add(this.mesh);
+    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.visible = false; root.add(this.mesh); // drawn only while some are about
   }
-  add(o, color) { Object.assign(this.list[this.i], { t: rand(4, 6), still: false, rx: rand(0, 6), ry: rand(0, 6), rz: rand(0, 6), wx: rand(-12, 12), wz: rand(-12, 12), sx: 1, sy: 1, sz: 1, h: 0.12, ...o }); if (color !== undefined) { this.mesh.setColorAt(this.i, COL.set(color)); this.mesh.instanceColor.needsUpdate = true; } this.i = (this.i + 1) % this.max; this.live = 1; }
+  add(o, color) { Object.assign(this.list[this.i], { t: rand(4, 6), still: false, rx: rand(0, 6), ry: rand(0, 6), rz: rand(0, 6), wx: rand(-12, 12), wz: rand(-12, 12), sx: 1, sy: 1, sz: 1, h: 0.12, ...o }); if (color !== undefined) { this.mesh.setColorAt(this.i, COL.set(color)); this.mesh.instanceColor.needsUpdate = true; } this.i = (this.i + 1) % this.max; this.live = 1; this.mesh.visible = true; }
   update(dt, floor) {
-    if (!this.live) return; this.live = 0;
+    if (!this.live) { this.mesh.visible = false; return; } this.live = 0;
     this.list.forEach((b, k) => {
       if (b.t <= 0) return; b.t -= dt; this.live++;
       if (!b.still) {
@@ -103,11 +104,11 @@ export class ThingsView {
     for (const k in models.bits) this.bits[k] = new Bits(this.root, models.bits[k](), this.mat, 160);
 
     // Breakables, one instanced mesh per kind
-    this.sets = Object.keys(props).map((kind) => { const list = this.th.props.filter((p) => p.kind === kind); if (!list.length) return null; const mesh = this.inst(props[kind](), list.length); return { mesh, list: list.map((p) => ({ p, y: play.floor(p.x, p.z, { i: p.i }), s: -1 })) }; }).filter(Boolean);
+    this.sets = Object.keys(props).map((kind) => { const list = this.th.props.filter((p) => p.kind === kind); if (!list.length) return null; const mesh = this.inst(props[kind](), list.length); return { mesh, near: new Near([mesh]), list: list.map((p) => ({ p, y: play.floor(p.x, p.z, { i: p.i }), s: -1 })) }; }).filter(Boolean);
 
     // Animals
     this.herds = Object.entries({ sheep: [sheep, 0.95], chicken: [chicken, 0.7], ...models.herds }).map(([kind, [make, mid]]) => {
-      const list = play.groups.filter((G) => G.kind === kind).flatMap((G) => G.people.map((p) => ({ p, ph: Math.random() * 6.28, s: rand(0.92, 1.15) }))); return list.length ? { kind, mid, list, mesh: this.inst(make().translate(0, -mid, 0), list.length) } : null;
+      const list = play.groups.filter((G) => G.kind === kind).flatMap((G) => G.people.map((p) => ({ p, ph: Math.random() * 6.28, s: rand(0.92, 1.15) }))); return list.length ? { kind, mid, list, near: new Near([this.inst(make().translate(0, -mid, 0), list.length)]) } : null;
     }).filter(Boolean);
     if (this.th.cow) { this.cow = this.solid(cow()); this.cow.scale.setScalar(1.12); }
 
@@ -212,10 +213,9 @@ export class ThingsView {
   update(dt, race, focus) {
     this.t += dt; const { t, T, th, fx } = this, far = (o, r) => Math.abs(o.x - focus.x) > r || Math.abs(o.z - focus.z) > r, floor = (x, z, b) => this.play.floor(x, z, b);
     for (const k in this.bits) this.bits[k].update(dt, floor);
-    for (const { mesh, list } of this.sets) {
-      let dirty = false;
-      list.forEach((q, k) => { const want = q.p.t > 0 ? 0 : 1; if (q.s === want) return; q.s = want === 0 ? 0 : q.s < 0 ? 1 : Math.min(1, q.s + dt * 4); dirty = true; mesh.setMatrixAt(k, MAT.compose(POS.set(q.p.x, q.y, q.p.z), QUAT.setFromAxisAngle(UP, -q.p.h + (q.p.kind === 'stall' && q.p.side < 0 ? Math.PI : 0)), SCL.setScalar(q.s))); });
-      if (dirty) mesh.instanceMatrix.needsUpdate = true;
+    for (const { near, list } of this.sets) {
+      list.forEach((q, k) => { const want = q.p.t > 0 ? 0 : 1; if (q.s === want) return; q.s = want === 0 ? 0 : q.s < 0 ? 1 : Math.min(1, q.s + dt * 4); near.set(k, MAT.compose(POS.set(q.p.x, q.y, q.p.z), QUAT.setFromAxisAngle(UP, -q.p.h + (q.p.kind === 'stall' && q.p.side < 0 ? Math.PI : 0)), SCL.setScalar(q.s))); });
+      near.update(focus);
     }
     for (const H of this.herds) {
       H.list.forEach(({ p, ph, s }, k) => {
@@ -225,9 +225,9 @@ export class ThingsView {
         else if (p.state === 'fly') EUL.set(p.rx, yaw, p.rz, 'YXZ');
         else if (p.state === 'down') { mid *= 0.7; EUL.set(0, yaw, HALF, 'YXZ'); }
         else { const v = p.state === 'run' ? 17 : 10, a = p.state === 'run' || p.t > 0.45 ? 1 : 0; y += Math.abs(Math.sin(t * v + ph)) * 0.32 * a; EUL.set(Math.cos(t * v + ph) * 0.2 * a, yaw, 0, 'YXZ'); }
-        H.mesh.setMatrixAt(k, MAT.compose(POS.set(p.x, y + mid, p.z), QUAT.setFromEuler(EUL), SCL.setScalar(s)));
+        H.near.set(k, MAT.compose(POS.set(p.x, y + mid, p.z), QUAT.setFromEuler(EUL), SCL.setScalar(s)));
       });
-      H.ready = true; H.mesh.instanceMatrix.needsUpdate = true;
+      H.ready = true; H.near.update(focus);
     }
     if (this.cow) { const C = th.cow; this.cow.position.set(C.x, C.y + Math.abs(Math.sin(t * 2.4)) * 0.05, C.z); this.turn = this.turn === undefined ? -C.h : this.turn + Math.atan2(Math.sin(-C.h - this.turn), Math.cos(-C.h - this.turn)) * Math.min(1, dt * 1.6); this.cow.rotation.set(Math.sin(t * 2.4) * 0.025, this.turn, C.moo > 0 ? Math.sin(C.moo * 16) * 0.05 : 0); }
 

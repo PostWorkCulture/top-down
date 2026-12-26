@@ -35,7 +35,8 @@ export class Sound {
     if (this.workers) return; const need = new Set(['echo', ...S.ENGINES.map((_, i) => `engine${i}`), ...Object.keys(S.SOUNDS).filter((k) => S.SOUNDS[k].loop && S.wanted(k, extra))]), of = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
     this.workers = Array.from({ length: of }, (_, part) => {
       const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => console.warn('No sound:', e.message);
-      w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x) this.load1(data); else this.raw.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
+      // Each is made ready as it arrives, not all at once on the first tap. The echo has to know the phone's own rate.
+      w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x || (data.name !== 'echo' && globalThis.AudioBuffer)) this.load1(data); else this.raw.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
       w.postMessage({ indoors, extra, part, of }); return w;
     });
   }  start() {
@@ -46,7 +47,7 @@ export class Sound {
     this.ctx = new AC(); try { this.build(this.ctx, this.ctx.destination); } catch (e) { console.error('No sound:', e); this.x = null; } // the race goes on without it
   }
   load1({ name, all, rate }) { // samples to buffers; engines are [off the throttle, on it] by speed
-    const buf = (sides) => { const b = this.x.createBuffer(sides.length, sides[0].length, name === 'echo' ? this.x.sampleRate : rate); sides.forEach((d, i) => b.copyToChannel(d, i)); return b; };
+    const buf = (sides) => { const at = name === 'echo' ? this.x.sampleRate : rate, b = this.x ? this.x.createBuffer(sides.length, sides[0].length, at) : new AudioBuffer({ numberOfChannels: sides.length, length: sides[0].length, sampleRate: at }); sides.forEach((d, i) => b.copyToChannel(d, i)); return b; };
     this.b[name] = name.startsWith('engine') ? all.map((set) => set.map((d) => buf([d]))) : all.map(buf);
   }
 

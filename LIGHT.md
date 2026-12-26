@@ -87,9 +87,27 @@ The rules for how much is drawn are in `Top Down/src/detail.js`, and its test is
 - **Ultra** draws up to four times the screen's dots and shrinks the result, which cleans up edges and fine lines. It steps down until frames arrive on time, never below the screen's own size, and remembers the size it settled on for each track. At the biggest sizes shadows are drawn twice as fine.
 - **High, Medium and Low** are fixed.
 
+### Phones and tablets
+
+- They have a ladder of their own, `PHONE` in `detail.js`: how many dots are drawn to each point of the screen, and which effects are on. On a small screen sharp edges count for more than soft ones, so the lens blur, the reflections on the ground and the dust go first.
+- Within a step the size moves a few percent at a time, as on a computer. A picture drawn smaller than the screen is sharpened a little (`uSharp` in `final.js`).
+- On a screen of 110 beats a second or more the game draws on every beat if a good picture fits in one. If not it draws on every second beat: an even 60 looks better than an uneven 80, and keeps the phone cool.
+- A phone starts light and climbs in big steps until the first one that is too much, mostly while the title shows. It remembers where it ended on each track and starts there next time.
+
+### The last step
+
+The lens, the halo, the film look and the colour are all done in one go in `Top Down/src/final.js`, straight to the screen. Every separate full-screen step costs a phone about a millisecond, so add to that one rather than adding another. With no lens and no halo `world-pass.js` finishes the picture itself.
+
 The lens blur is in `Top Down/src/lens.js`. The race stays sharp, with the player's car always in focus, and things much nearer or farther soften like a photo of a model. It is on at the two best levels of detail, and Settings has a slider for it, down to off.
 
 Show frame rate in Settings also shows the level of detail and the size being drawn.
+
+## Loading, and drawing only what shows
+
+- `ready.js` has every shader built side by side while the bar under the loading words moves. A new full-screen step should be added to the `steps` of its pass, or it is built late and the picture stops for a moment. `?check` in the address turns on three.js's own check of each shader, which is off online because it makes the page wait.
+- `split.js` cuts big still scenery into neighbourhoods, so only those in view are drawn. Track code need not know about it. A thing that is rewritten every frame, is see-through, or has `userData.grass` or `frustumCulled = false` is left whole.
+- `near.js` does the same for crowds, breakable things and herds, which move.
+- `kept.js` keeps what takes long to work out (the ground, the cars' pictures for the menus) in the browser until the next version. `public/sw.js` keeps the game's files, so a second visit is quick and tracks already played work with no signal.
 
 ## What the cars mirror
 

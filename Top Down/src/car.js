@@ -139,6 +139,9 @@ function underglow() {
   }));
 }
 
+// Puts a style together ahead of time, so that picking it costs nothing.
+export function prepare(k) { styleGeometry(k); styleArt(k); }
+
 // The body cut into chunks, for when a car blows apart. They all share the car's own
 // mesh data, so cutting is quick and costs almost no memory.
 const cuts = [];
@@ -186,6 +189,8 @@ export class Fleet {
     }
     this.b = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YZX'); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.k = new THREE.Color();
   }
+  // What the paint, the glass and the chrome mirror
+  mirror(envMap) { for (const m of [this.clear, ...this.models.map((M) => M.body.material), ...Object.values(this.wheels).map((w) => w.material)]) if (m) m.envMap = envMap; }
   // Gives each car its place among the wheels that share its tyres.
   sort() {
     const n = Object.fromEntries(Object.keys(this.wheels).map((k) => [k, 0]));
@@ -251,8 +256,9 @@ export class Fleet {
   dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) M.body.material.dispose(); for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
 }
 
-// Pictures of each car for the menu: transparent, with a soft shadow, lit like the race.
-export function portraits(renderer, envMap, w = 720, h = 400) {
+// Pictures of each car for the menu: transparent, with a soft shadow, lit like the race. Gives a file for each.
+// pause: waited for between them, so the page is never stuck for long.
+export async function portraits(renderer, envMap, pause, w = 720, h = 400) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, w / h, 0.1, 60), out = [], p = new THREE.Vector3();
   const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.HalfFloatType }), flat = new THREE.WebGLRenderTarget(w, h), px = new Uint8Array(w * h * 4);
   scene.environment = envMap; scene.environmentIntensity = 0.5;
@@ -265,7 +271,7 @@ export function portraits(renderer, envMap, w = 720, h = 400) {
   const paper = new THREE.Scene(); paper.add(quad); const flatCam = new THREE.Camera();
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h);
   const car = { style: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, steer: 0.55, surf: 'tarmac', invuln: 0, boost: 0 }, F = new Fleet([car], envMap); scene.add(F.root);
-  STYLES.forEach((S, k) => {
+  for (const [k, S] of STYLES.entries()) {
     car.style = k; F.update(0, car, 0.5); F.models[0].gear = 0.5; F.update(0, car, 0);
     cam.position.set(8.4, 5, 9.4); cam.lookAt(0, 1.1, 0); cam.zoom = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     // Fill the frame, whatever the car's shape.
@@ -278,8 +284,8 @@ export function portraits(renderer, envMap, w = 720, h = 400) {
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.shadowMap.needsUpdate = true; renderer.clear(); renderer.render(scene, cam);
     renderer.setRenderTarget(flat); renderer.render(paper, flatCam); renderer.readRenderTargetPixels(flat, 0, 0, w, h, px);
     for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
-    g.putImageData(im, 0, 0); out.push(cv.toDataURL());
-  });
+    g.putImageData(im, 0, 0); out.push(await new Promise((r) => cv.toBlob(r, 'image/webp', 0.92))); renderer.setRenderTarget(null); await pause();
+  }
   scene.remove(F.root); F.dispose(); sun.dispose(); floor.geometry.dispose(); floor.material.dispose(); quad.geometry.dispose(); quad.material.dispose();
   renderer.setRenderTarget(null); rt.dispose(); flat.dispose(); renderer.shadowMap.needsUpdate = true; return out;
 }
