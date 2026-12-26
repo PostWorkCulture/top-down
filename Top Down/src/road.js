@@ -66,7 +66,7 @@ export function hillLight(T, sun = [-0.77, -0.64]) {
 
 // sun: which way the light comes from, x and z. style: { kerb: [one, two], bar, edge, wall: [foot, top], cap, road: [dark, light], dust, line }, to look different from Island circuit
 export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
-  const [K1, K2] = style.kerb ? style.kerb.map(C) : [RED, WHITE], BAR = style.bar ? C(style.bar) : ORANGE, TOP = style.cap ? C(style.cap) : CAP, OUTER = style.side ? C(style.side) : SIDE, EDGE = style.line ? C(style.line) : LINE, SOLID = !!style.solid; // solid: the kerb is one colour, not stripes
+  const [K1, K2] = style.kerb ? style.kerb.map(C) : [RED, WHITE], BAR = C(style.bar || 0x8d8a84), TOP = style.cap ? C(style.cap) : CAP, OUTER = style.side ? C(style.side) : SIDE, EDGE = style.line ? C(style.line) : LINE, SOLID = !!style.solid; // solid: the kerb is one colour, not stripes
   const group = new THREE.Group();
   const tar = (i) => T.surf[i] === 'tarmac' && !T.gap[i] && !T.wild[i];
   const road = new Strips(T), trim = new Strips(T), paint = new Strips(T);
@@ -112,7 +112,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
     // Underside of bridges
     for (const [a, l] of runs(T, (i) => tar(i) && T.bridge[i]).filter(([q]) => (q - s + T.n) % T.n < len))
       trim.add(a, Math.min(l, L - ((a - s + T.n) % T.n)), 11.05, -3.2, -11.05, -3.2, flat(DARK));
-    // Orange take-off and landing bars, plus the ramp face
+    // Faint take-off and landing bars, plus the ramp face
     for (const [on, at, dir] of [[lipEnd, s + L, -1], [lipStart, s, 1]]) if (on) {
       for (const [a, b] of [[0, 3], [6, 9]]) {
         const st = dir < 0 ? at - b : at + a;

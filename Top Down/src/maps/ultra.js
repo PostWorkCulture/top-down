@@ -69,7 +69,7 @@ export default {
   pickups: [{ u: 2.55, lat: -5 }, { u: 9.0, lat: 4 }, { u: 32.7, lat: 5 }, { u: 38.6, lat: -4 }, { route: 0, at: 0.4 }, { route: 0, at: 0.66 }, { route: 1, at: 0.26 }, { route: 1, at: 0.72 }],
   boosts: [{ u: 0.55, lat: 5 }, { u: 26.3, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }],
   mounds: [], // the same on open ground: x, z, which way they face, kind, how big
-  moundLook: { c: [0xe4e4e2, 0xa9acb2], g: 'none', r: 0.5 }, // what the jumps on open ground are made of (see mounds.js)
+  moundLook: { c: [0xe4e4e2, 0xa9acb2], g: 'none', r: 0.5, paint: 0x74767a, strong: 1.9 }, // what the jumps on open ground are made of (see mounds.js). paint: a grey that shows on the white road and on the black one, as the two change places
   smash: [], herds: [], crowds: [], things: [], // nothing beside the road but the steps in the ground, which are worked out from the road itself (scenes/ultra-steps.js)
   hazards: [{ kind: 'last', name: 'swap' }], // the last lap: black and white change places
   calm: -1, // off: two colours are calm enough, and blending them would smudge the edges

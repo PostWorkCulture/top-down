@@ -4,13 +4,14 @@
 // In a map file, moundLook: { c: [up, down], g: texture, r: how rough } for the ones on open ground
 import * as THREE from 'three';
 import { FLAT, FALL } from './bmx.js';
+import { MIDDLE, strip as landing } from './jump.js';
 import { shape, grid } from './shapes.js';
 
 const PALE = new THREE.Color(0xffffff), K = new THREE.Color();
 
 export function moundMesh(L, mat) {
   const T = L.base || L, { c = [0xc8a878, 0xa88858], g = 'none', r = 0.85 } = T.map.moundLook || {}, group = new THREE.Group(), [up, down] = c.map((q) => new THREE.Color(q));
-  if (!T.bmx.length && !T.mounds.length) return null;
+  if (!T.bmx.length && !T.mounds.length && !T.jumps.length) return null;
   mat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, envMapIntensity: 0.3 });
   const tone = (slope) => K.copy(up).lerp(down, Math.max(0, Math.min(1, 0.45 - slope * 2.6))).multiplyScalar(0.92 + slope * 0.7), put = (geo, colour, cast) => { const s = shape(geo, { c: 0xffffff, g, r }), P = s.attributes.color; for (let i = 0; i < P.count; i++) colour(i).toArray(P.array, i * 3); const m = new THREE.Mesh(s, mat); m.receiveShadow = true; m.castShadow = cast; group.add(m); };
   // On the road: worn paint. Each piece is a strip across the road, [how far before the lip, how long, how far out, how much its ends trail behind]
@@ -22,6 +23,19 @@ export function moundMesh(L, mat) {
   if (pos.length) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.9, envMapIntensity: 0.3, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 })); m.receiveShadow = true; group.add(m);
+  }
+  { // Where to come down after a big jump: a paler patch of road between two faint lines. In a map file, moundLook.paint for another colour and moundLook.strong to show it more
+    const P = [], N = [], C = [], I = [], ink = new THREE.Color(T.map.moundLook?.paint ?? 0xe8e4d8), strong = T.map.moundLook?.strong || 1, LAT = [-1, -0.97, -0.5, 0, 0.5, 0.97, 1], A = [0, 1, 1, 1, 1, 1, 0];
+    for (const J of T.jumps) {
+      if (J.help) continue; const Z = landing(T, J); if (Z.spot) continue; const side = J.lip >= T.n, rows = [], L = Z.to - Z.from, at = (k, a) => rows.push([Z.from + k, a]); at(0, 0); at(0.05, 0.27); at(0.8, 0.27); at(0.9, 0.12); for (let k = 3; k < L - 2; k += 2) at(k, 0.1); at(L - 0.9, 0.12); at(L - 0.8, 0.27); at(L - 0.05, 0.27); at(L, 0);
+      const b = P.length / 3, w = LAT.length; rows.forEach(([k, a], r) => {
+        const f = Math.floor(k), i = T.next(J.land, f), j = T.next(i, 1), t = k - f, on = (Q) => Q[i] + (Q[j] - Q[i]) * t, half = side ? 3.9 : T.wild[i] ? 7.4 : MIDDLE, s = Z.len + k * T.step;
+        LAT.forEach((l, q) => { const o = l * half; let x = on(T.x) + on(T.nx) * o, z = on(T.z) + on(T.nz) * o, y = on(T.y) + (T.lean[i] || 0) * o + (T.surf[i] !== 'tarmac' ? 0.13 : 0.055); if (T.wild[i]) { x = T.x[J.lip] + Z.dx * s - Z.dz * o; z = T.z[J.lip] + Z.dz * s + Z.dx * o; const g = T.lay(x, z); y = (g > -900 ? g : on(T.y)) + 0.16; } P.push(x, y, z); N.push(0, 1, 0); C.push(ink.r, ink.g, ink.b, a * A[q] * strong); });
+        if (r) for (let q = 0; q < w - 1; q++) { const u = b + (r - 1) * w + q, v = b + r * w + q; I.push(u, u + 1, v, v, u + 1, v + 1); } }); }
+    if (P.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.3, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 })); m.receiveShadow = true; group.add(m);
+    }
   }
   // On open ground: the whole mound, with its sloping sides
   for (const Q of T.mounds) {

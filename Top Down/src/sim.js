@@ -6,7 +6,7 @@ import { Play } from './play.js';
 import { handling } from './stats.js';
 import { HIT, blown, breach, burst, rerun, shielded, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
-import { GRAVITY, takeOff } from './jump.js';
+import { GRAVITY, landed, takeOff } from './jump.js';
 import { hop, sweet, SMOOTH, HARD } from './bmx.js';
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
@@ -143,7 +143,7 @@ export function step(T, c, input, dt) {
   c.invuln = Math.max(0, c.invuln - dt);
 
   if (!c.air) {
-    c.aim = c.arc = null; const turning = Math.abs(input.steer) > 0.5 && vf > 13;
+    c.aim = c.arc = c.leap = null; const turning = Math.abs(input.steer) > 0.5 && vf > 13;
     c.run = clamp(c.run + (Math.abs(c.yaw) < 0.4 && input.throttle > 0.5 && !input.brake && vf > 24 ? 0.75 : -1.8) * dt, 0, 1);
     c.drift = clamp(c.drift + (turning ? 2.1 : -3.2) * dt, 0, 1);
     const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1);
@@ -265,8 +265,11 @@ export function step(T, c, input, dt) {
     if (c.y <= ground && !wild && c.airT < 0.12 && c.vy > 0 && c.vy > T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]) - 1) c.y = ground + 0.02; // still leaving
     else if (c.y <= ground) {
       if (c.y < ground - 2.2) return respawn(T, c);
-      if (wild && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
-      let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : T.lump[i]; if (c.airT > 0.28 && (hump || (!wild && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
+      const clean = c.leap && !c.leap.help && !(c.flipT > 0) && landed(T, c.leap, c); c.leap = null; // a big jump, down in its landing strip
+      if (wild && !clean && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
+      let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : T.lump[i];
+      if (clean) { hard = Math.min(hard, 6); sweet(T, c, i, input.manual, wild); }
+      else if (c.airT > 0.28 && (hump || (!wild && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
         const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD) { const k = hump ? 1 - clamp((hard - HARD + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
       c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces

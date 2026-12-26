@@ -98,7 +98,7 @@ export function cerealBowl(P) {
 
 /* ---------- The bench ---------- */
 const PINE = { c: 0xc99a62, r: 0.6, g: 'wood' }, PATCH = [0x7fa3b4, 0xd9d2bf, 0x6b90a6, 0xcfc8b6, 0x8fb0bd, 0xd9d2bf, 0x7699ac];
-export function bench(B, y, floor) {
+export function bench(B, y, floor, [spot]) {
   const [x0, z0, x1, z1] = B, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, out = [], n = 4, pd = d / n;
   for (let k = 0; k < n; k++) out.push(S(rbox(w, 3.4, pd - 0.5, 0.7, 3), { ...PINE, c: [0xc99a62, 0xbf8f58, 0xd0a26a, 0xc49460][k] }, cx, y - 1.7, z0 + pd * (k + 0.5)));
   out.push(S(rbox(w - 14, 8, 4, 1, 2), PINE, cx, y - 7.4, z1 - 9), S(rbox(w - 14, 8, 4, 1, 2), PINE, cx, y - 7.4, z0 + 9)); for (const x of [x0 + 12, x1 - 12]) for (const z of [z0 + 9, z1 - 9]) out.push(S(rbox(8, y - 3 - floor, 8, 1, 2), PINE, x, (y - 3 + floor) / 2, z));
@@ -106,7 +106,7 @@ export function bench(B, y, floor) {
   const s = 13, nx = 11, nz = 5, bx = 40, bz = 169.6; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const g = grid(3, 3, (r, c) => [bx + (a + c / 2) * s, y + (r === 1 && c === 1 ? 0.24 : 0.07), bz + (b + r / 2) * s], { flip: true }); out.push(S(g, { c: PATCH[(a * 3 + b * 5 + ((a * b) % 3)) % PATCH.length], r: 0.96, g: 'fur' })); }
   for (const [px, pz, pw, pd2] of [[bx + (nx * s) / 2, bz - 0.4, nx * s + 1.6, 0.8], [bx + (nx * s) / 2, bz + nz * s + 0.4, nx * s + 1.6, 0.8], [bx - 0.4, bz + (nz * s) / 2, 0.8, nz * s], [bx + nx * s + 0.4, bz + (nz * s) / 2, 0.8, nz * s]]) out.push(S(rbox(pw, 0.34, pd2, 0.15, 2), { c: 0x33507e, r: 0.95, g: 'fur' }, px, y + 0.12, pz));
   // Somewhere to aim for from the edge of the table: a round felt mat
-  const mat = grid(20, 96, (r, c) => { const a = (c / 96) * TAU, q = r === 19 ? 17.4 : (r / 18) * 17; return [Math.cos(a) * q, r === 19 ? 0 : 0.34, Math.sin(a) * q]; }, { closed: true }); out.push(S(mat, { c: (x, y, z) => { const q = Math.hypot(x, z); return q < 4.3 ? 0xe0202a : q < 8.1 ? 0xf6efe2 : q < 12.8 ? 0xe0202a : q < 16.5 ? 0xf6efe2 : 0x33507e; }, r: 0.95, g: 'fur' }, 15, y, 181));
+  const mat = grid(20, 96, (r, c) => { const a = (c / 96) * TAU, q = r === 19 ? 17.4 : (r / 18) * 17; return [Math.cos(a) * q, r === 19 ? 0 : 0.34, Math.sin(a) * q]; }, { closed: true }); out.push(S(mat, { c: (x, y, z) => { const q = Math.hypot(x, z); return q < 4.3 ? 0xe0202a : q < 8.1 ? 0xf6efe2 : q < 12.8 ? 0xe0202a : q < 16.5 ? 0xf6efe2 : 0x33507e; }, r: 0.95, g: 'fur' }, spot.x, y, spot.z));
   return out;
 }
 

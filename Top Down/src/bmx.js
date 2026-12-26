@@ -53,7 +53,7 @@ export const SMOOTH = 9.5, HARD = 11; // below the first it is a perfect landing
 // A perfect landing: a push, and a boost that grows with each one in a row. Between two jumps of the same row you only keep your pace, or you would overshoot the next: the boost comes off the last one
 export function sweet(T, c, i, own, wild) {
   let more = false; for (let k = 2; k < 46 && !wild && !more; k++) if (T.pop[T.next(i, k)]) more = true;
-  c.flow++; c.sweet = c.flow; if (more) return; const push = own ? 6 : 5; c.vx += T.tx[i] * push; c.vz += T.tz[i] * push; c.boost = Math.max(c.boost, own ? 0.7 + 0.25 * Math.min(2, c.flow - 1) : 0.5);
+  c.flow++; c.sweet = c.flow; if (more) return; const push = own ? 6 : 5, v = wild ? Math.hypot(c.vx, c.vz) || 1 : 0; c.vx += (wild ? c.vx / v : T.tx[i]) * push; c.vz += (wild ? c.vz / v : T.tz[i]) * push; c.boost = Math.max(c.boost, own ? 0.7 + 0.25 * Math.min(2, c.flow - 1) : 0.5);
 }
 
 /* ---------- The same jumps on open ground, where you can take them or go round ---------- */

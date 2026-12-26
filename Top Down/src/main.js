@@ -16,6 +16,7 @@ import { Wake } from './wake.js';
 import { Particles, Skids, carEffects } from './fx.js';
 import { Hints, hinted, paintTrail } from './hints.js';
 import { moundMesh } from './mounds.js';
+import { DropShadows } from './drop-shadow.js';
 import { startFull, keepFull, toggleFull } from './fullscreen.js';
 import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
@@ -124,7 +125,7 @@ async function boot() {
   race.count = 0;
   const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = STYLES[pick] ? pick : 0;
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
-  const fleet = new Fleet(race.cars, scene.environment); scene.add(fleet.root); along(0.45); await next();
+  const fleet = new Fleet(race.cars, scene.environment), below = new DropShadows(T, race.cars.length); scene.add(fleet.root, below.root); along(0.45); await next();
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
   wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
@@ -262,12 +263,12 @@ async function boot() {
   function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
   function aimAt(out, c) { return out.set(c.x + c.vx * 0.42 - (state === 'menu' && innerWidth > 560 ? 7 : 0), c.fell ? T.y[c.safe] : c.y, c.z + c.vz * (c.vz > 0 ? 0.72 : 0.42) + (state === 'menu' && innerWidth <= 560 ? 14 : 0)); }
   function snapCamera() { aim(focus, subject()); }
-  // Before a drop off the table (or anything like it) the camera moves towards where it comes down, and back a little, so you see the landing before you leave the ground
-  const drops = T.jumps.filter((J) => J.lip < T.n && T.y[J.lip] - T.y[J.land] > 10); let peek = 0, down = null;
+  // Before a big jump the camera moves towards where you come down, and steps back a little, so you see the landing before you leave the ground
+  const drops = T.jumps.filter((J) => J.lip < T.n && !J.help && (J.len > 24 || T.y[J.lip] - T.y[J.land] > 10)); let peek = 0, down = null;
   function lookDown(c, dt) {
-    let want = 0; if (state === 'race' && c.i < T.n && !c.out && !c.fell) for (const J of drops) { const to = (J.lip - c.i + T.n) % T.n, past = (c.i - J.lip + T.n) % T.n; if (to < 90) { want = Math.min(1, (90 - to) / 50); down = J; } else if (c.air && past < J.len + 30 && down === J) want = 1; }
+    let want = 0; if (state === 'race' && c.i < T.n && !c.out && !c.fell) for (const J of drops) { const to = (J.lip - c.i + T.n) % T.n, past = (c.i - J.lip + T.n) % T.n; if (to < 150) { want = Math.min(1, (150 - to) / 60); down = J; } else if (c.air && past < J.len + 30 && down === J) want = 1; }
     peek += (want - peek) * (1 - Math.exp(-(want > peek ? 5 : 2.2) * dt)); if (peek < 0.01 || !down) return;
-    const e = down.land, k = peek * 0.4; look.x += Math.max(-24, Math.min(24, (T.x[e] - c.x) * k)); look.z += Math.max(-10, Math.min(30, (T.z[e] - c.z + Math.max(0, c.y - T.y[e])) * k));
+    const e = T.next(down.land, 8), k = peek * 0.5, tall = Math.min(0.9, 0.5 * camera.aspect); look.x += Math.max(-34 * tall, Math.min(34 * tall, (T.x[e] - c.x) * k)); look.z += Math.max(-26, Math.min(30, (T.z[e] - c.z + Math.max(0, c.y - T.y[e])) * k)); // on a tall narrow screen it can move less to the sides, or it would lose you
   }
   let zoom = 1, flying = 0, back = 1, punch = 0; // punch: a little closer for a moment after a perfect landing. back: some maps step back during the countdown, to fit in more than the lights
   function moveCamera(dt) {
@@ -279,7 +280,7 @@ async function boot() {
     back += ((state === 'race' && race.count > 0.6 && land.finish?.back || 1) - back) * (1 - Math.exp(-3 * dt));
     flying = c.air && !c.sunk && (T.jumpOf[c.i] || c.arc) ? flying + dt : 0; punch = Math.max(0, punch - dt * 1.8); // a jump: step back to show how high you are
   zoom += ((c.size < 1 ? 0.86 : c.size > 1 ? 1.1 : 1) * (1 + 0.17 * Math.min(1, Math.max(0, flying - 0.15) / 0.5)) - zoom) * (1 - Math.exp(-(flying ? 3.4 : 2.4) * dt)); // closer when you are tiny
-    const D = Math.min(112, Math.max(72, narrow)) * back * Math.max(zoom, 1 + 0.2 * peek) * (1 - 0.06 * punch * punch * (settings.shake / 100)) + Math.min(8, Math.abs(c.speed) * 0.16);
+    const D = Math.min(112, Math.max(72, narrow)) * back * Math.max(zoom, 1 + 0.26 * peek) * (1 - 0.06 * punch * punch * (settings.shake / 100)) + Math.min(8, Math.abs(c.speed) * 0.16);
     shake = Math.max(0, shake - dt * 2.6);
     const jolt = shake * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
     camera.position.set(focus.x + sx, focus.y + D * 0.72 + sy, focus.z + D * 0.69);
@@ -428,7 +429,7 @@ async function boot() {
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
       land.update(dt, { focus, fx, wake, race, play, camera, sound });
-      fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
+      below.update(race.cars, dt); fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;
@@ -443,7 +444,7 @@ async function boot() {
   setState('menu'); snapCamera();
   window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, dust, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
-  const split = window.__game.split = new Split(); for (const o of [...scene.children]) split.take(o, (q) => q === fleet.root || q === fx.mesh || q === skids.mesh || q === ghost.root || q.isLight); // big things are cut up, so that only what is in view is drawn
+  const split = window.__game.split = new Split(); for (const o of [...scene.children]) split.take(o, (q) => q === fleet.root || q === below.root || q === fx.mesh || q === skids.mesh || q === ghost.root || q.isLight); // big things are cut up, so that only what is in view is drawn
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.
   const tiny = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: 4 }), was = [];

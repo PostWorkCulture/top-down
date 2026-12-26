@@ -124,7 +124,7 @@ export class Loft {
   }
 }
 
-const ORANGE = C(0xff8a14), CREAM = C(0xe9e1cd), INK = C(0x0c0d12);
+const WORN = C(0x8f8a7e), ORANGE = C(0xff8a14), CREAM = C(0xe9e1cd), INK = C(0x0c0d12);
 
 // A dark woven runner with cream stitching.
 function runnerMaterial(noise, P) {
@@ -223,13 +223,13 @@ export function tableRoad(T, noise, kit, palette, walls) {
       const a = tuck(B, half(1)), b = tuck(B, half(2)), at = [half(1), () => -3, () => 0, () => 3, half(2)]; for (let q = 0; q < 4; q++) top.add(s, len - 1, [at[q], tuck(B, at[q])], [at[q + 1], tuck(B, at[q + 1])], () => K.setRGB(0, 0, 1)); sides.add(s, len - 1, [half(2), b], [half(2), CLOTH, true], wood); sides.add(s, len - 1, [half(1), CLOTH, true], [half(1), a], wood);
     }
   }
-  // Orange means danger: dashes along open edges and bars at every jump.
+  // Orange means danger: dashes along open edges. At every jump there are only two worn bars.
   const dashes = (i, k) => (Math.floor(k / 3) % 2 ? (i < n ? ORANGE : INK) : CREAM);
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => T.drop[i] & bit && solid(i) && !(T.cut[i] & bit), true)) {
     if (a >= n && (/knife|none/.test(T.map.routes[T.path[a]].look) || T.map.routes[T.path[a]].dash === false)) continue;
     const o = a < n ? [9.05, 9.8] : [4.05, 4.92], h = a < n ? 0.04 : -0.01; if (s > 0) paint.add(a, len - 1, [o[0], h], [o[1], h], dashes); else paint.add(a, len - 1, [-o[1], h], [-o[0], h], dashes);
   }
-  for (const J of T.jumps) { if (J.lip >= n && T.map.routes[T.path[J.lip]].look === 'none') continue; const w = J.lip < n ? 7.4 : 4.2; for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) if (!T.wild[at]) for (const [a, b] of [[0, 3], [6, 9]]) { const st = dir < 0 ? at - b : at + a; paint.add(J.lip < n ? (st + n) % n : st, b - a, [-w, 0.045], [w, 0.045], () => ORANGE); } }
+  for (const J of T.jumps) { if (J.lip >= n && T.map.routes[T.path[J.lip]].look === 'none') continue; const w = J.lip < n ? 7.4 : 4.2; for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) if (!T.wild[at]) for (const [a, b] of [[0, 3], [6, 9]]) { const st = dir < 0 ? at - b : at + a; paint.add(J.lip < n ? (st + n) % n : st, b - a, [-w, 0.045], [w, 0.045], () => WORN); } }
   // Start line
   for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) paint.add(1 + r, 1, [-9.2 + c * 1.15, 0.045], [-8.05 + c * 1.15, 0.045], () => ((r + c) % 2 ? CREAM : INK));
   for (let k = 0; k < 9; k++) { const i = n - 5 - Math.floor(k / 2) * 7 - (k % 2) * 3 + 3, m = k % 2 ? 3.6 : -3.6; paint.add(i, 1, [m - 1.7, 0.045], [m + 1.7, 0.045], () => CREAM); }

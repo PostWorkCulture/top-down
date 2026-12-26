@@ -122,6 +122,7 @@ export default {
   // An orange rolls across the top straight and off the back of the table
   // The cereal box stands by the right-hand straight until the last lap
   tree: { name: 'Cereal', u: 14.05, side: -1, root: 52, len: 48, half: 17 },
+  targets: [{ u: 3, x: 22, z: 181, r: 12.8 }], // the round felt mat on the bench
   toaster: { x: 172, y: 32, z: -76, period: 14, spots: [{ u: 15.0, lat: -4.4 }] },
   // Things on the table: kind, x, z, then r (round) or w, d (box, turned by `turn`), h = height
   things: [
