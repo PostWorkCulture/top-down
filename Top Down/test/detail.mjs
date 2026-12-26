@@ -79,6 +79,8 @@ for (const m of [{ own: HD, hz: 131, base: 3, mp: 1.9 }, { own: HD, hz: 144, bas
   // One that was timed while it was still waking up is at the best picture within seconds, and one that cannot hold it comes straight back.
   { const m = { hz: 60, base: 4, mp: 3 }, d = phone(m); d.bench(() => cost(m, d) * 4, 20); assert.ok(d.tier > 0); run(d, m, 8); assert.equal(d.tier, 0); assert.equal(d.pixels, own);
     const w = { hz: 60, base: 9, mp: 12 }, e = phone(w); e.bench(() => cost(w, e) * 4, 20); const r = run(e, w, 60); assert.ok(r.end > 55, `${r.end} fps`); assert.ok(r.after(30) <= 4, 'still finding its level after half a minute'); }
+  // Left while it was still climbing, it remembers nothing, or the next race would start too low. One hitch does not end the climb.
+  { const m = { hz: 60, base: 4, mp: 3 }, d = phone(m); d.tier = 4; d.pixels = d.low(4); let kept = 0; for (let k = 0; k < 14; k++) { run(d, m, 0.5, { hitch: k === 3 ? 0 : -1 }); if (d.tier > 0 || d.pixels < own) kept ||= d.holding; } assert.equal(kept, 0); run(d, m, 30); assert.equal(d.pixels, own, 'did not reach the top'); assert.equal(d.holding, '0 1.000 1'); }
   // It gets hot, and slows down: smaller first, and back again once it has cooled.
   { const m = { hz: 60, base: 4, mp: 4.2 }, d = off(m), r = run(d, m, 150, { load: (s) => (s > 20 && s < 60 ? 1.35 : 1) }); assert.ok(Math.min(...r.pixels.slice(60, 116)) < r.pixels[30] * 0.95); assert.equal(d.tier, 0); assert.ok(r.end > 57); }
   // A fast screen: every beat for a phone that manages a good picture in one, and an even 60 for one that does not.
