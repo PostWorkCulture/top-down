@@ -18,6 +18,9 @@ const save = (S, store) => { try { store?.setItem(KEY, JSON.stringify(S)); } cat
 export function placed(id, who, place, store = globalThis.localStorage) { const S = loadPlaces(store), old = S.best[id]?.[who]; if (!good(place) || old <= place) return false; (S.best[id] ||= {})[who] = place; save(S, store); return true; }
 export function beaten(id, store = globalThis.localStorage) { const S = loadPlaces(store); if (S.beaten[id]) return false; S.beaten[id] = true; save(S, store); return true; }
 
+// There is no time to beat, because the track has changed since: so it has not been beaten either
+export function unbeaten(id, store = globalThis.localStorage) { const S = loadPlaces(store); if (!S.beaten[id]) return; delete S.beaten[id]; save(S, store); }
+
 // Your best finish against these rivals or any tougher ones, or 0
 export function finishOf(S, id, who) { const all = RIVALS.slice(RIVALS.findIndex((r) => r.id === who)).map((r) => S.best[id]?.[r.id]).filter(Boolean); return all.length ? Math.min(...all) : 0; }
 // Your best finish against anyone, and the toughest rivals you managed it against: { place, who }, or null

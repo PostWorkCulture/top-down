@@ -43,7 +43,7 @@ import { rivals, lapsOn, RIVALS } from './rules.js';
 import { Friend } from './friend.js';
 import { Duel } from './duel.js';
 import { setSeed } from './luck.js';
-import { clearAll } from './progress.js';
+import { clearAll, unbeaten } from './progress.js';
 import { drop as dropFilm } from './reel.js';
 import { layout } from './layouts.js';
 import { layoutView } from './layouts-view.js';
@@ -150,8 +150,8 @@ async function boot() {
   // has when frames run slow, more on Ultra.
   let drawn = 0;
   function resize() {
-    const w = innerWidth, h = innerHeight, own = Math.min(MOST, Math.max(1, w * h) * (touch ? Math.min(devicePixelRatio, DOTS) : devicePixelRatio) ** 2);
-    detail.screen(own, w * h); final.uniforms.uSharp.value = detail.pixels < own * 0.98 ? 0.4 : 0; dpr = Math.sqrt(detail.pixels / Math.max(1, w * h)); flakes.scale = dust.scale = Math.sqrt(detail.pixels / own); // paint sparkle and dust keep their size on screen (flake.js, dust.js)
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), own = Math.min(MOST, w * h * (touch ? Math.min(devicePixelRatio, DOTS) : devicePixelRatio) ** 2);
+    detail.screen(own, w * h); final.uniforms.uSharp.value = detail.pixels < own * 0.98 ? 0.4 : 0; dpr = Math.sqrt(detail.pixels / (w * h)); flakes.scale = dust.scale = Math.sqrt(detail.pixels / own); // paint sparkle and dust keep their size on screen (flake.js, dust.js)
     if (drawn !== (drawn = `${w} ${h} ${dpr}`)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(1); composer.setSize(renderer.domElement.width, renderer.domElement.height); } // exactly as many dots as the screen's picture has: half a dot more and every step would blur it
     camera.aspect = w / h; camera.updateProjectionMatrix();
     fx.uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
@@ -166,7 +166,7 @@ async function boot() {
   addEventListener('resize', resize); apply();
 
   /* ---------- Input ---------- */
-  let state = 'menu', paused = false;
+  let state = 'menu', paused = false, ui = null, told = null; // ui: the menus, once they are made. told: against a friend, who we said was ahead, until their finish is here too
   const controls = new Controls({
     touch: touch || params.has('touch'), wake: () => sound.start(),
     press(k) {
@@ -182,18 +182,18 @@ async function boot() {
   const bestKey = `drift-best-${COURSE}`;
   let side = -1, best = loadRecords(COURSE, parseFloat(localStorage.getItem(bestKey))).you.lap, startBest = best, record = false, lastCount = 9, shake = 0, doneAt = 0;
   const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus }); lens.focus = dust.focus = focus; lens.car = race.player;
-  if (land.finish) land.finish.heard = (what, at) => sound.party(what, (at.x - focus.x) / 40);
-  function setState(s) { state = s; document.body.dataset.state = s; }
+  if (land.finish) land.finish.heard = (what, at) => { if (state !== 'menu') sound.party(what, (at.x - focus.x) / 40); }; // not behind the title, where the computer races on and on
+  function setState(s) { state = s; document.body.dataset.state = s; if (friend.room) friend.say(); } // they need to know whether you are still racing
   function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
   // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
   function alone(on, G = null) {
-    race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
+    race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); if (on && !trial.best) unbeaten(MAP.id); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
     for (const c of race.all) if (!race.cars.includes(c)) { c.boom = 1; fleet.update(c.id, c, 0); }
   }
   function begin(G = null) {
-    sound.start(); paused = false; document.body.classList.remove('paused'); race.autopilot = params.has('auto'); mix(); if (G) race.rules(G.laps, RIVALS.find((r) => r.id === G.level).level); else if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(!G && ui.mode === 'trial' && !CUP, G); if (G) { ui.mode = 'friend'; green = G.at; race.count = 0.6 + (green - friend.now()) / 1000; } breaks.reset(); shatter.reset(); skids.clear(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+    sound.start(); paused = false; document.body.classList.remove('paused'); race.autopilot = params.has('auto'); mix(); if (G) race.rules(G.laps, RIVALS.find((r) => r.id === G.level).level); else if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(!G && ui.mode === 'trial' && !CUP, G); if (G) { ui.mode = 'friend'; green = G.at; race.count = 0.6 + (green - friend.now()) / 1000; } breaks.reset(); shatter.reset(); skids.clear(); wake.clear(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
-    snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
+    told = null; snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
   }
   // The graphics were taken away: phones do this to a game left in the background, or when memory runs short. Everything
   // on the card is gone, so the track is loaded again, which is quick the second time, and a race starts over.
@@ -211,12 +211,12 @@ async function boot() {
   // evened out over a few frames, and after a long wait it catches up. green: when the lights change, on that clock
   let green = 0, lostAt = 0;
   function shared(raw) { const due = (friend.now() - green) / 1000, is = race.count > 0.6 ? 0.6 - race.count : race.time, off = due - is - raw; return Math.abs(off) > 0.5 ? Math.max(0, Math.min(30, due - is)) : raw * (1 + Math.max(-0.1, Math.min(0.1, off * 4))); }
-  function parted() { if (!live()) return; duel.left(); if (state === 'race') hud.note('Your friend has left. The computer is driving their car.', 3200); friend.changed(); }
-  Object.assign(friend, { car: race.pick, laps: () => map.laps, level: () => rivals().id });
+  function parted() { if (!live()) return; duel.left(); friend.out(); if (paused) ui.fill('paused'); if (state === 'race') hud.note('Your friend has left. The computer is driving their car.', 3200); friend.changed(); }
+  Object.assign(friend, { car: race.pick, laps: () => map.laps, level: () => rivals().id, busy: () => state === 'race' });
   Object.assign(friend.on, {
     go: begin, race: (m) => duel.message(m), data: (b) => duel.data(b), left: parted, lost: () => { lostAt = performance.now(); },
     again: () => { if (state === 'done' && ui.screen === 'results') friend.race(); },
-    load: () => { friend.away(); keepFull(); ui.wait('Getting the track ready for you both'); setTimeout(() => { if (location.search.includes('map=')) location.search = ''; else location.reload(); }, 260); },
+    load: () => { const say = 'Getting the track ready for you both'; friend.away(); keepFull(); if (ui) ui.wait(say); else $('loading-text').textContent = say; setTimeout(() => { if (location.search.includes('map=')) location.search = ''; else location.reload(); }, 260); },
   });
 
   // Options apply at once, whether changed from the menu or mid-race.
@@ -241,7 +241,7 @@ async function boot() {
   let pics = (await pictures)?.map((q) => new Blob([q.data], { type: q.type })); // kept as plain bytes: some iPhones lose a picture kept as a file
   if (!pics) { pics = await portraits(renderer, scene.environment, next); Promise.all(pics.map(async (b) => ({ type: b.type, data: await b.arrayBuffer() }))).then((q) => keep(`cars${LITE ? '-lite' : ''}`, q)); } along(0.93); await next();
 
-  const ui = new Menus({
+  ui = new Menus({
     friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: pics.map((b) => URL.createObjectURL(b)), sound, begin, home,
     resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
     pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
@@ -250,7 +250,7 @@ async function boot() {
     wipe() { keepFull(); clearAll(); dropFilm().finally(() => location.reload()); },
     pickCup(id) { keepFull(); takeCup(id); if (params.has('map')) location.search = ''; else location.reload(); },
   });
-  $('pause').onclick = () => { if (state === 'race') setPaused(true); }; // pausing the celebration would lose the results
+  $('pause').onclick = () => { if (state === 'race' && !paused) setPaused(true); }; // pausing the celebration would lose the results
   $('full').onclick = () => { if (state === 'race' && !paused) toggleFull(); };
 
   const subject = () => race.player;
@@ -385,7 +385,7 @@ async function boot() {
         if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go', 'go'); sound.sting('go'); }
       }
       if (race.over) { setState('done'); // the results wait in ui.finish until the celebration has had its moment
-        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish' : race.trial ? 'You beat it' : 'You won', 'go'); ui.wasBest = startBest; if (race.duel && !duel.alone) friend.result(race.order.indexOf(p) < race.order.indexOf(race.cars[1])); ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
+        const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish' : race.trial ? 'You beat it' : 'You won', 'go'); ui.wasBest = startBest; if (race.duel && !duel.alone) friend.result((told = race.order.indexOf(p) < race.order.indexOf(race.cars[1]))); ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
       const hunted = race.human(p) && play.gear.hunting(p); hud.hunted = hunted; // audio.js plays the rocket coming
     }
   }
@@ -396,16 +396,18 @@ async function boot() {
     if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen === 'reel' ? 'last' : ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
     return map.id === 'music' ? 'none' : paused ? 'paused' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
   };
-  let last = performance.now(), gradeT = 0, gaps = [], span = 0, shadowAt = 0, throttle = 0, changed = false;
+  let last = performance.now(), gradeT = 0, gaps = [], span = 0, crawl = 0, shadowAt = 0, throttle = 0, changed = false;
   const stats = { fps: 0, frame: 0 }; let gpu = '';
   function frame(now) {
     if (detail.every > 1 && detail.known && now - last < ((detail.every - 0.5) * 1000) / detail.known) { requestAnimationFrame(frame); return; } // a fast phone screen, drawn on every second beat
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const both = live() && state !== 'menu', hidden = ui.covers && state === 'done' && !both; if (both && !friend.joined && now - lostAt > 8000) parted();
     awake.update(); if (hidden) playOut(race); advance(both ? shared(raw) : paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); ui.update(dt);
+    if (told !== null && race.cars[1].finished) { const won = race.order.indexOf(race.player) < race.order.indexOf(race.cars[1]); if (won !== told) { friend.result(won, told); ui.recount(race); } told = null; }
     if (changed) { changed = false; apply(); } // only now: a change of size wipes the picture, and after drawing it the screen would flash
     draw(); score.play(mood()); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
-    if (raw < 0.2 && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
+    crawl = raw >= 0.2 && raw < 1.5 ? crawl + 1 : 0; // one long wait is no fault of the picture, but one after another is
+    if ((raw < 0.2 || crawl > 3) && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (crawl ? gaps.length > 3 : span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
     requestAnimationFrame(frame);
   }
   // Tells detail.js how the last half second went, and draws more or less if it says so.

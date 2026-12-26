@@ -16,7 +16,7 @@ export const needsHomeScreen = () => !document.fullscreenEnabled && /iPhone|iPod
 
 export function startFull() {
   mark(); if (!document.fullscreenEnabled) return;
-  addEventListener('keydown', (e) => { if (e.key.toLowerCase() !== 'f' || e.target?.matches?.('input[type=text]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); toggleFull(); }, true);
+  addEventListener('keydown', (e) => { if (e.key.toLowerCase() !== 'f' || e.target?.matches?.('input[type=text], #key-rows .waiting') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); toggleFull(); }, true);
   addEventListener('fullscreenchange', () => { if (!on() && !meant && !document.hidden) sessionStorage.setItem(LEFT, '1'); meant = false; mark(); });
   let finger = false; const own = (e) => e.target?.closest?.('[data-do=full], #full'); // the buttons for it do their own switching
   const tap = (e) => { if (e.type === 'pointerup') finger = e.pointerType === 'touch'; if (finger && !on() && !globalThis.localStorage?.getItem(OFF) && !sessionStorage.getItem(LEFT) && !own(e)) enter(); };

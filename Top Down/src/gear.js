@@ -95,7 +95,7 @@ export class Gear {
 
   // When a computer driver should use a boost, rocket or shield.
   wise(c, cars) {
-    if (c.item === 'turbo') { const { T } = this; for (let k = 0; k < 88; k += 8) { const i = T.next(c.i, k, c.route); if (T.gap[i] || T.speed[i] < 38) return false; } return Math.abs(c.steer) < 0.4; } // a clear straight
+    if (c.item === 'turbo') { const { T } = this; for (let k = 0; k < 176; k += 8) { const i = T.next(c.i, k, c.route); if (T.gap[i] || (k < 88 && T.speed[i] < 38)) return false; } return Math.abs(c.steer) < 0.4; } // a clear straight, and no jump before the boost is spent: too fast for one, they fly past the landing
     if (c.item === 'rocket') { const p = this.prey(c, cars, 85); return !!p && this.T.ahead(c.i, p.i) > 9 && !p.shield; }
     return this.rockets.some((r) => r.target === c) || c.itemT > 3 + (c.id % 4);
   }

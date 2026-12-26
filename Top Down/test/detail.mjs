@@ -98,4 +98,7 @@ for (const m of [{ own: HD, hz: 131, base: 3, mp: 1.9 }, { own: HD, hz: 144, bas
   assert.equal(make(m, { mode: 'high' }).pixels, HD); assert.equal(make(m, { mode: 'medium' }).pixels, 1.5e6); assert.equal(make(m, { mode: 'low' }).pixels, 0.6e6);
   const d = make(m, { mode: 2 }); assert.equal(d.tier, 2); d.set('auto'); assert.equal(d.tier, 0); assert.equal(d.pixels, HD); d.set('low'); d.set('auto'); assert.equal(d.tier, 0); assert.equal(d.pixels, HD, 'Low then Auto stayed low');
   { const e = make({ own: HD, hz: 60, base: 10, mp: 8 }); run(e, { own: HD, hz: 60, base: 10, mp: 8 }, 60); const [t, p] = [e.tier, e.pixels]; assert.ok(t > 0); e.set('high'); e.set('auto'); assert.equal(e.tier, t); assert.ok(Math.abs(e.pixels - p) < 1, 'Auto should pick up where it left off'); } d.set('ultra'); assert.equal(d.pixels, 4 * HD); d.set('auto'); assert.equal(d.pixels, HD); }
+{ // a fast phone that loaded out of sight, so nobody could tell its pace: main.js leaves out every second beat only if it knows how fast they come
+  const d = new Detail({ touch: true }); d.screen(3e6, 4.5e5); assert.equal(d.known, 0); d.tier = 2; const slow = Array.from({ length: 48 }, (_, k) => (k % 3 ? 16.7 : 8.3)); for (let k = 0; k < 8 && d.every === 1; k++) d.judge(slow);
+  assert.equal(d.every, 2, 'every second beat'); assert.ok(d.known > 110 && d.known < 130, `and how fast they come: ${d.known}`); }
 console.log('detail ok');

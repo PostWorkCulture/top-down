@@ -68,7 +68,8 @@ export class Wake {
     this.spray.frustumCulled = false; this.spray.renderOrder = 4; this.spray.visible = false;
   }
   drop(x, z, s) { if (this.drops.length < 6) this.drops.push([x, z, s]); }
-  clear() { this.last.fill(null); this.power.fill(0); this.quiet = 9; }
+  // A new race: still water, and no spray left hanging behind cars that are not in this one
+  clear() { this.last.fill(null); this.power.fill(0); this.drops.length = 0; this.quiet = 9; this.car.array.fill(0); this.car.needsUpdate = true; this.spray.visible = false; }
 
   update(cars, focus, dt) {
     let any = false, spray = false; const level = this.pool ? this.pool.y : 0; this.level.value = level; // pool: water at its own height, { y }

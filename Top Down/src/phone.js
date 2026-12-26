@@ -17,4 +17,8 @@ export function again(store = sessionStorage, now = Date.now()) {
 }
 
 // Files already fetched are kept on the phone (public/sw.js), so the next visit is quick and tracks you have played work without a signal.
-export function offline() { if (import.meta.env?.PROD) navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}); }
+// The very first visit loads everything before that helper is there, so it is told afterwards what came.
+export async function offline(prod = import.meta.env?.PROD, base = import.meta.env?.BASE_URL) {
+  const { serviceWorker: S } = navigator; if (!prod || !S) return; const first = !S.controller;
+  try { await S.register(`${base}sw.js`); if (first) (await S.ready).active?.postMessage({ keep: performance.getEntriesByType('resource').map((q) => q.name) }); } catch { /* private browsing: it is only quicker next time */ }
+}

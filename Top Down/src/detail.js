@@ -134,8 +134,8 @@ export class Detail {
       this.eager = false; this.pixels = this.tried; if (big) this.roof = this.tried; else this.wait = Math.min(120, this.wait * 2); // bigger than the screen: that is the size for this race. Smaller: wait twice as long before the next try
       this.tried = 0; this.settle = 2; this.good = 0;
     } else if (slow && late < 0.1 && !before && (!big || fps >= this.rate * 0.8)) { this.slowBefore = true; this.tried = 0; // one bad moment is not a slow machine: see if the next half second is slow too
-    } else if (fast && slow && this.rate >= 110 && (this.tier > 1 || (this.tier === 1 && was <= lo * 1.02))) { // every beat is too much for a good picture: every second one, and the best again
-      this.every = 2; this.tier = 0; this.pixels = this.high(0); this.failed.clear(); this.good = 0; this.tried = 0; this.settle = 2;
+    } else if (fast && slow && this.rate >= 110 && (this.tier > 1 || (this.tier === 1 && was <= lo * 1.02))) { // every beat is too much for a good picture: every second one, and the best again. (main.js can only leave beats out if it knows how fast they come)
+      this.known ||= this.rate; this.every = 2; this.tier = 0; this.pixels = this.high(0); this.failed.clear(); this.good = 0; this.tried = 0; this.settle = 2;
     } else if (slow) {
       this.eager = false; this.good = 0; this.tried = 0; this.settle = 2;
       if (big) { const to = was * (fps < this.rate * 0.8 ? 0.64 : 0.8); this.pixels = to < this.own * 1.2 ? this.own : to; this.roof = this.pixels; } // and never that big again this race

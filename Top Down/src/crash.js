@@ -120,7 +120,7 @@ export function rerun(T, c) {
   const { n } = T; let i = c.safe; if (i >= n) return i; const key = `${c.lap} rerun ${Math.round(T.prog(i) / 60)}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key;
   let gap = -1; for (let k = 0; k < 44 && gap < 0; k++) if (T.gap[T.next(i, k)]) gap = T.next(i, k);
   if (c.tries > 3) i = gap >= 0 ? T.next(T.jumpOf[gap].land, 10) : T.next(i, 45); else i = gap >= 0 ? T.next(T.jumpOf[gap].lip, -40) : T.next(i, -12);
-  for (let k = 0; k < 60 && !T.clear[i]; k++) i = T.next(i, c.tries > 3 ? 1 : -1); return i;
+  for (let k = 0; k < 60 && !T.clear[i]; k++) i = T.next(i, c.tries > 3 ? 1 : -1); return T.gap[i] ? T.next(T.jumpOf[i].land, 10) : i; // only just over a jump: never back into it
 }
 export function blown(c, dt) { c.out += dt; c.boom -= dt; return c.boom <= 0; }
 

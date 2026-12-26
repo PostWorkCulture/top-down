@@ -62,9 +62,17 @@ if (!only || only === 'picnic') {
     check(S.duel.alone && S.race.cars.every((c) => !c.far && c.finished > 0), `the ${gone} drops out: the computer takes over and every car still finishes (${S.race.cars.map((c) => c.finished.toFixed(1))})`);
   }
   { // rubbish must not get in
-    const R = play(map, { longest: 3 }), { duel, race } = R.H, was = JSON.stringify(duel.told[1]), W = (duel.report().length - 3); for (const v of [[], [1], [1, NaN, 1], [1, 5, 1, 1], [9, 9, 9], [1, race.time, 1, 1, ...Array(W - 1).fill(NaN)], [1, race.time, 1, 77, ...Array(W - 1).fill(0)], [1, race.time, 1, 0, ...Array(W - 1).fill(0)], [2, 1, 50]]) duel.data(new Float32Array(v).buffer);
-    duel.data(new ArrayBuffer(7)); for (const m of [{}, { e: 'boom' }, { e: 'boom', c: 0 }, { e: 'emit', c: 1 }, { e: 'pickup', c: 1, n: -4, kind: 'x' }, { e: 'oil', c: 1, x: 'a' }, { e: 'spin', c: 1, n: {} }, { e: 'rocket', c: 1, to: 99 }, { e: 'flip', c: 1, i: 1e9, side: 'x' }]) duel.message(m);
+    const R = play(map, { longest: 3 }), { duel, race } = R.H, was = JSON.stringify(duel.told[1]), S = duel.stamp, good = [...duel.report()], W = good.length - 4; good[4] = 1; for (const v of [[], [1], [1, NaN, 1, S], [1, 5, 1, S, 1], [9, 9, 9, S], [1, race.time, 1, S, 1, ...Array(W - 1).fill(NaN)], [1, race.time, 1, S, 1, ...Array(W - 1).fill(1e30)], [1, race.time, 1, S, 77, ...Array(W - 1).fill(0)], [1, race.time, 1, S, 0, ...Array(W - 1).fill(0)], [2, 1, 50, S], good.map((q, k) => (k === 3 ? S + 1 : q))]) duel.data(new Float32Array(v).buffer);
+    duel.data(new ArrayBuffer(7)); for (const m of [{}, { e: 'boom' }, { e: 'boom', c: 0 }, { e: 'emit', c: 1 }, { e: 'pickup', c: 1, n: -4, kind: 'x' }, { e: 'oil', c: 1, x: 'a' }, { e: 'spin', c: 1, n: {} }, { e: 'rocket', c: 1, to: 99 }, { e: 'flip', c: 1, i: 1e9, side: 'x' }]) duel.message({ ...m, r: S });
     check(JSON.stringify(duel.told[1]) === was && race.cars[0].boom === 0, 'rubbish is ignored'); race.update(0.02, { steer: 0, throttle: 1, brake: false, use: false }); check(race.cars.every((c) => Number.isFinite(c.x + c.z + c.h)), 'and nothing breaks');
-  }
+    duel.data(new Float32Array(good).buffer); check(duel.told[1].t === good[1], 'a proper report gets in'); }
+  { // "Race again": the last race's news is still on its way when the next one starts, stamped later than anything from the new one
+    const R = play(map, { longest: 6 }), { H, F } = R, late = F.duel.report(), boom = { e: 'boom', c: 1, r: F.duel.stamp, i: 5 }, G = { ...H.duel.G, seed: 777 };
+    for (const [S, host] of [[H, true], [F, false]]) { S.duel.begin(G, host); S.race.reset(); S.race.count = 0; } for (const S of [H, F]) for (let k = 0; k < 60; k++) S.race.update(1 / 60, { steer: 0, throttle: 1 });
+    H.duel.data(late.buffer.slice(0)); H.duel.message(boom); check(!H.duel.told[1] && !(H.race.cars[1].boom > 0), 'news of the race before is left out of the next one');
+    H.duel.data(F.duel.report().buffer); check(Math.abs(H.duel.told[1]?.t - F.race.time) < 0.01, 'and news of this one is not'); for (const c of H.race.cars) if (c.far) H.duel.drive(c, 0.02); check(Math.hypot(H.race.cars[1].x - F.race.cars[0].x, H.race.cars[1].z - F.race.cars[0].z) < 3, 'so the friend is shown where they are');
+    // Leaving for a race of your own, with your friend still there
+    H.race.duel = null; H.race.crew(H.race.all.length); H.race.reset(); H.race.count = 0; for (let k = 0; k < 600; k++) H.race.update(1 / 60, { steer: 0, throttle: 1 });
+    check(H.race.cars.every((c) => !c.far && !c.called) && H.race.cars.filter((c) => c.lap >= 0).length > 3, 'the race after a race against a friend is a normal one'); }
 }
 console.log(bad ? `${bad} failed` : 'a race against a friend: all good'); process.exit(bad ? 1 : 0);

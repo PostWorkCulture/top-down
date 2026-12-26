@@ -42,7 +42,7 @@ export class Menus {
     this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend);
     $('car-row').replaceChildren(...o.styles.map((S, i) => {
-      const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => this.choose(i - this.race.pick); return b;
+      const b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => { this.choose(i - this.race.pick); this.focus(); }; return b;
     }));
     if (CUPS_ON) { document.querySelector('[data-do=tour]').hidden = false; document.querySelector('[data-do=trial]').classList.remove('wide'); } $('shelf').hidden = !CUPS_ON;
     this.deal();
@@ -99,7 +99,8 @@ export class Menus {
       if (b === 'side') { if (!a && !from) this.sweep('left', true); requestAnimationFrame(() => { if (!stale()) this.sweep(name === 'records' || name === 'help' || name === 'friend' ? 'full' : name !== 'settings' && name !== 'help' && name !== 'keyboard' ? 'side' : innerHeight < 480 || innerWidth < innerHeight * 0.9 ? 'full' : 'wide'); }); if (a !== 'side') await wait(calm ? 0 : 260); if (!stale()) ready(); } else { requestAnimationFrame(() => { if (!stale()) this.sweep(a === 'side' && from !== 'loading' ? 'left' : 'right'); }); ready(); }
     }
   }
-  go(name) { this.chirp(true); if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help') this.cameFrom = this.screen; if (name === 'tracks' && this.mode === 'friend') this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.friend.room?.map)); if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show({ cup: 'cups', friend: 'friend' }[this.mode] || 'tracks'), calm ? 0 : 330); return; } this.show(name); }
+  go(name) { if (name === this.screen) return; this.chirp(true); // a second click on the way there: nothing more to do
+    if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help') this.cameFrom = this.screen; if (name === 'tracks' && this.mode === 'friend') this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.friend.room?.map)); if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show({ cup: 'cups', friend: 'friend' }[this.mode] || 'tracks'), calm ? 0 : 330); return; } this.show(name); }
   act(what) {
     const S = this.screen; if (what !== 'prev' && what !== 'next' && what !== 'random') this.chirp(what === 'back' ? 'back' : true);
     if (what === 'prev' || what === 'next') { const d = what === 'prev' ? -1 : 1; if (S === 'cars') this.choose(d); if (S === 'tracks') this.seek(d); if (S === 'cups') this.reach(d); if (S === 'layout') { this.layout.pick(d); this.chirp(); } }
@@ -132,7 +133,7 @@ export class Menus {
     if (this.mode === 'friend' && (S === 'cars' || S === 'tracks')) this.show('friend'); else if (S === 'friend') { this.mode = 'race'; this.dress(); this.home(); }
     else if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout' || S === 'keyboard') this.show('settings'); else if (S === 'records') this.show('title'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); } else if (S === 'reel') this.show('podium'); else if (S === 'board' && !this.prizes.at.result) this.show('cups'); else if (S === 'board' || S === 'podium') this.act('home');
   }
-  focus() { const el = this.screen && $(this.screen); if (!el || (document.body.classList.contains('touch') && !document.body.classList.contains('pad'))) { document.activeElement?.blur?.(); return; } (el.querySelector('.btn.main') || el.querySelector(this.screen === 'records' ? '.round' : '.btn, input'))?.focus({ preventScroll: true }); }
+  focus() { const el = this.screen && $(this.screen); if (!el || (document.body.classList.contains('touch') && !document.body.classList.contains('pad'))) { document.activeElement?.blur?.(); return; } (el.querySelector('.btn.main') || el.querySelector(['records', 'settings', 'keyboard'].includes(this.screen) ? '.round' : '.btn, input'))?.focus({ preventScroll: true }); }
 
   /* ---------- What each screen shows ---------- */
   dress() { // the menus take on the colours of your car
@@ -354,7 +355,7 @@ export class Menus {
 
   /* ---------- Trophies and records ---------- */
   trophies() {
-    const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, solo = all.filter((m) => S.beaten[m.id]).length;
+    const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, solo = all.filter((m) => S.beaten[m.id] && loadTrial(m.best || m.id)).length;
     if (CUPS_ON) { this.photos ||= cupPictures(this.renderer, this.env, this.noise); $('shelf').innerHTML = CUPS.map((c) => { const [word, shut] = this.standing(c), best = this.progress.best[c.id]; return `<li class="${best && best <= PASS ? '' : 'shut'}"><img src="${this.photos[c.id]}" alt=""><b>${c.name}</b><span>${best ? ORD[best - 1] : shut ? 'Locked' : word.startsWith('Race') ? word : 'Not won yet'}</span></li>`; }).join(''); }
     this.said = `Won: ${CUPS_ON ? `${cups} of ${CUPS.length} cups and ` : ''}${won} of ${all.length} tracks. Time trials beaten: ${solo} of ${all.length}.`; $('tally').textContent = this.said;
     $('time-rows').innerHTML = GROUPS.map((L) => `<tr class="grade"><th colspan="4" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => groupOf(m) === L).map((m) => {
@@ -372,16 +373,21 @@ export class Menus {
   /* ---------- Results ---------- */
   finish(race, best, record) {
     if (race.trial) return this.tried(race.trial);
-    const pals = race.duel, p = race.player, at = race.order.indexOf(p), { bowled, animals, smashed, wrecked } = p, some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-    const beat_ = pals && at < race.order.indexOf(race.cars[1]); $('result-title').textContent = !pals || at === 0 ? verdict(at) : beat_ ? 'You beat your friend' : 'Your friend beat you';
-    this.board = { theme: carTheme(this.style), text: ORD[at], style: this.race.pick, party: at === 0 }; this.sealed = false; $('results').classList.remove('told');
+    const pals = race.duel, p = race.player, at = race.order.indexOf(p); this.headline(race); const { bowled, animals, smashed, wrecked } = p, some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    this.sealed = false; $('results').classList.remove('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; this.wire('result-main', !this.cup ? 'Race again' : 'Leaderboard', 'do', 'again'); $('result-main').disabled = false; this.third(!this.cup && (!pals || (!!this.friend.room?.host && !pals.alone)));
     this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.long = this.cup || pals ? 0 : oddLaps(this.map.data.laps); this.before = loadFor(this.course, this.long, this.wasBest); this.counts = !race.autopilot; if (this.counts && !this.cup && !pals) placed(this.map.id, rules.rivals, at + 1); this.settle();
     const did = [wrecked && `wrecked ${some(wrecked, 'rival', 'rivals')}`, bowled && `sent ${some(bowled, 'spectator', 'spectators')} flying`, animals && `launched ${some(animals, 'animal', 'animals')}`, smashed && `smashed ${some(smashed, 'thing', 'things')}`].filter(Boolean);
     $('result-crowd').textContent = did.length ? `You ${did.length > 1 ? `${did.slice(0, -1).join(', ')} and ${did.at(-1)}` : did[0]}.` : 'You left everything exactly as you found it.';
-    if (pals && this.friend.room) { const [a, b] = this.friend.room.score; $('result-crowd').textContent = `You ${a}, your friend ${b}.`; $('results').classList.add('told'); }
-    this.live = 0.01; this.table(); this.curtain();
+    this.score(race); this.live = 0.01; this.table(); this.curtain();
   }
+  headline(race) {
+    const pals = race.duel, at = race.order.indexOf(race.player), ahead = pals && at < race.order.indexOf(race.cars[1]); $('result-title').textContent = !pals || at === 0 ? verdict(at) : ahead ? 'You beat your friend' : 'Your friend beat you';
+    this.board = { theme: carTheme(this.style), text: ORD[at], style: this.race.pick, party: at === 0 };
+  }
+  score(race) { if (!race.duel || !this.friend.room) return; const [a, b] = this.friend.room.score; $('result-crowd').textContent = `You ${a}, your friend ${b}.`; $('results').classList.add('told'); }
+  // A close finish: your friend was first after all, but the news was still on its way
+  recount(race) { this.headline(race); this.score(race); this.table(); if (this.screen === 'results') this.look(); }
   // Slow motion over the line, then the celebration, then the results
   curtain() {
     paint(carTheme(this.style)); this.pace = 0.35;
@@ -396,7 +402,7 @@ export class Menus {
     $('result-title').textContent = won ? 'You beat it' : missedIt(); $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = 'Gap'; this.rows = ''; $('result-rows').innerHTML = (set === null ? '' : row('', 'Lap to set the time', set, null)) + goes.map((g, i) => row(i + 1, ['First go', 'Second go'][i] || `Go ${i + 1}`, g.t, g.by, g === best)).join('');
     $('result-records').innerHTML = `<tr><td></td><th scope="row">${won ? 'New time to beat' : 'Time to beat'}</th><td><span class="${won ? 'new' : ''}">${clock(won ? best.t : target)}</span></td><td></td></tr>`;
-    if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.third(true, 'Go again', 'do', 'again'); beaten(this.map.id); } else { this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.wire('result-main', 'Try again', 'do', 'again'); this.third(true); }
+    if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.third(true, 'Go again', 'do', 'again'); beaten(this.map.id); } else { this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.wire('result-main', 'Try again', 'do', 'again'); this.third(true); } $('result-main').disabled = false; // a race against a friend may have left it off
     this.board = { theme: carTheme(this.style), text: clock(best.t), style: this.race.pick, party: won }; this.live = 0; this.sealed = true; this.curtain();
   }
   // Compares with the records from before this race. Runs again once every car is home.

@@ -47,7 +47,7 @@ import { dice, seeded } from './luck.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), TAU = Math.PI * 2, wrap = (v, n) => ((v % n) + n) % n;
 // The leader is on the last lap, and has reached the point u if there is one
-const finale = (T, race, i = -1) => { const L = race.order?.[0]; if (race.duel && !race.duel.ending()) return false; if (!L || L.finished || L.lap !== race.laps - 1) return !!(L && (L.finished || L.lap >= race.laps)); if (i < 0) return true; const d = i - T.prog(L.i); return d < 95; };
+const finale = (T, race, i = -1) => { const L = race.order?.[0]; if (race.solo || (race.duel && !race.duel.ending())) return false; /* a time trial has no last lap */ if (!L || L.finished || L.lap !== race.laps - 1) return !!(L && (L.finished || L.lap >= race.laps)); if (i < 0) return true; const d = i - T.prog(L.i); return d < 95; };
 // Where a stretch of the normal road ended up in this layout: [sample, 1 or -1 for which way it runs]
 const stretch = (T, [a, b]) => { const B = T.base || T, from = sampleOf(B, a), to = sampleOf(B, b), way = T.spec?.reverse ? -1 : 1, out = []; for (let k = 0, n = (to - from + B.n) % B.n; k <= n; k++) { const q = (from + k) % B.n, i = T.base ? T.of[q] : q; if (i >= 0) out.push([i, way, k]); } return out; };
 

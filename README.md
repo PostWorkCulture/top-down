@@ -26,7 +26,7 @@ Then open http://localhost:5189.
 
 The two browsers talk to each other directly, so there is no server to run. Two free public message services introduce them, with everything encrypted, and are hung up once they are connected. On a few strict networks no direct line is possible, and the game says so.
 
-- `src/link.js`: finding the other browser and keeping the line open. Raise `VERSION` there when the messages, or anything both screens must agree on, change.
+- `src/link.js`: finding the other browser and keeping the line open. Raise `VERSION` there when the messages, a track, or anything else both screens must agree on, change.
 - `src/friend.js`: the race code, who is in, and starting at the same moment
 - `src/duel.js`: sharing the race. Everybody drives their own car and the host drives the computer's.
 - `src/luck.js`: chance that comes out the same on both screens. New hazards should use it instead of `Math.random`.

@@ -77,12 +77,14 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function makeCar(id) {
   return {
-    id, who: id, style: id, ...DRIVERS[id], skill: skillOf(id), // id: its place in race.cars. who: its driver, see DRIVERS far: false, called: '', // far: driven on a friend's screen, see duel.js. called: its name in the middle of a sentence
+    id, who: id, style: id, ...DRIVERS[id], skill: skillOf(id), // id: its place in race.cars. who: its driver, see DRIVERS
+    far: false, called: '', // far: driven on a friend's screen, see duel.js. called: its name in the middle of a sentence
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: 0, yaw: 0,
     i: 0, lat: 0, lap: 0, air: false, steer: 0, drift: 0, boost: 0,
     slip: 0, speed: 0, run: 0, surf: 'tarmac', pitch: 0, tilt: 0, tip: 0, wobble: Math.random() * 100, bias: 0,
     lag: 0.07, chase: 0.06, eager: 1, // computer drivers: how much they ease off ahead of you and hurry behind you, and seconds before they will use a pickup
     held: 0, heldX: 0, heldZ: 0, // how long it has been driving without getting anywhere, and where
+    rub: 0, near: 0, nearX: 0, nearZ: 0, // the same for shuffling to and fro on the end of a barrier. rub: seconds since it last ran into one
     safe: 0, stuck: 0, invuln: 0, aim: null, arc: null, hit: 0, by: -1, landed: 0, respawned: 0, splash: 0,
     zoom: 0, item: null, itemT: 0, lastItem: '', fire: null, armed: true, // zoom: seconds left of a boost from a pickup, which is stronger than the arrows. item: null or one of ORDER in gear.js
     shield: 0, guard: 0, popped: false, // shield: seconds left. guard: safe for a moment after it pops
@@ -100,7 +102,7 @@ export function place(T, c, i, lat, speed = 0) {
   c.x = T.x[i] + T.nx[i] * lat; c.z = T.z[i] + T.nz[i] * lat; c.y = T.y[i];
   c.h = Math.atan2(T.tz[i], T.tx[i]);
   c.vx = T.tx[i] * speed; c.vz = T.tz[i] * speed; c.vy = 0;
-  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = false; settle(c);
+  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.near = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = false; settle(c);
 }
 
 // Each use needs a fresh press.
@@ -207,7 +209,7 @@ export function step(T, c, input, dt) {
   if (c.air && !c.fell && !gap && !wild && T.edge[i] !== 'open' && !T.closed[i] && Math.abs(c.lat) > lim && c.y > T.high(i, c.lat) + HIT.over) c.over = 1;
   if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > most) {
     const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
-    if (c.air && c.y < ground - 1.5) return respawn(T, c);
+    if (c.air && c.y < ground - (c.fell && T.path[i] === T.path[c.safe] ? 0.3 : 1.5)) return respawn(T, c); // fell: it went off the side of this road further back, and the barrier here must not haul it up again. Another road below is a place to land
     const vn = c.vx * ox + c.vz * oz;
     if (T.edge[i] === 'open') { // soft edge: deep water and dunes drag you back
       const over = Math.abs(c.lat) - lim;
@@ -244,7 +246,7 @@ export function step(T, c, input, dt) {
     if (S.kick) { const k = Math.max(S.kick, -vn * 1.1); c.vx += p[0] * (k - vn); c.vz += p[1] * (k - vn); c.bumped = S; continue; }
     if (-vn > HIT.solid && !S.soft && !shielded(c)) { c.hit = -vn; c.bang = S; burst(c, i, rerun(T, c), 'solid'); return; } // too fast into something solid
     const tx = -p[1], tz = p[0];
-    if (S.end) { // The end of a barrier shoulders you aside more than it stops you: across the road it is as solid as the barrier, along the road a third as much, and it does not throw you back
+    if (S.end) { c.rub = 1; // The end of a barrier shoulders you aside more than it stops you: across the road it is as solid as the barrier, along the road a third as much, and it does not throw you back
       const mid = c.lat < 0 ? 2 : -2, e = Math.sign((T.tx[i] + T.nx[i] * mid) * tx + (T.tz[i] + T.nz[i] * mid) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; } // off it towards the middle of the road you are on
       const a = (p[0] * T.tx[i] + p[1] * T.tz[i]) * 0.3, l = p[0] * T.nx[i] + p[1] * T.nz[i], m = Math.hypot(a, l), qx = m > 0.05 ? (T.tx[i] * a + T.nx[i] * l) / m : p[0], qz = m > 0.05 ? (T.tz[i] * a + T.nz[i] * l) / m : p[1], vq = c.vx * qx + c.vz * qz;
       if (vq < 0) { c.vx -= qx * vq; c.vz -= qz * vq; if (vq < -3) c.hit = Math.max(c.hit, -vq); }
@@ -483,8 +485,10 @@ export class Race {
       const facing = Math.cos(c.h) * this.T.tx[c.i] + Math.sin(c.h) * this.T.tz[c.i];
       c.stuck = !c.waiting && !c.out && !c.flipT && ((!human && (c.speed < 3 || facing < -0.2)) || (human && Math.abs(c.speed) < 1.5 && input.throttle > 0.5 && !input.brake)) ? c.stuck + dt : 0;
       // So does anything that keeps moving but gets nowhere, such as bouncing off the same cushion.
-      if (c.waiting || c.out || c.flipT || c.fell || (human && !(input.throttle > 0.5 && !input.brake)) || Math.hypot(c.x - c.heldX, c.z - c.heldZ) > 3) { c.held = 0; c.heldX = c.x; c.heldZ = c.z; } else c.held += dt;
-      if (c.stuck > 1.8 || c.held > 2.5) respawn(this.T, c);
+      const idle = c.waiting || c.out || c.flipT || (human && !(input.throttle > 0.5 && !input.brake)); // slipping off an edge for a moment does not count: it can be part of being wedged
+      if (idle || Math.hypot(c.x - c.heldX, c.z - c.heldZ) > 3) { c.held = 0; c.heldX = c.x; c.heldZ = c.z; } else c.held += dt;
+      c.rub = Math.max(0, c.rub - dt); if (idle || !c.rub || Math.hypot(c.x - c.nearX, c.z - c.nearZ) > 8) { c.near = 0; c.nearX = c.x; c.nearZ = c.z; } else c.near += dt;
+      if (c.stuck > 1.8 || c.held > 2.5 || c.near > 4) respawn(this.T, c);
       c.lapTime += secs;
       if (c.crossed) {
         c.crossed = false;

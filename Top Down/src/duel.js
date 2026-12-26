@@ -19,6 +19,9 @@ const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'run
 const FLAGS = ['air', 'fell', 'over', 'lost'], GROUND = Object.keys(SURF);
 // Things that happen to a car and are passed on by whoever drives it
 const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'boom', 'rocket', 'oil', 'shock', 'zoom']), WRECK = { flip: 'flipped', breach: 'broke', boom: 'blown' };
+// The most each of them can honestly be, either way. Anything beyond is nonsense, and would do harm
+const MOST = Object.fromEntries(ALL.map((k) => [k, { x: 5000, y: 5000, z: 5000, vx: 500, vy: 500, vz: 500 }[k] || (EASE.includes(k) || k === 'h' || k === 'yaw' || k === 'twist' ? 100 : 1e6)]));
+const HEAD = 4; // numbers at the front of a report: what it is, when, how many, and which race it is about
 const num = (v, a, b, or = null) => (Number.isFinite(v) && v >= a && v <= b ? v : or), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
 
 export class Duel {
@@ -27,6 +30,8 @@ export class Duel {
 
   // G: { bots, cars: [the host's, the friend's], first: which of them starts ahead, laps, seed, ... }, see friend.js
   begin(G, host) { this.G = G; this.host = host; this.alone = false; this.size = 2 + G.bots; }
+  // Which race the news is about. The last one may still have some on its way when the next begins, and it would pass for something from the future
+  get stamp() { return (this.G?.seed || 0) % 65521; }
   // Messages number the cars the host's way: 0 is the host, 1 the friend. So only the friend has to swap them, both sending and reading.
   out(id) { return this.host || id > 1 || id < 0 ? id : 1 - id; }
   car(v) { return Number.isInteger(v) && v >= 0 ? this.race.cars[this.out(v)] : undefined; }
@@ -78,23 +83,23 @@ export class Duel {
   }
   stale(c) { const p = this.told[c.id]; return !!p && this.race.time - p.t > GONE; }
   report() {
-    const own = this.race.cars.filter((c) => !c.far && this.mine(c.id)), out = new Float32Array(3 + own.length * W); out.set([1, this.race.time, own.length]); let n = 3;
+    const own = this.race.cars.filter((c) => !c.far && this.mine(c.id)), out = new Float32Array(HEAD + own.length * W); out.set([1, this.race.time, own.length, this.stamp]); let n = HEAD;
     for (const c of own) { out[n++] = this.out(c.id); for (const k of ALL) out[n++] = c[k]; let f = 0; FLAGS.forEach((k, i) => { if (c[k]) f |= 1 << i; }); if (c.sunk) f |= 2; out[n++] = f; out[n++] = (ORDER.indexOf(c.item) + 1) * 100 + Math.max(0, GROUND.indexOf(c.surf)); } return out;
   }
   data(buffer) {
-    const { race } = this; if (!race.duel || this.alone || buffer.byteLength % 4 || buffer.byteLength > 8000) return; const v = new Float32Array(buffer); if (v[0] === 2) return this.nudge(v); if (v[0] !== 1 || !(v[1] >= 0) || v.length !== 3 + v[2] * W) return;
-    for (let n = 3; n < v.length; n += W) {
+    const { race } = this; if (!race.duel || this.alone || buffer.byteLength % 4 || buffer.byteLength > 8000) return; const v = new Float32Array(buffer); if (v[3] !== this.stamp) return; if (v[0] === 2) return this.nudge(v); if (v[0] !== 1 || !(v[1] >= 0) || v.length !== HEAD + v[2] * W) return;
+    for (let n = HEAD; n < v.length; n += W) {
       const c = this.car(v[n]), id = c?.id; if (!c || this.mine(id) || this.told[id]?.t > v[1]) continue; const p = { t: v[1] }; ALL.forEach((k, i) => { p[k] = v[n + 1 + i]; });
-      if (ALL.some((k) => !Number.isFinite(p[k]) && k !== 'bestLap') || !whole(p.i + 1, 1, race.T.total) || !Number.isInteger(p.lap)) continue; // nonsense
+      if (ALL.some((k) => !(Math.abs(p[k]) <= MOST[k]) && !(k === 'bestLap' && p[k] === Infinity)) || !whole(p.i + 1, 1, race.T.total) || !Number.isInteger(p.lap)) continue; // nonsense
       const f = v[n + W - 2], g = v[n + W - 1]; FLAGS.forEach((k, i) => { p[k] = !!(f & (1 << i)); }); p.fell = +p.fell; p.over = +p.over; p.lost = +p.lost; p.item = ORDER[Math.floor(g / 100) - 1] || null; p.surf = GROUND[g % 100] || 'tarmac'; p.spinT ||= 1; p.flipL ||= 1; this.told[id] = p; if (id > 1) c.far = true;
     }
   }
   // Balls and marbles bounce differently in each browser, so the host says now and then where they have got to
   loose() { const { things } = this.race.play; return [...(things.balls?.list || []), ...(things.hazards?.list || []).flatMap((H) => H.marbles || []), ...things.toys]; }
-  roll(L) { const out = new Float32Array(3 + L.length * 5); out.set([2, this.race.time, L.length]); L.forEach((b, k) => out.set([b.state && b.state !== 'on' ? 1 : 0, b.x, b.z, b.vx, b.vz], 3 + k * 5)); return out; }
+  roll(L) { const out = new Float32Array(HEAD + L.length * 5); out.set([2, this.race.time, L.length, this.stamp]); L.forEach((b, k) => out.set([b.state && b.state !== 'on' ? 1 : 0, b.x, b.z, b.vx, b.vz], HEAD + k * 5)); return out; }
   nudge(v) {
-    const L = this.loose(); if (this.host || v[2] !== L.length || v.length !== 3 + L.length * 5) return; const age = clamp(this.race.time - v[1], 0, AHEAD) * PACE;
-    L.forEach((b, k) => { const [off, x, z, vx, vz] = v.subarray(3 + k * 5, 8 + k * 5); if (off || !Number.isFinite(x + z + vx + vz) || (b.state && b.state !== 'on') || b.on === false) return; const X = x + vx * age, Z = z + vz * age, d = Math.hypot(X - b.x, Z - b.z); if (d < 0.4) return; const f = d > 12 ? 1 : 0.5; b.x += (X - b.x) * f; b.z += (Z - b.z) * f; b.vx = vx; b.vz = vz; });
+    const L = this.loose(); if (this.host || v[2] !== L.length || v.length !== HEAD + L.length * 5) return; const age = clamp(this.race.time - v[1], 0, AHEAD) * PACE;
+    L.forEach((b, k) => { const [off, x, z, vx, vz] = v.subarray(HEAD + k * 5, HEAD + 5 + k * 5); if (off || ![x, z, vx, vz].every((q) => Math.abs(q) < 5000) || (b.state && b.state !== 'on') || b.on === false) return; const X = x + vx * age, Z = z + vz * age, d = Math.hypot(X - b.x, Z - b.z); if (d < 0.4) return; const f = d > 12 ? 1 : 0.5; b.x += (X - b.x) * f; b.z += (Z - b.z) * f; b.vx = vx; b.vz = vz; });
   }
 
   // Asked before anything is reported (Play.emit). False: leave it out
@@ -104,14 +109,14 @@ export class Duel {
     if (TOLD.has(type)) this.pass(type, at, extra, c); return true;
   }
   pass(type, at, e, c) {
-    const { play } = this.race, m = { t: 'e', e: type, c: this.out(c.id) }; if (e.by !== undefined) m.by = this.out(e.by);
+    const { play } = this.race, m = { t: 'e', e: type, c: this.out(c.id), r: this.stamp }; if (e.by !== undefined) m.by = this.out(e.by);
     if (type === 'pickup') Object.assign(m, { n: play.gear.boxes.indexOf(at), kind: e.kind }); if (type === 'spin' && e.slick !== undefined) m.n = e.slick;
     if (type === 'oil') Object.assign(m, { n: at.id, x: at.x, y: at.y, z: at.z, i: at.i, lat: at.lat }); if (type === 'rocket') m.to = this.out(play.gear.rockets.at(-1)?.target?.id ?? -1);
     if (WRECK[type]) Object.assign(m, { i: e.i, side: e.side, kind: e.kind, v: e.v, vx: e.vx, vz: e.vz, why: e.why }); this.send(m);
   }
   // Something happened to a car the other side drives
   message(m) {
-    const { race } = this, { play, T } = race, c = this.car(m.c); if (!race.duel || !c || this.mine(c.id) || !TOLD.has(m.e)) return; const by = this.car(m.by)?.id ?? -1; this.inbound = true;
+    const { race } = this, { play, T } = race, c = this.car(m.c); if (!race.duel || !c || this.mine(c.id) || !TOLD.has(m.e) || m.r !== this.stamp) return; const by = this.car(m.by)?.id ?? -1; this.inbound = true;
     try {
       if (m.e === 'pickup') { const b = play.gear.boxes[whole(m.n, 0, 999) ?? -1]; if (b && ORDER.includes(m.kind)) { b.t = GEAR.back; play.emit('pickup', b, { kind: m.kind, car: c.id }); } }
       else if (m.e === 'spin') { const s = play.slicks.find((q) => q.id === m.n); if (s) s.hits++; play.emit('spin', c, { car: c.id, by }); }

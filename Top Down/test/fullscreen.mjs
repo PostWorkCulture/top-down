@@ -18,6 +18,7 @@ page.fire('keydown', { key: 'ArrowUp' }); assert(!full(), 'driving should not st
 page.fire('keydown', { key: 'f', ctrlKey: true }); assert(!full(), 'Ctrl+F belongs to the browser');
 page.fire('keydown', { key: 'f' }); assert(full(), 'F should go full screen');
 page.fire('keydown', { key: 'F' }); assert(!full(), 'F again should leave it');
+page.fire('keydown', { key: 'f', target: { matches: (q) => q.includes('#key-rows .waiting') } }); assert(!full(), 'not while you are choosing a key');
 page.fire('keydown', { key: 'f' }); M.keepFull();
 
 M = await load(); assert(!full()); page.fire('keydown', { key: 'Escape' }); assert(!full(), 'Escape should never start it');
