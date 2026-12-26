@@ -31,8 +31,8 @@ export const PHONE = [
   { ao: true, bloom: true, lens: true, mirror: true, soft: true, flake: true, dust: true, grass: 1, samples: 4, shadowGap: 7, low: 1.9, high: 2.6, most: 3.6e6 },
   { ao: true, bloom: true, lens: false, mirror: false, soft: true, flake: true, dust: false, grass: 0.7, samples: 4, shadowGap: 7, low: 1.6, high: 2.2, most: 2.8e6 },
   { ao: false, bloom: true, lens: false, grass: 0.5, samples: 2, shadowGap: 14, low: 1.35, high: 1.9, most: 2e6 },
-  { ao: false, bloom: false, lens: false, grass: 0.36, samples: 2, shadowGap: 14, low: 1.15, high: 1.6, most: 1.4e6 },
-  { ao: false, bloom: false, lens: false, grass: 0.25, samples: 2, shadowGap: 30, low: 0.9, high: 1.3, most: 0.9e6 },
+  { ao: false, bloom: false, lens: false, grass: 0.36, samples: 2, shadowGap: 14, low: 1.25, high: 1.6, most: 1.4e6 },
+  { ao: false, bloom: false, lens: false, grass: 0.25, samples: 2, shadowGap: 30, low: 1.15, high: 1.35, most: 0.9e6 },
 ];
 export const DOTS = PHONE[0].high; // a phone's screen counts no more dots to a point than this
 export const FIXED = { high: 0, medium: 2, low: 4 }; // the tier each setting that holds still uses
