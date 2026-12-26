@@ -90,9 +90,11 @@ class Tree {
     const tip = this.root - this.D.side * this.len, R = this.half + 16;
     for (const c of race.cars) {
       const dx = c.x - T.x[this.i], dz = c.z - T.z[this.i]; if (Math.abs(dx) > R || Math.abs(dz) > R || Math.abs(c.y - at.y) > 2) continue;
-      const a = dx * T.tx[this.i] + dz * T.tz[this.i], l = dx * T.nx[this.i] + dz * T.nz[this.i], B = body(c), sa = a < 0 ? 1 : -1, H = this.half + reach(B, T.tx[this.i] * sa, T.tz[this.i] * sa), lo = Math.min(this.root, tip) - reach(B, T.nx[this.i], T.nz[this.i]), hi = Math.max(this.root, tip) + reach(B, -T.nx[this.i], -T.nz[this.i]); if (Math.abs(a) > H || l < lo || l > hi) continue; // as far as its bodywork reaches
-      const inn = this.D.side > 0 ? l - lo : hi - l; // how far in from the tip
-      if (inn < Math.max(4, this.half * 0.4) && inn < H - Math.abs(a) + (this.half > 5 ? 5 : 0)) { // clipping the end: pushed into the clear lane
+      const a = dx * T.tx[this.i] + dz * T.tz[this.i], l = dx * T.nx[this.i] + dz * T.nz[this.i], B = body(c), sa = a < 0 ? 1 : -1, H = this.half + reach(B, T.tx[this.i] * sa, T.tz[this.i] * sa), wl = reach(B, T.nx[this.i], T.nz[this.i]), wh = reach(B, -T.nx[this.i], -T.nz[this.i]), lo = Math.min(this.root, tip) - wl, hi = Math.max(this.root, tip) + wh; if (Math.abs(a) > H || l < lo || l > hi) continue; // as far as its bodywork reaches
+      const inn = this.D.side > 0 ? l - lo : hi - l, wide = this.D.side > 0 ? wl : wh; // how far in from the tip, and half the car's width that way
+      // Clipping the end: pushed into the clear lane. So is a car with less than half of itself on the end, however it arrives, or one put back in the
+      // middle of the road just short of it would be stopped by its own door and put back again before it had slid clear
+      if (inn < Math.max(4, this.half * 0.4) && (inn < wide || inn < H - Math.abs(a) + (this.half > 5 ? 5 : 0))) {
         const o = -this.D.side, vl = (c.vx * T.nx[this.i] + c.vz * T.nz[this.i]) * o, out = Math.min(inn, 0.25 + inn * 12 * dt); c.x += T.nx[this.i] * o * out; c.z += T.nz[this.i] * o * out;
         if (vl < 0) { c.vx -= T.nx[this.i] * o * vl * 1.2; c.vz -= T.nz[this.i] * o * vl * 1.2; c.hit = Math.max(c.hit, -vl); } continue;
       }

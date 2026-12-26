@@ -2,7 +2,7 @@
 // Checks the sizes in shape.js against the cars as they are built, then races on every track and watches every car.
 import assert from 'node:assert/strict';
 const { STYLES } = await import('../src/cars/models.js'), { Kit } = await import('../src/cars/kit.js'), { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js');
-const { Race } = await import('../src/sim.js'), { FOOT, body, faces, lean, near, reach, sink, touch } = await import('../src/shape.js'), { HIT } = await import('../src/crash.js');
+const { Race, place } = await import('../src/sim.js'), { FOOT, body, faces, lean, near, reach, sink, touch } = await import('../src/shape.js'), { HIT } = await import('../src/crash.js');
 const SIZE = 1.1; // how much bigger than its model a car is drawn, see car.js
 
 // Each car fits inside the room it is given, with nothing much to spare
@@ -31,6 +31,18 @@ STYLES.forEach((S, k) => {
     const A = car(0, 0, k * 0.37, p), B = car(Math.cos(k * 1.3) * (1 + (k % 7)), Math.sin(k * 1.3) * (1 + (k % 7)), k * 0.91, q); let n = 0, h;
     while ((h = touch(A, B)) && n++ < 20) { B.x += h[0] * (h[2] + 1e-6); B.z += h[1] * (h[2] + 1e-6); } assert(n < 20 && [B.x, B.z].every(Number.isFinite), `cars ${p} and ${q} never come apart (${k})`);
   } }
+
+// Something that falls across half the road (a tree, a cereal box): a car put back in the middle of the road just short of it is shouldered round
+// the end. It used to be stopped by its own door, and put back again before it had slid clear, over and over
+for (const M of MAPS.filter((m) => m.data && m.data.tree)) {
+  const T = buildTrack(M.data); faces(T);
+  for (let style = 0; style < FOOT.length; style++) for (const short of [3, 5, 8]) {
+    const race = new Race(T, { autopilot: true, field: 1 }), R = race.play.things.tree, c = race.cars[0]; race.count = 0; R.state = 'down'; R.fall = 1; c.style = style;
+    place(T, c, T.next(R.i, -short), 0, 12); c.safe = c.i; c.respawned = 0; let again = 0, held = 0;
+    for (let k = 0; k < 120 * 4; k++) { race.update(1 / 120, { steer: 0, throttle: 1, brake: false, use: false }); if (c.respawned) again++; c.respawned = 0; if (k < 120 && Math.hypot(c.vx, c.vz) < 6) held++; }
+    assert(!again && held < 12 && T.ahead(R.i, c.i) > 8, `${M.data.name}: ${STYLES[style].name}, put back ${short} short of what has fallen across the road, ${again ? `was put back ${again} more times` : held ? `was held there for ${held} steps` : `is still at ${c.i}, and it fell at ${R.i}`}`);
+  }
+}
 
 const weave = (t) => ({ steer: Math.sin(t * 0.9) > 0 ? 0.75 : -0.75, throttle: 1, brake: false, use: false });
 let worstWall = 0, worstSolid = 0, worstCar = 0, tracks = 0, whereWall = '';
