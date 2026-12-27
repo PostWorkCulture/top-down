@@ -17,8 +17,10 @@ function between(a, b, k) {
   if (moved(a, b)) return k < 0.5 ? a : b; // put back on the road: no sliding across the map
   return a.map((v, n) => (n > 7 ? (k < 0.5 ? v : b[n]) : n > 2 && n < 7 ? v + wrap(b[n] - v) * k : v + (b[n] - v) * k));
 }
-const pack = (tape) => { const q = new Int16Array(tape.length * W); tape.forEach((p, i) => p.forEach((v, n) => { q[i * W + n] = clamp(Math.round(v * SCALE[n]), -32768, 32767); })); const b = new Uint8Array(q.buffer); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
-const unpack = (s) => { const q = new Int16Array(Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0)).buffer), out = []; for (let i = 0; i < q.length; i += W) out.push(SCALE.map((k, n) => q[i + n] / k)); return out; };
+// A saved place reaches 655 either way. A track that goes further than that is measured from its own middle, which is saved with it
+const middle = (T) => [T.x, null, T.z].map((A) => { if (!A) return 0; let lo = 1e9, hi = -1e9; for (let i = 0; i < T.n; i++) { lo = Math.min(lo, A[i]); hi = Math.max(hi, A[i]); } return lo < -590 || hi > 590 ? Math.round((lo + hi) / 2) : 0; });
+const pack = (tape, mid) => { const q = new Int16Array(tape.length * W); tape.forEach((p, i) => p.forEach((v, n) => { q[i * W + n] = clamp(Math.round((v - (mid[n] || 0)) * SCALE[n]), -32768, 32767); })); const b = new Uint8Array(q.buffer); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+const unpack = (s, mid) => { const q = new Int16Array(Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0)).buffer), out = []; for (let i = 0; i < q.length; i += W) out.push(SCALE.map((k, n) => q[i + n] / k + (mid[n] || 0))); return out; };
 
 // Changes when the road does, so nobody races a ghost that drives through the new scenery.
 const markOf = (T) => { let s = 0; for (let i = 0; i < T.n; i += 8) s += T.x[i] + T.z[i] * 3 + T.y[i] * 7; return `${T.n}/${Math.round(s)}`; };
@@ -29,7 +31,7 @@ export function loadTrial(id) { try { const S = JSON.parse(store?.getItem(keyOf(
 export class Trial {
   constructor(T, id) {
     this.T = T; this.id = id; this.mark = markOf(T); this.best = null; const S = loadTrial(id);
-    if (S && S.mark === this.mark) try { this.keep(S.t, S.style, unpack(S.data)); } catch { /* unreadable: start again */ }
+    if (S && S.mark === this.mark) try { this.keep(S.t, S.style, unpack(S.data, Array.isArray(S.mid) ? S.mid : [])); } catch { /* unreadable: start again */ }
     else if (S) try { store?.removeItem(keyOf(id)); } catch { /* private browsing */ }
     this.reset();
   }
@@ -56,7 +58,7 @@ export class Trial {
     if (this.target === null) this.target = this.set = t; else { this.goes.push({ t, by: t - this.target }); this.won = t < this.target; this.over = this.won || this.goes.length >= GOES; }
     if (beat && this.tape.length < LONGEST) {
       this.keep(t, c.style, [...this.tape, pose(this.T, c)]);
-      try { store?.setItem(keyOf(this.id), JSON.stringify({ t, style: c.style, mark: this.mark, data: pack(this.best.tape) })); } catch { /* full or private: it lasts until the page closes */ }
+      try { store?.setItem(keyOf(this.id), JSON.stringify({ t, style: c.style, mark: this.mark, mid: middle(this.T), data: pack(this.best.tape, middle(this.T)) })); } catch { /* full or private: it lasts until the page closes */ }
     }
     this.tape = []; this.was = null; this.clock = 0;
   }

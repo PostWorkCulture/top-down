@@ -11,6 +11,7 @@ export const KIND = { //        r    g    b   alpha size grow life rise drag
   spray: { c: [0.93, 1, 1], a: 0.2, s: 1.0, g: 2.8, l: 0.75, up: 2.6, drag: 2.2, fall: 3 },
   spark: { c: [6, 2.6, 0.5], a: 1, s: 0.3, g: -0.3, l: 0.45, up: 5, drag: 0.6, fall: 18 },
   flame: { c: [5, 1.7, 0.35], a: 0.85, s: 0.95, g: -1.8, l: 0.2, up: 0.2, drag: 3 },
+  ember: { c: [4.6, 1.35, 0.14], a: 1, s: 1.5, g: -0.55, l: 1.7, up: 6, drag: 0.15, fall: 26 }, // lumps of fire a volcano throws up
   shard: { c: [1.6, 1.5, 1.2], a: 0.9, s: 0.4, g: -0.3, l: 0.5, up: 5, drag: 2, fall: 9 },
   turbo: { c: [3.4, 1.35, 0.2], a: 1, s: 0.5, g: -0.4, l: 0.55, up: 6, drag: 2, fall: 12 }, // one burst colour per pickup
   oil: { c: [2.1, 0.7, 3.6], a: 1, s: 0.5, g: -0.4, l: 0.55, up: 6, drag: 2, fall: 12 },
@@ -130,6 +131,9 @@ export class Skids {
 }
 
 const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.45], lawn: [[0.02, 0.06, 0.01], 0.35], mud: [[0.03, 0.017, 0.008], 0.6], wasabi: [[0.1, 0.24, 0.03], 0.5], chalk: [[0.03, 0.09, 0.22], 0.3], tarmac: [[0, 0, 0], 0.55], dirt: [[0.05, 0.025, 0.01], 0.5], snow: [[0.36, 0.44, 0.56], 0.55], sand: [[0.36, 0.24, 0.12], 0.4] }; MARK.deep = MARK.snow;
+// Earth is not brown everywhere: a track can say what colour its dust and the wheel marks in it are, with earth: { dust: [r, g, b], mark: [r, g, b] }
+const EARTH = { dust: KIND.dirt.c, mark: MARK.dirt[0] };
+export const earth = (own) => { KIND.dirt.c = own?.dust || EARTH.dust; MARK.dirt[0] = own?.mark || EARTH.mark; };
 
 // Decides what each car kicks up this frame.
 export function carEffects(c, fx, skids, dt) {

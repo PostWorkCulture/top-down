@@ -207,15 +207,34 @@ Three plain circuits from Island circuit's recipe. No machines, nothing to knock
 **Open ground.** `patches` with `turn` are slanted patches of ice, sand or water. A solid with `round: true` is the thing you choose a way round: the third of the lines computer drivers follow goes round its far side.
  A new outdoor circuit needs a map file, a short scene file, a picture and a line in `src/ui/theme.js`.
 
+### 19 to 22. Big dipper, Treehouse, Volcano and Moon base (built)
+Four journeys on Island circuit's plan, and all four are about height: each climbs to the top of something you wanted to climb as a child, and then comes down again fast. One lap is 35 to 50 seconds for a good driver, three laps. One kind of ground, one road, one open stretch with a single thing to choose a way round, two side roads.
+
+| | Big dipper | Treehouse | Volcano | Moon base |
+|---|---|---|---|---|
+| Road | planks, red and white, on a white wooden lattice | earth, then planks on tall posts | ash grey, bone and orange kerbs | dark metal plates, orange and white kerbs |
+| The climb | the lift hill, 78 up from the sea | round a giant oak to the treehouse, 70 up | one long spiral, 90 up to the crater | round the rim of a great crater, 50 up |
+| The way down | the big plunge, still on the road | one leap of 70 from the top to the forest floor | across the lava in the crater, then a second leap down over the road you came up | one leap of 50 off the rim to the crater floor |
+| Leave the road | the beach, round the helter-skelter | the glade, round a giant toadstool | the ash, round a great skull, and out through the ribs | the crater floor, round the lander |
+| Side roads | *Catwalk*, *Old pier* | *Rope bridge*, *Hollow log* | *Goat path*, *Bone bridge* | *Rover track*, *Pipeline* |
+| Last lap | the bulbs along the edges run | nothing: the leap is enough | the crater throws up fire, for show | the rocket goes as you reach it, for show |
+
+**A road high in the air.** Give the points the height of the ground and let `heights` lift the road (`[[place, up], ...]`, smooth from one to the next). The land then stays down where it is, and cars keep their wheels on steep slopes. Side roads are lifted by the same amount as the main road beside them, so their points have the height of the ground too: give them the real height and they climb twice as high. For a leap from the top to the bottom, put one entry at the edge and the next, at 0, just before the landing.
+
+**New things to build with.** `trestle` in `src/trestle.js` puts legs under any road in the air. `planks` and `panels` in a scene's `road` make it wood or metal. `craters` in `country` digs round holes and small dents. `lava` in `src/lava.js` is for any surface, and `lava: true` in the scene puts it wherever the land is below 0. `embers` makes steep rock glow in its cracks. `earth` in the map file gives the dust and wheel marks a colour. `crowd: 0` leaves the grandstand out.
+
+**Frame rate on high roads.** From 70 up the camera sees four times as much ground. `near` in a scene's `nature` keeps grass to within that distance of a road that runs low; it took a third off what the Treehouse has to draw.
+
 Spare ideas are at the end of `MAPS-NEXT.md`.
 
-## Circuits, dining and games
+## Circuits, adventures, dining and games
 
 The track menu shows every track on one page, under what kind of place it is, with a picture of each track. Island circuit comes first. They used to be sorted by how hard they are.
 
 | Group | Tracks |
 |---|---|
 | Circuits | Island circuit, Ultra, Jungle, Snow pass, Red canyon, Garden at night |
+| Adventures | Big dipper, Treehouse, Volcano, Moon base |
 | Dining | Breakfast table |
 | Games | Pool table |
 | Off the menu for now | Crazy golf, Workbench, Music room, School desk, Bathtub, Sushi bar, Picnic blanket, Marble maze |
@@ -238,7 +257,7 @@ The groups are `GROUPS` in `src/maps/index.js`, six tracks at most in each. A ne
 
 ## What has been checked so far
 
-Every test passes on all thirteen maps. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
+Every test passes on all twenty maps. The jumps were looked at one by one in pictures, but not on a real phone, and nobody has listened to the new jump and machine sounds yet: they were checked by measuring them.
 
 **The jumps (24 December 2026):** twenty jumps used to throw every car up in the air, off a toaster, a mousetrap, a whale and so on. They felt like being flung, not like jumping, so all of them were taken out. Every jump is now a plain ramp and gap, up to 12 high and under three seconds, and your own speed decides how far you go. Where the landing is higher, the road climbs to it first. Rows of small bumps came in at the same time and felt awkward, so they were replaced by the BMX jumps and hills of rule 21.
 

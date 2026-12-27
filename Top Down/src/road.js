@@ -64,7 +64,8 @@ export function hillLight(T, sun = [-0.77, -0.64]) {
     return Math.min(1, Math.max(0, 0.5 + (top * 0.55 - s * (T.tx[i] * sun[0] + T.tz[i] * sun[1]) * 1.5) * (1 - 0.55 * jump))); });
 }
 
-// sun: which way the light comes from, x and z. style: { kerb: [one, two], bar, edge, wall: [foot, top], cap, road: [dark, light], dust, line }, to look different from Island circuit
+// sun: which way the light comes from, x and z. style: { kerb: [one, two], bar, edge, wall: [foot, top], cap, road: [dark, light], dust, line, planks, panels }, to look different from Island circuit.
+// planks: how wide a plank is, for a road of planks laid across it: 'all' of it, or only where it is up in the air (`on: 'bridge'`). panels: the same with big metal plates
 export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
   const [K1, K2] = style.kerb ? style.kerb.map(C) : [RED, WHITE], BAR = C(style.bar || 0x8d8a84), TOP = style.cap ? C(style.cap) : CAP, OUTER = style.side ? C(style.side) : SIDE, EDGE = style.line ? C(style.line) : LINE, SOLID = !!style.solid; // solid: the kerb is one colour, not stripes
   const group = new THREE.Group();
@@ -74,7 +75,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
   const stripe = (_, k) => (!SOLID && Math.floor(k / 3) % 2 ? K1 : K2);
   const grad = (lo, hi) => (_, k, e) => (e ? hi : lo);
   const [LOW, HIGH] = (style.wall || [0x222328, 0x5d5f67]).map(C), FOOT = style.side ? OUTER.clone().multiplyScalar(0.45) : C(0x3f4147);
-  const shade = hillLight(T, sun).map((v) => new THREE.Color(v, 0, 0)), plain = (i) => shade[i]; trim.lit = paint.lit = (i) => 1 + (shade[i].r - 0.5) * (shade[i].r > 0.5 ? 0.9 : 1.3);
+  const laid = style.planks || style.panels, shade = hillLight(T, sun).map((v, i) => new THREE.Color(v, laid && (laid.on !== 'bridge' || T.bridge[i]) ? 1 : 0, 0)), plain = (i) => shade[i]; trim.lit = paint.lit = (i) => 1 + (shade[i].r - 0.5) * (shade[i].r > 0.5 ? 0.9 : 1.3);
 
   for (const [s, len] of runs(T, tar)) {
     const L = len - 1;
@@ -144,7 +145,9 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
         col += ${V3(style.dust || [0.02, 0.018, 0.015])} * smoothstep(5.4, 7.6, abs(vR.y) + (mid - .5) * 3.);
         float cr = texture2D(uNoise, vWp.xz * .024).b; col *= mix(.4, 1., smoothstep(.0, .035, cr));
         float hill = (vColor.r - .5) * 2.; col = col * exp(hill * ${style.road ? '1.1' : '2.4'}) + ${V3(style.road ? style.road[1].map((v) => v * 0.8 + 0.03) : [0.105, 0.098, 0.086])} * max(hill, 0.) * (.7 + grain * .6);
-        diffuseColor.rgb = col; gR = .7 + grain * .16;`)
+        gR = .7 + grain * .16;
+        ${style.planks ? PLANKS(style.planks) : ''}${style.panels ? PANELS(style.panels) : ''}
+        diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;');
   };
   const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.4 });
@@ -164,6 +167,15 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
   for (const m of T.marks) group.add(decal(T, m.at, 9, 6, arrowTexture()));
   return group;
 }
+
+// Laid across the road, one after another: vR.x counts along the road, vR.y across it. Each has its own shade, and there is a dark gap between two
+const PLANKS = ({ size = 1.6, c = [[0.2, 0.12, 0.06], [0.4, 0.26, 0.14]] }) => `if (vColor.g > .5) { float at = vR.x / ${size.toFixed(2)}, id = floor(at), f = fract(at), one = texture2D(uNoise, vec2(id * .1373, id * .0711)).g, far = smoothstep(.06, .4, fwidth(at));
+          float grainy = texture2D(uNoise, vec2(vR.y * .02 + id * .371, vR.x * .23)).r, worn = texture2D(uNoise, vWp.xz * .035).r;
+          vec3 w = mix(${V3(c[0])}, ${V3(c[1])}, clamp(one * .75 + grainy * .5 - .1 + (worn - .5) * .5, 0., 1.)); w *= mix(mix(.3, 1., smoothstep(0., .1, f) * smoothstep(1., .9, f)), .88, far) * (.86 + grain * .28);
+          w *= 1. - .3 * smoothstep(.35, .1, abs(abs(vR.y) - 6.6)) * smoothstep(.36, .3, abs(f - .5)) * step(.45, grain); // a nail or two near the ends
+          col = w * exp(hill * .55); gR = .74 + grain * .16; }`;
+const PANELS = ({ size = 9, c = [[0.05, 0.055, 0.066], [0.085, 0.092, 0.108]], line = [0.02, 0.022, 0.027] }) => `if (vColor.g > .5) { vec2 at = vec2(vR.x / ${size.toFixed(2)}, vR.y / 5.07 + .5), id = floor(at), f = abs(fract(at) - .5) * vec2(${size.toFixed(2)}, 5.07); float one = texture2D(uNoise, id * vec2(.137, .271)).g, gap = min(${(size / 2).toFixed(2)} - f.x, 2.535 - f.y);
+          vec3 w = mix(${V3(c[0])}, ${V3(c[1])}, clamp(one * .8 + (mid - .5) * .8 + .1, 0., 1.)) * (.9 + grain * .2); w = mix(${V3(line)}, w, smoothstep(.05, .16, gap)); col = w * exp(hill * .6); gR = .5 + mid * .2 + grain * .1; }`;
 
 // A texture laid along the road. The top of the image points forwards.
 export function decal(T, from, len, width, tex) {

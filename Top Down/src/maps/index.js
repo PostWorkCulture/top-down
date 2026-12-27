@@ -14,6 +14,10 @@ import ultra from './ultra.js';
 import jungle from './jungle.js';
 import alpine from './alpine.js';
 import canyon from './canyon.js';
+import dipper from './dipper.js';
+import treehouse from './treehouse.js';
+import volcano from './volcano.js';
+import moon from './moon.js';
 
 // Playable maps have `data`, and `scene`, which loads the code that draws them.
 // The rest are placeholders shown on the title screen.
@@ -34,12 +38,17 @@ export const MAPS = [
   { id: 'jungle', name: 'Jungle', data: jungle, scene: () => import('../scenes/jungle.js'), wait: 'Cutting back the leaves' },
   { id: 'alpine', name: 'Snow pass', data: alpine, scene: () => import('../scenes/alpine.js'), wait: 'Clearing the snow' },
   { id: 'canyon', name: 'Red canyon', data: canyon, scene: () => import('../scenes/canyon.js'), wait: 'Sweeping off the sand' },
+  { id: 'dipper', name: 'Big dipper', data: dipper, scene: () => import('../scenes/dipper.js'), wait: 'Oiling the chain' },
+  { id: 'treehouse', name: 'Treehouse', data: treehouse, scene: () => import('../scenes/treehouse.js'), wait: 'Nailing down the planks' },
+  { id: 'volcano', name: 'Volcano', data: volcano, scene: () => import('../scenes/volcano.js'), wait: 'Warming up the lava' },
+  { id: 'moon', name: 'Moon base', data: moon, scene: () => import('../scenes/moon.js'), wait: 'Fuelling the rocket' },
 ];
 
 // What kind of place each track is, for the track menu, in the order they are shown. A new player starts on the very first one, Island circuit.
 // Every map is in exactly one group, or in RESTING, see test/groups.mjs.
 export const GROUPS = [
   { id: 'circuits', name: 'Circuits', maps: ['island', 'ultra', 'jungle', 'alpine', 'canyon', 'garden'] },
+  { id: 'adventures', name: 'Adventures', maps: ['dipper', 'treehouse', 'volcano', 'moon'] },
   { id: 'dining', name: 'Dining', maps: ['breakfast'] },
   { id: 'games', name: 'Games', maps: ['pool'] },
 ];

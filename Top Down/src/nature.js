@@ -34,7 +34,7 @@ export function scatter(parent, geo, mat, items, { cell = 70, cast = false, rece
 
 /* ---------- Placing everything ---------- */
 // o: what grows here, when it is not Island circuit: { pick(dice, snowy, warm) gives [kind, size, height], kinds: more kinds of plant, woods: how thick the trees stand (1 is Island's),
-// grass: [root, middle, middle, tip, tip] colours or false for none, flowers: false, poles: false, under: how much undergrowth, stones: colours }
+// grass: [root, middle, middle, tip, tip] colours or false for none, near: grass only this near a road that runs close to the ground (from a road high up nobody can see it, and there is a lot of it in view), flowers: false, poles: false, piers: false, under: how much undergrowth, stones: colours }
 export function buildNature(T, terrain, noise, uniforms, quality, people = [], o = {}) {
   // Trampled ground: no tall grass or trees where the crowd stands.
   const feet = new Set(), cellOf = (x, z) => Math.round(x / 1.5) * 10000 + Math.round(z / 1.5);
@@ -45,10 +45,12 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = [], o
 
   // Grass
   const step = o.grass === false ? 1e9 : quality.grassStep, grass = [], flowers = [];
+  const low = new Set(), spotOf = (x, z) => Math.round(x / 16) * 10000 + Math.round(z / 16);
+  if (o.near) for (let i = 0; i < T.total; i += 8) if (T.y[i] - terrain.height(T.x[i], T.z[i]) < 20) for (let a = -o.near; a <= o.near; a += 16) for (let b = -o.near; b <= o.near; b += 16) if (a * a + b * b <= o.near * o.near) low.add(spotOf(T.x[i] + a, T.z[i] + b));
   const FC = [col(0xf2efe6), col(0xffc81e), col(0x3f86ff), col(0xf070d8)];
   for (let z = terrain.z0; z < Z1; z += step) for (let x = terrain.x0; x < X1; x += step) {
     const px = x + (r() - 0.5) * step * 1.5, pz = z + (r() - 0.5) * step * 1.5;
-    if (A(terrain.road, px, pz) < 11.35 || feet.has(cellOf(px, pz))) continue;
+    if (A(terrain.road, px, pz) < 11.35 || feet.has(cellOf(px, pz)) || (o.near && !low.has(spotOf(px, pz)))) continue;
     const y = terrain.height(px, pz);
     if (y < 0.9) continue;
     const k = grassy(px, pz);
@@ -175,7 +177,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
 
   // Bridge piers, skipped where another road runs underneath
   const piers = [];
-  for (const [s, len] of runs(T, (i) => T.bridge[i] && !T.gap[i])) for (let k = 9; k < len - 6; k += 24) {
+  if (o.piers !== false) for (const [s, len] of runs(T, (i) => T.bridge[i] && !T.gap[i])) for (let k = 9; k < len - 6; k += 24) {
     const i = (s + k) % T.n; let clear = true;
     for (let j = 0; j < T.n; j += 4) { const d = Math.abs(j - i); if (Math.min(d, T.n - d) > 40 && Math.hypot(T.x[j] - T.x[i], T.z[j] - T.z[i]) < 22) { clear = false; break; } }
     if (clear) piers.push({ x: T.x[i], y: T.y[i] - 7.4, z: T.z[i], r: -Math.atan2(T.tz[i], T.tx[i]) });

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './noise.js';
 import { leafTexture } from './paint.js';
-import { Mesh3, leafMaterial } from './foliage.js';
+import { Mesh3, leafMaterial, treeKinds } from './foliage.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -21,6 +21,13 @@ function fern(seed) {
 export function palms(uniforms) {
   const mat = leafMaterial(leafTexture({ dark: [12, 70, 18], mid: [58, 140, 38], light: [168, 212, 84], seed: 21, needle: true }), uniforms), bark = new THREE.MeshLambertMaterial({ color: 0xa98a62, vertexColors: true }), K = (g) => ({ leaves: g[0], wood: g[1], mat, bark });
   return { palmA: K(palm(31, 7.4)), palmB: K(palm(57, 6.2)), fern: K(fern(9)) };
+}
+
+// Island's own trees in autumn: gold, rust and red
+let turned = null;
+export function autumn(uniforms) {
+  if (turned) return turned; const K = treeKinds(uniforms), M = (dark, mid, light, seed) => leafMaterial(leafTexture({ dark, mid, light, seed }), uniforms), gold = M([122, 74, 10], [206, 142, 28], [250, 206, 92], 3), rust = M([104, 40, 10], [188, 86, 22], [240, 150, 58], 8), red = M([92, 18, 12], [168, 44, 26], [228, 98, 52], 5);
+  return (turned = { goldA: { ...K.greenA, mat: gold }, goldB: { ...K.tealB, mat: gold }, rustA: { ...K.greenB, mat: rust }, rustB: { ...K.tealA, mat: rust }, redA: { ...K.greenA, mat: red }, bush: { ...K.bush, mat: rust }, bushT: { ...K.bushT, mat: gold } });
 }
 
 // Cacti: a ribbed column, with arms or without

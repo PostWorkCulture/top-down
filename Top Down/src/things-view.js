@@ -180,7 +180,7 @@ export class ThingsView {
       if (e >= reach && !all) continue;
       const L = offMain(T, i, 4.85, main); if (!L) continue; const mid = (L[0] + L[1]) / 2, w = L[1] - L[0] - (e < 3 ? rand(0, 1.4) : 0); put(i, -0.19 + lift, part(box(0.92, 0.22, w), e < 3 ? 0xd8bd92 : wood[(k * 7) % 4], 0, 0, mid + (e < 3 ? rand(-0.5, 0.5) : rand(-0.08, 0.08)), 0, e < 2 ? rand(-0.06, 0.06) : 0));
       put(i, -0.5, ...[-3.9, 3.9].filter((z) => z > L[0] && z < L[1]).map((z) => part(box(1.04, 0.4, 0.4), DARKWOOD, 0, 0, z)));
-      if (all ? k % 7 === 3 : e === 1 || e === 7) for (const [bit, s] of [[1, -1], [2, 1]]) if (!(T.cut[i] & bit)) put(i, 0, part(rod(0.34, 9.6, 0.3, 9), 0x7c5838, 0, -3.8, s * 4.95), part(rod(0.37, 0.16, 0.37, 9), CREAM, 0, 0.94, s * 4.95));
+      if (all ? k % 7 === 3 && !this.models.legs : e === 1 || e === 7) for (const [bit, s] of [[1, -1], [2, 1]]) if (!(T.cut[i] & bit)) put(i, 0, part(rod(0.34, 9.6, 0.3, 9), 0x7c5838, 0, -3.8, s * 4.95), part(rod(0.37, 0.16, 0.37, 9), CREAM, 0, 0.94, s * 4.95));
     }
     if (P.length) this.solid(join(P));
   }

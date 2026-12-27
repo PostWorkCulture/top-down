@@ -242,9 +242,12 @@ export class Menus {
   get cards() { return [...$('track-cards').querySelectorAll('.pick')]; }
   // Every track on one page: its group's name with a picture for each track under it. Small groups share a line. style.css picks the wide or the short
   // way of laying them out, so both are worked out here: how many pictures across, how many rows of them, and how many lines of names.
+  // Wide: as many across as makes the pictures biggest on an ordinary screen (big: how wide one comes out, from the sizes in style.css, in rem).
   deal() {
     const all = GROUPS.map((L) => [L, this.playable.filter((m) => groupOf(m) === L)]).filter(([, maps]) => maps.length), most = Math.max(...all.map(([, maps]) => maps.length)), box = $('track-cards').style;
-    const ways = [['wide', most > 4 ? 3 : Math.max(3, most)], ['short', Math.max(3, Math.min(6, most))], ['tall', 2]]; for (const [way, cols] of ways) { let rows = 0, heads = 0, used = cols; for (const [, { length: n }] of all) { if (used + Math.min(n, cols) > cols) { heads++; rows += Math.ceil(n / cols); used = 0; } used += Math.min(n, cols); } box.setProperty(`--${way}-cols`, cols); box.setProperty(`--${way}-rows`, rows); box.setProperty(`--${way}-heads`, heads); }
+    const count = (cols) => { let rows = 0, heads = 0, used = cols; for (const [, { length: n }] of all) { if (used + Math.min(n, cols) > cols) { heads++; rows += Math.ceil(n / cols); used = 0; } used += Math.min(n, cols); } return [rows, heads]; };
+    const big = (cols) => { const [rows, heads] = count(cols); return Math.min((76 - (cols - 1) * 0.8) / cols, ((32.8 - heads * 1.6 - (rows + heads - 1) * 0.8) / rows) * 1.6); }, wide = [3, 4, 5, 6].reduce((a, b) => (big(b) > big(a) ? b : a));
+    const ways = [['wide', wide], ['short', Math.max(3, Math.min(6, most))], ['tall', 2]]; for (const [way, cols] of ways) { const [rows, heads] = count(cols); box.setProperty(`--${way}-cols`, cols); box.setProperty(`--${way}-rows`, rows); box.setProperty(`--${way}-heads`, heads); }
     $('track-cards').replaceChildren(...all.map(([L, maps]) => { const g = document.createElement('div'), h = document.createElement('h3'); g.className = 'grade'; for (const [way, cols] of ways) g.style.setProperty(`--${way}-n`, Math.min(cols, maps.length)); g.setAttribute('role', 'group'); g.setAttribute('aria-label', L.name); h.textContent = L.name; g.append(h, ...maps.map((m) => this.card(m))); return g; }));
   }
   card(m) {

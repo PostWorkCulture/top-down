@@ -13,7 +13,7 @@ import { Ready } from './ready.js';
 import { Awake, again, offline } from './phone.js';
 import { kept, keep, shelf } from './kept.js';
 import { Wake } from './wake.js';
-import { Particles, Skids, carEffects } from './fx.js';
+import { Particles, Skids, carEffects, earth } from './fx.js';
 import { Hints, hinted, paintTrail } from './hints.js';
 import { moundMesh } from './mounds.js';
 import { DropShadows } from './drop-shadow.js';
@@ -127,7 +127,7 @@ async function boot() {
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
   const fleet = new Fleet(race.cars, scene.environment), below = new DropShadows(T, race.cars.length); scene.add(fleet.root, below.root); along(0.45); await next();
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
-  wake.pool = land.pool || null; const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
+  wake.pool = land.pool || null; earth(map.earth); const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
   const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
   scene.add(fx.mesh, skids.mesh, layoutView(T, uniforms).root);

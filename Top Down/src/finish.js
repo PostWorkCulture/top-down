@@ -47,7 +47,8 @@ export class Finish {
   constructor(T, { noise, uniforms, quality }) {
     this.T = T; this.root = new THREE.Group(); this.party = 0; this.sky = 0; this.up = 0; this.was = []; this.hype = { value: 0 }; this.Y = T.y[LINE];
     this.kit = kitMaterial(noise); this.time = uniforms.uTime;
-    this.stand(); this.crowd(quality.crowd); this.arch(); this.people();
+    // No crowd, no stand
+    if (quality.crowd) this.stand(); this.crowd(quality.crowd); this.arch(); this.people();
   }
   mesh(geo, mat = this.kit, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; return m; }
 

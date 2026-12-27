@@ -6,7 +6,7 @@ import { MAPS as THEMES } from '../src/ui/theme.js';
 import { ON, CUPS } from '../src/tournament.js';
 
 const every = MAPS.filter((m) => m.data), playable = every.filter(onMenu), listed = GROUPS.flatMap((L) => L.maps);
-assert.deepEqual(GROUPS.map((L) => L.name), ['Circuits', 'Dining', 'Games']);
+assert.deepEqual(GROUPS.map((L) => L.name), ['Circuits', 'Adventures', 'Dining', 'Games']);
 assert.equal(new Set(listed).size, listed.length, 'a map is in two groups');
 for (const m of playable) assert.ok(listed.includes(m.id), `${m.id} has no group: add it to GROUPS in src/maps/index.js`);
 for (const id of RESTING) assert.ok(every.some((m) => m.id === id) && !listed.includes(id), `${id} is resting, so it must be a map and not be in GROUPS`);

@@ -49,6 +49,10 @@ export const MAPS = {
   jungle: livery('#1f4d33', '#f0a25a', ENAMEL, '#183e29', ['#e08a3f', ENAMEL, '#7fae4e'], { line: 'Off the top, past the waterfall, into the river bed.' }),
   alpine: livery('#c9d8e8', NAVY, INK, '#b2c5da', [NAVY, ENAMEL, RED], { line: 'Up the hairpins, off the ski jump, across the ice.' }),
   canyon: livery('#b5522a', '#f7dcae', ENAMEL, '#9a4321', ['#f0a24a', ENAMEL, INK], { line: 'One long way round. One big gap.' }),
+  dipper: livery('#27405e', '#f3d9a4', ENAMEL, '#1f344d', ['#d8574a', ENAMEL, '#e9b44c'], { line: 'Up the lift hill. Hold on to something.' }),
+  treehouse: livery('#a8641f', '#fbe3b0', ENAMEL, '#8f5319', ['#e9b44c', ENAMEL, '#3f5a34'], { line: 'All the way up the old oak. The quick way down.' }),
+  volcano: livery('#2b2324', '#ff9a4a', ENAMEL, '#3a2e2e', ['#f0641e', '#efe3c8', '#8c2a16'], { line: 'Round it, up it, over the top of it.', key: '#4a3a39', keyOn: ENAMEL }),
+  moon: livery('#6d7480', ENAMEL, ENAMEL, '#5b626d', ['#f0641e', ENAMEL, INK], { line: 'One small leap for a very small car.' }),
 };
 // The tournament's cups (see tournament.js). night: the sky at the prize giving
 export const CUPS = {

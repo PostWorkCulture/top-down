@@ -3,13 +3,15 @@
 //   rope     worn planks hung between two ropes        log      a fallen trunk, cut flat along the top
 //   rock     a bridge of red rock                      path     earth with a row of stones down each side
 //   stream   a frozen stream between banks of snow. The ice itself is drawn by the circuit's own scene (ribbon below says where)
+//   steel    a metal walkway with thin handrails
+// tones: [colours] in the route changes what it is made of: three for rock and stones, two of rock for the way along the top (`top`), two for steel. A log of white tones is a pipe.
 // Where a road has a rail the edge is raised, and where it has none (edge: 'drop') there is nothing there, so you can see which is which.
 import * as THREE from 'three';
 import { fbm } from './noise.js';
 import { grid } from './shapes.js';
 import { part, join, box, rod } from './things-view.js';
 
-export const OWN = new Set(['rope', 'log', 'rock', 'path', 'stream']); // these draw their own edges, so they have no wooden fence
+export const OWN = new Set(['rope', 'log', 'rock', 'path', 'stream', 'steel']); // these draw their own edges, so they have no wooden fence
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, pick = (l, a, b) => l[Math.floor(hash(a, b) * l.length)];
 
 // The stretches of a side road with no jump in them: [first sample, how many]
@@ -37,21 +39,22 @@ function skin(T, main, from, len, step, line, color, flat = false) {
 const rim = (T, i, side, high, low) => { let s = 0; for (let k = -5; k <= 5; k++) { const j = i + k; s += j < T.n || j >= T.total || T.path[j] !== T.path[i] || (T.cut[j] | T.drop[j]) & (side < 0 ? 1 : 2) ? 0 : 1; } return low + (high - low) * (s / 11); };
 
 const LOOKS = {
-  log(T, B, main) {
+  log(T, B, main, tones, [cut1, cut2] = [0x9c7446, 0xc79c6a]) {
     return pieces(T, B).filter(([, n]) => n > 3).map(([s, n]) => skin(T, main, s, n, 2, (i, r) => {
       const h = (d) => { const e = rim(T, i, d, 1.15, 0.12); return e * (0.75 + 0.5 * fbm(r * 0.35, d * 7, 2, 0, 5)); }, w = (d, q) => 0.7 * (fbm(r * 0.12 + q, d * 3 + q, 2, 0, 9) - 0.5), R = h(1), L = h(-1);
       return [[0, -6.2], [-2.4, -5.9], [-4.7 - w(-1, 1), -4.9], [-6.2 - w(-1, 2), -3.2], [-6.6 - w(-1, 3), -1.4], [-6.1, L - 0.35], [-5.5, L], [-4.95, L * 0.8], [-4.75, -0.08], [-3.9, -0.08], [-3, -0.08], [-2, -0.08], [-1, -0.08], [0, -0.08], [1, -0.08], [2, -0.08], [3, -0.08], [3.9, -0.08], [4.75, -0.08], [4.95, R * 0.8], [5.5, R], [6.1, R - 0.35], [6.6 + w(1, 3), -1.4], [6.2 + w(1, 2), -3.2], [4.7 + w(1, 1), -4.9], [2.4, -5.9], [0, -6.2]];
     }, (r, c) => {
-      if (c >= 8 && c <= 18) return mix(0x9c7446, 0xc79c6a, fbm(r * 0.05, c * 1.9, 3, 0, 12) * 1.5 - 0.25 + (c % 2 ? 0.12 : 0)).lerp(new THREE.Color(0x6f5233), c === 8 || c === 18 ? 0.45 : 0); // the cut wood, with the grain running along it
+      if (c >= 8 && c <= 18) return mix(cut1, cut2, fbm(r * 0.05, c * 1.9, 3, 0, 12) * 1.5 - 0.25 + (c % 2 ? 0.12 : 0)).lerp(new THREE.Color(tones ? tones[0] : 0x6f5233), c === 8 || c === 18 ? 0.45 : 0); // the cut wood, with the grain running along it
+      if (tones) return mix(tones[0], tones[1], r % 9 === 4 ? 0 : 1); // a pipe, with a darker ring where each length joins the next
       return mix(0x35271b, 0x6b5139, fbm(r * 0.07, c * 2.7, 3, 0, 7) * 1.7 - 0.35).lerp(new THREE.Color(0x5b7434), (c === 5 || c === 6 || c === 20 || c === 21) ? Math.max(0, Math.min(1, (fbm(r * 0.09, c, 2, 0, 3) - 0.44) * 6)) : 0);
     }));
   },
-  rock(T, B, main) {
-    const ROCK = [0xb4552a, 0xa14821, 0xc56a38], band = (y) => ROCK[Math.abs(Math.floor(y / 1.5 + Math.sin(y * 1.7) * 0.6)) % 3];
+  rock(T, B, main, ROCK = [0xb4552a, 0xa14821, 0xc56a38], [top1, top2] = [0x9c5630, 0xc88352]) {
+    const band = (y) => ROCK[Math.abs(Math.floor(y / 1.5 + Math.sin(y * 1.7) * 0.6)) % 3];
     return pieces(T, B).filter(([, n]) => n > 3).map(([s, n]) => skin(T, main, s, n, 2, (i, r) => {
       const j = (d, q, k = 1) => k * (hash(r * 1.3 + q, d * 5 + q) - 0.5), h = (d) => { const e = rim(T, i, d, 1.2, 0); return e * (0.7 + 0.6 * hash(r, d)) - (e < 0.1 ? 0.1 : 0); }, R = h(1), L = h(-1);
       return [[0, -9.4 + j(0, 9, 2)], [-2.6, -8.6 + j(-1, 1, 2)], [-5 - j(-1, 2, 1.6), -6.4], [-7 - j(-1, 3, 1.4), -4.2], [-6 - j(-1, 4), -2.6], [-6.9 - j(-1, 5, 1.2), -1], [-6 - j(-1, 6, 0.6), L], [-4.95, L * 0.9], [-4.8, -0.08], [-1.7, -0.08], [1.5, -0.08], [4.8, -0.08], [4.95, R * 0.9], [6 + j(1, 6, 0.6), R], [6.9 + j(1, 5, 1.2), -1], [6 + j(1, 4), -2.6], [7 + j(1, 3, 1.4), -4.2], [5 + j(1, 2, 1.6), -6.4], [2.6, -8.6 + j(1, 1, 2)], [0, -9.4 + j(0, 9, 2)]];
-    }, (r, c, y) => (c >= 8 && c <= 11 ? mix(0x9c5630, 0xc88352, fbm(r * 0.11, c * 0.8, 3, 0, 6) * 1.6 - 0.3) : band(y)), true));
+    }, (r, c, y) => (c >= 8 && c <= 11 ? mix(top1, top2, fbm(r * 0.11, c * 0.8, 3, 0, 6) * 1.6 - 0.3) : band(y)), true));
   },
   rope(T, B, main) {
     const P = [], PLANK = [0x9a7a52, 0x866844, 0xa98a60, 0x7a5e3e], ROPE = 0xc9b083, POST = 0x5f4630, on = (i, lat, up, g) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(...spot(T, i, lat, up)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]), 'YZX')), new THREE.Vector3(1, 1, 1)); P.push(g.applyMatrix4(m)); };
@@ -71,13 +74,21 @@ const LOOKS = {
       g.computeVertexNormals(); P.push(part(g, pick(tones, i, d), ...spot(T, i, d * (5.55 + r * 0.95), r * 0.28), 0, q * 6));
     } return P;
   },
+  steel(T, B, main, [plate, rail] = [0x8f979c, 0xe9b44c]) {
+    const P = [], on = (i, lat, up, g) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(...spot(T, i, lat, up)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.atan2(T.tz[i], T.tx[i]), Math.atan(T.slope[i]), 'YZX')), new THREE.Vector3(1, 1, 1)); P.push(g.applyMatrix4(m)); };
+    for (const [s, n] of pieces(T, B)) {
+      for (let k = 0; k < n; k++) { const W = offMain(T, s + k, 4.8, main); if (!W) continue; const wide = W[1] - W[0], mid = (W[0] + W[1]) / 2; on(s + k, mid, -0.2, part(box(1.02, 0.18, wide), new THREE.Color(plate).multiplyScalar(k % 6 === 0 ? 0.62 : 0.9 + 0.16 * hash(Math.floor((s + k) / 6))), 0, 0, 0)); for (const z of [-4.1, 4.1]) if (z > W[0] && z < W[1]) on(s + k, z, -0.65, part(box(1.04, 0.8, 0.5), rail, 0, 0, 0)); }
+      for (const d of [-1, 1]) { const open = (i) => (T.cut[i] | T.drop[i]) & (d < 0 ? 1 : 2) || main(...at2(T, i, d * 5.1), 0.6) > 0; for (const up of [1, 1.9]) { let run = []; const end = () => { if (run.length > 2) P.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), run.length * 2, up > 1.5 ? 0.17 : 0.11, 6), rail)); run = []; }; for (let k = 0; k < n; k += 2) { if (open(s + k)) { end(); continue; } run.push(new THREE.Vector3(...spot(T, s + k, d * 5.1, up))); } end(); } for (let k = 0; k < n; k += 5) if (!open(s + k)) on(s + k, d * 5.1, 0, part(rod(0.13, 2.4, 0.13, 6), rail, 0, 0.75, 0)); }
+    }
+    return P;
+  },
   stream(T, B, main) {
     const SNOW = [0xf2f6fd, 0xe9f0fb, 0xf6f9ff]; return pieces(T, B).filter(([, n]) => n > 3).flatMap(([s, n]) => [-1, 1].map((d) => skin(T, main, s, n, 2, (i, r) => {
       const h = rim(T, i, d, 1.5, -0.4) * (0.8 + 0.45 * fbm(r * 0.22, d * 4, 2, 0, 5)), L = [[5.1, -0.35], [5.35, h * 0.55], [5.9, h * 0.95], [6.7, h], [7.7, h * 0.7], [9.2, -0.7]]; return d > 0 ? L : L.map(([a, b]) => [-a, b]).reverse();
     }, (r, c) => pick(SNOW, r, c))));
   },
 };
-export function sideLook(T, B, look) { const P = LOOKS[look]?.(T, B, onMain(T, B)); return P?.length ? join(P) : null; }
+export function sideLook(T, B, look) { const R = T.map.routes?.[B.id], P = LOOKS[look]?.(T, B, onMain(T, B), R?.tones, R?.top); return P?.length ? join(P) : null; }
 
 // The ice of a frozen stream: a flat ribbon down the side road, with aRim 0 in the middle and 1 at its edges, as the ponds have
 export function ribbon(T, B) {

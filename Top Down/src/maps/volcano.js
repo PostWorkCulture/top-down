@@ -1,0 +1,72 @@
+// Volcano. x = east, z = south, y = up. Black rock, old bones and lava. One long climb that winds round the volcano to the very top, a leap across the
+// crater with the lava boiling underneath, a second leap down over the road you came up, a run down to the plain, across the ash with no road,
+// through the ribs of something enormous, over the lava river and home.
+export default {
+  id: 'volcano',
+  name: 'Volcano',
+  laps: 3, fall: -16,
+  points: [
+    [30, 126, 6, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
+    [28, 66, 6],
+    [28, 6, 7],
+    [32, -54, 9],
+    [44, -114, 12], // up the west side
+    [66, -172, 16],
+    [100, -226, 20],
+    [146, -272, 25],
+    [204, -304, 30], // round the back
+    [268, -320, 35],
+    [334, -316, 40],
+    [394, -292, 45],
+    [436, -246, 50], // the east side
+    [450, -186, 55],
+    [434, -128, 60],
+    [392, -84, 65], // across the front
+    [334, -64, 70],
+    [276, -72, 75],
+    [230, -104, 80],
+    [214, -154, 85],
+    [236, -198, 89], // the rim
+    [282, -206, 90, { jump: true, gap: 62 }], // across the crater
+    [366, -180, 82],
+    [414, -164, 78, { jump: true, gap: 74 }], // over the road you came up
+    [506, -134, 44],
+    [554, -114, 34],
+    [590, -78, 25],
+    [646, -48, 17],
+    [664, 16, 11],
+    [630, 86, 7],
+    [554, 132, 5.6],
+    [494, 150, 5], // the ash
+    [434, 152, 4.4],
+    [374, 148, 4.4],
+    [314, 146, 5],
+    [254, 150, 6], // through the ribs
+    [204, 158, 7, { jump: true, gap: 40 }], // over the lava river
+    [130, 176, 6],
+    [80, 188, 6],
+    [44, 170, 6],
+  ],
+  country: { inland: true, rise: 9, under: 3, dry: true, embers: 1.1, sides: [[4.5, 9, -12, 0], [10.6, 20.2, -24, 0], [24.3, 29, -6, -18]], craters: [{ x: 322, z: -190, r: 50, floor: 66, wall: 0.42, over: true, rock: true }],
+    rivers: [{ path: [[176, 330], [172, 240], [168, 166], [156, 96], [196, 44], [262, 30], [330, 40], [410, 44], [500, 34]], w: 13, bed: -4, bank: 12 }, { path: [[440, 44], [520, 30]], w: 30, bed: -4, bank: 14 }],
+    paint: { grass: [[0.045, 0.038, 0.037], [0.1, 0.086, 0.082], [0.085, 0.071, 0.066]], moss: [0.05, 0.043, 0.04], rock: [[0.014, 0.012, 0.012], [0.15, 0.125, 0.118]], dirt: [[0.095, 0.083, 0.08], [0.15, 0.132, 0.126], [0.2, 0.175, 0.165]], sand: [[0.03, 0.025, 0.024], [0.06, 0.05, 0.046]] } },
+  ground: [
+    { field: 'ash', path: [[488, 150, 4.9], [434, 152, 4.4], [374, 148, 4.4], [318, 146, 4.9]], r: 45, surf: 'dirt', land: 'grass', wave: 0.3 },
+  ],
+  solids: [{ kind: 'skull', x: 404, z: 134, r: 8, h: 12, round: true }],
+  hills: [],
+  routes: [
+    { name: 'Bone bridge', look: 'rock', tones: [0xe6dabb, 0xd3c4a1, 0xf0e6cc], top: [0xc9b993, 0xe9dec0], from: 25, to: 29.6, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[610, -38, 22], [614, 14, 16, { edge: 'drop' }], [598, 64, 11.5, { edge: 'fence' }]] },
+    { name: 'Goat path', look: 'path', tones: [0x6a5f5a, 0x4e4643, 0x7d706a], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [182, -250, 27, { jump: true, gap: 24 }], [250, -264, 32, { edge: 'drop' }], [306, -266, 37.5, { edge: 'fence' }], [358, -254, 43.5], [408, -222, 50]] },
+  ],
+  camber: [[9, 11.2, -0.42], [16.1, 18.3, -0.42]],
+  heights: [[1, 0], [2.4, 9], [2.5, 9], [3.8, 0]],
+  bmx: [[14.2, ['table'], 1], [27, ['table'], 1]],
+  wide: [[6.4, 8.8, 4]],
+  pickups: [{ u: 4, lat: -4 }, { u: 14, lat: 4 }, { u: 20, lat: -4 }, { u: 32, lat: 4 }, { u: 38, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.2 }, { route: 1, at: 0.8 }],
+  boosts: [{ u: 0.5, lat: 5 }],
+  mounds: [], moundLook: { c: [0x4a4340, 0x2c2826], g: 'crumb', r: 0.95 },
+  smash: [], herds: [], crowds: [{ u: 0.5, side: 1, n: 20, spread: 12 }],
+  earth: { dust: [0.17, 0.15, 0.145], mark: [0.016, 0.013, 0.012] },
+  calm: -0.5,
+};

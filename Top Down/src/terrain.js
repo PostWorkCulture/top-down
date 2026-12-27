@@ -14,7 +14,9 @@ import { fieldAt } from './wild.js';
 //   dry: true               no water at all, however low the ground goes
 //   sides: [[from, to, left, right], ...]   along that stretch of road the land beside it is this much lower (or higher, above 0) than it would be: a cliff
 //                           below the road, or a wall of rock above it. Left and right as you drive. It shows best on the side towards the camera
+//   craters: [{ x, z, r, floor, rim, wall }]   a round hole in the ground, down to `floor`, with a raised edge `rim` high at r. Never on a road. wall: how much of r is slope (0.4). dip: a shallow one, this much lower than the ground round it, instead of floor
 //   white: true             snow on everything but bare rock. A river marked `ice` is frozen, in the colour of sand
+//   embers                  how strongly fire shows in the cracks of steep rock (none if left out)
 //   bands                   how strongly the red rock is striped: 0.4 on Island circuit
 // and hills can also be 'mesa' (red, steep, with a flat top and a ragged outline) or 'green' (a plain hill that trees grow on).
 //   paint: { grass: [a, b, c], rock: [dark, light], red: [dark, light], dirt: [dark, light], sand: [a, b], snow: [shade, light], moss, water: [shallow, middle, deep] }   colours, red green and blue from 0 to 1
@@ -53,7 +55,7 @@ export class Terrain {
     for (const [u0, u1, l, r] of sides) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + T.n) % T.n, ease = Math.min(34, len / 3); for (let k = 0; k <= len; k++) { const i = (a + k) % T.n, f = smooth(0, ease, Math.min(k, len - k)); L[i] += l * f; R[i] += r * f; } }
     const lists = new Map(), round = (cx, cz) => { const key = cx * 1000 + cz; let l = lists.get(key); if (!l) { const all = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const q = hash.get((cx + a) * 1000 + cz + b); if (q) all.push(...q); } lists.set(key, (l = Int32Array.from(all))); } return l; };
     const fields = T.fields.map((F) => { const xs = F.path.map((p) => p[0]), zs = F.path.map((p) => p[1]), m = F.r + 42; return { F, a: Math.min(...xs) - m, b: Math.max(...xs) + m, c: Math.min(...zs) - m, d: Math.max(...zs) + m }; });
-    const Q = map.train, ri = Q ? sampleOf(T, Q.u) : 0, { inland, rise = 16, under = -3.8, rivers = [] } = this.land, far = inland ? this.farOut() : null;
+    const Q = map.train, ri = Q ? sampleOf(T, Q.u) : 0, { inland, rise = 16, under = -3.8, rivers = [], craters = [] } = this.land, far = inland ? this.farOut() : null;
     for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
       const o = gz * nx + gx, x = this.x0 + gx * cell, z = this.z0 + gz * cell;
       const cx = Math.floor(x / HC), cz = Math.floor(z / HC);
@@ -122,6 +124,10 @@ export class Terrain {
       }
       let rock = 0, red = 0, cap = 0;
       const free = smooth(12.5, 20, all);
+      for (const C of craters) { // a hole with a raised edge
+        if (Math.abs(x - C.x) > C.r * 2 || Math.abs(z - C.z) > C.r * 2) continue; const d = Math.hypot(x - C.x, z - C.z) + (n2 - 0.5) * C.r * 0.12, w = C.r * (C.wall ?? 0.4); if (d > C.r + w) continue; const off = C.over ? smooth(12.5, 19, dg) : free;
+        const t = (1 - smooth(C.r - w, C.r, d)) * off; if (C.dip) { h -= C.dip * smooth(C.r, C.r * 0.25, d) * free; } if (C.rim) h += C.rim * (d < C.r ? smooth(C.r - w * 0.6, C.r, d) : (1 - smooth(C.r, C.r + w, d)) ** 1.4) * free; if (!C.dip) h = Math.min(h, lerp(h, C.floor + (n2 - 0.5) * (C.rough ?? 1), t)); if (C.rock) rock = Math.max(rock, smooth(0.1, 0.4, t) * (1 - smooth(0.96, 1, t) * 0.4));
+      }
       for (const H of map.hills) {
         const mesa = H.kind === 'mesa', d = Math.hypot(x - H.x, z - H.z) + (n2 - 0.5) * (mesa ? 13 : 9) + (mesa ? (n1 - 0.5) * H.r * 1.1 : 0);
         if (d > H.r) continue;
@@ -228,7 +234,7 @@ export class Terrain {
           float rock = smoothstep(.42, .55, vBio.w + j * .5);
           vec3 cr = crumple(vW, wn), cf = crumple(vW * 3.1 + 7., wn);
           vec3 grass = mix(${rgb(C.grass[0])}, ${rgb(C.grass[1])}, a.r * .9 + (c.g - .5) * .5);
-          grass = mix(grass, ${rgb(C.grass[2])}, smoothstep(.5, .7, b.r) * .5);
+          grass = mix(grass, ${rgb(C.grass[2])}, smoothstep(.5, .7, bb) * .5);
           vec3 sandC = mix(${rgb(C.sand[0])}, ${rgb(C.sand[1])}, smoothstep(.2,.8,b.r * .5 + a.r * .5)) * (.88 + c.g * .24);
           vec3 dirtC = mix(${rgb(C.dirt[0])}, ${rgb(C.dirt[1])}, smoothstep(.25,.75,bb * .5 + cc * .5)) * (.7 + cg * .6); dirtC = mix(dirtC, ${rgb(C.dirt[2])}, step(.8, texture2D(uNoise, vW.xz * .52).g) * .5);
           vec3 rockC = mix(${rgb(C.rock[0])}, ${rgb(C.rock[1])}, smoothstep(.0,.55, cr.b * .7 + cf.b * .3)) * mix(vec3(.82,.88,1.), vec3(1.12,1.03,.92), smoothstep(.35,.65,cr.r));
@@ -262,6 +268,7 @@ export class Terrain {
           gN -= flat_ * dry * vec3(.86, 0., .51) * cos(rp) * .3 * smoothstep(.35,.6, a.r) * smoothstep(.1,.6,abs(vW.y));
           gRough = mix(.95, .55, snow * .5 + wet * sand * .6);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+        .replace('#include <emissivemap_fragment>', this.land.embers ? `{ vec4 e1 = texture2D(uNoise, vW.xz * .0135 + vW.y * .004), e2 = texture2D(uNoise, vW.xz * .007 + .3); float line = smoothstep(.45, .95, e1.a) * smoothstep(.5, .66, e2.r) * smoothstep(.25, .6, vBio.w + (b.r - .5) * .5); totalEmissiveRadiance += vec3(1., .2, .015) * line * (.85 + .15 * sin(uTime * .9 + e2.r * 14.)) * ${this.land.embers.toFixed(2)}; }` : '#include <emissivemap_fragment>')
         .replace('#include <normal_fragment_maps>', `
           normal = normalize(normal + (viewMatrix * vec4(gN, 0.)).xyz);`);
     };
