@@ -246,7 +246,7 @@ export const STYLES = [
     },
   }),
   car({ // a monster truck: an old cab on a tube frame, twin turbos out in the open
-    name: 'Juggernaut', color: 0xe85000, finish: [0.3, 0.2, 0], flop: 0xffb030, tyre: 'monster', rim: 0x15161a, base: 0.8, wheelie: 0.1, shake: 2.2,
+    name: 'Juggernaut', color: 0xe85000, finish: [0.3, 0.2, 0], flop: 0xffb030, tyre: 'bolted', rim: 0x15161a, base: 0.8, wheelie: 0.1, shake: 2.2,
     body: {
       bulge: 0.04, lift: 0.94, glass: { screen: [0.26, 0.6], back: [-0.66, -0.5], side: [[-0.48, 0.44]], pillar: 0.07, low: 0.05, top: 0.05 }, wheels: [{ x: 1.42, r: 0.8, z: 1.0, w: 2.1 }, { x: -1.42, r: 0.8, z: 1.0, w: 2.1 }],
       W: [[1.92, 0.5], [1.84, 0.58], [0.82, 0.62], [0.58, 0.8], [-0.6, 0.8], [-0.76, 0.6], [-2.0, 0.6]], S: [[1.92, 0.5], [0.82, 0.44], [0.58, 0.34], [-0.6, 0.34], [-0.76, 0.52], [-2.0, 0.52]],

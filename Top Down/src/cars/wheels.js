@@ -5,11 +5,11 @@ import { Kit, TAU, box, cone, cyl, fewer, plate, range, ring, shade, sweep, tube
 // its car. Parts marked `rim` take the car's own wheel colour.
 //   bead: radius of the rim   R: of the tread   tread: block (gravel), lug (tractor), a number of grooves (road) or none (slick)
 //   mark: colour of the maker's lettering on the sidewall
-const TYRES = { rally: [0.3, 0.465, 'block', 0x8e8f92], drag: [0.29, 0.5, 2, 0xe6e4dc], wire: [0.39, 0.5, 4, 0x6a6b6e], petal: [0.31, 0.46, 'block', 0x8a7448], buggy: [0.25, 0.45, 'lug'], monster: [0.2, 0.445, 'lug', 0x9a9b9e], dish: [0.35, 0.5, 3, 0xdcdad2], turbine: [0.37, 0.5, 3], mesh: [0.375, 0.5, 3, 0x77787b], slick: [0.3, 0.5] };
+const TYRES = { rally: [0.3, 0.465, 'block', 0x8e8f92], drag: [0.29, 0.5, 2, 0xe6e4dc], wire: [0.39, 0.5, 4, 0x6a6b6e], petal: [0.31, 0.46, 'block', 0x8a7448], buggy: [0.25, 0.45, 'lug'], monster: [0.2, 0.445, 'lug', 0x9a9b9e], bolted: [0.2, 0.445, 'lug', 0x9a9b9e], dish: [0.35, 0.5, 3, 0xdcdad2], turbine: [0.37, 0.5, 3], mesh: [0.375, 0.5, 3, 0x77787b], slick: [0.3, 0.5] };
 const kinds = {};
 export function wheelGeometry(kind) {
   if (kinds[kind]) return kinds[kind];
-  const K = new Kit(), [bead, R, tread, mark] = TYRES[kind], rim = { paint: 0.3, rough: 0.26, metal: 0.8 }, black = { c: 0x0b0b0d, rough: 0.5, metal: 0.4 };
+  const K = new Kit(), [bead, R, tread, mark] = TYRES[kind], rim = { paint: 0.3, rough: 0.26, metal: 0.8 }, black = { c: 0x0b0b0d, rough: 0.5, metal: 0.4 }, silver = { c: 0xe2e5ea, rough: 0.2, metal: 0.92 }; // silver: polished nuts, so a dark wheel has something to catch the light
   const round = (n, fn, a = 0) => range(n, (k) => fn(k).rotateZ(((k + a) / n) * TAU)), disc = (r, z, n = 28) => new THREE.CircleGeometry(r, fewer(n, 14)).translate(0, 0, z);
   const turned = (pts, n = 36) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), fewer(n, 18)).rotateX(Math.PI / 2); // [radius, z], working outwards across the outer face
   // The tyre, with a bulging sidewall. Only plain rubber glows when it gets hot.
@@ -42,8 +42,10 @@ export function wheelGeometry(kind) {
   if (kind === 'buggy') { // a plain dished wheel
     K.add(turned([[0.11, 0.05], [bead * 0.7, 0.085], [bead - 0.03, 0.14], [bead, 0.155], [bead + 0.012, 0.14]]), { paint: 0.3, rough: 0.34, metal: 0.15 }).add([cyl(0.11, 0.06, 0, 0, 0.05, 'z', 6), round(6, () => cyl(0.022, 0.03, bead * 0.52, 0, 0.085, 'z', 8))], black);
   }
-  if (kind === 'monster') { // a small deep rim with a bolted beadlock ring
-    K.add(turned([[0.06, -0.04], [bead - 0.04, 0.0], [bead - 0.012, 0.13]]), black).add(ring(bead + 0.012, 0.03, 0, 0, 0.15, 'z', 32, 6), rim).steel([round(16, () => cyl(0.0125, 0.03, bead + 0.012, 0, 0.176, 'z', 6)), cyl(0.07, 0.08, 0, 0, 0.0, 'z', 10), round(6, () => cyl(0.014, 0.03, 0.045, 0, 0.045, 'z', 6))]);
+  if (kind === 'monster' || kind === 'bolted') { // a small deep rim with a bolted beadlock ring; `bolted` has a bigger hub with polished nuts
+    K.add(turned([[0.06, -0.04], [bead - 0.04, 0.0], [bead - 0.012, 0.13]]), black).add(ring(bead + 0.012, 0.03, 0, 0, 0.15, 'z', 32, 6), rim).steel(round(16, () => cyl(0.0125, 0.03, bead + 0.012, 0, 0.176, 'z', 6)));
+    if (kind === 'monster') K.steel([cyl(0.07, 0.08, 0, 0, 0.0, 'z', 10), round(6, () => cyl(0.014, 0.03, 0.045, 0, 0.045, 'z', 6))]);
+    else K.steel(cyl(0.1, 0.09, 0, 0, 0.005, 'z', 12)).add([round(6, () => cyl(0.02, 0.04, 0.068, 0, 0.06, 'z', 6)), cyl(0.024, 0.06, 0, 0, 0.065, 'z', 6)], silver);
   }
   if (kind === 'dish') { // five black spokes inside a wide polished lip
     brake(0x9be000); K.add(turned([[bead * 0.7, 0.03], [bead * 0.76, 0.05], [bead - 0.035, 0.145], [bead - 0.01, 0.165], [bead + 0.006, 0.152]]), { paint: 0.3, rough: 0.14, metal: 0.95 });
@@ -53,8 +55,8 @@ export function wheelGeometry(kind) {
     K.tint(box(0.13, 0.26, 0.07, 0.03, -bead * 0.62, 0.05, 0.0), 0x0a5a78).add(round(14, () => plate([[0.09, -0.012], [bead - 0.03, 0.03], [bead - 0.03, 0.092], [0.09, 0.024]], 0.02, 0, 0.003).rotateX(-Math.PI / 2).translate(0, 0, 0.12)), { c: 0x101217, rough: 0.35, metal: 0.8 });
     K.iron(cyl(0.1, 0.05, 0, 0, 0.12, 'z', 20)).add(ring(bead - 0.008, 0.018, 0, 0, 0.15, 'z', 36, 6), black).add(ring(bead - 0.03, 0.017, 0, 0, 0.158, 'z', 36, 5), { paint: 0.3, light: 3 });
   }
-  if (kind === 'mesh') { // ten slim spokes, dished towards the hub
-    brake(0); lip(0.02, 0.148); K.add([round(10, () => tube([0.065, 0, 0.055], [bead - 0.016, 0, 0.135], 0.021, 0.015, 5)), cyl(0.085, 0.06, 0, 0, 0.05, 'z', 14)], rim).steel(cyl(0.035, 0.04, 0, 0, 0.085, 'z', 6));
+  if (kind === 'mesh') { // ten slim spokes, dished towards a hub held on by five polished nuts
+    brake(0); lip(0.02, 0.148); K.add([round(10, () => tube([0.065, 0, 0.055], [bead - 0.016, 0, 0.135], 0.021, 0.015, 5)), cyl(0.1, 0.064, 0, 0, 0.05, 'z', 14)], rim).add([cyl(0.034, 0.05, 0, 0, 0.09, 'z', 6), round(5, () => cyl(0.021, 0.04, 0.07, 0, 0.09, 'z', 6), 0.25)], silver);
   }
   if (kind === 'slick') { // a racing slick: a coloured band on the sidewall, a plain cover with one nut, and a brake that glows through a slot on turbo
     const cover = { c: 0x0d0e11, rough: 0.34, metal: 0.5 };
