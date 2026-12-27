@@ -106,7 +106,7 @@ export function bench(B, y, floor, [spot]) {
   const s = 13, nx = 11, nz = 5, bx = 40, bz = 169.6; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const g = grid(3, 3, (r, c) => [bx + (a + c / 2) * s, y + (r === 1 && c === 1 ? 0.24 : 0.07), bz + (b + r / 2) * s], { flip: true }); out.push(S(g, { c: PATCH[(a * 3 + b * 5 + ((a * b) % 3)) % PATCH.length], r: 0.96, g: 'fur' })); }
   for (const [px, pz, pw, pd2] of [[bx + (nx * s) / 2, bz - 0.4, nx * s + 1.6, 0.8], [bx + (nx * s) / 2, bz + nz * s + 0.4, nx * s + 1.6, 0.8], [bx - 0.4, bz + (nz * s) / 2, 0.8, nz * s], [bx + nx * s + 0.4, bz + (nz * s) / 2, 0.8, nz * s]]) out.push(S(rbox(pw, 0.34, pd2, 0.15, 2), { c: 0x33507e, r: 0.95, g: 'fur' }, px, y + 0.12, pz));
   // Somewhere to aim for from the edge of the table: a round felt mat
-  const mat = grid(20, 96, (r, c) => { const a = (c / 96) * TAU, q = r === 19 ? 17.4 : (r / 18) * 17; return [Math.cos(a) * q, r === 19 ? 0 : 0.34, Math.sin(a) * q]; }, { closed: true }); out.push(S(mat, { c: (x, y, z) => { const q = Math.hypot(x, z); return q < 4.3 ? 0xe0202a : q < 8.1 ? 0xf6efe2 : q < 12.8 ? 0xe0202a : q < 16.5 ? 0xf6efe2 : 0x33507e; }, r: 0.95, g: 'fur' }, spot.x, y, spot.z));
+  const mat = grid(20, 96, (r, c) => { const a = (c / 96) * TAU, q = r === 19 ? 17.4 : (r / 18) * 17; return [Math.cos(a) * q, r === 19 ? 0 : 0.08, Math.sin(a) * q]; }, { closed: true }); out.push(S(mat, { c: (x, y, z) => { const q = Math.hypot(x, z); return q < 4.3 ? 0xe0202a : q < 8.1 ? 0xf6efe2 : q < 12.8 ? 0xe0202a : q < 16.5 ? 0xf6efe2 : 0x33507e; }, r: 0.95, g: 'fur' }, spot.x, y, spot.z));
   return out;
 }
 

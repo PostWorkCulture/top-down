@@ -28,7 +28,7 @@ export const STING = { count: [0.38, 1], go: [0.45, 1], win: [0.5, 1], finish: [
 
 export class Sound {
   constructor() {
-    this.ctx = null; this.muted = localStorage.getItem('drift-muted') === '1'; this.raw = []; this.b = {}; this.rev = 0; this.gear = 0; this.load = 0; this.shift = 0; this.live = 0; this.at = {}; this.vol = { volume: 0.8, engines: 1, effects: 1, callouts: 1, music: 0.6 };
+    this.ctx = null; this.muted = localStorage.getItem('drift-muted') === '1'; this.raw = []; this.b = {}; this.rev = 0; this.gear = 0; this.load = 0; this.shift = 0; this.live = 0; this.woken = 0; this.at = {}; this.vol = { volume: 0.8, engines: 1, effects: 1, callouts: 1, music: 0.6 };
   }
   // Makes the samples ahead of time in the background. indoors: which echo to use. extra: kinds of thing on this map, for sounds only they need.
   prepare({ indoors = false, extra = [] } = {}) {
@@ -39,12 +39,14 @@ export class Sound {
       w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x || (data.name !== 'echo' && globalThis.AudioBuffer)) this.load1(data); else this.raw.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
       w.postMessage({ indoors, extra, part, of }); return w;
     });
-  }  start() {
-    this.wanted = true;
-    if (this.ctx) { this.ctx.resume(); return; }
+  }
+  start() {
+    this.wanted = true; this.woken = performance.now();
+    const hidden = globalThis.document?.hidden; // a friend can start a race while you are in another tab. score.js turns the sound on when you are back
+    if (this.ctx) { if (!hidden) this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !this.made) return;
-    this.ctx = new AC(); try { this.build(this.ctx, this.ctx.destination); } catch (e) { console.error('No sound:', e); this.x = null; } // the race goes on without it
+    this.ctx = new AC(); try { this.build(this.ctx, this.ctx.destination); } catch (e) { console.error('No sound:', e); this.x = null; } if (hidden) this.ctx.suspend(); // the race goes on without it
   }
   load1({ name, all, rate }) { // samples to buffers; engines are [off the throttle, on it] by speed
     const buf = (sides) => { const at = name === 'echo' ? this.x.sampleRate : rate, b = this.x ? this.x.createBuffer(sides.length, sides[0].length, at) : new AudioBuffer({ numberOfChannels: sides.length, length: sides[0].length, sampleRate: at }); sides.forEach((d, i) => b.copyToChannel(d, i)); return b; };
@@ -151,17 +153,20 @@ export class Sound {
   /* ---------- One-shots ---------- */
   // far, 0 to 1: how muffled by distance. to: which group it belongs to.
   play(all, vol = 0.5, rate = 1, pan = 0, verb = 0.15, far = 0, to = this.noises) {
-    if (!this.x || !all || vol < 0.004 || (this.live >= MAX && vol < 0.4)) return null;
+    if (!this.x || !all || vol < 0.004 || (this.live >= MAX && vol < 0.4) || this.asleep) return null;
     const { x } = this, s = x.createBufferSource(), g = x.createGain(), p = x.createStereoPanner(), e = x.createGain(); let n = all.length > 1 ? (Math.random() * (all.length - 1)) | 0 : 0; if (all.length > 1 && n >= (all.last ?? 0)) n++; all.last = n; // never the same version twice running
     s.buffer = all[n]; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); e.gain.value = verb * (to === this.noises ? this.vol.effects : this.vol.callouts) ** 1.5; let from = s;
     if (far > 0.05) { const q = x.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = 14000 * (1 - far) ** 2 + 700; from = s.connect(q); }
     from.connect(g).connect(p).connect(to); p.connect(e).connect(this.send); this.live++; s.onended = () => { this.live--; p.disconnect(); e.disconnect(); }; s.start(); return s;
   }
+  // The browser is holding the sound back until the first tap or key (after changing track, say). Anything played now would wait, and all of it burst
+  // out together. A moment is allowed for it to wake up, so that very first tap is heard
+  get asleep() { return !!this.ctx && /suspended|interrupted/.test(this.ctx.state) && performance.now() - this.woken > 300; }
   // Stops the same kind of sound stacking up within a moment
   ready(kind, gap) { const t = this.x?.currentTime; if (t === undefined || t - (this.at[kind] ?? -9) < gap) return false; this.at[kind] = t; return true; }
   // A soft, round note, for tracks that play tunes of their own
   tone(freq, len, vol = 0.2, delay = 0) {
-    if (!this.x) return; const { x } = this, t = x.currentTime + delay;
+    if (!this.x || this.asleep) return; const { x } = this, t = x.currentTime + delay;
     for (const [m, a] of [[1, 0.6], [2, 0.12], [3.01, 0.03]]) {
       const o = x.createOscillator(), g = x.createGain(); o.frequency.value = freq * m;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0008, t + len / Math.sqrt(m));

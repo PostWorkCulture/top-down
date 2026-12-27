@@ -16,6 +16,7 @@ const FLAGS = [ // people with chequered flags
   { k: -2, lat: 13.8, hair: 0x1c1613, skin: 0xbd7c50 }, { k: 8, lat: 13.8, hair: 0x15131a, skin: 0x8a5433 },
 ];
 const PODIUM = [{ k: 20, up: 1.9, txt: '1' }, { k: 17, up: 1.3, txt: '2' }, { k: 23, up: 0.8, txt: '3' }], SIDE = -14.4; // each holds someone with a bottle
+const beside = (T, k) => SIDE - Math.min(2.4, T.wide[(k + T.n) % T.n]); // clear of the barrier where the road widens just after the line
 
 const at = (T, k, lat) => { const i = (Math.round(k) + T.n) % T.n; return { i, x: T.x[i] + T.nx[i] * lat, z: T.z[i] + T.nz[i] * lat, y: T.y[i] }; };
 
@@ -23,7 +24,7 @@ const at = (T, k, lat) => { const i = (Math.round(k) + T.n) % T.n; return { i, x
 export function finishClear(T) {
   const out = [], add = (k, lat) => { const p = at(T, k, lat); out.push({ hx: p.x, hz: p.z }); };
   for (let k = STAND.from - 3; k <= STAND.to + 3; k += 2) for (let o = 12; o <= BACK + 4; o += 2) add(k, -o);
-  for (const p of [...FLAGS, ...PODIUM.map((q) => ({ k: q.k, lat: SIDE }))]) for (const a of [-2, 0, 2]) for (const b of [-1.6, 0, 1.6]) add(p.k + a, p.lat + b);
+  for (const p of [...FLAGS, ...PODIUM.map((q) => ({ k: q.k, lat: beside(T, q.k) }))]) for (const a of [-2, 0, 2]) for (const b of [-1.6, 0, 1.6]) add(p.k + a, p.lat + b);
   return out;
 }
 
@@ -156,7 +157,7 @@ export class Finish {
       const arm = hold(q, y, yaw, [armUp(WHITE, SLATE), shape(rod(0.055, 4.4), { c: 0xb8b8bc, r: 0.3, m: 0.4 }, 0, 2.3, 0)]), cloth = this.flag(3.6, 2.4); cloth.position.set(0.05, 3.3, 0); arm.add(cloth); return { arm, cloth, ph: n * 1.7, yaw };
     });
     this.poppers = PODIUM.map((F, n) => {
-      const q = at(T, F.k, SIDE), y = q.y + F.up, yaw = yawOf({ lat: SIDE }, q.i), turn = Math.atan2(-T.nz[q.i], T.nx[q.i]) + Math.PI / 2;
+      const q = at(T, F.k, beside(T, F.k)), y = q.y + F.up, yaw = yawOf({ lat: SIDE }, q.i), turn = Math.atan2(-T.nz[q.i], T.nx[q.i]) + Math.PI / 2;
       fixed.push(shape(rbox(2.9, F.up + 6, 2.8, 0.12), { c: WHITE, r: 0.6 }, q.x, q.y + (F.up - 6) / 2, q.z, 0, turn), shape(rbox(3, 0.18, 2.9, 0.08), glossy(SLATE), q.x, q.y + F.up - 0.07, q.z, 0, turn));
       const num = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshStandardMaterial({ map: picture(128, 128, (x) => { x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#33363d'; x.font = 'italic 700 124px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(F.txt, 60, 72); }), roughness: 0.6 }));
       num.position.set(q.x + T.nx[q.i] * 1.43, q.y + F.up - 0.62, q.z + T.nz[q.i] * 1.43); num.rotation.y = turn; this.root.add(num);

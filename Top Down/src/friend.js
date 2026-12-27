@@ -44,7 +44,7 @@ export class Friend {
   loaded() { this.ready = true; this.say(); this.push(); const R = this.room; if (R && !R.host && R.go && R.map && this.map !== R.map) this.on.load?.(R.map); } // the host chose another track while this one was loading
   // The host: says how things stand, and starts the race once both of you are on the right track
   push() {
-    const R = this.room, L = this.link; if (!R?.host || !L?.open) return; this.send({ t: 'room', map: R.map, bots: R.bots, go: R.go });
+    const R = this.room, L = this.link; if (!R?.host || !L?.open) return; this.send({ t: 'room', map: R.map, bots: R.bots, go: R.go, score: [R.score[1], R.score[0]] });
     if (!R.go || !this.ready || !L.synced || !this.them?.ready || this.them.busy || this.map !== R.map || this.them.map !== R.map) return; R.go = false; this.save();
     const G = { t: 'go', at: L.now() + LEAD, seed: 1 + Math.floor(Math.random() * 4e9), bots: R.bots ? BOTS : 0, cars: [this.car, this.them.car], first: R.first, laps: this.laps(), level: this.level() }; this.send(G); this.run = G.seed; this.parted = 0; this.on.go?.(G);
   }
@@ -54,7 +54,7 @@ export class Friend {
     if (m.t === 'me') { this.gone = false; this.them = { car: at(this.cars, m.car), map: m.map, ready: !!m.ready, busy: !!m.busy }; if (this.parted && m.run !== this.parted) this.on.left?.(); this.parted = 0; this.push(); return this.changed(); } // back after a gap, but no longer in the race
     if (m.t === 'again' && R.host) return this.on.again?.();
     if (m.t === 'e') return this.on.race?.(m); if (R.host) return;
-    if (m.t === 'room' && this.maps.includes(m.map)) { R.map = m.map; R.bots = !!m.bots; R.go = !!m.go; this.save(); this.changed(); if (R.go && this.map !== R.map) this.on.load?.(R.map); }
+    if (m.t === 'room' && this.maps.includes(m.map)) { R.map = m.map; R.bots = !!m.bots; R.go = !!m.go; if (!this.run && Array.isArray(m.score) && m.score.length === 2) R.score = m.score.map((n) => at(1e4, n)); /* you left and came back: they have kept count */ this.save(); this.changed(); if (R.go && this.map !== R.map) this.on.load?.(R.map); }
     if (m.t === 'go' && this.map === R.map && Number.isFinite(m.at)) { R.go = false; this.save(); this.run = at(2 ** 32, m.seed) || 1; this.parted = 0; this.on.go?.({ at: Math.max(this.now() - LEAD * 3, Math.min(m.at, this.now() + LEAD * 2)), seed: this.run, bots: m.bots === BOTS ? BOTS : 0, cars: [at(this.cars, m.cars?.[0]), at(this.cars, m.cars?.[1])], first: m.first === 1 ? 1 : 0, laps: at(21, m.laps) || 3, level: RIVALS.some((r) => r.id === m.level) ? m.level : 'normal' }); }
   }
   // Whoever lost starts in front next time. was: what was said at first, if their finish has turned up since and says otherwise

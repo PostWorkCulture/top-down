@@ -21,6 +21,21 @@ export function beaten(id, store = globalThis.localStorage) { const S = loadPlac
 // There is no time to beat, because the track has changed since: so it has not been beaten either
 export function unbeaten(id, store = globalThis.localStorage) { const S = loadPlaces(store); if (!S.beaten[id]) return; delete S.beaten[id]; save(S, store); }
 
+// Lap and race times set on a track say nothing about it once its road has changed, so they are forgotten the first time the game opens with the new one.
+// (A time trial looks after its own ghost, see trial.js, but the menu shows its time before the track is loaded.)
+// MOVED: changed on 26 December 2026, just before this was first kept. The road as it was left that day, by laid() and by the mark in a ghost, so that ghosts set since then stay
+const LAID = 'drift-laid', MOVED = { island: ['1ibdbl7', '3503/-22123'], pool: ['z0yeek', '2729/82248'], garden: ['gzsrln', '2227/27230'], ultra: ['m7fdaz', '2736/51970'], jungle: ['d8eqm3', '2441/107694'], alpine: ['1qrsffg', '2326/87561'], canyon: ['tlxi3m', '2696/33632'], volcano: [] /* a side road moved within hours of its first day: nothing stays */ };
+const ghostOf = (store, key) => { try { return JSON.parse(store.getItem(key)).mark; } catch { return null; } };
+export const laid = (M) => { let h = 0; for (const c of JSON.stringify([M.points, M.heights, M.ground, M.routes])) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+export function forget(maps, store = globalThis.localStorage) {
+  let was = null; try { was = JSON.parse(store.getItem(LAID)); } catch { /* unreadable: start again */ } const now = {};
+  for (const m of maps) {
+    const id = m.best || m.id, old = was?.[m.id], lay = (now[m.id] = laid(m.data)); if (old ? old === lay : !MOVED[m.id]) continue; const stays = !old && lay === MOVED[m.id][0] ? MOVED[m.id][1] : null;
+    for (const k of mine(store)) if (k === `drift-best-${id}` || k === `drift-records-${id}` || k.startsWith(`drift-records-${id}~`) || (k === `drift-trial-${id}` && (!stays || ghostOf(store, k) !== stays))) store.removeItem(k);
+  }
+  if (JSON.stringify(now) !== JSON.stringify(was)) try { store.setItem(LAID, JSON.stringify(now)); } catch { /* no room */ }
+}
+
 // Your best finish against these rivals or any tougher ones, or 0
 export function finishOf(S, id, who) { const all = RIVALS.slice(RIVALS.findIndex((r) => r.id === who)).map((r) => S.best[id]?.[r.id]).filter(Boolean); return all.length ? Math.min(...all) : 0; }
 // Your best finish against anyone, and the toughest rivals you managed it against: { place, who }, or null

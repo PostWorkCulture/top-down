@@ -185,15 +185,15 @@ export class ThingsView {
     if (P.length) this.solid(join(P));
   }
 
-  board(tex, x, y, z, w, h) {
+  board(tex, x, y, z, w, h, legs = [-1, 1]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, envMapIntensity: 0.3 })); m.position.set(x, y + 4.2, z); m.rotation.x = -0.62; m.castShadow = true; this.root.add(m);
-    this.solid(join(...[-1, 1].map((s) => part(rod(0.12, 5.6, 0.12, 7), this.models.post ?? STEEL, x + s * w * 0.32, y + 1.3, z - 0.25)), part(box(w + 0.2, h + 0.2, 0.12), 0x2a2b30, 0, 0, 0).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y + 4.12, z - 0.07), m.quaternion, new THREE.Vector3(1, 1, 1)))));
+    this.solid(join(...legs.map((s) => part(rod(0.12, 5.6, 0.12, 7), this.models.post ?? STEEL, x + s * w * 0.32, y + 1.3, z - 0.25)), part(box(w + 0.2, h + 0.2, 0.12), 0x2a2b30, 0, 0, 0).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y + 4.12, z - 0.07), m.quaternion, new THREE.Vector3(1, 1, 1)))));
   }
   buildSigns() {
     const T = this.T, up = (x, z, y) => Math.max(this.terrain.height(x, z), T.y[0] * 0 + y - 1.2);
     for (const G of T.gores) if (G.fork) {
       const B = T.branches.find((b) => (G.i - b.from + T.n) % T.n < 90); if (!B) continue; const q = B.start + 30, a = Math.atan2(T.tz[q], T.tx[q]);
-      this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, this.models.board || '#ffc21e'); g.save(); g.translate(w / 2, 104); g.rotate(a); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); g.restore(); g.font = 'italic 700 78px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(B.name, w / 2, 254); }), G.x, up(G.x, G.z, G.y), G.z, 6.4, 3.6);
+      this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, this.models.board || '#ffc21e'); g.save(); g.translate(w / 2, 104); g.rotate(a); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); g.restore(); g.font = 'italic 700 78px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(B.name, w / 2, 254); }), G.x, Math.max(this.terrain.height(G.x, G.z), G.y), G.z, 6.4, 3.6, [0]); // one post, in the point between the two roads, and high enough to drive under: two would stand in the lanes
     }
     for (const G of T.signs || []) this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, '#ffc21e'); g.translate(w / 2, h / 2); g.rotate(G.a); g.scale(1.45, 1.45); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); }), G.x, up(G.x, G.z, G.y), G.z, 6.4, 3.6);
     if (this.th.boulder) {

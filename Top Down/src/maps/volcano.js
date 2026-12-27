@@ -57,7 +57,8 @@ export default {
   hills: [],
   routes: [
     { name: 'Bone bridge', look: 'rock', tones: [0xe6dabb, 0xd3c4a1, 0xf0e6cc], top: [0xc9b993, 0xe9dec0], from: 25, to: 29.6, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[610, -38, 22], [614, 14, 16, { edge: 'drop' }], [598, 64, 11.5, { edge: 'fence' }]] },
-    { name: 'Goat path', look: 'path', tones: [0x6a5f5a, 0x4e4643, 0x7d706a], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [182, -250, 27, { jump: true, gap: 24 }], [250, -264, 32, { edge: 'drop' }], [306, -266, 37.5, { edge: 'fence' }], [358, -254, 43.5], [408, -222, 50]] },
+    // It keeps clear of the crater: any closer, and from the camera the lake of lava covers the cars
+    { name: 'Goat path', look: 'path', tones: [0x6a5f5a, 0x4e4643, 0x7d706a], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [180.4, -253.2, 27, { jump: true, gap: 24 }], [249, -273, 32, { edge: 'drop' }], [306, -276.4, 37.5, { edge: 'fence' }], [358, -262.6, 43.5], [404.8, -231.6, 50]] },
   ],
   camber: [[9, 11.2, -0.42], [16.1, 18.3, -0.42]],
   heights: [[1, 0], [2.4, 9], [2.5, 9], [3.8, 0]],

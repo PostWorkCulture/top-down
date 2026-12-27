@@ -54,7 +54,8 @@ export class Duel {
 
   /* ---------- Where the far cars are ---------- */
   drive(c, dt) {
-    const { race } = this, { T } = race, p = this.told[c.id]; if (!p) return; let q = this.at[c.id];
+    const { race } = this, { T } = race, p = this.told[c.id]; c.zoomT = Math.max(0, (c.zoomT || 0) - dt); for (const k of ['firm', 'knock', 'spare', 'spared']) c[k] = Math.max(0, (c[k] || 0) - dt); // from hits on this screen: nothing else counts them down
+    if (!p) { if (race.time > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); return; } let q = this.at[c.id]; // not a word yet: still on the grid, and you can drive through it
     const late = race.time - p.t, age = clamp(late, 0, AHEAD) * PACE, lost = late > AHEAD * 2, w = clamp(p.yaw + p.twist, -4, 4), out = p.out > 0 && !(p.boom > 0);
     const turn = p.air || lost ? 0 : w * age, cs = Math.cos(turn / 2), sn = Math.sin(turn / 2), belt = c.riding || 0, bx = T.tx[c.i] * belt, bz = T.tz[c.i] * belt, x = p.x + (p.vx * cs - p.vz * sn + bx) * age, z = p.z + (p.vz * cs + p.vx * sn + bz) * age, y = p.y + p.vy * age - (p.air || out ? 12 * age * age : 0), h = p.h + w * age, vx = lost ? 0 : p.vx * Math.cos(turn) - p.vz * Math.sin(turn), vz = lost ? 0 : p.vz * Math.cos(turn) + p.vx * Math.sin(turn);
     if (!q || Math.hypot(x - q.x, z - q.z) > JUMP || Math.abs(y - q.y) > JUMP) { q = this.at[c.id] = { x, y, z, h, i: p.i }; for (const k of EASE) q[k] = p[k]; }
@@ -66,7 +67,7 @@ export class Duel {
   write(c) {
     const { T } = this.race, q = this.at[c.id], p = q?.p; if (!p) return; const flew = q.up;
     c.x = q.x; c.y = q.y; c.z = q.z; c.h = q.h; c.vx = q.vx; c.vy = q.vy; c.vz = q.vz; c.yaw = p.yaw; c.twist = p.twist; for (const k of EASE) c[k] = q[k]; for (const k of DOWN) c[k] = Math.max(0, p[k] - q.age); for (const k of KEEP) c[k] = p[k]; for (const k of FLAGS) c[k] = p[k];
-    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; c.sunk = null; c.fire = null; if (!(c.boost > 0)) c.zoom = 0;
+    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; c.sunk = null; c.fire = null; if (!(c.boost > 0) && !(c.zoomT > 0)) c.zoom = 0;
     const a = Math.cos(c.h), b = Math.sin(c.h); c.speed = c.vx * a + c.vz * b; c.slip = c.air ? 0 : c.vz * a - c.vx * b; c.whirl = c.spin > 0 ? (c.spin / c.spinT) * c.turns * TAU : 0; c.roll = rolled(c); if (q.late > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); // no news: you can drive through it
     q.up = c.air; if (flew && !c.air) c.landed = Math.max(c.landed, -c.vy); if (!c.air && !c.out && c.i < T.n && T.clear[c.i]) c.safe = c.i;
   }
@@ -81,7 +82,7 @@ export class Duel {
     if (this.clock - this.t >= EVERY) { this.t = this.clock; this.fast(this.report()); }
     if (this.host && this.clock - this.looseT >= LOOSE) { this.looseT = this.clock; const L = this.loose(); if (L.length) this.fast(this.roll(L)); }
   }
-  stale(c) { const p = this.told[c.id]; return !!p && this.race.time - p.t > GONE; }
+  stale(c) { return this.race.time - (this.told[c.id]?.t || 0) > GONE; } // a host whose page is hidden when the race starts never says a word
   report() {
     const own = this.race.cars.filter((c) => !c.far && this.mine(c.id)), out = new Float32Array(HEAD + own.length * W); out.set([1, this.race.time, own.length, this.stamp]); let n = HEAD;
     for (const c of own) { out[n++] = this.out(c.id); for (const k of ALL) out[n++] = c[k]; let f = 0; FLAGS.forEach((k, i) => { if (c[k]) f |= 1 << i; }); if (c.sunk) f |= 2; out[n++] = f; out[n++] = (ORDER.indexOf(c.item) + 1) * 100 + Math.max(0, GROUND.indexOf(c.surf)); } return out;
@@ -123,7 +124,7 @@ export class Duel {
       else if (m.e === 'oil') { const i = whole(m.i, 0, T.total - 1); if (i !== null && [m.x, m.y, m.z, m.lat, m.n].every((v) => num(v, -5000, 5000) !== null)) { const s = { id: m.n, owner: c.id, x: m.x, y: m.y, z: m.z, i, lat: m.lat, age: 0, hits: 0 }; play.slicks.push(s); play.emit('oil', s, { car: c.id }); } }
       else if (m.e === 'shock') play.blast(c, race.cars); else if (m.e === 'rocket') play.gear.launch(c, race.cars, this.car(m.to) || null);
       else if (WRECK[m.e]) race.wreck(c, m.e, { by, i: whole(m.i, 0, T.total - 1) ?? c.i, side: Math.sign(num(m.side, -1, 1, 1)) || 1, kind: ['wall', 'fence', 'tyres'].includes(m.kind) ? m.kind : undefined, v: num(m.v, 0, 200, 0), vx: num(m.vx, -200, 200, 0), vz: num(m.vz, -200, 200, 0), why: m.why === 'rocket' ? 'rocket' : 'missed' });
-      else { if (m.e === 'zoom') c.zoom = 1; play.emit(m.e, c, { car: c.id }); }
+      else { if (m.e === 'zoom') { c.zoom = 1; c.zoomT = 0.5; } /* until the report with the boost in it is here */ play.emit(m.e, c, { car: c.id }); }
     } finally { this.inbound = false; }
   }
 }

@@ -3,7 +3,7 @@
 // services, under a name made from the race code, and once the direct line is up those are hung up again.
 // Anybody can read those services, so all a note shows is a public key: the rest is encrypted, and only the
 // two browsers can work out the key.
-export const VERSION = 6; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
+export const VERSION = 7; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
 export const SIZE = 5, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no code spells anything
 const MEET = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']; // two, in case one is down
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -100,7 +100,7 @@ export class Link {
     clearTimeout(this.limit); this.limit = setTimeout(() => { if (pc === this.pc && !this.open) this.miss(); }, TRY); return pc;
   }
   // Only counts against the networks if both sides had their say: a page that is still loading can be slow to answer
-  miss() { clearTimeout(this.limit); const both = this.pc?.remoteDescription && this.pc.localDescription; this.shut(); if (this.over) return; if (both && ++this.fails > 1) this.tell('blocked'); if (this.host && this.fails < 6) this.offer(); }
+  miss() { clearTimeout(this.limit); const both = this.pc?.remoteDescription && this.pc.localDescription; this.shut(); if (this.over) return; if (both && ++this.fails > 1) this.tell('blocked'); if (this.host && both && this.fails < 6) this.offer(); } // no answer at all: they may have left and be back under another name, so listen for a knock instead
   // Waits for the ways it can be reached to be listed, so one note says it all
   async listed(pc) { if (pc.iceGatheringState !== 'complete') await new Promise((r) => { const t = setTimeout(r, 2500); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }; }); return pc.localDescription.sdp; }
   async offer() {

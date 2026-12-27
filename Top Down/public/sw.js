@@ -1,7 +1,7 @@
 // Keeps the game's files on the phone or computer. The page itself always comes from the network when there is one, so
 // a new version shows at once. Everything under assets/ has a name that changes whenever it does, so a copy never goes stale.
 // Whatever goes wrong in here, such as a phone with no room left, the game must still open: every way in ends at the network.
-const KEPT = 'top-down', page = new URL('./', self.registration.scope).href, WAIT = 4000;
+const KEPT = 'top-down', page = new URL('./', self.registration.scope).href, WAIT = 4000, LATE = `${page}?late`; // LATE: a note that a new version came too late last time
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -11,14 +11,14 @@ async function renew(box, text) {
   const put = () => box.put(page, new Response(text, { headers: { 'content-type': 'text/html; charset=utf-8' } })), clear = async () => { for (const k of await box.keys()) if (isFile(k.url)) await box.delete(k); };
   try { await put(); } catch { await clear(); return put(); } return clear();
 }
-async function open(request) {
+async function open(request, e) {
   const box = await caches.open(KEPT), old = await box.match(page); let shown = ''; // which one you are getting. The copy still needs its files, so once it is the copy they stay, and the new version waits for next time
   if (!old) { const r = await fetch(request); if (r.ok) await renew(box, await r.clone().text()).catch(() => {}); return r; }
-  const fresh = fetch(request).then(async (r) => {
-    if (!r.ok) return old.clone(); const text = await r.clone().text(); if (shown) return r; shown = 'new';
-    if ((await old.clone().text()) !== text) await renew(box, text).catch(() => {}); return r;
-  }).catch(() => old.clone());
-  return Promise.race([fresh, new Promise((say) => setTimeout(() => { if (!shown) { shown = 'copy'; say(old.clone()); } }, WAIT))]); // no signal, or hardly any: the copy
+  const slow = !!(await box.match(LATE)), fresh = fetch(request).then(async (r) => {
+    if (!r.ok) return old.clone(); const text = await r.clone().text(); const same = (await old.clone().text()) === text; if (shown) { if (!same) await box.put(LATE, new Response('')).catch(() => {}); return r; } shown = 'new'; if (slow) await box.delete(LATE).catch(() => {});
+    if (!same) await renew(box, text).catch(() => {}); return r;
+  }).catch(() => old.clone()); e.waitUntil?.(fresh);
+  return Promise.race([fresh, new Promise((say) => setTimeout(() => { if (!shown) { shown = 'copy'; say(old.clone()); } }, slow ? WAIT * 3 : WAIT))]); // no signal, or hardly any: the copy. With a new version known to be waiting it gets longer to come, or a line that is always slow would never see it
 }
 const near = { ignoreVary: true };
 async function file(request) {
@@ -29,7 +29,7 @@ async function other(request) { try { const r = await fetch(request); if (r.stat
 
 self.addEventListener('fetch', (e) => {
   const { request } = e, url = new URL(request.url); if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('range')) return;
-  if (request.mode === 'navigate') { if (url.origin + url.pathname === page || url.pathname.endsWith('/index.html')) e.respondWith(open(request).catch(() => fetch(request))); return; }
+  if (request.mode === 'navigate') { if (url.origin + url.pathname === page || url.pathname.endsWith('/index.html')) e.respondWith(open(request, e).catch(() => fetch(request))); return; }
   if (url.href.startsWith(page)) e.respondWith(isFile(url.href) ? file(request).catch(() => fetch(request)) : other(request));
 });
 

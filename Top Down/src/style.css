@@ -114,6 +114,7 @@ input[type='range']::-webkit-slider-thumb { appearance: none; -webkit-appearance
 #tag { position: absolute; left: 0; top: 0; padding: .16rem .5rem .22rem; border-radius: .22rem; background: var(--white); color: var(--ink); font: 700 .95rem/1 'Barlow Menu', sans-serif; transition: opacity .2s; will-change: transform; } #tag::after { content: ''; position: absolute; left: 50%; top: 100%; translate: -50% -1px; border: .3rem solid transparent; border-bottom: 0; border-top-color: var(--white); }
 
 /* ---------- Choosing a car or a track ---------- */
+#cars, #tracks, #cups { touch-action: pan-y; } /* a swipe sideways is ours: left to itself the browser takes it for scrolling */
 .stage header { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; gap: 1rem; }
 .stage footer { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .9rem 2rem; pointer-events: none; } .stage footer > * { pointer-events: auto; }
 .line { font-size: 1.45rem; line-height: 1.2; }

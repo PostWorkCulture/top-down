@@ -92,7 +92,7 @@ export class Terrain {
         const inner = tar ? 12 : 14, up = Math.max(T.lift[ig] || 0, Math.abs(step) * 0.8), bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
         h = lerp(roadH, wide, smooth(inner, inner + bank, dg));
         // Uneven beaches so the shoreline wanders, with grassy dunes further out
-        if (!tar && T.surf[ig] !== 'dirt') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' || T.surf[ig] === 'deep' ? 0.5 : 1);
+        if (!tar && T.surf[ig] !== 'dirt' && T.surf[ig] !== 'ice') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' || T.surf[ig] === 'deep' ? 0.5 : 1);
         if (sandW > 0.4) h += smooth(0.56, 0.7, fbm(x * 0.055, z * 0.055, 2, 0, 39)) * 2.6 * smooth(15, 21, dg);
         const edge = lerp(26 + n1 * 34, 11 + n1 * 16, sandW);
         if (!inland) h = lerp(h, -5.5, smooth(edge, edge + lerp(30, 22, sandW), Math.min(dg, off0 + 14)));

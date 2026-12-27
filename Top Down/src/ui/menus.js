@@ -122,7 +122,7 @@ export class Menus {
     if (what === 'restart' || what === 'again') { paint(mapTheme(this.map)); this.begin(); }
     if (what === 'quit' || what === 'home') { if (S === 'results') this.seal(); if (this.cup) this.shelf = CUPS.indexOf(current(this.progress)); this.dress(); this.home(); }
     if (what === 'race' && this.mode === 'friend') { this.friend.set({ map: this.playable[this.track].id }); return this.show('friend'); }
-    if (what === 'race') { const m = this.playable[this.track]; sessionStorage.setItem('drift-mode', this.mode); if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; document.body.dataset.screen = 'loading'; setTimeout(() => this.pickMap(m.id), 260); } }
+    if (what === 'race') { const m = this.playable[this.track]; sessionStorage.setItem('drift-mode', this.mode); if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.pickMap(m.id) === false) { $('loading-text').textContent = 'There is no signal, and this track has not been played on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show(S), 3200); } }, 260); } }
     if (what === 'reset') this.defaults();
     if (what === 'layout') this.show('layout'); if (what === 'keyboard') this.show('keyboard'); if (what === 'keys-reset') { resetKeys(); this.keyboard(); }
     if (what === 'hud-reset') this.layout.reset();
@@ -156,7 +156,7 @@ export class Menus {
   // The settings themselves live in settings.js; this draws a row for each.
   options() {
     const groups = [...new Set(OPTIONS.map((o) => o.group))].map((g) => {
-      const f = document.createElement('fieldset'); f.innerHTML = `<legend>${g}</legend>`; f.append(...OPTIONS.filter((o) => o.group === g).map((o) => this.option(o)));
+      const f = document.createElement('fieldset'); f.innerHTML = `<legend>${g}</legend>`; f.append(...OPTIONS.filter((o) => o.group === g && (o.key !== 'vibrate' || navigator.vibrate)).map((o) => this.option(o)));
       if (g === 'Driving') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt keyboard-only'; b.dataset.do = 'keyboard'; b.innerHTML = '<span>Change keys</span><output>Steer, go, brake, pickup</output>'; f.append(b); }
       if (g === 'Screen') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'layout'; b.innerHTML = '<span>Customise HUD</span><output>Move, resize, fade</output>'; f.append(b); }
       if (g === 'Screen' && needsHomeScreen()) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'To play full screen on an iPhone, tap Share, then Add to Home Screen.'; f.append(p); }

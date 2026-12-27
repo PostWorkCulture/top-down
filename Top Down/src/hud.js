@@ -78,5 +78,6 @@ export class Hud {
   // Big words are only for the countdown and the finish. Nothing should pop up over the road mid-race.
   say(text, cls = '') {
     const el = $('shout'); el.firstElementChild.textContent = text; el.className = ''; void el.offsetWidth; el.className = `show ${cls}`;
+    clearTimeout(this.shouted); this.shouted = setTimeout(() => { el.className = ''; }, 1000); // or it would play again whenever you come back to the race, from a pause say
   }
 }

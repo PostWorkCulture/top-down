@@ -11,7 +11,7 @@ export class Lobby {
   constructor(ui, friend) {
     this.ui = ui; this.friend = friend; friend.on.change = () => this.fill(); const box = $('join-code');
     box.oninput = () => { const v = tidy(box.value); if (box.value !== v) box.value = v; $('join-go').disabled = v.length < SIZE; };
-    $('friend-join').onsubmit = (e) => { e.preventDefault(); if (box.value === friend.room?.code) return this.tell('That is your own code. Send it to your friend.'); if (friend.join(box.value)) { box.value = ''; box.blur(); $('join-go').disabled = true; ui.chirp(true); } };
+    $('friend-join').onsubmit = (e) => { e.preventDefault(); if (friend.room?.host && box.value === friend.room.code) return this.tell('That is your own code. Send it to your friend.'); if (friend.join(box.value)) { box.value = ''; box.blur(); $('join-go').disabled = true; ui.chirp(true); } };
   }
   open() { const { ui, friend } = this; ui.mode = 'friend'; if (!friend.room) friend.host(ui.map.id); ui.show('friend'); }
   tell(text) { this.said = text; this.fill(); clearTimeout(this.hush); this.hush = setTimeout(() => { this.said = ''; this.fill(); }, 4000); }

@@ -6,6 +6,7 @@
 
 import { flatten, weight } from './size.js';
 import { touch } from './shape.js';
+import { further } from './jump.js';
 
 export const HIT = {
   apart: 1, // the most two cars are moved apart in one step: one that comes down on another slides off it, it does not jump. More than anything pulls them together (the narrowing of the road in step(), say)
@@ -23,13 +24,13 @@ export const HIT = {
 export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
-export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0 });
+export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
 // over: flying outside the barrier. airT: how long it has been in the air. flow: perfect landings in a row. sweet: the same number, just after one, for the sound and the picture.
 // twist: extra turning from a hit. daze: seconds of poor grip. flipT: seconds of rolling left, of flipL.
 // firm: seconds before it can roll again. spared: seconds before it can go through a barrier again. knock: seconds since-a-hit window. out: seconds spent beyond the barrier.
 // boom: seconds until a car in pieces is put back, at sample `back`. loose: the last sample of open ground, until it is on the road again.
 // vault: seconds left of going straight up, so a car knocked over a wall clears the top of it and does not pass through it.
-export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = c.vault = 0; c.knockBy = c.loose = -1; }
+export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = c.vault = c.metT = 0; c.knockBy = c.loose = -1; }
 
 // A shield takes the hit instead.
 function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } return c.guard > 0; }
@@ -64,6 +65,7 @@ export function collide(cars) {
     const [[nx, nz, , cx, cz], mp, mq] = met;
     const px = cx - p.x, pz = cz - p.z, qx = cx - q.x, qz = cz - q.z, wp = p.yaw + p.twist, wq = q.yaw + q.twist;
     const rvx = p.vx - pz * wp - (q.vx - qz * wq), rvz = p.vz + px * wp - (q.vz + qx * wq), rel = rvx * nx + rvz * nz; if (rel <= 0) continue;
+    if (p.far || q.far) { const [me, it] = p.far ? [q, p] : [p, q]; if (me.metT > 0 && me.met === it.id && rel < me.metV) continue; me.met = it.id; me.metV = rel; me.metT = 0.4; } // a friend's car carries on as before until they have heard of the crash, so it would be hit again at every step
     for (const [o, c] of [[p, q], [q, p]]) if (rel > 2 && o.size > c.size * 1.9 && !blocked(c)) flatten(c, o);
     const Mp = mp * (p.boost > 0 ? HIT.ram : 1) * (p.shield > 0 ? HIT.guarded : 1), Mq = mq * (q.boost > 0 ? HIT.ram : 1) * (q.shield > 0 ? HIT.guarded : 1), Ip = Mp * HIT.spinR2, Iq = Mq * HIT.spinR2, cp = px * nz - pz * nx, cq = qx * nz - qz * nx;
     const j = ((1 + HIT.bounce) * rel) / (1 / Mp + 1 / Mq + (cp * cp) / Ip + (cq * cq) / Iq);
@@ -82,7 +84,7 @@ export function collide(cars) {
 
 // Counts everything down. Returns true while the car is rolling, when nobody is driving it.
 export function tumble(c, dt) {
-  c.firm = Math.max(0, c.firm - dt); c.spared = Math.max(0, c.spared - dt); c.daze = Math.max(0, c.daze - dt); c.knock = Math.max(0, c.knock - dt); c.twist *= Math.exp(-(c.air ? 1.2 : 4.5) * dt); if (Math.abs(c.twist) < 0.01) c.twist = 0;
+  c.firm = Math.max(0, c.firm - dt); c.metT = Math.max(0, c.metT - dt); c.spared = Math.max(0, c.spared - dt); c.daze = Math.max(0, c.daze - dt); c.knock = Math.max(0, c.knock - dt); c.twist *= Math.exp(-(c.air ? 1.2 : 4.5) * dt); if (Math.abs(c.twist) < 0.01) c.twist = 0;
   if (c.flipT <= 0) return false;
   c.flipT = Math.max(0, c.flipT - dt); c.roll = rolled(c); return true;
 }
@@ -119,9 +121,14 @@ export function burst(c, i, back, why = 'missed') {
 }
 // Where to put a car back that flew off the road or hit something: a little before the last safe place, with a run-up if a jump comes next. After three goes at the same place it is let past
 export function rerun(T, c) {
-  const { n } = T; let i = c.safe; if (i >= n) return i; const key = `${c.lap} rerun ${Math.round(T.prog(i) / 60)}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key;
+  const { n } = T; let i = c.safe;
+  if (i >= n) { // on a side road: the same run-up at its jump, and after three goes back to the main road where it began
+    const B = T.branches[T.path[i]], key = `${c.lap} ${B.id}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key; if (c.tries > 3) { if (c.route !== null) c.route = -1; return (B.from + 34) % n; }
+    for (let k = 0; k < 44; k++) { const q = T.next(i, k); if (q < n) break; if (T.gap[q]) { i = T.next(T.jumpOf[q].lip, -40); break; } } for (let k = 0; k < 60 && i < n && !T.clear[i]; k++) i = T.next(i, -1); return i;
+  }
+  const key = `${c.lap} rerun ${Math.round(T.prog(i) / 60)}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key;
   let gap = -1; for (let k = 0; k < 44 && gap < 0; k++) if (T.gap[T.next(i, k)]) gap = T.next(i, k);
-  if (c.tries > 3) i = gap >= 0 ? T.next(T.jumpOf[gap].land, 10) : T.next(i, 45); else i = gap >= 0 ? T.next(T.jumpOf[gap].lip, -40) : T.next(i, -12);
+  if (c.tries > 3) i = gap >= 0 ? T.next(T.jumpOf[gap].land, 10) : T.next(i, 45); else i = gap >= 0 ? T.next(T.jumpOf[gap].lip, -40 - further(T, T.jumpOf[gap])) : T.next(i, -12);
   for (let k = 0; k < 60 && !T.clear[i]; k++) i = T.next(i, c.tries > 3 ? 1 : -1); return T.gap[i] ? T.next(T.jumpOf[i].land, 10) : i; // only just over a jump: never back into it
 }
 export function blown(c, dt) { c.out += dt; c.boom -= dt; return c.boom <= 0; }

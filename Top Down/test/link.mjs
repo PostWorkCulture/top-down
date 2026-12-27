@@ -49,6 +49,9 @@ const listening = (L) => until(() => places.some((p) => p.up && p.topic === L.to
 { const H = line('JJJJJ', true, 'h1'); await listening(H); for (const p of places) { p.up = false; p.gone = true; } places = []; await wait(4200); await listening(H); const F = line('JJJJJ', false, 'f1'); check(await until(() => H.open && F.open) && !H.said.includes('offline'), 'being cut off while waiting, as phones do, is made good'); H.end(); F.end(); }
 { walls = true; const H = line('HHHHH', true, 'h1'); await listening(H); const F = line('HHHHH', false, 'f1'); check(await until(() => H.state === 'blocked' && F.state === 'blocked'), 'networks that refuse a direct line are reported'); walls = false; check(await until(() => H.open && F.open), 'and it goes on trying'); H.end(); F.end(); }
 
+{ // a friend who leaves half-way through connecting and types the code again has a new name: the host must not go on waiting for the old one
+  const H = line('KKKKK', true, 'h1'); await listening(H); let F = line('KKKKK', false, 'f1'); F.seal = async () => {}; /* gone before the answer is sent */ await until(() => H.pc && F.said.includes('found')); F.end(); F = line('KKKKK', false, 'f2'); check(await until(() => H.open && F.open, 40000), 'a friend who gives up and tries again gets in'); H.end(); F.end(); }
+
 /* ---------- Agreeing on a race ---------- */
 {
   const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }, make = (o) => new Link({ ...o, rtc: Rtc, meet }), maps = ['island', 'pool', 'maze'];
@@ -71,5 +74,8 @@ const listening = (L) => until(() => places.some((p) => p.up && p.topic === L.to
   H.link.send({ t: 'go', at: -1e12, seed: 9 }); check(await until(() => F.log.go.length === 1) && F.now() - F.log.go[0].at < 13000, 'a race that began long ago cannot be sent');
   H.link.send({ t: 'go', at: H.now() + 100, seed: 11 }); H.run = 11; await until(() => F.run === 11); H.out(); check(H.run === 0, 'out of the race'); H.link.drop(); check(await until(() => F.log.left === 1 && F.joined), 'and the friend hears so when the line is back');
   const was = [...H.room.score]; H.result(true); H.result(false, true); check(H.room.score.join() === [was[0], was[1] + 1].join() && H.room.first === 0, 'a result can be put right'); H.leave(); F.leave();
+  // Coming back with the same code: the host has kept count
+  const s2 = store(); H = page(store(), 'island', 1); F = page(s2, 'island', 2); H.loaded(); F.loaded(); H.host('island'); const { code } = H.room; F.join(code); await until(() => H.joined && F.joined); H.result(true); F.result(false); H.result(true); F.result(false); H.result(false); F.result(true); F.leave(); await until(() => !H.joined);
+  F.join(code); check(await until(() => H.joined && F.joined && F.room.score.join() === '1,2') && H.room.score.join() === '2,1', 'the score is still right for a friend who left and came back'); F.run = 5; H.room.score = [9, 9]; H.push(); await wait(40); check(F.room.score.join() === '1,2', 'but in a race each keeps their own'); H.leave(); F.leave();
 }
 console.log(bad ? `${bad} failed` : 'finding a friend: all good'); process.exit(bad ? 1 : 0);

@@ -114,7 +114,7 @@ export function planWays(T) {
       const row = new Array(rows); for (let r = rows - 1; r >= 0; r--) { row[r] = (b - B) * W; b += back[r * N + b]; }
       if (way === 2 && about.length) for (let go = 0; go < 1200; go++) for (let r = 3; r < rows - 5; r++) { // round the far side: pulled tight like a string, so it is the shortest way and one easy curve
         const i = at(r), pt = (q) => { const j = at(q); return [T.x[j] + T.nx[j] * row[q], T.z[j] + T.nz[j] * row[q]]; }, a = pt(r - 1), c = pt(r + 1); let l = ((a[0] + c[0]) / 2 - T.x[i]) * T.nx[i] + ((a[1] + c[1]) / 2 - T.z[i]) * T.nz[i];
-        for (const O of T.hold[i] || []) { const p = press(O, T.x[i] + T.nx[i] * l, T.z[i] + T.nz[i] * l, 6.5 + (O.pad || 0)); if (p) { const o = p[0] * T.nx[i] + p[1] * T.nz[i]; l += Math.sign(O.round ? Math.sign(about[0].lat) : o || 1) * p[2]; } } row[r] = l;
+        for (const O of T.hold[i] || []) { const p = press(O, T.x[i] + T.nx[i] * l, T.z[i] + T.nz[i] * l, 6.5 + (O.pad || 0)); if (p) { const o = p[0] * T.nx[i] + p[1] * T.nz[i]; l += Math.sign(O.round ? Math.sign(about[0].lat) : o || 1) * p[2]; } } row[r] = Math.max(2 - T.limit[i], Math.min(T.limit[i] - 2, l)); // but never off the edge of the open ground
       }
       const raw = Array.from({ length: len }, (_, k) => { const f = Math.min(rows - 1.001, k / S), r = Math.floor(f); return row[r] + (row[r + 1] - row[r]) * (f - r); });
       lat.push(raw.map((_, k) => { let s = 0, w = 0; for (let q = -7; q <= 7; q++) { const j = Math.max(0, Math.min(len - 1, k + q)), g = Math.exp(-3 * (q / 7) ** 2); s += raw[j] * g; w += g; } return s / w; }));

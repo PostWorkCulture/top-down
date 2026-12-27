@@ -6,7 +6,7 @@ import { Play } from './play.js';
 import { handling } from './stats.js';
 import { HIT, apart, blown, breach, burst, rerun, shielded, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
-import { GRAVITY, landed, takeOff } from './jump.js';
+import { GRAVITY, further, landed, takeOff } from './jump.js';
 import { hop, sweet, SMOOTH, HARD } from './bmx.js';
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
@@ -89,7 +89,7 @@ export function makeCar(id) {
     safe: 0, stuck: 0, invuln: 0, aim: null, arc: null, hit: 0, by: -1, landed: 0, respawned: 0, splash: 0,
     zoom: 0, item: null, itemT: 0, lastItem: '', fire: null, armed: true, // zoom: seconds left of a boost from a pickup, which is stronger than the arrows. item: null or one of ORDER in gear.js
     shield: 0, guard: 0, popped: false, // shield: seconds left. guard: safe for a moment after it pops
-    route: null, picked: -1, waiting: false, tried: '', tries: 0, // route: side road a computer driver has chosen, null for people
+    route: null, mid: false, picked: -1, waiting: false, tried: '', tries: 0, // route: side road a computer driver has chosen, null for people. mid: put back on open ground, so it takes the middle line for the rest of it
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
     lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last counted for somebody
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
@@ -213,14 +213,14 @@ export function step(T, c, input, dt) {
   if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > most) {
     const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
     if (c.air && c.y < ground - (c.fell && T.path[i] === T.path[c.safe] ? 0.3 : 1.5)) return respawn(T, c); // fell: it went off the side of this road further back, and the barrier here must not haul it up again. Another road below is a place to land
-    const vn = c.vx * ox + c.vz * oz;
-    if (T.edge[i] === 'open') { // soft edge: deep water and dunes drag you back
+    const vn = c.vx * ox + c.vz * oz, edge = T.edge[short >= 0 ? short : i]; // short of the landing it is the open ground's own edge, not that of a road that is not there: turn round, drive back past where you came down, and nothing should stop you
+    if (edge === 'open') { // soft edge: deep water and dunes drag you back
       const over = Math.abs(c.lat) - lim;
       c.vx -= ox * (over * 9 + Math.max(0, vn) * 3) * dt; c.vz -= oz * (over * 9 + Math.max(0, vn) * 3) * dt;
       c.vx *= 1 - 0.9 * dt; c.vz *= 1 - 0.9 * dt;
     } else {
       const push = Math.abs(c.lat) - most;
-      if (missed(T, c, i, Math.abs(c.lat) - lim) || breach(T, c, side, vn, ground)) return; if (vn > HIT.head && T.edge[i] === 'wall' && !T.map.bounce && !shielded(c)) { burst(c, i, rerun(T, c), 'wall'); return; }
+      if (missed(T, c, i, Math.abs(c.lat) - lim) || breach(T, c, side, vn, ground)) return; if (vn > HIT.head && edge === 'wall' && !T.map.bounce && !shielded(c)) { burst(c, i, rerun(T, c), 'wall'); return; }
       const fix = push > 1 ? Math.max(0.6, push * 0.15) : push; // from well outside you slide back on over a few steps, not all at once
       c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (most + push - fix);
       if (vn > 0) {
@@ -326,7 +326,7 @@ export function respawn(T, c) {
     const J = T.jumpOf[T.next(i, k)] || T.jumpOf[T.next(i, -k)];
     if (J && T.path[J.lip] === T.path[i]) {
       let again = c.fell || J.lip >= T.n || Math.abs(c.lat) > T.limit[c.i] + 0.8; if (again && J.lip < T.n) { const key = `${c.lap} jump ${J.lip}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key; again = c.tries < 4; } // and nobody is made to try a fourth time
-      i = again ? T.next(J.lip, -34) : T.next(J.land, 8); break;
+      i = again ? T.next(J.lip, -34 - (J.lip < T.n ? further(T, J) : 0)) : T.next(J.land, 8); break;
     } // a short jump on the main road restarts just past the gap; on a side road, or off the side, you do it again
   }
   const B = i >= T.n ? T.branches[T.path[i]] : null; if (B) { const key = `${c.lap} ${B.id}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key; } // three misses in a lap and you are let off
@@ -339,7 +339,7 @@ function putBack(T, c, i, speed) {
   if (wasLate) { c.lap++; c.crossed = true; } else if (T.prog(c.i) < T.n * 0.25 && T.prog(i) > T.n * 0.75) c.lap--; // back behind the line: crossing it again is not another lap
   const lap = c.lap;
   place(T, c, i, T.lost?.[i] ? -T.lost[i] * 3.6 : 0, speed); // on the half that is left, if some of the road has gone
-  c.lap = lap; c.respawned = 1; c.invuln = 1.5;
+  c.lap = lap; c.respawned = 1; c.invuln = 1.5; c.mid = i < T.n && T.wild[i] > 0; // it is in the middle: heading across for a line on the far side of something would take it into the thing it was put back from
 }
 
 export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = null, goal = null) { // goal: where across the road to aim, for a pickup or boost
@@ -367,7 +367,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   // Line up early for a side road.
   const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null; if (J && (J.from - c.i + T.n) % T.n < 80) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
   // Open ground: each driver takes one of the planned lines, a different one each lap.
-  const W = t < T.n ? T.wayOf[t] : -1, way = (c.id * 5 + Math.max(0, c.lap) + W) % 3; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[way][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
+  const W = t < T.n ? T.wayOf[t] : -1, way = c.mid ? 0 : (c.id * 5 + Math.max(0, c.lap) + W) % 3; if (W < 0) c.mid = false; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[way][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
   // Coming off open ground: line up with the way back onto the road.
   const G = c.i < T.n && (T.wild[c.i] || !(J && (J.from - c.i + T.n) % T.n < 110)) ? T.gateIn[c.i] : 0; if (G) off *= G > 50 ? 1 : 0.55;
   // Solid things in the road: aim for whichever side has space.

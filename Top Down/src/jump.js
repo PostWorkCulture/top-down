@@ -20,6 +20,9 @@ export function plan(T, J) {
   return { dx, dz, len, room, drop: T.y[L] - T.y[T.next(E, 6)], slope: T.slope[L] };
 }
 
+// How much further back than usual a car must start, in samples, when it is put back before a jump that takes more than the least speed
+export function further(T, J) { if (T.wild[J.land]) return 0; /* down on open ground you can land short */ const P = J.help ? plan(T, J) : (J.plan ||= plan(T, J)); let v = LEAST; while (v < 45 && reach(v, P.slope, P.drop) < P.len + 3) v += 0.5; return Math.ceil((v - LEAST) * 4); }
+
 export const MIDDLE = 5; // half as wide as the strip: come down in the middle of the road, not against the barrier
 // The landing strip: the piece of road where a car comes down that took the jump at the right speed. Land in it and it is a perfect landing. It is marked faintly on the road (mounds.js).
 // A map may have something round to land on instead: targets: [{ u: which jump, x, z, r }]

@@ -130,7 +130,11 @@ export class Balls {
     // Anyone standing too close goes flying
     for (const b of list) if (b.state === 'on' && (b.vx || b.vz) && Math.hypot(b.vx, b.vz) > 6) for (const G of play.groups) if (Math.abs(G.x - b.x) < 40 && Math.abs(G.z - b.z) < 40) for (const p of G.people) { const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 1; if (d < R + 0.5 && p.state !== 'fly' && p.y - b.y < 6 && b.y - p.y < 6) { G.busy = true; play.fling(p, (dx / d) * 9 + b.vx * 0.5, rand(6, 11), (dz / d) * 9 + b.vz * 0.5); } }
     // Once it has done its job the cue ball goes to the far end of its alley, while you are not looking.
-    if (this.lane && cue.state !== 'alley' && this.time > 3.5 && Math.hypot(race.player.x - cue.x, race.player.z - cue.z) > 90) { cue.state = 'alley'; cue.vx = cue.vz = 0; this.alleyT = ((this.lane[1] - this.lane[0]) / this.D.alley.speed) * Math.PI * 0.5; }
+    // Against a friend it goes to wherever the clock says, the same place on both screens, although you do not both look away at the same moment.
+    if (this.lane && cue.state !== 'alley' && this.time > 3.5) {
+      const away = (x, z) => Math.hypot(race.player.x - x, race.player.z - z) > 90, t = (race.duel ? this.time : 0) + ((this.lane[1] - this.lane[0]) / this.D.alley.speed) * Math.PI * 0.5, [x, z] = this.along(t);
+      if (away(cue.x, cue.z) && (!race.duel || away(x, z))) { cue.state = 'alley'; cue.vx = cue.vz = 0; this.alleyT = t; }
+    }
     if (cue.state === 'alley') this.patrol(cue, cars, dt);
     // The black
     const L = race.order?.[0];
@@ -139,9 +143,10 @@ export class Balls {
     }
     if (black.state === 'loose') this.roam(black, cars, dt);
   }
-  // Up and down the alley, slowing at each end
+  // Up and down the alley, slowing at each end: where it is t seconds in
+  along(t) { const { T } = this, [a, e] = this.lane, len = e - a, w = (t * this.D.alley.speed) / len, s = a + (0.5 - 0.5 * Math.cos(w * 2)) * len, i = Math.floor(s), f = s - i; return [T.x[i] + (T.x[i + 1] - T.x[i]) * f, T.z[i] + (T.z[i + 1] - T.z[i]) * f, i]; }
   patrol(b, cars, dt) {
-    const { T } = this, [a, e] = this.lane, len = e - a, V = this.D.alley.speed; this.alleyT += dt; const w = (this.alleyT * V) / len, s = a + (0.5 - 0.5 * Math.cos(w * 2)) * len, i = Math.floor(s), f = s - i, x = T.x[i] + (T.x[i + 1] - T.x[i]) * f, z = T.z[i] + (T.z[i + 1] - T.z[i]) * f;
+    const { T } = this; this.alleyT += dt; const [x, z, i] = this.along(this.alleyT);
     const go = Math.hypot(x - b.x, z - b.z) < 5; b.vx = go ? (x - b.x) / dt : 0; b.vz = go ? (z - b.z) / dt : 0; if (go) { b.dx += x - b.x; b.dz += z - b.z; } b.x = x; b.z = z; b.y = 0; b.i = i; b.lat = 0; b.by = -1;
     // It fills the alley, so you are bowled over it rather than pinned behind it.
     for (const c of cars) if (Math.abs(c.x - x) < R + 7 && Math.abs(c.z - z) < R + 7 && Math.abs(c.y) < 4 && !c.invuln && !c.out && !(c.ballT > this.time) && reaches(c, x, z, R)) {

@@ -41,7 +41,7 @@ export class Controls {
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
-    else addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, { once: true });
+    else addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }); // whenever that is: a laptop with a touch screen may start with the mouse
 
     // Joystick: the base jumps to wherever the thumb lands on the left side.
     const zone = $('stick-zone'), base = $('stick'), knob = $('knob'), S = this.stick;

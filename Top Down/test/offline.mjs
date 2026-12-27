@@ -32,6 +32,10 @@ const played = async () => { const P = phone({ files: ONE }); assert.equal(await
   const P = await played(); P.files = TWO; P.line = 60; assert.equal(await P.visit(), 'page one', 'the copy'); await wait(80); assert.equal(await P.get('assets/game-1.js'), 'game one'); assert.equal(await P.get('assets/tune-1.js'), 'tune one', 'with all of its files, for as long as it is open');
   P.line = 0; assert.equal(await P.visit(), 'page two', 'and the new one next time'); assert.ok(!P.has('assets/tune-1.js'));
 }
+{ // a line that is always that slow: the new version is not put off for ever
+  const P = await played(); P.files = TWO; P.line = 60; assert.equal(await P.visit(), 'page one', 'the copy'); await wait(80); assert.equal(await P.visit(), 'page two', 'the second time it is waited for'); assert.ok(P.kept.size === 1, 'and the note about it is gone, with the old files');
+  P.files = { ...TWO, '': 'page three' }; P.line = 400; assert.equal(await P.visit(), 'page two'); await wait(450); const t = Date.now(); P.line = null; assert.equal(await P.visit(), 'page two', 'without any signal: the copy'); assert.ok(Date.now() - t < 100, 'and at once');
+}
 { const P = await played(); P.files = TWO; P.room = 0; assert.equal(await P.visit(), 'page two', 'no room to keep anything: it still opens'); assert.equal(await P.get('assets/game-2.js'), 'game two'); }
 { const P = await played(); P.kept.delete(HOME); P.room = 3; P.files = TWO; assert.equal(await P.visit(), 'page two'); assert.ok(P.has(''), 'room only once the old files are gone'); }
 { const P = await played(); P.broken = true; assert.equal(await P.visit(), 'page one', 'a browser that keeps nothing'); assert.equal(await P.get('assets/game-1.js'), 'game one'); assert.equal(await P.get('icon.png'), 'icon'); }

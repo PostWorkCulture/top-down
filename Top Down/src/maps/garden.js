@@ -60,9 +60,9 @@ export default {
   ],
   solids: [
     { kind: 'stump', x: 49, z: -68, r: 7.5, pad: 1.6, h: 8, round: true }, { kind: 'rock', x: -4, z: -118, r: 6, h: 6 }, { kind: 'rock', x: -8, z: -34, r: 5, h: 5 },
-    { kind: 'pumpkin', x: 58, z: 312, r: 9, h: 10, round: true }, { kind: 'cabbage', x: 116, z: 316, r: 10, h: 9 }, { kind: 'cabbage', x: 52, z: 398, r: 9, h: 8 }, { kind: 'cabbage', x: -34, z: 402, r: 9, h: 8 },
+    { kind: 'pumpkin', x: 58, z: 312, r: 9, h: 10 }, { kind: 'cabbage', x: 116, z: 316, r: 10, h: 9 }, { kind: 'cabbage', x: 52, z: 398, r: 9, h: 8 }, { kind: 'cabbage', x: -34, z: 402, r: 9, h: 8 },
   ],
-  covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [18.35, 19.15], open: 4, hoops: 4 }],
+  covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [18.95, 19.75], open: 4, hoops: 4 }],
   routes: [
     { name: 'Hosepipe', from: 7.6, to: 13.1, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', ai: 0.25, points: [[66, -264, 0], [112, -236, 0], [146, -202, 0], [160, -178, 0]] },
     { name: 'Flowerpot jump', from: 24.1, to: 31.1, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', look: 'pot', bridge: true, ai: 0.25, points: [[94, 80, 3, { drop: 'right' }], [79, 98, 5.4, { jump: true }], [70, 124, 5.6, { drop: false }], [66, 152, 6]] },
