@@ -5,7 +5,7 @@ const KEY = 'drift-keys', store = globalThis.localStorage;
 export const JOBS = [ // usual: the first is the one to change
   { id: 'left', name: 'Steer left', usual: ['ArrowLeft', 'a'] }, { id: 'right', name: 'Steer right', usual: ['ArrowRight', 'd'] },
   { id: 'go', name: 'Go', usual: ['ArrowUp', 'w'] }, { id: 'brake', name: 'Brake and reverse', usual: ['ArrowDown', 's'] },
-  { id: 'use', name: 'Use pickup', usual: [' ', 'e'] }, { id: 'view', name: 'Camera view', usual: ['c'] },
+  { id: 'use', name: 'Use pickup, or jump', usual: [' ', 'e'] }, { id: 'view', name: 'Camera view', usual: ['c'] },
 ];
 // Keys with a job of their own, and keys that belong to the browser or to Windows
 const TAKEN = { Escape: 'pauses the race', p: 'pauses the race', r: 'restarts the race', m: 'turns the sound on and off', f: 'is for full screen', i: 'shows the frame rate' };

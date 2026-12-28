@@ -20,7 +20,7 @@ export class Board {
     this.veil = make('<div id="veil" aria-hidden="true"></div>'); document.body.append(this.plate, this.wow, this.again, this.veil);
     this.lines = new Path2D(); for (const R of w.roads.all) { if (R.kind === 'runway') continue; for (let i = 0; i < R.n; i += 3) this.lines[i ? 'lineTo' : 'moveTo'](R.x[i], R.z[i]); if (R.loop) this.lines.closePath(); else this.lines.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
     this.strip = new Path2D(); for (const R of w.roads.all) if (R.kind === 'runway') { this.strip.moveTo(R.x[0], R.z[0]); this.strip.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
-    this.score(); this.atlas();
+    this.score(); this.atlas(); const jump = $('pad-use'); jump.firstElementChild.textContent = 'Jump'; jump.setAttribute('aria-label', 'Jump'); // nothing to pick up here, so its button is free
   }
   // The picture of the island comes from the worker a little later
   picture(q) { const c = document.createElement('canvas'); c.width = q.w; c.height = q.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(q.data), q.w, q.h), 0, 0); this.pic = c; this.chart(); }

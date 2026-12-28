@@ -17,6 +17,9 @@ export const RIDE = {
   fall: 66, // and before you fall off
   deep: -1.5, // water you cannot ride through
 };
+// The jump button. up: how fast a tap throws you up, and more: what each second of holding it adds, for at most `hold` seconds. late: you can still press it this long after
+// leaving a lip, and early: this long before you land. slope: how much less of it you get when the ground is already throwing you up, or the big gaps would all be easy, and from `full` on that much less
+export const JUMP = { up: 11, more: 34, hold: 0.22, late: 0.1, early: 0.14, slope: 0.6, full: 20 };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 
 // What tricks.js needs to know about a track, for a place without one
@@ -53,7 +56,7 @@ export function step(w, sky, c, input, dt, traffic) {
     c.airT += dt; stunt(sky, c, input.trick || 0, dt, input.turn || 0);
     if (c.arc) { const k = Math.min(1, dt * 2.5), J = c.arc, off = (c.z - J.z) * J.c - (c.x - J.x) * J.sn, side = -c.vx * J.sn + c.vz * J.c, want = clamp(-off * 0.7, -4.5, 4.5), fix = (want - side) * k; c.vx -= J.sn * fix; c.vz += J.c * fix; } // off a big ramp: eased back over the line of the jump, so that a clean take-off comes down on the landing
   } else { c.vx = vf * cs - vl * sn; c.vz = vf * sn + vl * cs; }
-  c.x += c.vx * dt; c.z += c.vz * dt;
+  leap(c, !!input.use, dt); c.x += c.vx * dt; c.z += c.vz * dt;
 
   // A cliff is a wall: a slope steeper than about 60 degrees stops you, on the ground and in the air
   { const g = w.ground(c.x, c.z), lip = Math.max(was, c.y), up = Math.max(0.45, hyp(c.x - x0, c.z - z0) * 1.75); if (g > lip + up && !(w.floor(x0, z0, was + 0.5) > w.ground(x0, z0) + 0.5)) { const e = 1.3, gx = w.ground(x0 + e, z0) - w.ground(x0 - e, z0), gz = w.ground(x0, z0 + e) - w.ground(x0, z0 - e); let l = hyp(gx, gz), nx = -gx / (l || 1), nz = -gz / (l || 1); if (l < 0.4) { l = hyp(c.vx, c.vz) || 1; nx = -c.vx / l; nz = -c.vz / l; } c.x = x0; c.z = z0; push(c, [nx, nz, 0.02], dt, 0, 0); } }
@@ -80,8 +83,17 @@ export function step(w, sky, c, input, dt, traffic) {
   c.moved = hyp(c.x - x0, c.z - z0);
 }
 
+// The jump button. It counts when it goes down, once, and holding it goes higher
+function leap(c, held, dt) {
+  c.asked = held && !c.pressed ? JUMP.early : Math.max(0, (c.asked || 0) - dt); c.pressed = held; if (c.flipT > 0) { c.asked = c.lift = 0; return; }
+  if (c.asked > 0 && !c.sprung && (!c.air || c.airT < JUMP.late)) {
+    c.weak = 1 - JUMP.slope * clamp(c.vy / JUMP.full, 0, 1); c.vy = Math.max(c.vy, c.vy * 0.3) + JUMP.up * c.weak; c.asked = 0; c.lift = JUMP.hold; c.sprung = true; c.leapt = true; c.pitch += 0.14;
+    if (!c.air) { c.air = true; c.airT = 0; c.aim = Math.atan2(c.vz, c.vx); if (Math.hypot(c.vx, c.vz) < 3) c.aim = null; c.from = { x: c.x, z: c.z, y: c.y }; }
+  } else if (c.lift > 0) { if (c.air && held) { const t = Math.min(dt, c.lift); c.vy += JUMP.more * c.weak * t; c.lift -= t; } else c.lift = 0; }
+}
+
 function land(w, sky, c, rise, vy, v) {
-  const hard = Math.max(0, rise - vy), H = handling(c.style, true), soak = H.soak, down = rise < -v * 0.12; c.landed = Math.max(c.landed, Math.min(hard, 34)); const long = c.airT; c.air = false; c.crash = false;
+  const hard = Math.max(0, rise - vy), H = handling(c.style, true), soak = H.soak, down = rise < -v * 0.12; c.landed = Math.max(c.landed, Math.min(hard, 34)); const long = c.airT; c.air = c.sprung = false; c.lift = 0; c.crash = false;
   if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) { // down a slope at its own angle: a push, and a boost that grows with each one in a row
     c.flow++; c.sweet = c.flow; const k = Math.min(1, long / 1.6); c.vx += (c.vx / (v || 1)) * 5 * k; c.vz += (c.vz / (v || 1)) * 5 * k; c.boost = Math.max(c.boost, 0.35 + 0.55 * k + 0.2 * Math.min(2, c.flow - 1));
   } else if (hard > RIDE.hard + soak) { const k = 1 - clamp((hard - RIDE.hard - soak) * 0.011, 0, 0.35); c.vx *= k; c.vz *= k; c.flow = 0; if (hard > RIDE.fall + soak && rollOver(c, c.steer < 0 ? -1 : 1, 8, -1, 'hard')) { c.crash = true; c.vx *= 0.6; c.vz *= 0.6; } }
@@ -130,7 +142,7 @@ export class Roam {
 
   // Set down somewhere, on the ground
   put(x, z, h, speed) {
-    const c = this.player; settle(c); drop(c); Object.assign(c, { x, z, h, y: this.w.ground(x, z), vx: Math.cos(h) * speed, vz: Math.sin(h) * speed, vy: 0, yaw: 0, steer: 0, drift: 0, boost: 0, spin: 0, whirl: 0, run: speed > 24 ? 0.5 : 0, air: false, airT: 0, gap: 0, arc: null, leap: null, hop: null, fell: 0, lost: 0, pitch: 0, tilt: 0, invuln: 0, stuck: 0, rise: 0, side: 0, speed, respawned: 1, look: 0, inWater: false, hx: x, hz: z, held: 0 }); this.trail.length = 0; c.surf = surfaceAt(this.w, x, z, c.y); this.moved = true;
+    const c = this.player; settle(c); drop(c); Object.assign(c, { x, z, h, y: this.w.ground(x, z), vx: Math.cos(h) * speed, vz: Math.sin(h) * speed, vy: 0, yaw: 0, steer: 0, drift: 0, boost: 0, spin: 0, whirl: 0, run: speed > 24 ? 0.5 : 0, air: false, airT: 0, gap: 0, arc: null, leap: null, hop: null, fell: 0, lost: 0, pitch: 0, tilt: 0, invuln: 0, stuck: 0, rise: 0, side: 0, speed, respawned: 1, look: 0, asked: 0, lift: 0, pressed: true, sprung: false, leapt: false, inWater: false, hx: x, hz: z, held: 0 }); this.trail.length = 0; c.surf = surfaceAt(this.w, x, z, c.y); this.moved = true;
   }
   // The start of the run-up to a jump, already rolling
   toJump(J, speed = 26) { const run = J.pier ? J.pier - 12 : J.run - 4, x = J.x - J.c * run, z = J.z - J.sn * run; this.put(x, z, J.h, speed); if (J.pier) this.player.y = this.w.floor(x, z, 99); this.want = J; }
@@ -140,7 +152,7 @@ export class Roam {
   update(secs, input) {
     const dt = secs * PACE, c = this.player, w = this.w; this.time += secs;
     const was = c.air; step(w, this.sky, c, { ...input, manual: true }, dt, this.traffic);
-    if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c);
+    if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c);
     // Speed arrows
     if (!c.air) for (const P of w.pads) { const dx = c.x - P.x, dz = c.z - P.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const d = dx * P.J.c + dz * P.J.sn, a = dz * P.J.c - dx * P.J.sn; if (Math.abs(d) < 5 && Math.abs(a) < 4.6 && c.vx * P.J.c + c.vz * P.J.sn > 5) { if (!(c.boost > 1.2)) this.news.push({ type: 'pad' }); c.boost = Math.max(c.boost, 1.7); c.padT = 0.6; } }
     c.padT = Math.max(0, (c.padT || 0) - dt);
@@ -161,8 +173,8 @@ export class Roam {
   }
   // Left the ground
   off(c) {
-    const v = hyp(c.vx, c.vz); c.hop = { x: c.x, z: c.z, y: c.y, v, t: 0, high: 0, over: new Set(), count: 0, seen: new Set() }; c.leap = c.arc = null; if (v < 12) return;
-    for (const J of this.w.jumps) { const dx = c.x - J.x, dz = c.z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > -3.5 && d < 6 && a < RAMP + 1 && c.y > J.lipY - 3 && (c.vx * J.c + c.vz * J.sn) / v > 0.86) { c.leap = J; c.arc = (c.vx * J.c + c.vz * J.sn) / v > 0.96 ? J : null; this.want = J; this.news.push({ type: 'leap', J, v }); break; } }
+    const v = hyp(c.vx, c.vz); c.hop = { x: c.x, z: c.z, y: c.y, v, sprung: !!c.sprung, t: 0, high: 0, over: new Set(), count: 0, seen: new Set() }; c.leap = c.arc = null; if (v < 12) return;
+    for (const J of this.w.jumps) { const dx = c.x - J.x, dz = c.z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > (c.sprung ? -13 : -3.5) && d < 6 && a < RAMP + 1 && c.y > J.lipY - (c.sprung ? 10 : 3) && /* the jump button may be a little early */ (c.vx * J.c + c.vz * J.sn) / v > 0.86) { c.leap = J; c.arc = (c.vx * J.c + c.vz * J.sn) / v > 0.96 ? J : null; this.want = J; this.news.push({ type: 'leap', J, v }); break; } }
   }
   fly(c, dt) {
     const Q = c.hop; if (!Q) return; Q.t += dt; Q.peek = (Q.peek || 0) - dt; if (Q.peek > 0) return; Q.peek = 0.05; const g = this.w.top(c.x, c.z), on = this.w.on; Q.high = Math.max(Q.high, c.y - g); if (c.y - g < 1.5) return;
@@ -175,12 +187,13 @@ export class Roam {
   down(c) {
     const Q = c.hop, J = c.leap; c.hop = c.leap = null; if (!Q) return; const dist = hyp(c.x - Q.x, c.z - Q.z), time = Q.t / PACE, tricked = c.tricked; c.tricked = null; // time: real seconds
     const base = { dist, time, high: Q.high, over: Q.over, count: Q.count, off: Q.off, perfect: c.sweet > 0, fell: c.crash || c.flipT > 0, tricked: tricked && !c.fluffed ? tricked : null };
+    if (J && (c.x - J.x) * J.c + (c.z - J.z) * J.sn < 0) return; // a hop on the ramp itself
     if (J) {
       this.done.tries++; const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = Math.abs((c.z - J.z) * J.c - (c.x - J.x) * J.sn), G = J.gap, on = c.under, sheer = J.try === 3, ok = a < 20 && !c.crash && !(c.flipT > 0) && (sheer ? (J.roof ? on && on !== 'bridge' && (on.k === 'store' || on.k === 'ferry') : d > G - 4 && d < G + J.flat + 6 && c.y > J.kneeY - 9) : d > G - 4) && (J.hk || J.roof || sheer || d > G - 4);
       if (ok) { const first = !this.done.jumps[J.id], far = !first && dist > this.done.jumps[J.id] + 1; this.done.jumps[J.id] = Math.max(this.done.jumps[J.id] || 0, Math.round(dist)); this.best(base); this.save(); this.news.push({ type: 'made', J, first, far, ...base }); }
       else { this.best(base); this.save(); this.news.push({ type: 'missed', J, by: d < G ? Math.max(1, Math.round(G - d)) : 0, much: d >= G, ...base }); } return;
     }
-    if (time > TIERS[0][0] && !base.fell) { this.best(base); this.news.push({ type: 'air', ...base }); } else if (c.sweet > 0 && time > 0.8) this.news.push({ type: 'sweet', ...base });
+    if (time > (Q.sprung ? TIERS[1][0] : TIERS[0][0]) && !base.fell) { this.best(base); this.news.push({ type: 'air', ...base }); } else if (c.sweet > 0 && time > 0.8) this.news.push({ type: 'sweet', ...base });
   }
   best(b) { const D = this.done; if (b.dist > D.far + 0.5) { b.record = D.far > 60; D.far = Math.round(b.dist * 10) / 10; } if (b.time > D.air) D.air = Math.round(b.time * 100) / 100; this.save(); }
   lost(where) {

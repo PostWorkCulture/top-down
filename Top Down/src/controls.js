@@ -1,5 +1,5 @@
 // Keyboard, gamepad and touch, merged into one set of inputs:
-// steer (-1..1), throttle, brake, use (the pickup you are holding), trick and turn (see trick-pad.js).
+// steer (-1..1), throttle, brake, use (the pickup you are holding, or a jump while you explore), trick and turn (see trick-pad.js).
 import { settings } from './settings.js';
 import { jobOf, keyOf } from './keys.js';
 import { TrickPad, handOf } from './trick-pad.js';
@@ -99,7 +99,7 @@ export class Controls {
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
-      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5, trick: this.tricks.take(gp), turn: this.tricks.turn,
+      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(5) > 0.5 || (b(3) > 0.5 && !document.body.classList.contains('explore')), /* exploring, that one takes you back to try a jump again */ trick: this.tricks.take(gp), turn: this.tricks.turn,
     };
   }
 }

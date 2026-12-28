@@ -286,6 +286,8 @@ Not a track: an open island of about 2.8 by 2.6 km with no road to keep to, no l
 - `words.js`: what is said after a jump. `board.js`: the display and both maps
 - `square.js`, `square-worker.js`, `ground-view.js`: the ground, made in squares while you ride
 
+The jump button (Space, X on a controller, the pickup button on a phone) is `JUMP` and `leap` in `ride.js`. What `try` says of a jump holds without it: with it the hard ones get easier, but the gaps of kind 5 must stay out of reach, and the test checks that.
+
 A new jump is one line in `jumps.js`. `node test/explore.mjs` then rides it: it must do what its `try` says, on the fastest and the slowest bike. The same test lets robot riders loose on the island, and nobody may get stuck, end up inside anything or under the ground.
 
 ## A map is finished when

@@ -1,7 +1,7 @@
 // Explore: every big jump does what its board says, the ground joins up, and robot riders let loose on the island never get into trouble.
 import assert from 'node:assert/strict';
 import { World } from '../src/explore/world.js';
-import { Roam, CLASS, HOME, TIERS } from '../src/explore/ride.js';
+import { Roam, CLASS, HOME, JUMP, TIERS } from '../src/explore/ride.js';
 import { Traffic } from '../src/explore/traffic.js';
 import { makeSquare, PLANTS } from '../src/explore/square.js';
 import { Chart } from '../src/explore/chart.js';
@@ -19,11 +19,11 @@ assert(w.jumps.length >= 40, 'where have the jumps gone?'); assert.equal(new Set
 for (const k of [1, 2, 3, 4, 5]) assert(w.jumps.filter((J) => J.try === k).length >= 3, `hardly any jumps of the kind "${CLASS[k]}"`);
 const R = new Roam({ n: 1 }, w, null, { store: null });
 // Rides one from the start of its run-up. cap: no faster than this
-function ride(J, { cap = 99, style = GARAGE[0], boost = true } = {}) {
+function ride(J, { cap = 99, style = GARAGE[0], boost = true, press = 99 } = {}) {
   R.pick = style; R.dress(); const { pads } = w; if (!boost) w.pads = []; R.toJump(J, 0); const c = R.player; let out = null, news = null;
   for (let k = 0; k < 60 * 26 && !out; k++) {
     const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = (c.z - J.z) * J.c - (c.x - J.x) * J.sn, off = J.h - Math.atan2(c.vz, c.vx || 1e-6), turn = Math.atan2(Math.sin(off), Math.cos(off)), steer = c.speed < 3 ? 0 : Math.max(-1, Math.min(1, turn * 2.2 - a * 0.12));
-    for (let q = 0; q < 2; q++) R.update(DT / 2, { steer, throttle: c.speed < cap ? 1 : 0.12, brake: c.speed > cap + 3, response: 14 });
+    for (let q = 0; q < 2; q++) R.update(DT / 2, { steer, throttle: c.speed < cap ? 1 : 0.12, brake: c.speed > cap + 3, use: d > press, response: 14 });
     for (const e of R.news.splice(0)) if (e.type === 'made' || e.type === 'missed') { out = e.type; news = e; } else if (e.type === 'lost') out = 'lost'; c.sweet = c.landed = c.hit = c.styled = 0; c.fluffed = false; if (d > J.gap + 200) out = 'rode past';
   }
   w.pads = pads; return { is: out || 'stuck', news, long: news ? Math.round(news.dist) : 0 };
@@ -34,6 +34,16 @@ for (const J of w.jumps) {
   if (J.try === 3) { all(J, { cap: J.right }, 'made'); const fast = all(J, {}, 'missed'), slow = all(J, { cap: J.least - 3 }, 'missed'); assert(fast.news.much, `${J.name} should be too much flat out`); assert(slow.news.by > 0, `${J.name} should be short when slow`); assert(/Too fast/.test(excuse(fast.news)) && /short/.test(excuse(slow.news))); }
   if (J.try === 4) { for (const style of [quick, 17]) all(J, { style }, 'made'); all(J, { boost: false }, 'missed'); }
   if (J.try === 5) for (const style of GARAGE) assert.notEqual(ride(J, { style }).is, 'made', `${J.name} was not supposed to be possible`);
+}
+
+/* ---------- The jump button ---------- */
+{ // press: how far past the lip it goes down
+  const c = R.player, hop = (held, v = 0, more = () => false) => { R.pick = quick; R.dress(); R.put(...HOME, v); R.news.length = 0; let high = 0, ups = 0, t = 0; for (let k = 0; k < (v ? 200 : 400); k++) { /* before the first ramp */ const was = c.air; R.update(DT / 2, { steer: 0, throttle: v ? 1 : 0, use: (k > 1 && k < 2 + held * 120) || more(k, c), response: 14 }); if (c.air && !was) ups++; if (c.air) t += DT / 2; high = Math.max(high, c.y - w.floor(c.x, c.z, c.y)); } const said = R.news.splice(0); return { high, ups, t: t / ups, said }; };
+  for (const v of [0, 25]) { const tap = hop(0.02, v), long = hop(0.5, v); assert(tap.high > 2 && tap.high < 3.5, `a tap jumps ${tap.high.toFixed(1)} m`); assert(long.high > 5 && long.high < 7.5, `held it jumps ${long.high.toFixed(1)} m`); assert(tap.ups === 1 && long.ups === 1, 'one press is one jump, however long'); assert(!long.said.some((e) => e.type === 'air'), 'a jump on the spot is nothing to shout about'); }
+  assert.equal(hop(0.02, 0, (k) => k > 30 && k < 40).ups, 1, 'no second jump in the air'); assert(hop(0.02, 0, (k) => k > 40 && k % 4 < 2).high < 3.5); assert(hop(0.02, 0, (k, q) => k > 60 && q.air && q.vy < -10).ups > 1, 'pressed just before landing, it jumps again');
+  R.put(...HOME, 0); for (let k = 0; k < 60; k++) R.update(DT, { steer: 0, throttle: 0, use: true, response: 14 }); assert(!c.air, 'still held from before: nothing'); c.flipT = 1; c.pressed = false; R.update(DT, { steer: 0, throttle: 0, use: true, response: 14 }); assert(!c.air && c.vy < 5, 'not while he is off his bike');
+  const easy = w.jumps.filter((J) => J.try <= 2).slice(0, 8), far = (J, press) => ride(J, { press }).long; let better = 0; for (const J of easy) { const plain = far(J, 99); if (Math.max(far(J, -4), far(J, -1)) > plain + 3) better++; } assert(better >= easy.length - 1, 'at the top of a ramp it takes you further');
+  for (const J of w.jumps.filter((q) => q.try === 5)) for (const style of [quick, 17]) for (const press of [-10, -6, -3, -1.5, -0.5, 1]) assert.notEqual(ride(J, { style, press }).is, 'made', `${J.name} can be made with the jump button`);
 }
 
 /* ---------- What is said about them ---------- */
@@ -55,9 +65,9 @@ assert(!MAPS.some((m) => m.id === EXPLORE.id), 'the island is not a track'); { c
 /* ---------- Robot riders, let loose ---------- */
 const trunks = new Map(); w.trunks = (x, z) => { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), k = a * 1000 + b; let q = trunks.get(k); if (!q) trunks.set(k, (q = makeSquare(w, a, b).trunks)); return q[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))]; };
 let stuck = 0, metres = 0, flown = 0; const MINS = 2.5; for (let s = 1; s <= 8; s++) {
-  const r = dice(s * 991), T = new Traffic(w.roads, 1), Q = new Roam({ n: 1 }, w, T, { store: null }), c = Q.player; Q.pick = GARAGE[s % GARAGE.length]; Q.dress(); Q.put(...(s === 1 ? HOME : [(r() - 0.5) * 1800, (r() - 0.5) * 1500, r() * 6.28]), 15); let steer = 0, hold = 0, x = c.x, z = c.z; Q.moved = false;
+  const r = dice(s * 991), T = new Traffic(w.roads, 1), Q = new Roam({ n: 1 }, w, T, { store: null }), c = Q.player; Q.pick = GARAGE[s % GARAGE.length]; Q.dress(); Q.put(...(s === 1 ? HOME : [(r() - 0.5) * 1800, (r() - 0.5) * 1500, r() * 6.28]), 15); let steer = 0, hold = 0, use = false, x = c.x, z = c.z; Q.moved = false;
   for (let t = 0; t < MINS * 60; t += DT) {
-    hold -= DT; if (hold < 0) { hold = 0.3 + r() * 2.2; steer = r() < 0.5 ? 0 : (r() - 0.5) * 2; if (Math.hypot(c.x, c.z) > 1100) steer = Math.sign(Math.sin(Math.atan2(-c.z, -c.x) - c.h)); } T.update(DT, c); Q.update(DT, { steer, throttle: 1, brake: false });
+    hold -= DT; if (hold < 0) { hold = 0.3 + r() * 2.2; steer = r() < 0.5 ? 0 : (r() - 0.5) * 2; use = s % 2 === 0 && r() < 0.6; /* half of them jump about as well */ if (Math.hypot(c.x, c.z) > 1100) steer = Math.sign(Math.sin(Math.atan2(-c.z, -c.x) - c.h)); } T.update(DT, c); Q.update(DT, { steer, throttle: 1, brake: false, use: use && hold > 0.2 });
     if (Q.moved) { Q.moved = false; if (!Q.news.some((e) => e.type === 'lost' || e.type === 'missed')) stuck++; } else metres += Math.hypot(c.x - x, c.z - z); for (const e of Q.news.splice(0)) if (e.type === 'air' || e.type === 'made') flown++; x = c.x; z = c.z; const at = `rider ${s} after ${t.toFixed(1)} s at ${x.toFixed(0)}, ${z.toFixed(0)}`;
     assert([c.x, c.y, c.z, c.vx, c.vy, c.vz, c.h].every(Number.isFinite), `${at}: not a number`); const g = w.ground(x, z); assert(c.y > g - 0.5, `${at}: ${(g - c.y).toFixed(1)} m under the ground`); assert(c.y < g + 190, `${at}: ${(c.y - g).toFixed(0)} m up in the air`);
     for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z, d = dx * B.c + dz * B.sn, a = dz * B.c - dx * B.sn; assert(!(Math.abs(d) < B.l / 2 - 0.6 && Math.abs(a) < B.w / 2 - 0.6 && c.y > B.y0 + 0.3 && c.y < B.top(d, a) - 1.3), `${at}: inside a ${B.k}`); }

@@ -2,6 +2,7 @@
 .explore :is(#gap, #keys, #held-key, #held, #tag) { display: none !important; }
 .explore #minimap { height: auto; aspect-ratio: 1; border-radius: var(--rad); box-shadow: 0 0 0 .18rem var(--ink); width: clamp(104px, 23vmin, 230px); }
 .explore #place i { opacity: .75; }
+.explore #pads #pad-use { scale: var(--hs, 1); background: var(--gold); color: var(--ink); }
 
 /* The jump ahead: its name, how hard it is, and whether you are going fast enough */
 #leap { left: 50%; top: var(--t); translate: -50% -.6rem; width: min(23rem, 42vw); padding: .55rem 1rem .6rem 1.35rem; border-radius: var(--rad); background: linear-gradient(90deg, var(--grade) .5rem, transparent 0), var(--ink); color: var(--white); font: 700 1.1rem/1.15 'Barlow Menu', sans-serif; opacity: 0 !important; transition: opacity .18s, translate .22s var(--spring), visibility 0s .2s; }
@@ -27,7 +28,7 @@ body:not([data-screen='race']) :is(#wow, .explore #note) { opacity: 0 !important
 #again { right: calc(var(--r) + 3.7rem); top: var(--t); display: none; } [data-screen='race'] #again.on { display: grid; pointer-events: auto; }
 .touch #again { left: var(--l); right: auto; top: calc(var(--t) + 5.6rem); }
 .explore .racing { display: none; }
-.explore #help .lead { max-width: 34rem; }
+.explore #help .lead { max-width: 34rem; } @media (min-width: 900px) and (min-height: 481px) and (min-aspect-ratio: 9 / 10) { .explore #help { grid-template-columns: minmax(0, 50rem); } .explore #help .lead { max-width: 44rem; } } /* no pickups beside it, so there is room */
 #veil { position: fixed; inset: 0; z-index: 4; background: var(--ink); opacity: 0; pointer-events: none; transition: opacity .28s; } #veil.on { opacity: 1; transition-duration: .06s; }
 .explore #note { bottom: auto; top: 34%; }
 
