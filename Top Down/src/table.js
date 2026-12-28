@@ -7,6 +7,7 @@ import { runs, decal, arrowTexture, hillLight } from './road.js';
 import { shape, join } from './shapes.js';
 import { ADDS } from './light.js';
 import { mirror } from './mirror.js';
+import { dirtRoad } from './dirt.js';
 
 const C = (h) => new THREE.Color(h), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -199,7 +200,8 @@ export function tableRoad(T, noise, kit, palette, walls) {
   // Half-width each side: room for the walls, or a bare edge where you can fall off.
   const wide = [1, 2].map((bit) => { const raw = Array.from({ length: n }, (_, i) => (T.drop[i] & bit ? 9.85 : 12.6)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = -5; k <= 5; k++) s += raw[(i + k + n) % n]; out[i] = s / 11 + T.wide[i]; } return out; });
   const wL = (i) => -wide[0][i], wR = (i) => wide[1][i], K = new THREE.Color(), side = new THREE.Color(...palette.light.map((v) => v * 1.5 + 0.014)), low = side.clone().multiplyScalar(0.7), wood = (i, k, e) => (e ? low : side); // its sides are the colour of the road, darker towards the foot
-  for (const [s, len] of runs(T, solid)) {
+  const earth = T.map.dirt; // a dirt track: dirt.js draws the main road and the plain side roads, and this only what else there is
+  for (const [s, len] of earth ? [] : runs(T, solid)) {
     const L = len === n ? n : len - 1;
     const tone = (i) => K.setRGB(T.cut[i] & 1 ? 1 : 0, T.cut[i] & 2 ? 1 : 0, 0), inL = (i) => -7 - T.wide[i], inR = (i) => 7 + T.wide[i];
     if (!T.wide.some(Boolean)) top.add(s, L, [wL, 0], [wR, 0], tone); else for (const [a, b] of [[wL, inL], [inL, inR], [inR, wR]]) top.add(s, L, [a, 0], [b, 0], tone);
@@ -207,17 +209,17 @@ export function tableRoad(T, noise, kit, palette, walls) {
     if (len < n) { if (!T.wild[(s - 1 + n) % n]) sides.cap(s, 12.4, low); if (!T.wild[(s + L + 1) % n]) sides.cap((s + L) % n, 12.4, low); }
   }
   // Underneath, where the road hangs in the air
-  for (const [s, len] of runs(T, (i) => solid(i) && T.y[i] < -0.8)) sides.add(s, len - 1, [wR, foot(wR), true], [wL, foot(wL), true], wood);
+  if (!earth) for (const [s, len] of runs(T, (i) => solid(i) && T.y[i] < -0.8)) sides.add(s, len - 1, [wR, foot(wR), true], [wL, foot(wL), true], wood);
   // The runner drapes a little way over the rim of each dish.
-  for (let i = 0; i < n; i++) for (const dir of [1, -1]) { const D = T.dishAt(T.x[i], T.z[i]); if (D && T.wild[i] && !T.wild[(i - dir + n) % n] && !T.gap[(i - dir + n) % n]) drape(T, D, i, dir, top, paint); }
+  if (!earth) for (let i = 0; i < n; i++) for (const dir of [1, -1]) { const D = T.dishAt(T.x[i], T.z[i]); if (D && T.wild[i] && !T.wild[(i - dir + n) % n] && !T.gap[(i - dir + n) % n]) drape(T, D, i, dir, top, paint); }
   // Side roads made of the same cloth. They sit a touch lower, and tuck in under the main road where they meet.
   const tuck = (B, o) => (i) => {
     const w = o(i), m = mainAt(T, B, T.x[i] + T.nx[i] * w, T.z[i] + T.nz[i] * w); let h = -0.05; if (m !== null) h = Math.min(h, m - T.y[i] - 0.24);
     return h;
   };
-  const steel = [];
+  const steel = [], ribbons = [];
   for (const B of T.branches) {
-    const R = T.map.routes[B.id]; if (R.look === 'knife') { steel.push(B); continue; } if (R.look && R.look !== 'ribbon') continue; // a scene draws the others itself
+    const R = T.map.routes[B.id]; if (R.look === 'knife') { steel.push(B); continue; } if (R.look && R.look !== 'ribbon') continue; /* a scene draws the others itself */ if (earth) { ribbons.push(B); continue; }
     for (const [s, len] of runs(T, (i) => solid(i) && T.path[i] === B.id, true)) {
       const half = (bit) => (i) => (bit === 1 ? -1 : 1) * (T.drop[i] & bit || T.cut[i] & bit ? 4.95 : 7.6);
       const a = tuck(B, half(1)), b = tuck(B, half(2)), at = [half(1), () => -3, () => 0, () => 3, half(2)]; for (let q = 0; q < 4; q++) top.add(s, len - 1, [at[q], tuck(B, at[q])], [at[q + 1], tuck(B, at[q + 1])], () => K.setRGB(0, 0, 1)); sides.add(s, len - 1, [half(2), b], [half(2), CLOTH, true], wood); sides.add(s, len - 1, [half(1), CLOTH, true], [half(1), a], wood);
@@ -226,18 +228,20 @@ export function tableRoad(T, noise, kit, palette, walls) {
   // Orange means danger: dashes along open edges. At every jump there are only two worn bars.
   const dashes = (i, k) => (Math.floor(k / 3) % 2 ? (i < n ? ORANGE : INK) : CREAM);
   for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => T.drop[i] & bit && solid(i) && !(T.cut[i] & bit), true)) {
-    if (palette.plain || a >= n && (/knife|none/.test(T.map.routes[T.path[a]].look) || T.map.routes[T.path[a]].dash === false)) continue;
+    if (earth || palette.plain || a >= n && (/knife|none/.test(T.map.routes[T.path[a]].look) || T.map.routes[T.path[a]].dash === false)) continue;
     const o = a < n ? [9.05, 9.8] : [4.05, 4.92], h = a < n ? 0.04 : -0.01; if (s > 0) paint.add(a, len - 1, [o[0], h], [o[1], h], dashes); else paint.add(a, len - 1, [-o[1], h], [-o[0], h], dashes);
   }
-  if (palette.plain) for (const J of T.jumps) { if (J.lip < n && !T.wild[J.lip]) paint.add((J.lip - 2 + n) % n, 1, [-8.4, 0.045], [8.4, 0.045], () => FAINT); }
+  if (earth) group.add(dirtRoad(T, noise, { foot: (i, o) => footOf(T, i, o), air: (i) => T.y[i] < -0.8, slope: 0.3, ribbons, tuck: (B, x, z, y) => { const m = mainAt(T, B, x, z); return m === null ? -0.05 : Math.min(-0.05, m - y - 0.24); } }));
+  else if (palette.plain) for (const J of T.jumps) { if (J.lip < n && !T.wild[J.lip]) paint.add((J.lip - 2 + n) % n, 1, [-8.4, 0.045], [8.4, 0.045], () => FAINT); }
   else for (const J of T.jumps) { if (J.lip >= n && T.map.routes[T.path[J.lip]].look === 'none') continue; const w = J.lip < n ? 7.4 : 4.2; for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) if (!T.wild[at]) for (const [a, b] of [[0, 3], [6, 9]]) { const st = dir < 0 ? at - b : at + a; paint.add(J.lip < n ? (st + n) % n : st, b - a, [-w, 0.045], [w, 0.045], () => WORN); } }
   // Start line
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) paint.add(1 + r, 1, [-9.2 + c * 1.15, 0.045], [-8.05 + c * 1.15, 0.045], () => ((r + c) % 2 ? CREAM : INK));
-  for (let k = 0; k < 9; k++) { const i = n - 5 - Math.floor(k / 2) * 7 - (k % 2) * 3 + 3, m = k % 2 ? 3.6 : -3.6; paint.add(i, 1, [m - 1.7, 0.045], [m + 1.7, 0.045], () => CREAM); }
+  if (!earth) for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) paint.add(1 + r, 1, [-9.2 + c * 1.15, 0.045], [-8.05 + c * 1.15, 0.045], () => ((r + c) % 2 ? CREAM : INK));
+  if (!earth) for (let k = 0; k < 9; k++) { const i = n - 5 - Math.floor(k / 2) * 7 - (k % 2) * 3 + 3, m = k % 2 ? 3.6 : -3.6; paint.add(i, 1, [m - 1.7, 0.045], [m + 1.7, 0.045], () => CREAM); }
 
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  group.add(top.mesh(runnerMaterial(noise, palette)), sides.mesh(sideMaterial(palette)), paint.mesh(flat, false));
+  if (!earth) group.add(top.mesh(runnerMaterial(noise, palette)), sides.mesh(sideMaterial(palette)), paint.mesh(flat, false));
   for (const B of steel) group.add(...knife(T, B, kit));
+  if (earth) return group;
   for (const m of T.marks) if (m.kind === 'arrow') group.add(decal(T, m.at, 9, 6, arrowTexture()));
   walls(T, kit, group);
   return group;

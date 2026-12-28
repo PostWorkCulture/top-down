@@ -8,6 +8,8 @@ export default {
   pace: 0.96,
   name: 'Garden at night',
   laps: 3,
+  dirt: { c: [[0.058, 0.036, 0.024], [0.125, 0.08, 0.052]], blocks: [0xf2ead0, 0xe9a93c] }, // see dirt.js
+  earth: { dust: [0.2, 0.14, 0.1], mark: [0.025, 0.015, 0.01] },
   clean: true, dry: true, fall: -44, table: [-170, -320, 266, 226], bits: { toadstool: 'neon', plantpots: 'mud', daisies: 'petal' },
   points: [
     [-96, 118, 0, { surf: 'tarmac', edge: 'wall', land: 'lawn', bridge: false, drop: false }],
@@ -65,21 +67,21 @@ export default {
   covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [18.95, 19.75], open: 4, hoops: 4 }],
   routes: [
     { name: 'Hosepipe', from: 7.6, to: 13.1, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', ai: 0.25, points: [[66, -264, 0], [112, -236, 0], [146, -202, 0], [160, -178, 0]] },
-    { name: 'Flowerpot jump', from: 24.1, to: 31.1, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', look: 'pot', bridge: true, ai: 0.25, points: [[94, 80, 3, { drop: 'right' }], [79, 98, 5.4, { jump: true }], [70, 124, 5.6, { drop: false }], [66, 152, 6]] },
+    { name: 'Flowerpot jump', from: 24.1, to: 31.1, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', look: 'pot', bridge: true, ai: 0.25, points: [[94, 80, 3, { drop: 'right' }], [79, 98, 5.4, { jump: true }], [67, 124, 5.6, { drop: false }], [74, 148, 6]] },
   ],
   hazards: [
     { kind: 'mover', way: 'loop', look: 'mower', path: [[190, 150], [222, 156], [236, 180], [214, 200], [176, 198], [160, 176]], speed: 10, r: 4.6, tall: 6, soft: true }, // busy in its own corner
     { kind: 'last', name: 'sprinklers', skin: { tarmac: 'wet', lawn: 'wet' } }, // the last lap: the sprinklers come on
   ],
   spills: [{ surf: 'mud', x: 73, z: -68, rx: 13, rz: 34, seed: 1.7 }], // the short way: to the left of the stump
-  camber: [[9.6, 11.6, -0.42], [20.2, 22.7, -0.42], [26.2, 28.5, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  camber: [[5.33, 6.72, -0.38], [10.05, 11.9, -0.42], [19.98, 21.97, -0.42], [26.2, 28.5, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[5.2, 0], [6.6, 13], [6.8, 13], [8.4, 3], [8.6, 3], [10.4, 12], [10.8, 12], [12.8, 0], [19.4, 0], [21.4, 11], [21.8, 11], [24.2, 2], [24.4, 2], [27, 13], [27.6, 13], [30, 5], [30.2, 5], [31.4, 8], [32, 8], [32.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[0.66, ['double'], 0.85]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
-  mounds: [[98, -143, 2.8, 'table', 0.68], [34, 361, 2.87, 'table', 0.6]], // the same on open ground: x, z, which way they face, kind, how big
+  bmx: [[0.66, ['double'], 0.85], [8.3, ['double'], 1.05], [22.2, ['table'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  mounds: [[29, -58, 1.06, 'double', 0.7], [34, 361, 2.87, 'table', 0.6], [98, -143, 2.8, 'table', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { each: [[0x5f7d3c, 0x3d5628], [0x7a583c, 0x553c29]], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[0.5, 2.25, 4.5], [8.7, 10.2, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 6.2, lat: -4 }, { u: 11.4, lat: 4 }, { u: 16, lat: 8 }, { u: 20.6, lat: -4 }, { u: 26, lat: 4 }, { u: 34.8, lat: 8 }, { route: 0, at: 0.66 }, { route: 1, at: 0.7 }, { route: 0, at: 0.36 }, { route: 1, at: 0.24 }],
-  boosts: [{ u: 2.05, lat: -5 }, { u: 9.2, lat: 5 }],
+  pickups: [{ u: 6.2, lat: -4 }, { u: 11.04, lat: 4 }, { u: 16, lat: 8 }, { u: 20.6, lat: -4 }, { u: 26.52, lat: 4 }, { u: 34.8, lat: 8 }, { route: 0, at: 0.66 }, { route: 1, at: 0.71 }, { route: 0, at: 0.36 }, { route: 1, at: 0.24 }],
+  boosts: [{ u: 2.05, lat: -5 }, { u: 40.6, lat: 5 }],
   smash: [
     { u: 6.7, kind: 'toadstool', lat: 8, n: 2, gap: 5 }, { u: 29.6, kind: 'plantpots', lat: 8, n: 2, gap: 5 }, { u: 41.4, kind: 'daisies', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.52, kind: 'toadstool', lat: 2.6 }, { route: 1, at: 0.62, kind: 'plantpots', lat: -2.6 },

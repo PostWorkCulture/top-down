@@ -53,6 +53,7 @@ export const SURF = {
   felt: { grip: 1.18, speed: 0.98 }, // holds on well
   slime: { grip: 1.12, speed: 0.78 }, // sticky
   frost: { grip: 0.44, speed: 1 },
+  loam: { grip: 0.92, speed: 1 }, // packed earth: every track with `dirt` in its map file has it in place of tarmac (dirt.js)
 };
 export const DRIVERS = [
   { name: 'You', color: 0xd4d4d0 },
@@ -318,7 +319,7 @@ export function step(T, c, input, dt) {
   }
   c.off = c.air ? c.off : out && Math.abs(c.lat) > T.limit[i] + 0.4;
   if (!c.air && !gap) {
-    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf; if (c.off) c.surf = T.map.rough || (T.dry ? 'rug' : { snow: 'snow', sand: 'sand' }[T.land[i]] || 'lawn');
+    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); if (T.map.dirt && c.surf === 'tarmac' && i < T.n) c.surf = 'loam'; for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf; if (c.off) c.surf = T.map.rough || (T.dry ? 'rug' : { snow: 'snow', sand: 'sand' }[T.land[i]] || 'lawn');
     if (Math.abs(c.lat) < lim * 0.8 && (i >= T.n || T.clear[i])) c.safe = i;
     const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
     if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);

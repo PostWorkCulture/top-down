@@ -48,7 +48,7 @@ export const KIND = { //        r    g    b   alpha size grow life rise drag
 [[6, 1.1, 0.8], [6, 3.4, 0.6], [0.7, 2.6, 6], [1.2, 5, 1.8]].forEach((c, i) => { KIND[`star${i}`] = { c, a: 1, s: 0.75, g: -0.45, l: 1.1, up: 0, drag: 1.6, fall: 4 }; });
 
 // What the wheels throw up, where it is not named after the surface itself
-const KICKS = { enamel: 'drop', foam: 'suds', lawn: 'leaf', vinyl: null, rug: 'fluff', wet: 'drop', paper: null, slime: 'wasabi', frost: 'crushed', deep: 'snow' };
+const KICKS = { enamel: 'drop', foam: 'suds', lawn: 'leaf', vinyl: null, rug: 'fluff', wet: 'drop', paper: null, slime: 'wasabi', frost: 'crushed', deep: 'snow', loam: 'dirt' };
 
 export class Particles {
   constructor(max, noise) {
@@ -131,7 +131,7 @@ export class Skids {
   }
 }
 
-const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.45], lawn: [[0.02, 0.06, 0.01], 0.35], mud: [[0.03, 0.017, 0.008], 0.6], wasabi: [[0.1, 0.24, 0.03], 0.5], chalk: [[0.03, 0.09, 0.22], 0.3], tarmac: [[0, 0, 0], 0.55], dirt: [[0.05, 0.025, 0.01], 0.5], snow: [[0.36, 0.44, 0.56], 0.55], sand: [[0.36, 0.24, 0.12], 0.4] }; MARK.deep = MARK.snow;
+const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.45], lawn: [[0.02, 0.06, 0.01], 0.35], mud: [[0.03, 0.017, 0.008], 0.6], wasabi: [[0.1, 0.24, 0.03], 0.5], chalk: [[0.03, 0.09, 0.22], 0.3], tarmac: [[0, 0, 0], 0.55], dirt: [[0.05, 0.025, 0.01], 0.5], snow: [[0.36, 0.44, 0.56], 0.55], sand: [[0.36, 0.24, 0.12], 0.4] }; MARK.deep = MARK.snow; MARK.loam = MARK.dirt;
 // Earth is not brown everywhere: a track can say what colour its dust and the wheel marks in it are, with earth: { dust: [r, g, b], mark: [r, g, b] }
 const EARTH = { dust: KIND.dirt.c, mark: MARK.dirt[0] };
 export const earth = (own) => { KIND.dirt.c = own?.dust || EARTH.dust; MARK.dirt[0] = own?.mark || EARTH.mark; };
@@ -172,5 +172,5 @@ export function carEffects(c, fx, skids, dt) {
   for (const s of [-0.86 * lane, 0.86 * lane]) skids.mark(`${c.id}${s}`, bx - sn * s, c.y + 0.06 + s * Math.tan(c.tilt || 0) + Math.abs(c.tilt || 0) * 0.12, bz + cs * s, milk ? [0.85, 0.83, 0.78] : wet ? [0.09, 0.055, 0.03] : M ? M[0] : [0, 0, 0], c.inWater || (milk && c.surf === 'milk') ? 0 : milk ? 0.12 + milk * 0.6 : wet ? 0.35 + wet * 0.4 : draw ? M[1] * (c.surf === 'tarmac' ? Math.min(1, slide / 13) : 1) : 0);
   if (c.boost > 0) for (const s of lane < 1 ? [-0.14, 0.14] : [-0.5, 0.5]) if (chance(70)) fx.emit('flame', c.x - cs * 2.5 - sn * s, c.y + 0.5, c.z - sn * 2.5 + cs * s, c.vx * 0.75, 0, c.vz * 0.75);
   if (c.hit > 4) for (let k = 0; k < Math.min(12, c.hit); k++) fx.emit('spark', c.x, c.y + 0.7, c.z, c.vx * 0.5 + (Math.random() - 0.5) * 9, 0, c.vz * 0.5 + (Math.random() - 0.5) * 9);
-  if (c.landed > 5) for (let k = 0; k < 12; k++) fx.emit(c.surf === 'tarmac' ? 'smoke' : c.surf in KIND ? c.surf : 'smoke', c.x, c.y + 0.2, c.z, Math.cos(k) * 7, 0, Math.sin(k) * 7);
+  if (c.landed > 5) for (let k = 0; k < 12; k++) fx.emit(c.surf === 'loam' ? 'dirt' : c.surf === 'tarmac' ? 'smoke' : c.surf in KIND ? c.surf : 'smoke', c.x, c.y + 0.2, c.z, Math.cos(k) * 7, 0, Math.sin(k) * 7);
 }

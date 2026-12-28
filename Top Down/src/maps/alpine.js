@@ -4,6 +4,8 @@ export default {
   id: 'alpine',
   name: 'Snow pass',
   laps: 3,
+  dirt: { c: [[0.062, 0.039, 0.027], [0.13, 0.085, 0.058]], blocks: [0xf0f4fa, 0x1f5fae] }, // see dirt.js
+  earth: { dust: [0.27, 0.2, 0.15], mark: [0.03, 0.019, 0.013] },
   points: [
     [520, 150, 6, { surf: 'tarmac', edge: 'wall', land: 'snow', bridge: false }],
     [520, 92, 6],
@@ -65,13 +67,13 @@ export default {
     { name: 'Ski run', from: 6.6, to: 11.6, width: 4.6, surf: 'snow', edge: 'fence', land: 'snow', ai: 0.25, points: [[332, -128, 23.5], [342, -152, 27], [368, -171, 31]] },
     { name: 'Frozen stream', look: 'stream', from: 30.2, to: 34.2, width: 4.4, surf: 'ice', edge: 'fence', land: 'snow', ai: 0.25, points: [[186, 134, 10], [194, 156, 11, { jump: true, gap: 18 }], [207, 188, 9]] },
   ],
-  camber: [[4.72, 6.25, 0.42], [14, 16.6, 0.42], [22.9, 24.6, 0.42], [37.2, 39, -0.36]],
-  heights: [[0.6, 0], [1.6, 9], [1.7, 9], [2.7, 0], [31, 0], [32, 6], [32.1, 6], [33.2, 0]],
-  bmx: [[17.4, ['table'], 0.9], [2.9, ['table'], 0.9]],
+  camber: [[4.72, 6.25, 0.42], [7.4, 10.52, -0.42], [13.69, 15.46, 0.42], [22.9, 24.6, 0.42], [30.63, 33.69, 0.42], [37.2, 39, -0.36], [39.22, 41.07, 0.42]],
+  heights: [[0.6, 0], [1.6, 9], [1.7, 9], [2.7, 0], [6.73, 0], [9.39, 10], [9.51, 10], [11.52, 0], [31, 0], [32, 6], [32.1, 6], [33.2, 0], [38.89, 0], [39.95, 6.1], [40.11, 6.1], [41.13, 0]],
+  bmx: [[2.9, ['table'], 0.9], [11.64, ['table'], 0.95], [15.68, ['double'], 0.85], [17.4, ['table'], 0.9]],
   wide: [[15.9, 18.6, 4.5], [0.2, 0.9, 3]],
   pickups: [{ u: 4.5, lat: 4 }, { u: 13.6, lat: -4 }, { u: 19.6, lat: 4 }, { u: 23.6, lat: -4 }, { u: 27.5, lat: 31 }, { u: 37.3, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.7 }, { route: 1, at: 0.2 }, { route: 1, at: 0.78 }],
   boosts: [{ u: 0.6, lat: -5 }, { u: 14.9, lat: 5 }, { route: 0, at: 0.5, lat: -2.3 }],
-  mounds: [], moundLook: { c: [0xe9f1fb, 0xb9cbe2], g: 'none', r: 0.6 },
+  mounds: [[96, -52, 0.65, 'table', 0.62], [196, 26, 1.06, 'double', 0.7]], moundLook: { c: [0xe9f1fb, 0xb9cbe2], g: 'none', r: 0.6 },
   smash: [], herds: [], crowds: [{ u: 0.5, side: -1, n: 20, spread: 12 }, { u: 4.4, side: 1, n: 24, spread: 12 }, { u: 13.1, side: 1, n: 24, spread: 10 }, { u: 16.2, side: 1, n: 18, spread: 9 }, { u: 33, side: 1, n: 24, spread: 10 }, { u: 40, side: 1, n: 24, spread: 10 }],
   arrows: 'dark', calm: 0.3,
 };

@@ -50,7 +50,7 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = [], o
   const FC = [col(0xf2efe6), col(0xffc81e), col(0x3f86ff), col(0xf070d8)];
   for (let z = terrain.z0; z < Z1; z += step) for (let x = terrain.x0; x < X1; x += step) {
     const px = x + (r() - 0.5) * step * 1.5, pz = z + (r() - 0.5) * step * 1.5;
-    if (A(terrain.road, px, pz) < 11.35 || feet.has(cellOf(px, pz)) || (o.near && !low.has(spotOf(px, pz)))) continue;
+    if (A(terrain.road, px, pz) < (T.map.dirt ? 12.9 : 11.35) || feet.has(cellOf(px, pz)) || (o.near && !low.has(spotOf(px, pz)))) continue;
     const y = terrain.height(px, pz);
     if (y < 0.9) continue;
     const k = grassy(px, pz);
@@ -127,7 +127,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
     let prev = null;
     for (let k = 0; k <= len; k += 5) {
       const j = s + Math.min(k, len - 1), i = s < T.n ? j % T.n : j, pier = s >= T.n && T.bridge[i], o = (s < T.n ? 13 + T.wide[i] : T.limit[i] + (pier ? 0.5 : 1)) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, y = pier ? T.y[i] - 0.1 : terrain.height(x, z);
-      if (T.cut[i] & (side > 0 ? 2 : 1) || onRail(x, z)) { prev = null; continue; }
+      if ((T.cut[i] | T.free[i]) & (side > 0 ? 2 : 1) || onRail(x, z)) { prev = null; continue; }
       const p = V(x, y, z);
       posts.push({ x, y: y + 0.75, z, r: r() * 0.4, rz: (r() - 0.5) * 0.12, s: 1 });
       if (prev) for (const h of [0.62, 1.2]) {
@@ -144,10 +144,10 @@ function buildProps(T, terrain, g, r, crowded, o) {
   // Tyre walls and the stacks beside every ramp
   const tyres = [], T2 = (x, y, z) => tyres.push({ x, y, z, r: r() * 3, rx: Math.PI / 2 + (r() - 0.5) * 0.16, s: 0.95 + r() * 0.12 });
   for (const [s, len] of runs(T, (i) => T.edge[i] === 'tyres')) for (const side of [-1, 1]) for (let k = 0; k < len; k += 1.75) {
-    const i = (s + Math.floor(k)) % T.n; if (T.cut[i] & (side > 0 ? 2 : 1)) continue; const o = (10.5 + r() * 0.25) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o;
+    const i = (s + Math.floor(k)) % T.n; if ((T.cut[i] | T.free[i]) & (side > 0 ? 2 : 1)) continue; const o = (10.5 + r() * 0.25) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o;
     for (let h = 0; h < 2; h++) T2(x + (r() - 0.5) * 0.2, T.high(i, o) + 0.15 + h * 0.62, z + (r() - 0.5) * 0.2);
   }
-  for (const J of T.jumps) for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
+  for (const J of T.jumps) if (!T.map.dirt || J.lip >= T.n) for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) { // a dirt track has foam blocks there instead (dirt.js)
     if (at >= T.n && T.bridge[at]) continue; const i = T.next(at, dir * (1 + k * 1.9 | 0)), e = T.edge[i], main = at < T.n, wide = T.wide[i] || 0;
     // They stand on the barrier or just behind it, never on ground a car can reach: it is the barrier that stops a car (see shape.js), so one on the ground in front of it would be driven through
     if (at >= T.n && OWN.has(T.map.routes?.[T.path[at]]?.look)) continue;
@@ -180,7 +180,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
   if (o.piers !== false) for (const [s, len] of runs(T, (i) => T.bridge[i] && !T.gap[i])) for (let k = 9; k < len - 6; k += 24) {
     const i = (s + k) % T.n; let clear = true;
     for (let j = 0; j < T.n; j += 4) { const d = Math.abs(j - i); if (Math.min(d, T.n - d) > 40 && Math.hypot(T.x[j] - T.x[i], T.z[j] - T.z[i]) < 22) { clear = false; break; } }
-    if (clear) piers.push({ x: T.x[i], y: T.y[i] - 7.4, z: T.z[i], r: -Math.atan2(T.tz[i], T.tx[i]) });
+    if (clear) piers.push({ x: T.x[i], y: T.y[i] - 7.4 - Math.abs(T.lean[i] || 0) * 9.8 /* under the low side, where the road leans */, z: T.z[i], r: -Math.atan2(T.tz[i], T.tx[i]) });
   }
   scatter(g, mergeGeometries([new THREE.BoxGeometry(2.6, 9, 15), new THREE.BoxGeometry(3.6, 0.9, 19).translate(0, 4, 0)]), M(0x73757b), piers, { cell: 200, cast: true });
 

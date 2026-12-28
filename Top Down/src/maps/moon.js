@@ -8,6 +8,8 @@ export default {
   id: 'moon',
   name: 'Moon base',
   laps: 3, fall: -16, rough: 'dirt', // beside the road: dust, not grass (see verge.js)
+  dirt: { c: [[0.056, 0.057, 0.063], [0.125, 0.127, 0.137]], pale: [0.2, 0.202, 0.215], blocks: [0xf0eee8, 0xe0561b], boards: 0x9a9ea8 }, // see dirt.js
+  earth: { dust: [0.4, 0.4, 0.42], mark: [0.028, 0.028, 0.032] },
   points: [
     [650, 130, 5, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
     [652, 70, 5],
@@ -60,14 +62,13 @@ export default {
     { name: 'Pipeline', look: 'log', tones: [0x9aa0aa, 0xe9e8e3], top: [0xb9bdc4, 0xd3d5d8], from: 23.4, to: 28.4, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[150, -8, 15], [126, 24, 17, { edge: 'drop' }], [120, 62, 16, { edge: 'fence' }]] },
     { name: 'Rover track', look: 'path', tones: [0xa6a6a8, 0x808086, 0xbcbcbd], from: 2.4, to: 6.7, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[628, -66, 6], [594, -104, 7.5, { jump: true, gap: 22 }], [554, -146, 10]] },
   ],
-  camber: [[8.6, 12, 0.42], [24.6, 27.4, 0.42]],
-  heights: [],
-  bmx: [[0.9, ['table'], 1], [34.4, ['table', 'double'], 1]],
+  camber: [[8.62, 11.94, 0.42], [24.6, 27.4, 0.42]],
+  heights: [[4.88, 0], [5.65, 8.4], [5.72, 8.4], [6.6, 0], [25.23, 0], [25.95, 4.9], [26.06, 4.9], [26.76, 0]],
+  bmx: [[0.9, ['table'], 1], [3.71, ['table'], 1], [12.09, ['table'], 1.3], [21.26, ['double'], 1.25], [31.53, ['table'], 1], [34.4, ['table', 'double'], 1]],
   wide: [[12.4, 14, 4]],
-  pickups: [{ u: 4.4, lat: 4 }, { u: 13, lat: -4 }, { u: 18.6, lat: -27 }, { u: 23, lat: 4 }, { u: 31.6, lat: -4 }, { u: 37.4, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.2 }, { route: 1, at: 0.8 }],
+  pickups: [{ u: 4.66, lat: 4 }, { u: 13.59, lat: -4 }, { u: 18.6, lat: -27 }, { u: 23, lat: 4 }, { u: 31.6, lat: -4 }, { u: 37.4, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.2 }, { route: 1, at: 0.8 }],
   boosts: [{ u: 0.5, lat: -5 }],
-  mounds: [], moundLook: { c: [0x9a9a9e, 0x6c6c72], g: 'crumb', r: 0.95 },
+  mounds: [[398, -67, 2.09, 'table', 0.62]], moundLook: { c: [0x9a9a9e, 0x6c6c72], g: 'crumb', r: 0.95 },
   smash: [], herds: [], crowds: [],
-  earth: { dust: [0.52, 0.52, 0.53], mark: [0.075, 0.074, 0.076] },
   calm: -0.7,
 };

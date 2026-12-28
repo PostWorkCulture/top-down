@@ -132,7 +132,7 @@ async function boot() {
   const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
   scene.add(fx.mesh, skids.mesh, layoutView(T, uniforms).root);
   const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
-  { const trail = paintTrail(T, noise), mounds = moundMesh(T, land.models.mat); if (trail) scene.add(trail); if (mounds) scene.add(mounds); }
+  { const trail = paintTrail(T, noise), mounds = moundMesh(T, land.models.mat, noise); if (trail) scene.add(trail); if (mounds) scene.add(mounds); }
   const sound = new Sound(), score = new Score(sound), hud = new Hud(T, race.cars), trial = new Trial(T, MAP.best || MAP.id), ghost = (hud.ghost = new GhostView(scene, scene.environment));
   const duel = new Duel(race, { send: (m) => friend.send(m), fast: (b) => friend.fast(b) }), live = () => !!race.duel && !duel.alone; // live: sharing a race with a friend who is still there
 

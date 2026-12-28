@@ -20,7 +20,7 @@ export async function build({ T, map, noise, uniforms, quality }) {
   const terrain = new Terrain(T, map, quality.cell), { height: H, road, rock } = { height: (x, z) => terrain.height(x, z), road: terrain.road, rock: terrain.rock }, W = map.waterfall;
   const out = {
     parts: [terrain.mesh(noise, uniforms), terrain.water(noise, uniforms), buildRoad(T, noise, terrain)], models: {}, height: H,
-    stand: (x, z, y) => terrain.at(road, x, z) > 11.6 && H(x, z) > 0.5 && Math.abs(H(x, z) - y) < 3.5 && terrain.at(rock, x, z) < 0.5,
+    stand: (x, z, y) => terrain.at(road, x, z) > (map.dirt ? 13 : 11.6) && H(x, z) > 0.5 && Math.abs(H(x, z) - y) < 3.5 && terrain.at(rock, x, z) < 0.5,
     sea: (x, z) => H(x, z) < 0,
   };
   // What the road goes through

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng } from './noise.js';
 import { FIELD } from './sim.js';
+import { dirtRoad } from './dirt.js';
 
 const C = (hex) => new THREE.Color(hex), V3 = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
 const RED = C(0xe0202a), WHITE = C(0xd9d6cf), LINE = C(0xb4b4b2), CAP = C(0x929396), DARK = C(0x4b4d53), SIDE = C(0x74767c), SEAM = C(0x111114), ORANGE = C(0xffa02e);
@@ -67,6 +68,7 @@ export function hillLight(T, sun = [-0.77, -0.64]) {
 // sun: which way the light comes from, x and z. style: { kerb: [one, two], bar, edge, wall: [foot, top], cap, road: [dark, light], dust, line, planks, panels }, to look different from Island circuit.
 // planks: how wide a plank is, for a road of planks laid across it: 'all' of it, or only where it is up in the air (`on: 'bridge'`). panels: the same with big metal plates
 export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
+  if (T.map.dirt) return dirtRoad(T, noise, { sun, foot: (i) => T.y[i] - 3.2, air: (i) => T.bridge[i] });
   const [K1, K2] = style.kerb ? style.kerb.map(C) : [RED, WHITE], BAR = C(style.bar || 0x8d8a84), TOP = style.cap ? C(style.cap) : CAP, OUTER = style.side ? C(style.side) : SIDE, EDGE = style.line ? C(style.line) : LINE, SOLID = !!style.solid; // solid: the kerb is one colour, not stripes
   const group = new THREE.Group();
   const tar = (i) => T.surf[i] === 'tarmac' && !T.gap[i] && !T.wild[i];
@@ -84,7 +86,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
     for (const side of [-1, 1]) {
       const S = (a, l, o1, h1, o2, h2, c) => (side > 0 ? trim.add(a, l, o1, h1, o2, h2, c) : trim.add(a, l, -o2, h2, -o1, h1, (i, k, e) => c(i, k, 1 - e)));
       S(s, L, 7.3, 0.03, 7.65, 0.035, flat(EDGE));
-      for (const [a, l] of runs(T, (i) => tar(i) && T.edge[i] === 'wall' && !(T.cut[i] & (side > 0 ? 2 : 1))).filter(([q]) => (q - s + T.n) % T.n < len)) {
+      for (const [a, l] of runs(T, (i) => tar(i) && T.edge[i] === 'wall' && !((T.cut[i] | T.free[i]) & (side > 0 ? 2 : 1))).filter(([q]) => (q - s + T.n) % T.n < len)) {
         const LL = Math.min(l, L - ((a - s + T.n) % T.n));
         // Kerbs stop short of the jump ramps, walls carry on.
         const ka = lipStart ? 12 : 0, atStart = a === s, kb = lipEnd && ((a - s + T.n) % T.n) + LL >= L ? 14 : 0, k0 = (a + (atStart ? ka : 0)) % T.n, kl = LL - (atStart ? ka : 0) - kb;
@@ -102,7 +104,7 @@ export function buildRoad(T, noise, terrain, sun = [-0.77, -0.64], style = {}) {
           trim.quad(q[0], q[1], q[2], q[3], OUTER); trim.quad(q[1], q[0], q[3], q[2], OUTER);
         }
       }
-      for (const [a, l] of runs(T, (i) => tar(i) && T.edge[i] === 'tyres' && !(T.cut[i] & (side > 0 ? 2 : 1))).filter(([q]) => (q - s + T.n) % T.n < len))
+      for (const [a, l] of runs(T, (i) => tar(i) && T.edge[i] === 'tyres' && !((T.cut[i] | T.free[i]) & (side > 0 ? 2 : 1))).filter(([q]) => (q - s + T.n) % T.n < len))
         S(a, Math.min(l, L - ((a - s + T.n) % T.n)), 7.65, 0.0, 9.6, -0.3, flat(SEAM));
     }
     // Tarmac apron where a side road leaves or joins

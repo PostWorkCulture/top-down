@@ -6,6 +6,8 @@ export default {
   id: 'ultra',
   name: 'Ultra',
   laps: 3,
+  dirt: { even: true }, // black earth and white earth: see dirt.js, and scenes/ultra-road.js for the colours
+  earth: { dust: [0.36, 0.365, 0.37], mark: [0.16, 0.162, 0.166] }, // a grey that shows on both
   clean: true, dry: true, fall: -24, table: [-160, -520, 860, 420], split: 304,
   points: [
     [40, 150, 0, { surf: 'tarmac', edge: 'wall', land: 'cloth', bridge: false, drop: false }],
@@ -62,11 +64,11 @@ export default {
     { name: 'The needle', from: 9.4, to: 14.3, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'beam', bridge: true, ai: 0.25, points: [[212, -188, 0, { drop: 'both' }], [205, -140, 0], [208, -98, 0, { drop: 'left' }]] },
     { name: 'The beam', from: 16.2, to: 24.25, retry: true, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'cloth', look: 'beam', bridge: true, ai: 0.25, points: [[438, 21, 0], [488, 41, 0], [534, 50, 0, { jump: true }], [586, 44, 0], [626, 15, 0]] },
   ],
-  camber: [[5.18, 8.78, -0.42], [10.66, 13.27, 0.42], [26.99, 30.88, 0.42], [41.29, 43.97, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
-  heights: [[0.66, 0], [1.7, 15], [1.78, 15], [2.7, 2], [4.88, 2], [6.43, 16], [6.88, 16], [8.37, 4], [8.56, 4], [10.03, 12], [10.18, 12], [11.62, 3], [11.85, 3], [13.43, 13], [13.65, 13], [14.81, 0], [15.19, 0], [16.53, 12], [17, 12], [18.04, 0], [23.2, 0], [24.71, 11], [25.17, 11], [25.82, 5], [26.07, 5], [28.38, 22], [29.32, 22], [30.58, 14], [30.7, 14], [32.13, 24], [32.25, 24], [33.34, 16], [33.43, 16], [34.46, 24], [35.25, 24], [35.76, 6], [35.96, 6], [37.17, 0], [37.31, 0], [39.03, 12], [39.15, 12], [40.59, 2], [40.71, 2], [41.92, 9], [42.01, 9], [43.83, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[2.8, ['double', 'table'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  camber: [[5.25, 7.41, -0.42], [10.54, 12.11, 0.42], [14.65, 16.25, -0.35], [27.19, 28.55, 0.35], [30.31, 31.65, 0.37], [36.3, 38.13, 0.36], [41.29, 43.97, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[0.05, 0], [0.97, 11.5], [2.42, 11.5], [4.88, 2], [6.43, 16], [6.88, 16], [8.37, 4], [8.56, 4], [10.03, 12], [10.18, 12], [11.62, 3], [11.85, 3], [13.43, 13], [13.65, 13], [14.81, 0], [15.19, 0], [16.53, 12], [17, 12], [18.04, 0], [23.2, 0], [24.71, 11], [25.17, 11], [25.82, 5], [26.07, 5], [28.38, 22], [29.32, 22], [30.58, 14], [30.7, 14], [32.03, 19.7], [33.77, 19.7], [34.46, 24], [35.25, 24], [35.76, 6], [35.96, 6], [37.17, 0], [37.31, 0], [38.11, 3.8], [40.04, 3.8], [40.33, 4.3], [42.38, 4.3], [43.83, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[1.06, ['table'], 1.3], [2.8, ['double', 'table'], 0.9], [7.53, ['table'], 1], [12.29, ['double'], 0.9], [28.64, ['table'], 1], [32.14, ['table'], 1.3], [38.26, ['double'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   wide: [[0.78, 2.7, 4.5], [31.3, 33.85, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 2.55, lat: -5 }, { u: 9.0, lat: 4 }, { u: 20.4, lat: -30 }, { u: 32.7, lat: 5 }, { u: 38.6, lat: -4 }, { route: 0, at: 0.4 }, { route: 0, at: 0.66 }, { route: 1, at: 0.26 }, { route: 1, at: 0.72 }],
+  pickups: [{ u: 2.55, lat: -5 }, { u: 9.0, lat: 4 }, { u: 20.4, lat: -30 }, { u: 32.3, lat: 5 }, { u: 38.39, lat: -4 }, { route: 0, at: 0.4 }, { route: 0, at: 0.66 }, { route: 1, at: 0.26 }, { route: 1, at: 0.72 }],
   boosts: [{ u: 0.55, lat: 5 }, { u: 26.3, lat: -5 }, { u: 20, lat: 9 }, { route: 0, at: 0.3, lat: -2.3 }],
   mounds: [], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xe4e4e2, 0xa9acb2], g: 'none', r: 0.5, paint: 0x74767a, strong: 1.9 }, // what the jumps on open ground are made of (see mounds.js). paint: a grey that shows on the white road and on the black one, as the two change places

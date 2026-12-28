@@ -6,6 +6,8 @@ export default {
   id: 'treehouse',
   name: 'Treehouse',
   laps: 3, fall: -16, rough: 'dirt', // beside the road: dust, not grass (see verge.js)
+  dirt: { c: [[0.078, 0.043, 0.021], [0.17, 0.1, 0.05]], blocks: [0xefe2c6, 0xb8482a], boards: 0x916640 }, // see dirt.js
+  earth: { dust: [0.32, 0.21, 0.12], mark: [0.035, 0.019, 0.009] },
   points: [
     [646, 190, 6, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
     [648, 130, 6],
@@ -65,14 +67,13 @@ export default {
     { name: 'Rope bridge', look: 'rope', from: 29, to: 33.5, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[172, -132, 5], [124, -140, 2.5, { edge: 'drop' }], [76, -122, 5, { edge: 'fence' }]] },
     { name: 'Hollow log', look: 'log', from: 35.4, to: 40, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[124, 82, 8], [160, 110, 9, { edge: 'drop' }], [204, 144, 8, { edge: 'fence' }]] },
   ],
-  camber: [[9.2, 11.4, 0.42], [18, 20.6, -0.42], [30, 32.8, 0.42], [36, 38.8, 0.36]],
-  heights: [[4.7, 0], [15.1, 70], [16.05, 70], [16.96, 0], [26, 0], [29.2, 30], [33.9, 30], [34.4, 30], [35, 14], [36.6, 0]],
-  bmx: [[0.9, ['table', 'double'], 1], [40.4, ['double', 'table'], 1]],
+  camber: [[9.56, 11.35, 0.38], [13.48, 15.22, 0.38], [18, 20.6, -0.42], [29.77, 31.47, 0.42], [35.67, 37.61, 0.41]],
+  heights: [[4.7, 0], [15.1, 70], [16.05, 70], [16.96, 0], [26, 0], [27.23, 25.6], [28.57, 25.6], [29.16, 30], [30.19, 20], [30.28, 20], [31.42, 30], [33.9, 30], [34.4, 30], [35, 14], [36.6, 0]],
+  bmx: [[0.9, ['table', 'double'], 1], [4.89, ['table'], 1.15], [7.33, ['double'], 1.15], [11.48, ['triple'], 1.15], [27.35, ['table'], 0.8], [31.55, ['double'], 1], [37.77, ['triple'], 1.15], [40.4, ['double', 'table'], 1], [44.21, ['table'], 1]],
   wide: [[5.6, 8.6, 4]],
-  pickups: [{ u: 4, lat: 4 }, { u: 11, lat: -4 }, { u: 19, lat: 4 }, { u: 24.4, lat: -22 }, { u: 31, lat: -4 }, { u: 45, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.36 }, { route: 1, at: 0.66 }],
+  pickups: [{ u: 4, lat: 4 }, { u: 11, lat: -4 }, { u: 19, lat: 4 }, { u: 24.4, lat: -22 }, { u: 31, lat: -4 }, { u: 45.47, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.36 }, { route: 1, at: 0.66 }],
   boosts: [{ u: 0.5, lat: -5 }],
-  mounds: [], moundLook: { c: [0x8a6a42, 0x5f452a], g: 'crumb', r: 0.95 },
+  mounds: [[369, 88, -2.9, 'double', 0.7], [501, 100, -3.09, 'table', 0.7]], moundLook: { c: [0x8a6a42, 0x5f452a], g: 'crumb', r: 0.95 },
   smash: [], herds: [], crowds: [{ u: 0.5, side: -1, n: 20, spread: 12 }, { u: 20, side: -1, n: 20, spread: 9 }],
-  earth: { dust: [0.42, 0.27, 0.13], mark: [0.09, 0.05, 0.02] },
   calm: -0.2,
 };

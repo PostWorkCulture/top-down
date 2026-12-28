@@ -6,6 +6,7 @@ import { Loft, mainAt } from '../table.js';
 import { runs, hillLight } from '../road.js';
 import { surface } from '../stage-kit.js';
 import { CLOTH } from '../track.js';
+import { dirtRoad } from '../dirt.js';
 import { FIELD } from '../sim.js';
 import { GLOW } from '../light.js';
 
@@ -29,25 +30,26 @@ export function twoTone(T, noise, uniforms) {
 // Strips along the road, painted by where they are on it
 class Strip extends Loft { mesh(mat, cast = true) { const m = super.mesh(mat, cast); m.geometry.setAttribute('aAt', m.geometry.attributes.uv); return m; } }
 
-export function ultraRoad(T, two) {
+export function ultraRoad(T, two, noise) {
   const group = new THREE.Group(), n = T.n, light = hillLight(T), top = new Strip(T), shell = new Strip(T), marks = new Strip(T), solid = (i) => !T.gap[i] && !T.wild[i], bitOf = (s) => (s > 0 ? 2 : 1);
   const lit = (i) => K.setRGB(light[i], 0, 0), tone = (v, g = 0) => () => K.setRGB(v, g, 0), foot = (i) => (T.bridge[i] || T.y[i] < CLOTH ? T.y[i] - THICK : CLOTH);
   // Half its width each side, eased where a rail gives way to an open edge
   const edge = [1, 2].map((bit) => { const raw = Array.from({ length: n }, (_, i) => (T.drop[i] & bit ? 9.85 : OUT)); return (i) => { let s = 0; for (let k = -5; k <= 5; k++) s += raw[(i + k + n) % n]; return s / 11 + T.wide[i]; }; }), L = (i) => -edge[0](i), R = (i) => edge[1](i);
-  for (const [s, len] of runs(T, solid)) {
+  const earth = T.map.dirt; // dirt.js draws the road and its banks, and this only the lines on it
+  for (const [s, len] of earth ? [] : runs(T, solid)) {
     const N = len === n ? n : len - 1; top.add(s, N, [L, 0], [(i) => -7 - T.wide[i], 0], lit); top.add(s, N, [(i) => -7 - T.wide[i], 0], [(i) => 7 + T.wide[i], 0], lit); top.add(s, N, [(i) => 7 + T.wide[i], 0], [R, 0], lit);
     shell.add(s, N, [R, 0], [R, foot, true], tone(0.9)); shell.add(s, N, [L, foot, true], [L, 0], tone(0.9));
     if (len < n) for (const e of [s, (s + N) % n]) if (!T.wild[(e + (e === s ? -1 : 1) + n) % n]) { const w = OUT + T.wide[e]; for (const f of [0, 1]) { const b = shell.p.length / 3, sg = f ? -1 : 1; for (const [o, y] of [[-w, foot(e)], [w, foot(e)], [-w, T.y[e]], [w, T.y[e]]]) { shell.p.push(T.x[e] + T.nx[e] * o, y, T.z[e] + T.nz[e] * o); shell.n.push(T.tx[e] * sg, 0, T.tz[e] * sg); shell.uv.push(0, o); shell.c.push(0.8, 0, 0); } shell.idx.push(...(f ? [b, b + 2, b + 1, b + 1, b + 2, b + 3] : [b, b + 1, b + 2, b + 2, b + 1, b + 3])); } }
   }
-  for (const [s, len] of runs(T, (i) => solid(i) && T.bridge[i])) shell.add(s, len - 1, [R, foot, true], [L, foot, true], tone(0.5));
+  if (!earth) for (const [s, len] of runs(T, (i) => solid(i) && T.bridge[i])) shell.add(s, len - 1, [R, foot, true], [L, foot, true], tone(0.5));
   // One smooth rail each side, wherever there is a wall
-  for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => solid(i) && !(T.cut[i] & bit) && !(T.drop[i] & bit))) {
+  if (!earth) for (const [bit, s] of [[1, -1], [2, 1]]) for (const [a, len] of runs(T, (i) => solid(i) && !(T.cut[i] & bit) && !(T.drop[i] & bit))) {
     const at = (o) => (i) => s * (o + T.wide[i]), N = len === n ? n : len - 1, rise = (h) => h, put = (o1, h1, o2, h2, v) => (s > 0 ? shell.add(a, N, [at(o1), rise(h1)], [at(o2), rise(h2)], tone(v, 0.5)) : shell.add(a, N, [at(o2), rise(h2)], [at(o1), rise(h1)], tone(v, 0.5)));
     put(IN, 0, IN + 0.2, RAIL, 0.94); put(IN + 0.2, RAIL, OUT, RAIL, 1.06); put(OUT, RAIL, OUT, 0, 0.9);
   }
   // Side roads: a thin blade of the same road, with a low rail only where there is a wall
   const tuck = (B, o) => (i) => { const m = mainAt(T, B, T.x[i] + T.nx[i] * o(i), T.z[i] + T.nz[i] * o(i)); return m === null ? -0.05 : Math.min(-0.05, m - T.y[i] - 0.24); };
-  for (const B of T.branches) for (const [s, len] of runs(T, (i) => solid(i) && T.path[i] === B.id, true)) {
+  for (const B of earth ? [] : T.branches) for (const [s, len] of runs(T, (i) => solid(i) && T.path[i] === B.id, true)) {
     const railed = (i, bit) => !(T.drop[i] & bit) && !(T.cut[i] & bit), half = (bit, sg) => (i) => { let v = 0; for (let k = -4; k <= 4; k++) { const j = Math.max(B.start, Math.min(B.start + B.len - 1, i + k)); v += railed(j, bit) ? SIDE[1] : 5.15; } return (sg * v) / 9; }, hl = half(1, -1), hr = half(2, 1);
     const cols = [hl, () => -2.6, () => 0, () => 2.6, hr]; for (let q = 0; q < 4; q++) top.add(s, len - 1, [cols[q], tuck(B, cols[q])], [cols[q + 1], tuck(B, cols[q + 1])], (i) => K.setRGB(light[i], 1, 0));
     const a = tuck(B, hl), b = tuck(B, hr), low = (h) => (i) => h(i) - THICK * 0.8, inn = (f) => (i) => f(i) * 0.84; shell.add(s, len - 1, [hr, b], [inn(hr), low(b)], tone(0.9)); shell.add(s, len - 1, [inn(hl), low(a)], [hl, a], tone(0.9)); shell.add(s, len - 1, [inn(hr), low(b)], [inn(hl), low(a)], tone(0.5));
@@ -71,5 +73,11 @@ export function ultraRoad(T, two) {
     col = mix(col, mix(pale * .82, dark * 2.4, k), seam * .55); col = mix(col, vec3(.8), ln);
     glow = vec3(1., .995, .98) * (ln * LAMP + step(0., in_) * mix(.16, .045, k) * exp(-max(in_, 0.) * mix(.75, .6, k))); rough = mix(.52, .3, smoothstep(.975, .997, vWn.y));`, { at: true, vertexColors: true, env: 0.42, head: `const float LAMP = ${GLOW.lamp.toFixed(2)};` });
   const lines = two.paint(`float k = 1. - night(p); vec3 pale = mix(vec3(.5), vec3(.78,.79,.8), k), dark = mix(vec3(.02), vec3(.0125,.013,.0152), k); col = mix(mix(pale, dark, k), mix(dark, pale, k), vColor.r); glow = vec3(1., .995, .98) * vColor.g * (1. - k) * LAMP; rough = .5;`, { head: `const float LAMP = ${GLOW.lamp.toFixed(2)};`, at: true, vertexColors: true, env: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  group.add(top.mesh(road), shell.mesh(two.mass), marks.mesh(lines, false)); return group;
+  if (!earth) { group.add(top.mesh(road), shell.mesh(two.mass), marks.mesh(lines, false)); return group; }
+  // Black earth across the white half and white earth across the black one, with a line of light along the top of each bank
+  const ground = two.paint(`float k = 1. - night(p), al = abs(vAt.y), bank = vColor.g, dark = vColor.b, hill = (vColor.r - .5) * 2.; vec2 g = p + vWp.y * .37;
+    vec4 e1 = texture2D(uNoise, g * .0131), e2 = texture2D(uNoise, mat2(.809, .588, -.588, .809) * g * .031 + .37), e4 = texture2D(uNoise, mat2(.601, -.799, .799, .601) * g * .21 + .71), e5 = texture2D(uNoise, g * .57); float big = smoothstep(.3, .7, e1.r * .55 + e2.r * .45), clod = e4.r * .6 + e4.g * .4, grit = .72 + clod * .34 + e5.g * .2;
+    vec3 black = mix(vec3(.0068,.0072,.0084), vec3(.0155,.016,.018), big) * grit * grit * exp(hill * 1.7) + vec3(.04,.042,.045) * max(hill, 0.) * e5.g, white = mix(vec3(.47,.475,.48), vec3(.6,.605,.61), big) * (.55 + grit * .45) * (1. + hill * (hill > 0. ? .14 : .5));
+    col = mix(white, black, k) * mix(1., mix(.62, .7, k), dark); float top = line(al - TOP, .13) * step(.9, bank); col = mix(col, vec3(.8), top); glow = vec3(1., .995, .98) * top * LAMP; rough = .92; gH = (clod * .3 + e5.r * .1) * (1. + bank * .4);`, { at: true, vertexColors: true, env: 0.25, head: `const float LAMP = ${GLOW.lamp.toFixed(2)}, TOP = 11.5;` });
+  group.add(dirtRoad(T, noise, { foot, air: (i) => T.bridge[i], material: ground, ribbons: T.branches, tuck: (B, x, z, y) => { const m = mainAt(T, B, x, z); return m === null ? -0.05 : Math.min(-0.05, m - y - 0.24); } }), marks.mesh(lines, false)); return group;
 }

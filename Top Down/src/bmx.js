@@ -2,6 +2,7 @@
 // and a landing ramp as steep as the way you come down on to it. At the right pace you leave one lip, land smoothly on the
 // far ramp and roll into the next. Too slow and you come down on top, too fast and you drop on to the flat beyond.
 // In a map file, bmx: [[where, ['table', 'double', ...], size], ...]. table: flat on top. double: two mounds with a dip between.
+// triple: a double with a small third mound in the dip. All three fly the same: what is in the middle is only there to be cleared.
 import { GRAVITY, airtime, reach } from './jump.js';
 
 const HIGH = 3.3, FACE = 0.25, PACE = 45; // at size 1: how high, how steep the lip is, and the speed that lands it just right
@@ -15,7 +16,7 @@ export function mound(kind, size = 1) {
   const y = (d) => {
     if (d <= 0 || d >= len) return 0;
     if (d < up) { const q = up / 2; return FACE * (d < q ? (d * d) / (2 * q) : d - q / 2); } // curves up for half its length, then runs straight to the lip
-    if (d < up + top) { if (kind !== 'double') return high; const a = d - up, b = up + top - d; return high - dip * Math.min(ease(Math.min(1, a / crest)), ease(Math.min(1, Math.max(0, b - 1.5) / (crest * 1.3)))); }
+    if (d < up + top) { if (kind === 'table') return high; const a = d - up, b = up + top - d, mid = kind === 'triple' ? 0.62 * ease(Math.max(0, 1 - Math.abs(a - top * 0.47) / (top * 0.2))) : 0; return high - dip * Math.min(ease(Math.min(1, a / crest)), ease(Math.min(1, Math.max(0, b - 1.5) / (crest * 1.3)))) * (1 - mid); }
     const e = d - up - top, r = 3 * size; // rounds over, down the ramp, and eases out at the foot
     return Math.max(0, high - BACK * (e < r ? (e * e) / (2 * r) : e < down - r ? e - r / 2 : down - r * 1 - r / 2 + ((e - down + r) - ((e - down + r) ** 2) / (2 * r))));
   };

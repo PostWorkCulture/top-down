@@ -21,7 +21,7 @@ const outdoor = (map) => map.id === 'island' || !!map.country; // drawn by road.
 
 // T.face: for every sample, how far out the inner side of the barrier is, or Infinity where nothing stands
 export function faces(T) {
-  const { n, total } = T, F = (T.face = new Float32Array(total).fill(Infinity)), id = T.map.id, own = outdoor(T.map) ? null : WALLS[id] ?? PLAIN;
+  const { n, total } = T, F = (T.face = new Float32Array(total).fill(Infinity)), id = T.map.id, own = outdoor(T.map) ? null : T.map.dirt ? PLAIN : WALLS[id] ?? PLAIN; // the bank of a dirt track is the same everywhere, see dirt.js
   for (let i = 0; i < total; i++) {
     const main = i < n, e = T.edge[i], wide = T.wide[i] || 0; if (main && T.wild[i]) continue;
     if (own) { if (e === 'wall') F[i] = (main ? own : own - 5) + wide; continue; }

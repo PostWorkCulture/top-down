@@ -15,6 +15,8 @@ export default {
   id: 'island',
   name: 'Island circuit',
   laps: 2,
+  dirt: { c: [[0.1, 0.051, 0.026], [0.21, 0.113, 0.058]], blocks: [0xf2efe6, 0xd3352b] }, // see dirt.js
+  earth: { dust: [0.36, 0.23, 0.14], mark: [0.05, 0.025, 0.012] },
   points: [
     // Climb one: straight up the west coast, from the grandstand to the snow
     [40, 126, 4, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
@@ -144,12 +146,12 @@ export default {
       points: [[171, -39, 2], [162, -30, 2.2], [159, -17, 2.6, { jump: true, edge: 'drop' }], [157, 0, 2.3, { edge: 'fence' }], [159, 14, 2.1], [173, 30, 2]] },
   ],
   // Each pickup is a pair, one on either side of the road, see gear.js
-  camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [72.78, 76.54, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
-  heights: [[0.31, 0], [1.47, 10], [1.6, 10], [2.76, 0], [8.34, 0], [8.42, 0], [9.49, -7], [9.53, -7], [11, 5], [11.12, 5], [12.27, 0], [17.34, 0], [19.11, 10], [19.82, 10], [21.85, 0], [46.21, 0], [47.51, -5], [48.25, -5], [50.04, 6], [52.82, 6], [54.5, 13], [54.67, 13], [56.7, -6], [56.8, -6], [58.53, 0], [74.04, 0], [76.37, 18], [78.75, 18], [81.04, 1.5], [81.18, 1.5], [82.54, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[4.96, ['double', 'table'], 1], [31.15, ['table'], 0.9], [50.26, ['table'], 1], [58.63, ['table', 'double'], 0.9], [70.42, ['double'], 0.88]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [66.35, 68.66, 0.42], [72.78, 76.54, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[8.34, 0], [8.42, 0], [9.28, -1], [11.57, -1], [12.27, 0], [17.34, 0], [19.11, 10], [19.82, 10], [21.85, 0], [46.21, 0], [47.51, -5], [48.25, -5], [50.04, 6], [52.82, 6], [54.62, 1.9], [57.37, 1.9], [58.53, 0], [65.65, 0], [67.77, 10], [67.9, 10], [70.22, 0], [74.04, 0], [76.37, 18], [78.75, 18], [81.04, 1.5], [81.18, 1.5], [82.54, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[1.5, ['table'], 1.2], [4.96, ['double', 'table'], 1], [9.43, ['table'], 1], [31.15, ['table'], 0.9], [41.12, ['double'], 0.9], [50.26, ['table'], 1], [54.81, ['double'], 1.2], [58.63, ['table', 'double'], 0.9], [70.42, ['double'], 0.88]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   moundLook: { c: [0x9a7248, 0x7c5834], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 10.76, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688 }, { route: 1, at: 0.74 }],
+  pickups: [{ u: 11.17, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.22, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688 }, { route: 1, at: 0.74 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
   boosts: [{ u: 21, lat: -5 }, { u: 29.92, lat: 5 }, { u: 42.82, lat: 5 }, { u: 78.75, lat: -5 }],
   // Things that break: lat is how far right of the middle

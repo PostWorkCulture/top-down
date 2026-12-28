@@ -20,7 +20,7 @@ export async function country({ T, map, noise, uniforms, quality }, spec) {
   const kit = kitMaterial(noise), group = new THREE.Group(), stage = lite({ T, group, kit, seed: 7 }); Object.assign(stage, { height: H, terrain, noise, uniforms, quality });
   const out = {
     parts: [terrain.mesh(noise, uniforms), ...(wet ? [terrain.water(noise, uniforms)] : []), ...(spec.lava ? [lavaSea(terrain, noise, uniforms)] : []), buildRoad(T, noise, terrain, [sun[0] / l, sun[2] / l], spec.road), group], models: { ...spec.models }, height: H,
-    stand: (x, z, y) => terrain.at(terrain.road, x, z) > 11.6 && H(x, z) > 0.5 && Math.abs(H(x, z) - y) < 3.5 && terrain.at(terrain.rock, x, z) < 0.5, sea: (x, z) => wet && H(x, z) < 0,
+    stand: (x, z, y) => terrain.at(terrain.road, x, z) > (map.dirt ? 13 : 11.6) && H(x, z) > 0.5 && Math.abs(H(x, z) - y) < 3.5 && terrain.at(terrain.rock, x, z) < 0.5, sea: (x, z) => wet && H(x, z) < 0,
   };
   const solid = T.solids.filter((Q) => spec.solids?.[Q.kind]).map((Q) => put(spec.solids[Q.kind](Q), Q.x, Q.y, Q.z, Q.turn || 0)); if (solid.length) stage.add(solid);
   const clear = (spec.extra?.(stage, terrain) || []).flatMap(([x, z, r]) => { const spots = []; for (let a = -r; a <= r; a += 3) for (let b = -r; b <= r; b += 3) if (a * a + b * b <= r * r) spots.push({ hx: x + a, hz: z + b }); return spots; });

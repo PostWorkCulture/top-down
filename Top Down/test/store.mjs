@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 const shelf = (from = {}) => { const m = new Map(Object.entries(from)); return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, all: () => [...m.keys()].sort() }; };
 globalThis.localStorage = shelf(); globalThis.sessionStorage = shelf();
-const { sturdy, LASTS } = await import('../src/store.js'), { forget, laid, loadPlaces, restretch } = await import('../src/progress.js'), { loadRecords, saveRecords } = await import('../src/records.js'), { MAPS } = await import('../src/maps/index.js');
+const { sturdy, LASTS } = await import('../src/store.js'), { forget, laid, loadPlaces, restretch } = await import('../src/progress.js'), { loadRecords, saveRecords } = await import('../src/records.js'), { MAPS, RESTING } = await import('../src/maps/index.js');
 
 assert.equal(LASTS, true, 'a browser that keeps things is left alone');
 { // cookies blocked: even looking at it is refused
@@ -26,11 +26,11 @@ assert.equal(LASTS, true, 'a browser that keeps things is left alone');
   S.setItem('drift-laid', '{oops'); forget(maps, S); assert.equal(S.getItem('drift-best-one-2'), '58', 'unreadable: nothing is thrown away');
   forget(maps, { ...shelf(mine()), setItem() { throw new Error('full'); } });
 }
-{ // the seven tracks that changed just before this was first kept
-  const maps = MAPS.filter((m) => m.data), S = shelf(), key = (id) => { const m = maps.find((q) => q.id === id); return `drift-best-${m.best || m.id}`; }, four = ['pool', 'garden', 'breakfast', 'sushi'];
-  const ghost = (id) => `drift-trial-${maps.find((m) => m.id === id).best || id}`; S.setItem(ghost('ultra'), '{"t":41,"data":"","mark":"2736/51970"}'); S.setItem(ghost('jungle'), '{"t":42,"data":"","mark":"1/2"}'); S.setItem(ghost('breakfast'), '{"t":43,"data":"","mark":"1/2"}');
-  for (const id of four) S.setItem(key(id), '40'); forget(maps, S); assert.ok(S.getItem(ghost('ultra')) && !S.getItem(ghost('jungle')) && S.getItem(ghost('breakfast')), 'a ghost stays only if it drove the road as it is now'); assert.deepEqual(four.map((id) => S.getItem(key(id))), [null, null, '40', '40']);
-  { const V = shelf({ [key('volcano')]: '50', [ghost('volcano')]: S.getItem(ghost('ultra')) }); forget(maps, V); assert.equal(V.getItem(key('volcano')) || V.getItem(ghost('volcano')), null); V.setItem(key('volcano'), '51'); forget(maps, V); assert.equal(V.getItem(key('volcano')), '51', 'only once'); }
+{ // the twelve that became dirt tracks
+  const maps = MAPS.filter((m) => m.data), S = shelf(), key = (id) => { const m = maps.find((q) => q.id === id); return `drift-best-${m.best || m.id}`; }, four = ['pool', 'garden', 'maze', 'sushi'];
+  const ghost = (id) => `drift-trial-${maps.find((m) => m.id === id).best || id}`; for (const id of ['ultra', 'sushi']) S.setItem(ghost(id), '{"t":41,"data":"","mark":"1/2"}');
+  for (const id of four) S.setItem(key(id), '40'); forget(maps, S); assert.ok(!S.getItem(ghost('ultra')) && S.getItem(ghost('sushi')), 'ghosts go with the old road'); assert.deepEqual(four.map((id) => S.getItem(key(id))), [null, null, '40', '40']);
+  for (const m of maps.filter((q) => !RESTING.includes(q.id))) assert(m.data.dirt, `${m.name} is on the menu and is not a dirt track`);
   S.setItem(key('pool'), '70'); forget(maps, S); assert.equal(S.getItem(key('pool')), '70'); assert.equal(new Set(maps.map((m) => laid(m.data))).size, maps.length);
 }
 { // the game made slower: the times already set take as much longer, once, and the ghosts keep their lines

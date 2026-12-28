@@ -5,6 +5,8 @@ export default {
   id: 'volcano',
   name: 'Volcano',
   laps: 3, fall: -16, rough: 'dirt', // beside the road: dust, not grass (see verge.js)
+  dirt: { c: [[0.02, 0.0175, 0.0165], [0.052, 0.046, 0.043]], pale: [0.13, 0.117, 0.108], blocks: [0xe6dabb, 0xd65a1e] }, // see dirt.js
+  earth: { dust: [0.24, 0.21, 0.19], mark: [0.1, 0.09, 0.084] },
   points: [
     [30, 126, 6, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
     [28, 66, 6],
@@ -60,14 +62,13 @@ export default {
     // It keeps clear of the crater: any closer, and from the camera the lake of lava covers the cars
     { name: 'Goat path', look: 'path', tones: [0x6a5f5a, 0x4e4643, 0x7d706a], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [180.4, -253.2, 27, { jump: true, gap: 24 }], [249, -273, 32, { edge: 'drop' }], [306, -276.4, 37.5, { edge: 'fence' }], [358, -262.6, 43.5], [404.8, -231.6, 50]] },
   ],
-  camber: [[9, 11.2, -0.42], [16.1, 18.3, -0.42]],
-  heights: [[1, 0], [2.4, 9], [2.5, 9], [3.8, 0]],
-  bmx: [[14.2, ['table'], 1], [27, ['table'], 1]],
+  camber: [[8.51, 11.18, -0.38], [16.1, 18.3, -0.42], [18.48, 20.4, -0.42]],
+  heights: [[0.43, 0], [1.23, 5.8], [3.04, 5.8], [3.8, 0], [7.8, 0], [8.34, 3.5], [8.43, 3.5], [8.98, 0], [28.3, 0], [29.1, 6.5], [29.17, 6.5], [30.13, 0]],
+  bmx: [[1.35, ['double'], 1.2], [3.24, ['triple'], 0.95], [6.21, ['table'], 1.2], [11.27, ['double'], 0.85], [14.2, ['table'], 1], [27, ['table'], 1]],
   wide: [[6.4, 8.8, 4]],
-  pickups: [{ u: 4, lat: -4 }, { u: 14, lat: 4 }, { u: 20, lat: -4 }, { u: 32, lat: 4 }, { u: 38, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.2 }, { route: 1, at: 0.8 }],
+  pickups: [{ u: 4.38, lat: -4 }, { u: 14, lat: 4 }, { u: 20, lat: -4 }, { u: 32, lat: 4 }, { u: 38, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.2 }, { route: 1, at: 0.8 }],
   boosts: [{ u: 0.5, lat: 5 }],
-  mounds: [], moundLook: { c: [0x4a4340, 0x2c2826], g: 'crumb', r: 0.95 },
+  mounds: [[369, 148, -3.11, 'double', 0.8]], moundLook: { c: [0x4a4340, 0x2c2826], g: 'crumb', r: 0.95 },
   smash: [], herds: [], crowds: [{ u: 0.5, side: 1, n: 20, spread: 12 }],
-  earth: { dust: [0.17, 0.15, 0.145], mark: [0.016, 0.013, 0.012] },
   calm: -0.5,
 };
