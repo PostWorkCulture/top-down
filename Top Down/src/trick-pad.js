@@ -6,7 +6,7 @@ import { TRICKS, TRICK, airLeft, flying } from './tricks.js';
 import { JOBS, chosen, keyName } from './keys.js';
 
 const $ = (id) => document.getElementById(id);
-const PUSH = 20, FAR = 44, RING = 84, TIME = 0.5, EARLY = 160; // pixels: how far counts as a push, how far the knob goes, half the size of the ring. TIME: a hop shorter than this shows nothing. EARLY: a push this many milliseconds before it shows still counts
+const PUSH = 20, FAR = 44, RING = 84, TIME = 0.68, EARLY = 160; // pixels: how far counts as a push, how far the knob goes, half the size of the ring. TIME: a hop shorter than this shows nothing, as nobody could see the stick, push it and still be done in time. EARLY: a push this many milliseconds before it shows still counts
 const HANDS = { arrows: ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'], letters: ['w', 'd', 's', 'a'] }; // in the order of TRICKS
 
 // Which way it is pushed: 0 for the middle, then 1 up, 2 right, 3 down, 4 left. was: which way it was until now. It has to come well

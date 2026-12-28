@@ -5,7 +5,7 @@ const { MAPS, listed } = await import('../src/maps/index.js'), { buildTrack } = 
 const { TRICKS, TRICK, WAYS, poseOf, airLeft, showOff, stunt, touchdown, flying, drop } = await import('../src/tricks.js'), { BIKES } = await import('../src/shape.js');
 const dt = 1 / 120, bike = [...BIKES][0], car = 0; assert(!BIKES.has(car));
 const go = (trick = 0) => ({ steer: 0, throttle: 1, brake: false, use: false, manual: true, trick });
-const pit = MAPS.find((m) => m.id === 'canyon').data, T = buildTrack({ ...pit, bmx: [[7.1, ['table'], 1.2]], heights: [], routes: [] }), J = T.bmx[0].jumps[0];
+const pit = MAPS.find((m) => m.id === 'canyon').data, T = buildTrack({ ...pit, dirt: null, bmx: [[7.1, ['table'], 1.2]], heights: [], routes: [] }), J = T.bmx[0].jumps[0];
 // One flight off the same lip. ask(t, c): the trick asked for, t seconds after take-off
 const fly = (ask, { style = bike, track = T, lip = J.lip, v = 44, after = 0.6 } = {}) => {
   const c = Object.assign(makeCar(0), { style }); place(track, c, track.next(lip, -14), 0, v); c.invuln = 0; let air = 0, t = 0, down = 0, styled = 0, fluffed = false, boosted = 0, flew = 0, top = 0, spill = 0; const seen = new Set();
@@ -32,7 +32,7 @@ for (let k = 1; k < TRICKS.length; k++) { // each of them, started at once, is d
   const r = fly((t) => (t < 0.1 ? 1 : 0), { style: car }); assert(!r.seen.length && !r.styled); const c = Object.assign(makeCar(0), { style: bike }); place(T, c, 100, 0, 30); step(T, c, go(1), dt); assert.equal(c.trick, 0); c.air = true; stunt(T, c, 9, dt); stunt(T, c, -1, dt); assert.equal(c.trick, 0); assert(flying(c)); c.spin = 1; assert(!flying(c));
 }
 { // a row of jumps saves it up and pays after the last
-  const R = buildTrack({ ...pit, bmx: [[7.1, ['table', 'table', 'table'], 1]], heights: [], routes: [] }), lips = R.bmx[0].jumps.map((q) => q.lip), c = Object.assign(makeCar(0), { style: bike }); place(R, c, R.next(lips[0], -14), 0, 40); let paid = [], did = 0, was = false;
+  const R = buildTrack({ ...pit, dirt: null, bmx: [[7.1, ['table', 'table', 'table'], 1]], heights: [], routes: [] }), lips = R.bmx[0].jumps.map((q) => q.lip), c = Object.assign(makeCar(0), { style: bike }); place(R, c, R.next(lips[0], -14), 0, 40); let paid = [], did = 0, was = false;
   for (let k = 0; k < 120 * 6; k++) { const up = c.air && !was; was = c.air; step(R, c, go(up ? (did++ % 2 ? 4 : 2) : 0), dt); if (c.styled) { paid.push([c.i, c.styled]); c.styled = 0; } if (!R.pop[c.i] && c.i > lips[2] + 60) break; }
   assert(did >= 2, 'it flies more than once'); assert(paid.length >= 1 && paid[0][0] > lips[1], `paid at ${paid.map((p) => p[0])}, lips at ${lips}`); assert(paid.reduce((a, p) => a + p[1], 0) > 0.29);
 }
@@ -61,5 +61,18 @@ for (const m of MAPS.filter((q) => q.data && listed(q))) {
   // A graphics card takes 16 sets of numbers for each point. One more and the thing is not drawn at all, without a word: that is how all the wheels once went missing
   const code = readFileSync(new URL('../src/car.js', import.meta.url), 'utf8'), head = code.match(/attribute vec4 aFx[\s\S]*?varying float vHot/)[0], count = (s) => [...s.matchAll(/attribute \w+ ([^;]+);/g)].reduce((a, m) => a + m[1].split(',').length, 0), plain = head.replace(/#ifdef RIDER[\s\S]*?#endif/, '');
   const body = 3 + count(head), wheel = 3 + count(plain) + 4 + 1; assert(body <= 16 && wheel <= 16, `too much for each point: body ${body}, wheels ${wheel}`); assert(count(head) - count(plain) === 4, 'the wheels should do without the poses'); console.log(`poses: ${BIKES.size} bikes, ${body} sets of numbers for a body, ${wheel} for a wheel`);
+}
+{ // The real keys: a trick with one hand never disturbs the driving of the other, before, during or after
+  const on = {}, el = () => ({ addEventListener() {}, append() {}, setAttribute() {}, style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 10, height: 10 }), get lastChild() { return el(); } });
+  globalThis.addEventListener = (type, f2) => { (on[type] ||= []).push(f2); }; globalThis.document = { hidden: false, body: el(), getElementById: el, createElement: el, querySelector: el, querySelectorAll: () => [], addEventListener() {} }; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} }); Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [] } });
+  const { Controls } = await import('../src/controls.js'), C = new Controls({ touch: false, press() {}, wake() {} }), key = (type, k, repeat = false) => on[type].forEach((f2) => f2({ key: k, repeat, target: {}, preventDefault() {} })), now = () => { const r = C.read(); return [r.throttle, +r.brake, r.steer, r.trick]; };
+  key('keydown', 'ArrowUp'); now(); assert.deepEqual(now(), [1, 0, 0, 0], 'driving with the arrows');
+  for (const [k, n] of [['w', 1], ['d', 2], ['s', 3], ['a', 4]]) {
+    C.tricks.on = true; key('keydown', k); assert.deepEqual(now(), [1, 0, 0, n], `${k} does its trick and nothing else`); for (let q = 0; q < 5; q++) key('keydown', k, true); assert.deepEqual(now(), [1, 0, 0, 0], 'holding it down does not ask again');
+    C.tricks.on = false; for (let q = 0; q < 5; q++) key('keydown', k, true); assert.deepEqual(now(), [1, 0, 0, 0], `${k} still held as you land: no braking, no steering`); key('keyup', k); assert.deepEqual(now(), [1, 0, 0, 0], `after letting go of ${k} it still drives on`);
+  }
+  C.tricks.gone = performance.now(); key('keydown', 's'); now(); assert.deepEqual(now(), [1, 0, 0, 0], 'S just after landing was meant for a trick: it does not brake'); key('keyup', 's'); C.tricks.gone = -1e9;
+  key('keydown', 'd'); key('keyup', 'd'); now(); assert.equal(C.tricks.hand, 'arrows', 'one letter does not change the hand you drive with while you hold an arrow');
+  key('keydown', 's'); now(); assert.equal(now()[1], 1, 'on the ground S brakes as always'); key('keyup', 's'); key('keyup', 'ArrowUp'); assert.deepEqual(now(), [0, 0, 0, 0], 'and all let go is all let go'); key('keydown', 'w'); assert.equal(C.tricks.hand, 'letters', 'driving with the letters: the arrows do the tricks'); C.tricks.on = true; key('keydown', 'ArrowDown'); now(); assert.deepEqual(now(), [1, 0, 0, 0]); key('keyup', 'ArrowDown'); key('keyup', 'w');
 }
 console.log('OK');
