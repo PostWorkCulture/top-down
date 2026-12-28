@@ -77,7 +77,7 @@ export default {
   heights: [[39.2, 0], [40.4, 9], [40.7, 9], [41.8, 0], [41.9, 0], [42.8, 5], [42.9, 5], [43.9, 0]],
   bmx: [[0.9, ['table', 'double', 'table'], 1]],
   wide: [[2.9, 4.8, 4.5], [29.85, 30.8, 3]],
-  pickups: [{ u: 4.6, lat: -4 }, { u: 10.6, lat: 4 }, { u: 18.6, lat: -4 }, { u: 23, lat: -30 }, { u: 33.8, lat: 4 }, { u: 41, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.3 }, { route: 1, at: 0.7 }],
+  pickups: [{ u: 4.6, lat: -4 }, { u: 10.6, lat: 4 }, { u: 18.6, lat: -4 }, { u: 23, lat: -33 }, { u: 33.8, lat: 4 }, { u: 41, lat: -4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.3 }, { route: 1, at: 0.7 }],
   boosts: [{ u: 0.45, lat: 5 }, { u: 12, lat: -5 }, { route: 0, at: 0.22, lat: -2.3 }],
   mounds: [[329, -116, 2.72, 'table', 0.68]], moundLook: { c: [0xd3bd97, 0xa98f68], g: 'crumb', r: 0.95 },
   smash: [], herds: [], crowds: [{ u: 0.45, side: 1, n: 20, spread: 12 }, { u: 5.4, side: -1, n: 22, spread: 10 }, { u: 19, side: -1, n: 20, spread: 9 }, { u: 29.2, side: 1, n: 22, spread: 9 }, { u: 35, side: -1, n: 20, spread: 9 }, { u: 43, side: -1, n: 20, spread: 9 }],

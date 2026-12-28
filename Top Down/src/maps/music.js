@@ -1,4 +1,4 @@
-﻿// Music room. x = east, z = south (towards the camera). The stage is y = 0, and the rug in front of it is below.
+// Music room. x = east, z = south (towards the camera). The stage is y = 0, and the rug in front of it is below.
 // Up the right over the piano keys and past the mirror ball, through a tuba and the bass drum, round the rim of a
 // turntable that carries you with it, loose through a drum kit, through an accordion, off the front of the stage on
 // to the rug, round the guitar pedals, and back up an amplifier. Same format as pool.js.
@@ -67,7 +67,7 @@ export default {
   moundLook: { c: [0x8a4a5e, 0x6c3648], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[0.55, 2.61, 0.42], [8.82, 12.23, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   wide: [[28.7, 29.8, 4]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 5.65, lat: -4 }, { u: 12.6, lat: 4 }, { u: 17.2, lat: -6 }, { u: 21.6, lat: 4 }, { u: 26.4, lat: 6 }, { route: 0, at: 0.86 }, { route: 1, at: 0.84 }, { route: 0, at: 0.3 }, { route: 1, at: 0.36 }],
+  pickups: [{ u: 5.65, lat: -4 }, { u: 12.6, lat: 4 }, { u: 17.2, lat: -6 }, { u: 21.6, lat: 4 }, { u: 26.4, lat: 6 }, { route: 0, at: 0.8 }, { route: 1, at: 0.84 }, { route: 0, at: 0.3 }, { route: 1, at: 0.36 }],
   boosts: [{ u: 6.05, lat: 5 }, { u: 28.7, lat: -5 }],
   smash: [
     { u: 6.3, kind: 'picks', lat: 8, n: 2, gap: 5 }, { u: 15.4, kind: 'records', lat: 17, n: 2, gap: 6 }, { u: 25, kind: 'records', lat: -17, n: 2, gap: 5 }, { u: 30.8, kind: 'cups', lat: 8, n: 2, gap: 5 },

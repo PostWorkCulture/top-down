@@ -16,8 +16,8 @@ export const HIT = {
   guarded: 2.2, // and one with a shield up, this much
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
-  miss: 5, far: 5, wait: 1.25, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone
-  solid: 28, head: 36, over: 1.7, // how fast you have to hit something solid, or a wall head on, to be blown to bits. over: this high above the road and the barrier no longer stops you
+  miss: 5, far: 5, wait: 0.94, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone: about a second
+  over: 1.7, // this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
 // By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex
@@ -119,7 +119,7 @@ export function missed(T, c, i, over) {
 export function burst(c, i, back, why = 'missed') {
   c.blown = c.lastBlown = { i, vx: c.vx, vz: c.vz, by: -1, why }; c.out = 0.001; c.boom = HIT.wait; c.back = back; c.vx = c.vz = c.vy = c.speed = c.slip = 0; c.boost = c.fell = c.lost = c.over = 0; c.air = false; return true;
 }
-// Where to put a car back that flew off the road or hit something: a little before the last safe place, with a run-up if a jump comes next. After three goes at the same place it is let past
+// Where to put a car back that flew off the road or was hit by a rocket: a little before the last safe place, with a run-up if a jump comes next. After three goes at the same place it is let past
 export function rerun(T, c) {
   const { n } = T; let i = c.safe;
   if (i >= n) { // on a side road: the same run-up at its jump, and after three goes back to the main road where it began

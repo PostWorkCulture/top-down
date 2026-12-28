@@ -56,7 +56,7 @@ export default {
   spills: [{ surf: 'sand', x: 570, z: -134, rx: 66, rz: 14, turn: 1.95, seed: 2.1 }], // the short way: to the right of the tall rock
   solids: [{ kind: 'needle', x: 587, z: -136, r: 7.5, pad: 0.5, h: 14, round: true }, { kind: 'rock', x: 636, z: -176, r: 4, pad: 0.6, h: 8 }, { kind: 'rock', x: 618, z: -98, r: 3.8, pad: 0.6, h: 7 }, // pad: they are drawn r * 1.15 across, see wild.js
     // the smaller rock that leans on each one (scenes/canyon.js): nothing is drawn from these, and they only bump
-    { kind: 'boulder', x: 639.6, z: -174, r: 2.9, h: 3.2, soft: true }, { kind: 'boulder', x: 621.4, z: -96.1, r: 2.7, h: 3, soft: true }],
+    { kind: 'boulder', x: 639.6, z: -174, r: 2.9, h: 3.2 }, { kind: 'boulder', x: 621.4, z: -96.1, r: 2.7, h: 3 }],
   hills: [
     { x: 446, z: -210, r: 40, h: 46, kind: 'mesa' }, { x: -10, z: -96, r: 56, h: 32, kind: 'mesa' }, { x: 150, z: -84, r: 62, h: 34, kind: 'mesa' }, { x: -4, z: -206, r: 60, h: 42, kind: 'mesa' }, { x: 180, z: -226, r: 64, h: 42, kind: 'mesa' },
     { x: 196, z: -412, r: 66, h: 46, kind: 'mesa' }, { x: 60, z: -376, r: 58, h: 50, kind: 'mesa' }, { x: 512, z: -456, r: 58, h: 36, kind: 'mesa' }, { x: 520, z: -322, r: 36, h: 26, kind: 'mesa' }, { x: 690, z: -300, r: 60, h: 34, kind: 'mesa' }, { x: 690, z: -40, r: 58, h: 30, kind: 'mesa' },

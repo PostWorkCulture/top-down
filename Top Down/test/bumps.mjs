@@ -1,10 +1,11 @@
 // BMX jumps: well apart, on clear road, and quickest at the right pace. Hills: every track climbs and drops, and none of it throws a car. What blows a car up: coming down
-// off the road, and hitting something solid or a wall too fast. And a race starts on a track with no marks on it
+// off the road, but not hitting something solid or a wall, however fast. And a race starts on a track with no marks on it
 import assert from 'node:assert/strict';
 import { MAPS } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
 import { Race, place, step, aiInput } from '../src/sim.js';
 import { mound } from '../src/bmx.js';
+import { press } from '../src/wild.js';
 import { Skids } from '../src/fx.js';
 const dt = 1 / 120, tracks = MAPS.filter((m) => m.data), pit = tracks.find((m) => m.id === 'bath' /* its long straight, u 7.1 */), alone = (T) => { const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; return [r, c]; }, bad = [];
 
@@ -16,7 +17,7 @@ for (const m of tracks) {
   const T = buildTrack(m.data), n = T.n, W = (i) => ((i % n) + n) % n; if (T.bmx.length + T.mounds.length < 1) bad.push(`${m.name} has no BMX jumps`);
   for (const R of T.bmx) { for (let k = 0; k <= R.len + 24; k++) { const i = W(R.from + k); if (T.gap[i] || T.wild[i]) { bad.push(`${m.name}: jumps at ${T.u[R.from].toFixed(1)} run into something`); break; } } R.jumps.forEach((J, q) => { if (q && W(J.start - R.jumps[q - 1].end) * T.step < 11) bad.push(`${m.name}: jumps at ${T.u[R.from].toFixed(1)} too close together`); }); }
   const r = new Race(T, {}); for (const H of r.play.things.hazards?.list || []) if (H.D?.kind === 'belt' || H.D?.look === 'piano') for (const R of T.bmx) { const a = T.u[R.from], b = T.u[W(R.from + R.len)]; if (!(b < H.D.span[0] || a > H.D.span[1])) bad.push(`${m.name}: jumps hidden under a ${H.D.look}`); }
-  for (const Q of T.mounds) for (const S of T.solids) if (!S.kick && !S.soft) { const d = (S.x - Q.x) * Q.c + (S.z - Q.z) * Q.s, l = Math.abs((S.z - Q.z) * Q.c - (S.x - Q.x) * Q.s); if (d > 0 && d < Q.M.len && l < 8) bad.push(`${m.name}: ${S.kind || 'something'} stands on an open-ground jump`); }
+  for (const Q of T.mounds) for (const S of T.solids) if (!S.kick) { const d = (S.x - Q.x) * Q.c + (S.z - Q.z) * Q.s, l = Math.abs((S.z - Q.z) * Q.c - (S.x - Q.x) * Q.s); if (d > 0 && d < Q.M.len && l < 8) bad.push(`${m.name}: ${S.kind || 'something'} stands on an open-ground jump`); }
   let up = 0, hills = 0, low = 0, high = 0, rising = false; for (let i = 0; i < n; i++) { if (T.gap[i]) continue; const y = T.y[i], e = T.y[W(i + 1)] - y; if (!T.gap[W(i + 1)] && e > 0) up += e; if (!rising && y > low + 2) { rising = true; hills++; high = y; } if (rising) { high = Math.max(high, y); if (y < high - 2) { rising = false; low = y; } } else low = Math.min(low, y); if (T.lift[i] > 0.01 && T.wild[i]) bad.push(`${m.name}: open ground lifted at ${T.u[i].toFixed(1)}`); }
   if (up < 40) bad.push(`${m.name} only climbs ${up.toFixed(0)} a lap`); if (hills < 3) bad.push(`${m.name} has only ${hills} climbs`); console.log(`${m.name.padEnd(26)} climbs ${up.toFixed(0)} a lap in ${hills}, ${T.bmx.reduce((a, R) => a + R.jumps.length, 0)} jumps on the road, ${T.mounds.length} on open ground`);
   // Driven flat out, the wheels stay on the ground over the top of every hill
@@ -31,12 +32,26 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
   const best = Math.min(...[0, 1, 2, 3].map((d) => time(R.pace + d))), flat = time(200), slow = time(R.pace - 16); console.log(`${kinds.length} in a row: ${best.toFixed(2)}s at the right pace, ${flat.toFixed(2)}s flat out, ${slow.toFixed(2)}s too slow`); assert(best < flat, 'the right pace should beat flat out'); assert(best < slow, 'too slow should not win either');
 }
 
-// Something solid
+// Flat out into something solid, and head on into a wall: it stops you, and you are still in one piece and outside it
 {
-  let tried = 0; for (const m of tracks) { const T = buildTrack({ ...m.data, mounds: [] }), S = T.solids.find((s) => { if (s.kick || s.crush || s.soft || !(s.r > 1)) return false; for (let k = 4; k < 40; k += 3) { const y = T.lay(s.x + s.r + k, s.z); if (!(Math.abs(y - T.lay(s.x + s.r + 4, s.z)) < 0.2) || T.solids.some((q) => q !== s && Math.hypot(q.x - s.x - s.r - k, q.z - s.z) < (q.r || 3) + 4)) return false; } return true; }); if (!S) continue;
-    const hit = (v, shield = 0) => { const [, c] = alone(T); let i = 0, d = 1e9; for (let k = 0; k < T.n; k++) { const q = Math.hypot(T.x[k] - S.x, T.z[k] - S.z); if (q < d && T.wild[k]) { d = q; i = k; } } if (d === 1e9) return null; place(T, c, i, 0, 0); c.x = S.x + S.r + 12; c.z = S.z; c.y = T.lay(c.x, c.z); c.h = Math.PI; c.vx = -v; c.vz = 0; c.shield = shield; for (let k = 0; k < 80; k++) { step(T, c, { steer: 0, throttle: v > 25 ? 1 : 0, brake: false, use: false, manual: true }, dt); if (c.boom) return c.lastBlown.why; if (v < 25 && Math.hypot(c.vx, c.vz) > v + 4) return 'pushed'; /* outside the open ground, where you are steered back in */ } return ''; };
-    const fast = hit(46); if (fast === null || (fast && fast !== 'solid')) continue; if (fast === '') continue; tried++; assert.notEqual(hit(18), 'solid', `${m.name}: a gentle knock on ${S.kind || 'something'} should not blow you up`);
-  } assert(tried >= 3, `only ${tried} solid things tried`); console.log(`solid things hit: ${tried}`);
+  const go = { steer: 0, throttle: 1, brake: false, use: false, manual: true }; let things = 0, walls = 0;
+  for (const m of tracks) {
+    const T = buildTrack({ ...m.data, mounds: [] }), ram = (c, what, inside) => { let most = 0; for (let k = 0; k < 90; k++) { step(T, c, go, dt); assert(!(c.boom > 0) || c.lastBlown.why === 'missed', `${m.name}: blew up on ${what} (${c.lastBlown?.why})`); if (c.respawned || c.out) return most; /* it bounced off, and then missed the road or fell off the edge */ most = Math.max(most, c.hit); if (inside(c)) assert.fail(`${m.name}: went into ${what}`); } return most; };
+    for (const S of T.solids) {
+      if (S.kick || S.crush) continue; const R = S.r || Math.hypot(S.w, S.d) / 2;
+      for (const h of [0, 1.57, 3.14, 4.71]) {
+        const at = (d) => [S.x + Math.cos(h) * d, S.z + Math.sin(h) * d], [x, z] = at(R + 14), y = T.lay(x, z), i = T.wild.reduce((b, w, k) => { if (!w) return b; const d = Math.hypot(T.x[k] - x, T.z[k] - z); return d < b[1] ? [k, d] : b; }, [-1, 30])[0];
+        if (i < 0 || !(Math.abs(y - T.lay(S.x, S.z)) < 0.5) || Math.abs((x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i]) > T.limit[i] - 4 || T.solids.some((q) => q !== S && [4, 8, 14].some((d) => Math.hypot(q.x - at(R + d)[0], q.z - at(R + d)[1]) < (q.r || Math.hypot(q.w, q.d) / 2) + 5))) continue;
+        const [, c] = alone(T); place(T, c, i, 0, 0); Object.assign(c, { x, z, y, h: h + Math.PI, vx: -Math.cos(h) * 60, vz: -Math.sin(h) * 60 });
+        if (ram(c, `the ${S.kind || 'something'} at ${S.x}, ${S.z}`, (q) => press(S, q.x, q.z, 0.3)) > 28) things++;
+      }
+    }
+    for (let i = 0; i < T.n; i += 12) for (const side of [1, -1]) {
+      if (T.edge[i] !== 'wall' || T.wild[i] || T.gap[i] || (T.cut[i] | T.drop[i])) continue; const [, c] = alone(T); place(T, c, i, 0, 0); const h = Math.atan2(T.nz[i] * side, T.nx[i] * side); Object.assign(c, { h, vx: Math.cos(h) * 60, vz: Math.sin(h) * 60 });
+      if (ram(c, `the wall at ${T.u[i].toFixed(1)}`, (q) => T.edge[q.i] === 'wall' && !T.wild[q.i] && !T.gap[q.i] && !(T.cut[q.i] | T.drop[q.i]) && Math.abs(q.lat) > T.limit[q.i] + 0.5) > 36) walls++;
+    }
+  }
+  console.log(`hit flat out and still in one piece: ${things} solid things, ${walls} walls`); assert(things > 20 && walls > 100, 'too few tried');
 }
 
 // Over the barrier: flat out off a lip while steering at the edge. The same line taken slowly stays on the road

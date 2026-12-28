@@ -4,14 +4,15 @@ import { FOOT, body, faces, lean, room, sink } from './shape.js';
 import { follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
-import { HIT, apart, blown, breach, burst, rerun, shielded, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
+import { HIT, apart, blown, breach, burst, rerun, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, further, landed, takeOff } from './jump.js';
 import { hop, sweet, SMOOTH, HARD } from './bmx.js';
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
 // hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
-export const PACE = 1.3;
+// It was 1.3 until 28 December 2026, and everything is a quarter slower since. Times and ghosts set before a change are stretched to match, see restretch in progress.js
+export const PACE = 0.975;
 export const TUNE = {
   maxSpeed: 42, engine: 36, straight: 9, rival: 0.8, // rival: how much of it computer drivers get. straight: extra top speed that builds up while you are not turning
   gravity: GRAVITY, climb: 0.45, camber: 2.2, // climb: how much of it you feel on a hill. camber: and on road that leans to one side
@@ -220,7 +221,7 @@ export function step(T, c, input, dt) {
       c.vx *= 1 - 0.9 * dt; c.vz *= 1 - 0.9 * dt;
     } else {
       const push = Math.abs(c.lat) - most;
-      if (missed(T, c, i, Math.abs(c.lat) - lim) || breach(T, c, side, vn, ground)) return; if (vn > HIT.head && edge === 'wall' && !T.map.bounce && !shielded(c)) { burst(c, i, rerun(T, c), 'wall'); return; }
+      if (missed(T, c, i, Math.abs(c.lat) - lim) || breach(T, c, side, vn, ground)) return; // otherwise it only stops you, however fast you hit it
       const fix = push > 1 ? Math.max(0.6, push * 0.15) : push; // from well outside you slide back on over a few steps, not all at once
       c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (most + push - fix);
       if (vn > 0) {
@@ -247,7 +248,6 @@ export function step(T, c, input, dt) {
     if (c.y > S.y + S.h || c.y < S.y - 3) continue; const p = sink(S, c); if (!p) continue; if (S.crush && (S.flatT > 0 || c.size > 1.35)) { if (!(S.flatT > 0)) c.crushed = S; S.flatT = 9; continue; } // squashed flat, and anybody can drive over it for a while
     c.x += p[0] * p[2]; c.z += p[1] * p[2]; const vn = c.vx * p[0] + c.vz * p[1]; if (vn >= 0) continue;
     if (S.kick) { const k = Math.max(S.kick, -vn * 1.1); c.vx += p[0] * (k - vn); c.vz += p[1] * (k - vn); c.bumped = S; continue; }
-    if (-vn > HIT.solid && !S.soft && !shielded(c)) { c.hit = -vn; c.bang = S; burst(c, i, rerun(T, c), 'solid'); return; } // too fast into something solid
     const tx = -p[1], tz = p[0];
     if (S.end) { c.rub = 1; // The end of a barrier shoulders you aside more than it stops you: across the road it is as solid as the barrier, along the road a third as much, and it does not throw you back
       const mid = c.lat < 0 ? 2 : -2, e = Math.sign((T.tx[i] + T.nx[i] * mid) * tx + (T.tz[i] + T.nz[i] * mid) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; } // off it towards the middle of the road you are on

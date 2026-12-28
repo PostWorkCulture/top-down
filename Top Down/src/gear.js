@@ -1,5 +1,5 @@
 // Pickups, rockets, shields and the boost arrows painted on the road. Pure logic, no drawing.
-//   Map data:  pickups: [{ u, lat }, { route, at, lat }]   one pickup each; lat is how far right of the middle
+//   Map data:  pickups: [{ u, lat }, { route, at }]        each is a pair, one on either side of the road; lat is how far from the middle
 //              boosts:  [{ u, lat }, { route, at, lat }]   arrows on one side of the road, so you have to aim
 import { burst, rerun, shielded } from './crash.js';
 import { spot } from './things.js';
@@ -14,11 +14,19 @@ export const GEAR = {
   shield: 10, turbo: 2.6, // seconds
 };
 
+// Where the two of a pair are: one each side of the middle, with room for a car to go between them, so you have to choose. A side road is only wide enough to have them
+// just off the middle. A pickup far out on open ground is for whoever goes that way round the big thing in the middle, and there they are one each side of that way
+const APART = 5;
+function pairOf(T, i, lat = 0) {
+  if (i >= T.n) { const l = Math.min(2, T.limit[i] - 2.2); return [-l, l]; }
+  if (T.wild[i] && Math.abs(lat) > 14) return [lat - APART, lat + APART];
+  const l = Math.min(Math.max(APART, Math.abs(lat)), T.limit[i] - 1.9); return [-l, l];
+}
 export class Gear {
   constructor(play) {
     const T = play.T, at = (S) => { const i = spot(T, S), lat = S.lat || 0; return { i, lat, x: T.x[i] + T.nx[i] * lat, y: T.wild[i] ? T.lay(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : T.high(i, lat), z: T.z[i] + T.nz[i] * lat }; };
     this.play = play; this.T = T; this.rockets = []; this.shots = 0;
-    this.boxes = (T.map.pickups || []).map((S, k) => { const side = S.route !== undefined, q = typeof S === 'number' ? { u: S, lat: k % 2 ? 4 : -4 } : S; return { ...at(q), side, t: 0 }; });
+    this.boxes = (T.map.pickups || []).flatMap((S, pair) => pairOf(T, spot(T, S), S.lat).map((lat) => ({ ...at({ ...S, lat }), side: S.route !== undefined, pair, t: 0 })));
     this.pads = (T.map.boosts || []).map((S) => ({ ...at(S), hit: 0 }));
   }
   reset() { this.rockets.length = 0; for (const b of this.boxes) b.t = 0; }
@@ -88,7 +96,7 @@ export class Gear {
   // Some computer drivers leave the racing line for a pickup or the arrows. Returns where to aim, or null.
   goal(c) {
     const { T } = this, lap = Math.max(0, c.lap), keen = (S, k, n) => { const d = T.ahead(c.i, S.i); return d > 3 && d < 58 && T.path[S.i] === T.path[c.i] && (c.id * 5 + k * 4 + lap * 2) % 9 < n; };
-    if (!c.item) for (let k = 0; k < this.boxes.length; k++) { const b = this.boxes[k]; if (b.t <= 0 && keen(b, k, 4)) return b.lat; }
+    if (!c.item) { let to = null; for (const b of this.boxes) if (b.t <= 0 && (!to || (b.pair === to.pair && Math.abs(b.lat - c.lat) < Math.abs(to.lat - c.lat))) && keen(b, b.pair, 4)) to = b; if (to) return to.lat; } // whichever of the two is nearer
     for (let k = 0; k < this.pads.length; k++) if (keen(this.pads[k], k + 2, 2)) return this.pads[k].lat;
     return null;
   }

@@ -116,9 +116,9 @@ export default {
     { kind: 'igloo', x: 89, z: -415.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -390.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
     { kind: 'pine', x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
     // What stops a car where the igloo is drawn outside those two walls: the blocks round each doorway, and its sides, which bulge. And the treasure chest in the wreck.
-    // Nothing is drawn from these (see igloo and wreck in scenes/island-course.js), and they only bump: pad and soft are explained at press in wild.js
-    { kind: 'snow', x: 88.75, z: -415.5, w: 25, d: 3.6, h: 12, turn: 0.02, soft: true }, { kind: 'snow', x: 89.25, z: -390.5, w: 25, d: 3.6, h: 12, turn: 0.02, soft: true }, { kind: 'snow', x: 88.7, z: -417.9, w: 17, d: 1.2, h: 6, turn: 0.02, soft: true }, { kind: 'snow', x: 89.3, z: -388.1, w: 17, d: 1.2, h: 6, turn: 0.02, soft: true },
-    { kind: 'chest', x: 478.7, z: 60.6, w: 2.8, d: 2.4, h: 3, turn: 0.12, soft: true },
+    // Nothing is drawn from these (see igloo and wreck in scenes/island-course.js), and pad is explained at press in wild.js
+    { kind: 'snow', x: 88.75, z: -415.5, w: 25, d: 3.6, h: 12, turn: 0.02 }, { kind: 'snow', x: 89.25, z: -390.5, w: 25, d: 3.6, h: 12, turn: 0.02 }, { kind: 'snow', x: 88.7, z: -417.9, w: 17, d: 1.2, h: 6, turn: 0.02 }, { kind: 'snow', x: 89.3, z: -388.1, w: 17, d: 1.2, h: 6, turn: 0.02 },
+    { kind: 'chest', x: 478.7, z: 60.6, w: 2.8, d: 2.4, h: 3, turn: 0.12 },
     // Beach: the wreck lies across the way, broken open at both ends. pad: the boulders round the foot of each stack
     { kind: 'hull', x: 490, z: 40.4, w: 23, d: 2.6, h: 12, turn: 0.42, y: 0.45719063748451844 }, { kind: 'hull', x: 469, z: 44.6, w: 22, d: 2.6, h: 12, turn: -0.02, y: 0.3723612553410462 }, { kind: 'hull', x: 496, z: 56.4, w: 23, d: 2.6, h: 11, turn: 0.42, y: -0.13479811292449312 }, { kind: 'hull', x: 473, z: 63.4, w: 26, d: 2.6, h: 11, turn: 0.12, y: 0.6940730872770279 }, { kind: 'stack', x: 523, z: 70, r: 4.4, pad: 2.1, h: 10, y: -0.3004030610222037 },
     { kind: 'stack', x: 506, z: 8, r: 3.6, pad: 1.7, h: 9, y: 1.6362667755946672 }, { kind: 'stack', x: 412, z: 65, r: 3, pad: 1.4, h: 6, y: 1.2350825237385434 }, { kind: 'stack', x: 471, z: 19, r: 4.6, pad: 0.6, h: 12, y: 0.8123732203127145 }, { kind: 'stack', x: 441, z: 66, r: 3.6, pad: 2.8, h: 8, y: 0.9411923413170197 }, { kind: 'boat', x: 438, z: 28, w: 13, d: 5, h: 3.4, turn: 0.5, y: 1.0792215211961456 },
@@ -143,13 +143,13 @@ export default {
     { name: 'Broken pier', from: 65.5, to: 69.7, width: 4.2, surf: 'tarmac', edge: 'fence', land: 'sand', bridge: true, ai: 0.25,
       points: [[171, -39, 2], [162, -30, 2.2], [159, -17, 2.6, { jump: true, edge: 'drop' }], [157, 0, 2.3, { edge: 'fence' }], [159, 14, 2.1], [173, 30, 2]] },
   ],
-  // Single pickups: lat is how far right of the middle. Side roads hold two, side by side.
+  // Each pickup is a pair, one on either side of the road, see gear.js
   camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [72.78, 76.54, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[0.31, 0], [1.47, 10], [1.6, 10], [2.76, 0], [8.34, 0], [8.42, 0], [9.49, -7], [9.53, -7], [11, 5], [11.12, 5], [12.27, 0], [17.34, 0], [19.11, 10], [19.82, 10], [21.85, 0], [46.21, 0], [47.51, -5], [48.25, -5], [50.04, 6], [52.82, 6], [54.5, 13], [54.67, 13], [56.7, -6], [56.8, -6], [58.53, 0], [74.04, 0], [76.37, 18], [78.75, 18], [81.04, 1.5], [81.18, 1.5], [82.54, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
   bmx: [[4.96, ['double', 'table'], 1], [31.15, ['table'], 0.9], [50.26, ['table'], 1], [58.63, ['table', 'double'], 0.9], [70.42, ['double'], 0.88]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   moundLook: { c: [0x9a7248, 0x7c5834], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 10.76, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688, lat: 2.2 }, { route: 1, at: 0.74, lat: 2 }, { route: 0, at: 0.688, lat: -2.2 }, { route: 1, at: 0.74, lat: -2 }],
+  pickups: [{ u: 10.76, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.7, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.6, lat: 4 }, { route: 0, at: 0.688 }, { route: 1, at: 0.74 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
   boosts: [{ u: 21, lat: -5 }, { u: 29.92, lat: 5 }, { u: 42.82, lat: 5 }, { u: 78.75, lat: -5 }],
   // Things that break: lat is how far right of the middle

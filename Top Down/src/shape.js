@@ -39,7 +39,7 @@ export function faces(T) {
     for (const d of [-1, 1]) {
       const j = beside(i, d); if (j < 0 || at(j, s) <= f + 0.3) continue;
       // Drawn, a barrier stops somewhere in the step before its last point (measured: at that point on some, up to 1.8 short of it on others)
-      const o = (f + thick[i] / 2) * s, S = { kind: 'end', end: true, soft: true, x: T.x[i] + T.nx[i] * o - T.tx[i] * d * 0.7, z: T.z[i] + T.nz[i] * o - T.tz[i] * d * 0.7, y: T.y[i] - 0.5, h: 2.1, w: 1.4, d: thick[i], c: T.tx[i], s: -T.tz[i] }, round = Math.hypot(0.7, thick[i] / 2);
+      const o = (f + thick[i] / 2) * s, S = { kind: 'end', end: true, x: T.x[i] + T.nx[i] * o - T.tx[i] * d * 0.7, z: T.z[i] + T.nz[i] * o - T.tz[i] * d * 0.7, y: T.y[i] - 0.5, h: 2.1, w: 1.4, d: thick[i], c: T.tx[i], s: -T.tz[i] }, round = Math.hypot(0.7, thick[i] / 2);
       for (let q = 0; q < total; q++) { // on whichever road, where two meet
         const dx = S.x - T.x[q], dz = S.z - T.z[q]; if (Math.abs(dx) >= 13 || Math.abs(dz) >= 13 || Math.abs(T.y[q] - T.y[i]) >= 4) continue; (E[q] ||= []).push(S);
         // T.taper: the road narrows to the end of a barrier, half a step for every step, on the side it stands and whichever road it belongs to: where the

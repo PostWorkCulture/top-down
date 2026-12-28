@@ -6,7 +6,7 @@ import { PACE } from './sim.js';
 
 export const GOES = 2;
 const store = globalThis.localStorage, keyOf = (id) => `drift-trial-${id}`;
-const RATE = 20, LONGEST = 20 * 300; // moments kept a second, and the most for one lap
+const RATE = 20, LONGEST = 20 * 300; // moments kept a second, and the most for one lap. A ghost from when the game ran faster or slower has a rate of its own
 const SCALE = [50, 50, 50, 5000, 5000, 5000, 5000, 1000, 1, 1], W = SCALE.length; // x y z, heading pitch roll whirl, steering, how far round, flags
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -31,17 +31,17 @@ export function loadTrial(id) { try { const S = JSON.parse(store?.getItem(keyOf(
 export class Trial {
   constructor(T, id) {
     this.T = T; this.id = id; this.mark = markOf(T); this.best = null; const S = loadTrial(id);
-    if (S && S.mark === this.mark) try { this.keep(S.t, S.style, unpack(S.data, Array.isArray(S.mid) ? S.mid : [])); } catch { /* unreadable: start again */ }
+    if (S && S.mark === this.mark) try { this.keep(S.t, S.style, unpack(S.data, Array.isArray(S.mid) ? S.mid : []), S.rate > 0 ? S.rate : RATE); } catch { /* unreadable: start again */ }
     else if (S) try { store?.removeItem(keyOf(id)); } catch { /* private browsing */ }
     this.reset();
   }
   reset() { this.tape = []; this.was = null; this.clock = 0; this.done = 0; this.last = null; this.target = this.best && this.best.t; this.set = null; this.goes = []; this.over = this.won = false; } // target: the time to beat. set: the lap that set it, if that was just now
   get go() { return Math.min(GOES, this.goes.length + 1); } // which one you are on
-  keep(t, style, tape) {
+  keep(t, style, tape, rate = RATE) {
     const { n } = this.T, when = new Float32Array(n + 1).fill(NaN); let far = -1, at = 0; // when: how long the ghost took to get to each point
-    tape.forEach((p, i) => { const to = p[8], s = Math.min(t, i / RATE); if (to <= far || to - far > n / 2) return; for (let k = far + 1; k <= to; k++) when[k] = at + ((s - at) * (k - far)) / (to - far); far = to; at = s; });
+    tape.forEach((p, i) => { const to = p[8], s = Math.min(t, i / rate); if (to <= far || to - far > n / 2) return; for (let k = far + 1; k <= to; k++) when[k] = at + ((s - at) * (k - far)) / (to - far); far = to; at = s; });
     for (let k = far + 1; k <= n; k++) when[k] = at + ((t - at) * (k - far)) / (n - far);
-    this.best = { t, style, tape, when };
+    this.best = { t, style, tape, when, rate };
   }
 
   // Call after every step of the race.
@@ -75,8 +75,8 @@ export class Trial {
   // Puts a car where the ghost was at this point of its lap. False when there is nothing to show.
   pose(t, car) {
     const B = this.best; if (!B || t < 0 || t > B.t + 0.5) return false;
-    const f = Math.min(t, B.t) * RATE, i = Math.min(B.tape.length - 1, Math.floor(f)), a = B.tape[i], b = B.tape[Math.min(B.tape.length - 1, i + 1)], p = between(a, b, Math.min(1, f - i)), cut = moved(a, b);
-    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[4], roll: p[5], whirl: p[6], steer: p[7], yaw: cut ? 0 : (wrap(b[3] - a[3]) * RATE) / PACE, speed: cut ? 0 : (((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * RATE) / PACE, boost: p[9] & 1, air: !!(p[9] & 2), boom: p[9] & 4 ? 1 : 0, size: (p[9] >> 3) / 20 || 1, fade: 1 - Math.max(0, t - B.t) * 2 });
+    const f = Math.min(t, B.t) * B.rate, i = Math.min(B.tape.length - 1, Math.floor(f)), a = B.tape[i], b = B.tape[Math.min(B.tape.length - 1, i + 1)], p = between(a, b, Math.min(1, f - i)), cut = moved(a, b);
+    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[4], roll: p[5], whirl: p[6], steer: p[7], yaw: cut ? 0 : (wrap(b[3] - a[3]) * B.rate) / PACE, speed: cut ? 0 : (((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * B.rate) / PACE, boost: p[9] & 1, air: !!(p[9] & 2), boom: p[9] & 4 ? 1 : 0, size: (p[9] >> 3) / 20 || 1, fade: 1 - Math.max(0, t - B.t) * 2 });
     return true;
   }
 }

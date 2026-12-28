@@ -1,6 +1,7 @@
 // How you have done on each track: your best finish in a single race against each kind of rival
 // (see rules.js), and whether you have beaten your time in a time trial. Saved in the browser.
 import { RIVALS } from './rules.js';
+import { PACE } from './sim.js';
 
 const KEY = 'drift-places';
 const good = (p) => Number.isInteger(p) && p >= 1 && p <= 9;
@@ -34,6 +35,20 @@ export function forget(maps, store = globalThis.localStorage) {
     for (const k of mine(store)) if (k === `drift-best-${id}` || k === `drift-records-${id}` || k.startsWith(`drift-records-${id}~`) || (k === `drift-trial-${id}` && (!stays || ghostOf(store, k) !== stays))) store.removeItem(k);
   }
   if (JSON.stringify(now) !== JSON.stringify(was)) try { store.setItem(LAID, JSON.stringify(now)); } catch { /* no room */ }
+}
+
+// When the whole race is made faster or slower (PACE in sim.js), times set before are stretched to match, ghosts and all, so each is just as hard to beat as when it was set
+const PACED = 'drift-pace', FIRST = 1.3; // FIRST: how fast it ran before this was kept
+export function restretch(store = globalThis.localStorage, now = PACE) {
+  const was = Number(store.getItem(PACED)) || FIRST, k = was / now, t = (v) => (v > 0 ? v * k : v); if (store.getItem(PACED) === String(now)) return;
+  try { store.setItem(PACED, now); } catch { return; /* no room to say it is done, so it would be done again next time */ }
+  if (k !== 1) for (const key of mine(store)) try {
+    const old = store.getItem(key); let out = null;
+    if (key.startsWith('drift-best-')) out = String(t(parseFloat(old)));
+    else if (key.startsWith('drift-records-')) { const R = JSON.parse(old); for (const e of [R.lap, R.race]) if (e) e.t = t(e.t); if (R.you) { R.you.lap = t(R.you.lap); R.you.race = t(R.you.race); } out = JSON.stringify(R); }
+    else if (key.startsWith('drift-trial-')) { const S = JSON.parse(old); S.t = t(S.t); S.rate = (S.rate || 20) / k; out = JSON.stringify(S); } // rate: moments kept a second, see trial.js
+    if (out) store.setItem(key, out);
+  } catch { store.removeItem(key); } // unreadable, or no room: better no time than one nobody can beat
 }
 
 // Your best finish against these rivals or any tougher ones, or 0

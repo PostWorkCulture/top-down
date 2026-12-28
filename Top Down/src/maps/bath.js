@@ -83,7 +83,7 @@ export default {
   moundLook: { c: [0xc88496, 0x985a6e], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[7.64, 9.44, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   wide: [[29.8, 32.25, 3]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 5.47, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 33.16, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
+  pickups: [{ u: 5.47, lat: -4 }, { u: 11.4, lat: 4 }, { u: 18.9, lat: -4 }, { u: 33.7, lat: 4 }, { route: 0, at: 0.76 }, { route: 1, at: 0.74 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 1.95, lat: 5 }, { u: 33.16, lat: -5 }, { route: 0, at: 0.3, lat: -2.3 }, { route: 1, at: 0.3, lat: 2.3 }],
   smash: [
     { u: 5.3, kind: 'suds', lat: 8, n: 2, gap: 5 }, { u: 11.7, kind: 'pearls', lat: -8, n: 2, gap: 4 }, { u: 28.2, kind: 'soaps', lat: 17, n: 2, gap: 5 }, { u: 32.6, kind: 'suds', lat: 8, n: 2, gap: 5 },

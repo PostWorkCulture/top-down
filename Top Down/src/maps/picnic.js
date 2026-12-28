@@ -1,4 +1,4 @@
-﻿// Picnic blanket. x = east, z = south (towards the camera). One of the four warm-up tracks: wide, flat, two colours and nothing nasty.
+// Picnic blanket. x = east, z = south (towards the camera). One of the four warm-up tracks: wide, flat, two colours and nothing nasty.
 // Up the blanket, over the jam, round the top, a slow wiggle down past the hamper, a run across the grass and home. Same format as pool.js.
 export default {
   id: 'picnic',
@@ -46,7 +46,7 @@ export default {
   mounds: [[-139.7, 198, 0.66, 'table', 0.68], [-136.2, 115.6, 2.02, 'double', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0x5a78a0, 0x3a5478], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[5.1, 7.1, 3.3]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.4, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3 }, { route: 1, at: 0.32 }],
+  pickups: [{ u: 1.2, lat: -4 }, { u: 7.2, lat: 4 }, { u: 11.8, lat: -4 }, { u: 16.8, lat: 9 }, { route: 0, at: 0.55 }, { route: 1, at: 0.6 }, { route: 0, at: 0.3 }, { route: 1, at: 0.32 }],
   boosts: [{ u: 0.6, lat: 5 }, { u: 4.2, lat: -5 }],
   smash: [
     { u: 4.1, kind: 'crisps', lat: 8, n: 2, gap: 5 }, { u: 11.4, kind: 'crisps', lat: 8, n: 2, gap: 5 }, { u: 14.7, kind: 'daisies', lat: -17, n: 2, gap: 6 }, { u: 18.8, kind: 'cherries', lat: 8, n: 2, gap: 5 },

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { MAPS } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
-import { Race, place } from '../src/sim.js';
+import { PACE, Race, place } from '../src/sim.js';
 import { GRAVITY, airtime, plan, reach, strip } from '../src/jump.js';
 
 const deg = (a) => a * 57.296, only = process.argv.slice(2), bad = [], out = [];
@@ -28,7 +28,7 @@ for (const m of MAPS.filter((q) => q.data && (!only.length || only.includes(q.id
       if (!took) { say(`${at}: never took off ${end}`); continue; }
       if (Math.abs(took.v - was) > 1.6) say(`${at}: speed changed from ${was.toFixed(0)} to ${took.v.toFixed(0)}`); if (Math.abs(deg(took.up) - ramp) > 3) say(`${at}: leaves at ${deg(took.up).toFixed(0)} degrees, the ramp is ${ramp.toFixed(0)}`);
       if (end) { say(`${at}: ${end}`); continue; }
-      const air = t - took.t; if (took.top - took.y > 12) say(`${at}: goes ${(took.top - took.y).toFixed(0)} up`); if (air > 2.7) say(`${at}: in the air for ${air.toFixed(1)}s`); most = Math.max(most, took.top - took.y); long = Math.max(long, air);
+      const air = t - took.t; if (took.top - took.y > 12) say(`${at}: goes ${(took.top - took.y).toFixed(0)} up`); if (air * PACE > 3.5) say(`${at}: in the air for ${air.toFixed(1)}s`); most = Math.max(most, took.top - took.y); long = Math.max(long, air);
     }
   }
   // The landing strip: at the right speed, up the middle, you come down in it and it is a perfect landing. It lies on the road, clear of the next jump
