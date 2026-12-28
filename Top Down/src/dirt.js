@@ -15,6 +15,7 @@ import { runs, hillLight } from './road.js';
 import { scatter } from './nature.js';
 import { rbox } from './shapes.js';
 import { FIELD } from './sim.js';
+import { LITE } from './cars/kit.js';
 
 const V = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`, times = (c, k) => c.map((v) => v * k), near = (a, b, t) => a + (b - a) * t;
 export const REACH = 12.75; // how far out the bank goes: nobody stands and nothing grows nearer than this
@@ -29,7 +30,7 @@ const LOOK = {
 const INNER = 5; // how much nearer all of it is on a side road
 const OPEN = [[0.05, 0.02], [0.35, 0.06], [0.75, 0.1], [1.2, 0.12], [1.7, 0.12], [2.2, 0.09], [2.75, -0.02], [3.4, -0.3]]; // an open side: how far past the edge of the road, and how far above where the wheels are
 
-// The earth, in GLSL: sets col, rough and gH from p (where on the ground), al (how far from the middle), bank (0 to 1), dark (0 to 1) and hill (-1 to 1)
+// The earth, in GLSL: sets col and rough from p (where on the ground), al (how far from the middle), bank (0 to 1), dark (0 to 1) and hill (-1 to 1)
 export const earthCode = ({ c, damp = times(c[0], 0.62), pale = [near(c[1][0], 0.72, 0.3), near(c[1][1], 0.62, 0.26), near(c[1][2], 0.5, 0.22)] }) => `
   vec4 e1 = texture2D(uNoise, p * .0131), e2 = texture2D(uNoise, mat2(.809, .588, -.588, .809) * p * .031 + .37), e3 = texture2D(uNoise, p * .079), e4 = texture2D(uNoise, mat2(.601, -.799, .799, .601) * p * .21 + .71), e5 = texture2D(uNoise, p * .57);
   float big = e1.r * .55 + e2.r * .45, clod = e4.r * .6 + e4.g * .4, loose = smoothstep(5., 8.2, al + (e3.r - .5) * 4.);
@@ -39,17 +40,23 @@ export const earthCode = ({ c, damp = times(c[0], 0.62), pale = [near(c[1][0], 0
   col = mix(col, ${V(pale)} * (.7 + e5.g * .5), clamp(smoothstep(.74, .86, e5.g) * .4 + loose * .22 * (1. - bank) + bank * .06, 0., 1.));
   col *= mix(1., .8 + clod * .3, bank) * mix(1., .5, dark);
   col = col * exp(hill * 1.15) + ${V(times(c[1], 0.55))} * max(hill, 0.) * (.7 + e5.g * .5);
-  rough = .95 - .2 * smoothstep(.56, .68, e2.r * .6 + e1.g * .4) * (1. - bank); gH = (clod * .34 + e5.r * .1 + e3.r * .5) * (1. + bank * 1.2);`;
+  rough = .95 - .2 * smoothstep(.56, .68, e2.r * .6 + e1.g * .4) * (1. - bank);`;
+// How high the earth stands at p: lumps, clods, and a little grit. The light on it is worked out for every dot of the picture by looking at the dot
+// to the right and the one below (EARTH_BUMP). The quick way, asking the graphics card how gH changes, gives one answer for every four dots, and
+// earth this fine then looked like a picture made of small squares. A phone's dots are too small to see that, so it keeps the quick way.
+const EARTH_HIGH = 'float earthHigh(vec2 p) { vec4 a = texture2D(uNoise, p * .079), b = texture2D(uNoise, mat2(.601, -.799, .799, .601) * p * .21 + .71); return a.r * .52 + b.r * .24 + b.b * .1 + b.g * .035 + texture2D(uNoise, p * .57).r * .06; }';
+const EARTH_BUMP = `{ vec2 px = dFdx(p), py = dFdy(p); float rise = 1. + bank * 1.2; ${LITE ? 'float h0 = earthHigh(p) * rise; vec2 dh = vec2(dFdx(h0), dFdy(h0));' : 'float h0 = earthHigh(p); vec2 dh = vec2(earthHigh(p + px) - h0, earthHigh(p + py) - h0) * rise;'}
+  vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a2 = cross(dy, normal), b2 = cross(normal, dx); float det = dot(dx, a2); normal = normalize(abs(det) * normal - sign(det) * (dh.x * a2 + dh.y * b2)); }`;
 
 export function earthMaterial(noise, look) {
   const code = earthCode(look), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noise };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = uv; vWp = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying vec2 vR; varying vec3 vWp; float gH, rough;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying vec2 vR; varying vec3 vWp; float rough; ' + EARTH_HIGH)
       .replace('#include <color_fragment>', `vec3 col; vec2 p = vWp.xz + vWp.y * .37; float al = abs(vR.y), bank = vColor.g, dark = vColor.b, hill = (vColor.r - .5) * 2.; ${code} diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
-      .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a2 = cross(dy, normal), b2 = cross(normal, dx); float det = dot(dx, a2); normal = normalize(abs(det) * normal - sign(det) * (dFdx(gH) * a2 + dFdy(gH) * b2)); }');
+      .replace('#include <normal_fragment_maps>', EARTH_BUMP);
   };
   m.customProgramCacheKey = () => `earth${code}`; return m;
 }

@@ -5,13 +5,14 @@ import { runs } from './road.js';
 import { sampleOf } from './track.js';
 import { tuftGeometry, grassMaterial, flowerGeometry, flowerMaterial, treeKinds } from './foliage.js';
 import { OWN } from './side-looks.js';
+import { TILES } from './split.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const col = (h) => new THREE.Color(h);
 
 // Splits instances into map tiles so off-screen tiles are skipped.
 export function scatter(parent, geo, mat, items, { cell = 70, cast = false, receive = true, grass = false } = {}) {
-  const tiles = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
+  if (!grass) cell *= TILES.by; const tiles = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
   for (const it of items) {
     const k = `${Math.floor(it.x / cell)},${Math.floor(it.z / cell)}`;
     if (!tiles.has(k)) tiles.set(k, []);

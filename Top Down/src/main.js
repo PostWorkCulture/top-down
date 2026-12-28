@@ -32,7 +32,7 @@ import { ownLight, halo } from './light.js';
 import { Soft, RANGE } from './soft.js';
 import { flakes } from './flake.js';
 import { Dust } from './dust.js';
-import { Split, orderly } from './split.js';
+import { Split, coarse, orderly } from './split.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
@@ -64,7 +64,7 @@ const QUALITY = {
   high: { grassStep: 0.92, grassScale: 1.0, blades: 7, trees: 11000, shadow: 2048, particles: 1900, cell: 1.8, noise: 512, crowd: 1 },
   low: { grassStep: 1.7, grassScale: 1.25, blades: 6, trees: 6000, shadow: 1024, particles: 800, cell: 2.8, noise: 256, crowd: 0.6 },
 }[tier];
-
+if (!touch) coarse(); // before anything is built: scenery in fewer, bigger pieces (split.js)
 
 // A race against a friend: from an invite in the address bar, or the one this tab was already in. They start looking for each other while the track loads.
 const friend = new Friend({ maps: MAPS.filter((m) => m.data).map((m) => m.id), cars: STYLES.length });

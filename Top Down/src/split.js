@@ -10,6 +10,10 @@
 import * as THREE from 'three';
 
 export const SPLIT = { least: 2400, wide: 46, worth: 80 }; // no piece is made of fewer triangles than half of `least`, or cut further once it is `wide` units across; a thing narrower than `worth` is left whole
+// A phone's graphics card minds how many triangles it gets; a computer's hardly does, but there every piece costs the processor, which has to hand them
+// over one by one, twice (once for the shadows). So on a computer the pieces are bigger, and so are the tiles that scatter() in nature.js makes (tiles: how many times as wide).
+export const TILES = { by: 1 };
+export const coarse = () => { Object.assign(SPLIT, { least: 24000, wide: 120 }); TILES.by = 1.8; };
 const HIDDEN = 31; // a layer no camera looks at: the whole goes there while its pieces stand in for it
 
 // Sorts `ids` (triangles or copies) into neighbourhoods by where each one is, halving the longer side each time.

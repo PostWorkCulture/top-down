@@ -1,4 +1,4 @@
-// Keeps the eye on the road. Away from it, patterns fade into one another and colours get softer and darker, so the road, the
+// Keeps the eye on the road. Away from it colours get softer and darker, and patterns fade a little into one another (not much: you can ride there, and it must look sharp), so the road, the
 // cars and the way across open ground stand out on even the most colourful map. In a map file, calm: 0 to 1 sets how much (0.5 if left out).
 // The distance to the road is worked out once, as a small picture seen from above, and read in world-pass.js.
 import * as THREE from 'three';
@@ -24,4 +24,4 @@ export function calm(T) {
   return { uCalm: { value: tex }, uCalmBox: { value: new THREE.Vector4(...box) }, uCalmBy: { value: 0.5 + 0.5 * (T.map.calm ?? 0.5) } };
 }
 export const CALM_HEAD = 'uniform sampler2D uCalm; uniform vec4 uCalmBox; uniform float uCalmBy;';
-export const CALM = `{ float off = texture2D(uCalm, (w.xz - uCalmBox.xy) / uCalmBox.zw).r * uCalmBy; vec3 area = textureLod(tColor, vUv, log2(uRes.y / 14.)).rgb; if (!(area.r + area.g + area.b < 1e6)) area = c; /* one dot that is not a number spoils a whole square of the small copies: such a place is left as it is */ c = mix(c, area * .94, off * .8); /* towards the colour of the whole area: a check or a stripe nearly disappears */ float grey = dot(c, vec3(.2126,.7152,.0722)); c = mix(c, mix(vec3(grey), vec3(.2), .22), off * .45) * (1. - off * .26); }`;
+export const CALM = `{ float off = texture2D(uCalm, (w.xz - uCalmBox.xy) / uCalmBox.zw).r * uCalmBy; vec3 area = textureLod(tColor, vUv, log2(uRes.y / 14.)).rgb; if (!(area.r + area.g + area.b < 1e6)) area = c; /* one dot that is not a number spoils a whole square of the small copies: such a place is left as it is */ c = mix(c, area * .94, off * .22); /* towards the colour of the whole area: a check or a stripe gets fainter. More than this and the ground beside the road is a blur */ float grey = dot(c, vec3(.2126,.7152,.0722)); c = mix(c, mix(vec3(grey), vec3(.2), .22), off * .45) * (1. - off * .26); }`;

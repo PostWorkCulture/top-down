@@ -2,17 +2,17 @@
 // gets all of its own pixels, Ultra draws as much bigger as still arrives on time and no smaller than the screen, and
 // everything settles.
 import assert from 'node:assert/strict';
-import { Detail, TIERS, PHONE, DOTS, FIXED, MOST, bigger } from '../src/detail.js';
+import { Detail, TIERS, PHONE, DOTS, FIXED, MOST, ROOM, bigger } from '../src/detail.js';
 
 const HD = 1920 * 1080, K4 = 3840 * 2160, EFFECT = [1, 0.95, 0.8, 0.7, 0.6], FILL = [1, 1, 0.7, 0.55, 0.45];
 // A machine: `base` milliseconds a frame however small, `mp` more for each million pixels, on a screen of `hz`.
 const cost = (m, d) => m.base * EFFECT[d.tier] + m.mp * FILL[d.tier] * d.pixels / 1e6;
 // Runs it for `secs`. Frames wait for the screen's next beat, and each takes a little more or less than the last.
-// load(t): how much harder the machine is working at that second. hitch: a second at which one frame takes 120 ms.
-function run(d, m, secs, { load = () => 1, hitch = -1 } = {}) {
+// load(t): how much harder the machine is working at that second. busy(t): milliseconds the processor loses to something else. hitch: a second at which one frame takes 120 ms.
+function run(d, m, secs, { load = () => 1, busy = () => 0, hitch = -1 } = {}) {
   const beat = 1000 / m.hz, out = { changes: [], fps: [], pixels: [], tiers: new Set() };
   for (let k = 0, i = 0; k < secs * 2; k++) {
-    const ms = cost(m, d) * load(k / 2), gaps = [];
+    const ms = cost(m, d) * load(k / 2) + busy(k / 2), gaps = [];
     for (let sum = 0; sum < 500; i++) { const g = Math.max(1, Math.ceil(ms * (1 + 0.05 * Math.sin(i * 1.7)) / beat - 1e-6)) * beat; gaps.push(g); sum += g; }
     if (k === hitch * 2) gaps[3] = 120;
     if (d.judge(gaps)) out.changes.push(k / 2);
@@ -25,9 +25,19 @@ function run(d, m, secs, { load = () => 1, hitch = -1 } = {}) {
 const make = (m, o = {}) => { const d = new Detail({ touch: !!m.touch, ...o }); d.known = m.known ?? m.hz; return d.screen(m.own); };
 const start = (m) => { const d = make(m); d.bench(() => cost(m, d), m.touch ? 20 : 7.8); return d; };
 
-// Auto, on computers that manage the best with a little or a lot to spare: the screen's own size, and it never moves.
-for (const m of [{ own: HD, hz: 131, base: 3, mp: 1.9 }, { own: HD, hz: 144, base: 1.2, mp: 0.6 }, { own: HD, hz: 144, base: 1.2, mp: 0.6, known: 0 }]) { const d = start(m), r = run(d, m, 90);
-  assert.equal(d.tier, 0); assert.equal(d.pixels, HD); assert.equal(r.changes.length, 0, 'it moved'); assert.ok(r.end > m.hz * 0.95, `${r.end} fps`); assert.equal(d.effects.samples, 4); assert.ok(!d.effects.fine); }
+// Auto, on computers that manage the best with a little to spare: the screen's own size. With a lot to spare: bigger, and shrunk to fit. It never moves.
+for (const [m, by] of [[{ own: HD, hz: 131, base: 3, mp: 1.9 }, 1], [{ own: HD, hz: 131, base: 2.6, mp: 1.3 }, 1.5], [{ own: HD, hz: 144, base: 1.2, mp: 0.6 }, ROOM], [{ own: HD, hz: 144, base: 1.2, mp: 0.6, known: 0 }, ROOM]]) { const d = start(m), r = run(d, m, 90);
+  assert.equal(d.tier, 0); assert.equal(d.pixels, by * HD); assert.equal(r.changes.length, 0, 'it moved'); assert.ok(r.end > m.hz * 0.95, `${r.end} fps`); assert.equal(d.effects.samples, 4); assert.ok(!d.effects.fine); }
+
+// Bigger than the screen, and then something else wants the machine: it comes down to the screen's size with every effect, and does not go up again in that race.
+{ const m = { own: HD, hz: 144, base: 1.2, mp: 0.6 }, d = start(m), r = run(d, m, 90, { load: (t) => (t >= 20 && t < 30 ? 2.2 : 1) }); assert.equal(d.tier, 0); assert.ok(d.pixels >= HD && d.pixels < ROOM * HD); assert.ok(Math.min(...r.pixels) >= HD); assert.equal(r.after(40), 0); assert.ok(r.end > 144 * 0.95); }
+// The processor is what is busy, so drawing less gains nothing: the picture stays whole. From the start...
+{ const m = { own: HD, hz: 130, base: 16, mp: 0.05 }, d = make(m); d.bench(() => cost(m, d), 9.5); assert.equal(d.tier, 0); assert.equal(d.pixels, HD, 'blurry for nothing'); const r = run(d, m, 300); assert.equal(d.tier, 0); assert.ok(r.pixels.filter((p) => p === HD).length > r.pixels.length * 0.9, 'blurry too often'); }
+// ...and in the middle of a race: it tries for a few seconds, sees that it does not help, puts it back, and is not at it again for a while.
+{ const m = { own: HD, hz: 130, base: 3, mp: 1.4 }, d = make(m), r = run(d, m, 90, { busy: (t) => (t >= 20 && t < 60 ? 12 : 0) }); assert.ok(Math.min(...r.pixels) < HD, 'it did not try'); assert.ok(r.pixels[2 * 30] === HD, 'not back after ten seconds'); assert.equal(d.tier, 0, 'an effect was given up'); assert.equal(d.pixels, HD); assert.ok(r.pixels.filter((p) => p < HD).length < 24, 'blurry for too long'); assert.ok(r.end > 124, `${r.end} fps`); }
+
+// A low start in the menu, quick enough but off the beat, does not last: this is what made the game blurry on a busy laptop.
+{ const m = { own: HD, hz: 130, base: 16, mp: 0.05 }, d = make(m); d.tier = 4; d.pixels = d.low(4); d.doubt = true; const r = run(d, m, 60); assert.equal(d.tier, 0); assert.equal(d.pixels, HD); assert.ok(r.pixels.slice(30).filter((p) => p < HD).length < 12); }
 
 // Ultra on a strong computer: four times the screen's pixels, on the screen's beat, and it never moves.
 { const m = { own: HD, hz: 144, base: 1.2, mp: 0.6 }, d = make(m, { mode: 'ultra' }), r = run(d, m, 60);

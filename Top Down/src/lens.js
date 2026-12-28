@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // so a wall or a tree standing in the sharp part stays sharp all the way up. Your own car is always inside the sharp
 // part: when the camera looks far ahead of it, the sharp part widens to take it in, and with it the road between the
 // car and where it is heading. `by` (0 to 1) is the Lens blur setting. `car`: anything with x, y and z to keep sharp.
-export const LENS = { sharp: 0.23, full: 0.52, most: 0.0058 }; // out of focus by this much (a share of the distance) and still sharp, fully soft, and the widest blur as a share of the picture's height
+export const LENS = { sharp: 0.34, full: 0.9, most: 0.0036 }; // out of focus by this much (a share of the distance) and still sharp, fully soft, and the widest blur as a share of the picture's height
 // For the last step (final.js), which has the picture as tDiffuse. lens(u): the colour of a place, soft or sharp.
 export const LENS_HEAD = `uniform sampler2D tDepth; uniform mat4 uInv; uniform float uFocus, uWide, uMost; uniform vec2 uRes;
   // How soft a place is, 0 to 1, from how far it is from the camera compared with the cars.

@@ -44,7 +44,7 @@ export class FinalPass extends Pass {
           return film(c);
         }
         void main() {
-          vec3 c; vec2 d = vUv - .5; float r = dot(d, d) * uBoost * .014;
+          vec3 c; vec2 d = vUv - .5; float r = dot(d, d) * uBoost * .006;
           if (uBoost > .002) c = vec3(pic(vUv - d * r).r, pic(vUv).g, pic(vUv + d * r).b); else c = pic(vUv); // a boost pulls the colours apart at the edges
           gl_FragColor = vec4(grade(c, vUv), 1.);
         }` }));

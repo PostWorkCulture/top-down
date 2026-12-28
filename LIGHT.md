@@ -83,7 +83,8 @@ The soft halo round bright things is set once, in `HALO` in `light.js`, for ever
 
 The rules for how much is drawn are in `Top Down/src/detail.js`, and its test is `Top Down/test/detail.mjs`.
 
-- **Auto** draws at the screen's own size with every effect, and never bigger. If frames start to arrive late it gives up a little sharpness first, a few percent at a time, and takes it back as soon as there is room. Effects are only given up after that. "Late" is judged against the screen's own rate, measured when the game loads.
+- **Auto** draws at the screen's own size with every effect. With room to spare it draws up to 2.25 times the screen's dots and shrinks the result; that is settled while the track loads, and in a race it only steps down. If frames start to arrive late it gives up a little sharpness first, a few percent at a time, and takes it back as soon as there is room. Effects are only given up after that. "Late" is judged against the screen's own rate, measured when the game loads.
+- **Auto never goes blurry for nothing.** On a computer the slow part is often the processor, above all when other programs are busy, and then a smaller picture comes no sooner. So Auto checks: if drawing a good deal less gains next to nothing it puts the full picture back and leaves it alone for two minutes. On the RTX 5060 laptop this was measured on, twice the dots cost about half a millisecond, and the number of separate pieces drawn is what counts.
 - **Ultra** draws up to four times the screen's dots and shrinks the result, which cleans up edges and fine lines. It steps down until frames arrive on time, never below the screen's own size, and remembers the size it settled on for each track. At the biggest sizes shadows are drawn twice as fine.
 - **High, Medium and Low** are fixed.
 
@@ -98,14 +99,18 @@ The rules for how much is drawn are in `Top Down/src/detail.js`, and its test is
 
 The lens, the halo, the film look and the colour are all done in one go in `Top Down/src/final.js`, straight to the screen. Every separate full-screen step costs a phone about a millisecond, so add to that one rather than adding another. With no lens and no halo `world-pass.js` finishes the picture itself.
 
-The lens blur is in `Top Down/src/lens.js`. The race stays sharp, with the player's car always in focus, and things much nearer or farther soften like a photo of a model. It is on at the two best levels of detail, and Settings has a slider for it, down to off.
+The lens blur is in `Top Down/src/lens.js`. The race stays sharp, with the player's car always in focus, and things much nearer or farther soften like a photo of a model. Level ground is sharp to every edge of the screen: only what is far below or well above the road softens. It is on at the two best levels of detail, and Settings has a slider for it, down to off.
+
+The ground beside the road is calmer in colour (`calm.js`) but keeps its detail, because you can ride there. Do not blend it further towards the blurred copy: 0.22 is the most before it reads as out of focus.
+
+Bumps made from a fine pattern need their light worked out for every dot, as `EARTH_BUMP` in `dirt.js` does, by reading the pattern again one dot to the right and one below. Asking the graphics card how a height changes (`dFdx`) gives one answer for each block of four dots, and a fine pattern then looks like a picture made of small squares. For broad, soft bumps the quick way is fine.
 
 Show frame rate in Settings also shows the level of detail and the size being drawn.
 
 ## Loading, and drawing only what shows
 
 - `ready.js` has every shader built side by side while the bar under the loading words moves. A new full-screen step should be added to the `steps` of its pass, or it is built late and the picture stops for a moment. `?check` in the address turns on three.js's own check of each shader, which is off online because it makes the page wait.
-- `split.js` cuts big still scenery into neighbourhoods, so only those in view are drawn. Track code need not know about it. A thing that is rewritten every frame, is see-through, or has `userData.grass` or `frustumCulled = false` is left whole.
+- `split.js` cuts big still scenery into neighbourhoods, so only those in view are drawn. On a computer the neighbourhoods are bigger than on a phone (`coarse()`), as there each piece costs more than its triangles do. Track code need not know about it. A thing that is rewritten every frame, is see-through, or has `userData.grass` or `frustumCulled = false` is left whole.
 - `near.js` does the same for crowds, breakable things and herds, which move.
 - `kept.js` keeps what takes long to work out (the ground, the cars' pictures for the menus) in the browser until the next version. `public/sw.js` keeps the game's files, so a second visit is quick and tracks already played work with no signal.
 
