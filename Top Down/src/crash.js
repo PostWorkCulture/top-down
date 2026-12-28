@@ -39,11 +39,12 @@ function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped 
 
 export { blocked as shielded };
 
+export const firmFor = (c) => (BIKES.has(c.style) ? 5 : 7); // how long after a fall before it can fall again
 export function rollOver(c, dir, power, by = -1) {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
-  if (BIKES.has(c.style)) { c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = HIT.down; c.firm = c.flipL + 5; c.boost = 0; c.spin = c.whirl = 0; drop(c); c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, rider and all, then is picked up
+  if (BIKES.has(c.style)) { c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = HIT.down; c.firm = c.flipL + firmFor(c); c.boost = 0; c.spin = c.whirl = 0; drop(c); c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, rider and all, then is picked up
   c.vy = Math.max(c.vy, 0) + clamp(4.6 + power * 0.22, 5, 9.5); c.air = true; c.flipDir = dir; c.flipN = power > 19 ? 2 : 1;
-  c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + 7; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
+  c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + firmFor(c); c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
 }
 
 // Two cars that touch are moved apart. Returns where they touch and what they weigh, or null: they do not touch, one is off the course or well above

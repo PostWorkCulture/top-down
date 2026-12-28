@@ -6,7 +6,7 @@
 import { PACE, SURF, DOTS } from './sim.js';
 import { locate } from './track.js';
 import { ORDER, GEAR } from './gear.js';
-import { rolled } from './crash.js';
+import { rolled, firmFor } from './crash.js';
 import { TRICKS } from './tricks.js';
 
 const EVERY = 0.04, LOOSE = 0.4; // seconds between reports of the cars, and of the balls and marbles
@@ -44,7 +44,7 @@ export class Duel {
     us[0] = this.race.pick; cars.forEach((c, k) => { c.style = k < 2 ? us[k] : free[k - 2]; c.color = DOTS[c.style]; }); if (us[0] === us[1]) cars[1].color = 0xefb23a; // the same car: gold on the map
     Object.assign(cars[1], { name: 'Your friend', called: 'your friend' });
   }
-  reset() { this.last = false; this.told = {}; this.at = {}; this.lastHit = {}; this.t = this.looseT = -1; this.clock = 0; this.race.play.ids = this.host ? 0 : 1; for (const c of this.race.cars) c.far = !this.mine(c.id); }
+  reset() { this.last = false; this.told = {}; this.at = {}; this.lastHit = {}; this.rolls = {}; this.t = this.looseT = -1; this.clock = 0; this.race.play.ids = this.host ? 0 : 1; for (const c of this.race.cars) c.far = !this.mine(c.id); }
   // The friend has gone for good: the computer takes over their car, and any it was driving for you
   left() { this.alone = true; for (const c of this.race.cars) if (c.far) this.take(c); }
   take(c) { c.far = false; c.route = null; c.fire = null; c.stuck = c.held = c.out = 0; }
@@ -57,6 +57,8 @@ export class Duel {
   drive(c, dt) {
     const { race } = this, { T } = race, p = this.told[c.id]; c.zoomT = Math.max(0, (c.zoomT || 0) - dt); for (const k of ['firm', 'knock', 'spare', 'spared']) c[k] = Math.max(0, (c[k] || 0) - dt); // from hits on this screen: nothing else counts them down
     if (!p) { if (race.time > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); return; } let q = this.at[c.id]; // not a word yet: still on the grid, and you can drive through it
+    // Whether it has just rolled is for its owner to say. A hit seen only here must not make its next landing look like the end of a roll
+    if (p.flipT > race.time - p.t) { this.rolls[c.id] = race.time; c.firm = Math.max(c.firm, p.flipT - (race.time - p.t) + firmFor(c)); } else if (c.firm > 6.2 && !(race.time - this.rolls[c.id] < 0.8)) c.firm = 6.2;
     const late = race.time - p.t, age = clamp(late, 0, AHEAD) * PACE, lost = late > AHEAD * 2, w = clamp(p.yaw + p.twist, -4, 4), out = p.out > 0;
     const turn = p.air || lost ? 0 : w * age, cs = Math.cos(turn / 2), sn = Math.sin(turn / 2), belt = c.riding || 0, bx = T.tx[c.i] * belt, bz = T.tz[c.i] * belt, x = p.x + (p.vx * cs - p.vz * sn + bx) * age, z = p.z + (p.vz * cs + p.vx * sn + bz) * age, y = p.y + p.vy * age - (p.air || out ? 12 * age * age : 0), h = p.h + w * age, vx = lost ? 0 : p.vx * Math.cos(turn) - p.vz * Math.sin(turn), vz = lost ? 0 : p.vz * Math.cos(turn) + p.vx * Math.sin(turn);
     if (!q || Math.hypot(x - q.x, z - q.z) > JUMP || Math.abs(y - q.y) > JUMP) { q = this.at[c.id] = { x, y, z, h, i: p.i }; for (const k of EASE) q[k] = p[k]; }
