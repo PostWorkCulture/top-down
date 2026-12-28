@@ -28,7 +28,7 @@ export function lay(T, from, kinds, size = 1) {
   kinds.forEach((kind, q) => {
     const M = mound(kind, size); if (q) at += REST * size;
     const a = Math.round(at / step), len = Math.ceil(M.len / step), lip = Math.floor(M.up / step);
-    for (let k = 0; k <= len; k++) { const i = (from + a + k) % n; T.y[i] += M.y(k * step); T.fill[i] = 1; T.lump[i] = 1; }
+    for (let k = 0; k <= len; k++) { const i = (from + a + k) % n; T.y[i] += M.y(k * step); T.hump[i] += M.y(k * step); T.fill[i] = 1; T.lump[i] = 1; }
     for (let k = 1; k <= 24; k++) T.lump[(from + a + len + k) % n] = 1;
     T.hops[(from + a + lip) % n] = T.hops[(from + a + lip + 1) % n] = { pace: row.pace - 1.5, to: M.top + 5 * size, down: M.down - 9.5 * size }; // the steep part of the ramp, clear of its crest
     row.jumps.push({ kind, start: (from + a) % n, lip: (from + a + lip) % n, down: (from + a + Math.round((M.up + M.top) / step)) % n, end: (from + a + len) % n });

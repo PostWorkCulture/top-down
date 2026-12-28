@@ -3,7 +3,7 @@
 export default {
   id: 'canyon',
   name: 'Red canyon',
-  laps: 3, fall: -16,
+  laps: 3, fall: -16, rough: 'dirt', // beside the road: dust, not grass (see verge.js)
   points: [
     [60, 170, 5, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
     [60, 112, 5],

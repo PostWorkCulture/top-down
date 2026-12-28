@@ -69,7 +69,7 @@ export class Hud {
 
   // Your friend's car wears a name tag, so you never lose it among the others
   tag(c, camera) {
-    const { v } = this, up = !(c.boom > 0) && v.set(c.x, c.y + 3.4 * c.size, c.z).project(camera).z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; $('tag').style.opacity = up ? 1 : 0;
+    const { v } = this, up = v.set(c.x, c.y + 3.4 * c.size, c.z).project(camera).z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; $('tag').style.opacity = up ? 1 : 0;
     if (up) $('tag').style.transform = `translate(${((v.x + 1) / 2 * this.w).toFixed(1)}px, ${((1 - v.y) / 2 * this.h).toFixed(1)}px) translate(-50%, -100%)`;
   }
 

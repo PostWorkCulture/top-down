@@ -83,7 +83,7 @@ export class Hints {
 
   // Shown while you are racing on the main course with open ground close ahead.
   update(c, racing, dt) {
-    if (c.lap < 0) this.until = 0; if (c.boom > 0 && c.i < this.T.n && lost(this.T, c.i)) this.until = Math.max(this.until, c.lap + 1);
+    if (c.lap < 0) this.until = 0; if (c.invuln > 1.3 && c.i < this.T.n && lost(this.T, c.i)) this.until = Math.max(this.until, c.lap + 1);
     const { T } = this, near = racing && c.lap <= this.until && !c.finished && c.i < T.n && T.ways.some((Y) => { const d = (Y.from - c.i + T.n) % T.n; return d * T.step < FAR || (c.i - Y.from + T.n) % T.n < Y.len; });
     this.on += ((near ? 1 : 0) - this.on) * Math.min(1, dt * 5); this.u.uOn.value = this.on; if (c.i < T.n) this.u.uMe.value = c.i; this.u.uSea.value = T.sea.y; this.mesh.visible = this.on > 0.02;
   }

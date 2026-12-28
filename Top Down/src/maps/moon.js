@@ -7,7 +7,7 @@ const pits = Array.from({ length: 90 }, (_, k) => { const a = ((k + 7) * 0.75487
 export default {
   id: 'moon',
   name: 'Moon base',
-  laps: 3, fall: -16,
+  laps: 3, fall: -16, rough: 'dirt', // beside the road: dust, not grass (see verge.js)
   points: [
     [650, 130, 5, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
     [652, 70, 5],

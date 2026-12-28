@@ -33,7 +33,7 @@ export function play(map, { bots = 0, lag = 0.05, jitter = 0.03, loss = 0.05, la
   for (const t = 1 / 240; net.t < longest; net.t += t) {
     if (net.t > cut && net.up) net.up = false; if (gone && net.t > cut + 8 && !left[0].duel.alone) left[0].duel.left(); // it takes a while to be sure
     [H, F].forEach((S, k) => { if (net.t + 1e-9 < next[k] || (net.t > cut && !left.includes(S))) return; frame(S, 1 / S.fps, net); next[k] += 1 / S.fps; });
-    if (net.up && net.t % 0.1 < t) for (const [A, B] of [[H, F], [F, H]]) for (const c of A.race.cars) { const o = B.race.cars[twin(c.id)], dt = A.race.time - B.race.time; if (!c.far && o.far && !(c.boom > 0 || o.boom > 0)) errs[A === H ? 'F' : 'H'].push(Math.hypot(c.x - c.vx * dt * PACE - o.x, c.z - c.vz * dt * PACE - o.z)); }
+    if (net.up && net.t % 0.1 < t) for (const [A, B] of [[H, F], [F, H]]) for (const c of A.race.cars) { const o = B.race.cars[twin(c.id)], dt = A.race.time - B.race.time; if (!c.far && o.far) errs[A === H ? 'F' : 'H'].push(Math.hypot(c.x - c.vx * dt * PACE - o.x, c.z - c.vz * dt * PACE - o.z)); }
     for (const S of [H, F]) for (const c of S.race.cars) if (c.far) { if (c.flipT > 0 || c.out > 0 || !(c.firm > 6.2)) firm.delete(c); else if (!firm.has(c)) firm.set(c, net.t); else if (net.t - firm.get(c) > 2) wrong++; }
     if (net.up && net.t % 1 < t) {
       const ca = H.race.play.things.balls?.list[0], cb = F.race.play.things.balls?.list[0]; if (ca?.state === 'alley' && cb?.state === 'alley') alley.push(Math.hypot(ca.x - cb.x, ca.z - cb.z) - Math.abs(H.race.time - F.race.time) * 60);
@@ -55,7 +55,7 @@ for (const m of maps) for (const bots of [0, 4]) {
   check(R.times[0].every((t, k) => Math.abs(t - R.times[1][k]) < 0.01), `${name}: the same times`); check(R.mid < 1 && R.most < 4.5, `${name}: cars are shown where they are (${R.mid.toFixed(2)}, ${R.most.toFixed(2)})`); check(!R.wrong, `${name}: no landing counts as one from a roll that never was (${R.wrong})`); check(R.alley < 1, `${name}: the cue ball is in the same place in its alley (${R.alley.toFixed(2)})`); check(R.moving < 1.5, `${name}: hazards are in the same place (${R.moving.toFixed(2)})`);
 }
 // What is told apart from the reports: everybody's pickups, rockets and spins turn up on both screens
-const NEWS = ['pickup', 'zoom', 'rocket', 'oil', 'shock', 'shield', 'pop-shield', 'spin', 'flip', 'breach', 'boom'];
+const NEWS = ['pickup', 'zoom', 'rocket', 'oil', 'shock', 'shield', 'pop-shield', 'spin', 'flip', 'breach'];
 if (!only || only === 'picnic') {
   const map = MAPS.find((m) => m.id === 'picnic'), R = play(map, { bots: 4, loss: 0.15, lag: 0.12, jitter: 0.06 }), near = (k) => [...Array(6).keys()].reduce((n, id) => n + (R.H.seen[k + id] || 0), 0), far = (k) => [...Array(6).keys()].reduce((n, id) => n + (R.F.seen[k + id] || 0), 0);
   if (TALK) console.log('poor line:', `out by ${R.mid.toFixed(2)}, 95% under ${R.most.toFixed(2)}`, NEWS.map((k) => `${k} ${near(k)}/${far(k)}`).join(', '));
@@ -66,13 +66,13 @@ if (!only || only === 'picnic') {
   }
   { // rubbish must not get in
     const R = play(map, { longest: 3 }), { duel, race } = R.H, was = JSON.stringify(duel.told[1]), S = duel.stamp, good = [...duel.report()], W = good.length - 4; good[4] = 1; for (const v of [[], [1], [1, NaN, 1, S], [1, 5, 1, S, 1], [9, 9, 9, S], [1, race.time, 1, S, 1, ...Array(W - 1).fill(NaN)], [1, race.time, 1, S, 1, ...Array(W - 1).fill(1e30)], [1, race.time, 1, S, 77, ...Array(W - 1).fill(0)], [1, race.time, 1, S, 0, ...Array(W - 1).fill(0)], [2, 1, 50, S], good.map((q, k) => (k === 3 ? S + 1 : q))]) duel.data(new Float32Array(v).buffer);
-    duel.data(new ArrayBuffer(7)); for (const m of [{}, { e: 'boom' }, { e: 'boom', c: 0 }, { e: 'emit', c: 1 }, { e: 'pickup', c: 1, n: -4, kind: 'x' }, { e: 'oil', c: 1, x: 'a' }, { e: 'spin', c: 1, n: {} }, { e: 'rocket', c: 1, to: 99 }, { e: 'flip', c: 1, i: 1e9, side: 'x' }]) duel.message({ ...m, r: S });
-    check(JSON.stringify(duel.told[1]) === was && race.cars[0].boom === 0, 'rubbish is ignored'); race.update(0.02, { steer: 0, throttle: 1, brake: false, use: false }); check(race.cars.every((c) => Number.isFinite(c.x + c.z + c.h)), 'and nothing breaks');
+    duel.data(new ArrayBuffer(7)); for (const m of [{}, { e: 'flip' }, { e: 'flip', c: 0 }, { e: 'emit', c: 1 }, { e: 'pickup', c: 1, n: -4, kind: 'x' }, { e: 'oil', c: 1, x: 'a' }, { e: 'spin', c: 1, n: {} }, { e: 'rocket', c: 1, to: 99 }, { e: 'flip', c: 1, i: 1e9, side: 'x' }]) duel.message({ ...m, r: S });
+    check(JSON.stringify(duel.told[1]) === was && !(race.cars[0].flipT > 0), 'rubbish is ignored'); race.update(0.02, { steer: 0, throttle: 1, brake: false, use: false }); check(race.cars.every((c) => Number.isFinite(c.x + c.z + c.h)), 'and nothing breaks');
     duel.data(new Float32Array(good).buffer); check(duel.told[1].t === good[1], 'a proper report gets in'); }
   { // "Race again": the last race's news is still on its way when the next one starts, stamped later than anything from the new one
-    const R = play(map, { longest: 6 }), { H, F } = R, late = F.duel.report(), boom = { e: 'boom', c: 1, r: F.duel.stamp, i: 5 }, G = { ...H.duel.G, seed: 777 };
+    const R = play(map, { longest: 6 }), { H, F } = R, late = F.duel.report(), news = { e: 'flip', c: 1, r: F.duel.stamp, i: 5 }, G = { ...H.duel.G, seed: 777 };
     for (const [S, host] of [[H, true], [F, false]]) { S.duel.begin(G, host); S.race.reset(); S.race.count = 0; } for (const S of [H, F]) for (let k = 0; k < 60; k++) S.race.update(1 / 60, { steer: 0, throttle: 1 });
-    H.duel.data(late.buffer.slice(0)); H.duel.message(boom); check(!H.duel.told[1] && !(H.race.cars[1].boom > 0), 'news of the race before is left out of the next one');
+    H.duel.data(late.buffer.slice(0)); H.duel.message(news); check(!H.duel.told[1] && !(H.race.cars[1].flipT > 0), 'news of the race before is left out of the next one');
     H.duel.data(F.duel.report().buffer); check(Math.abs(H.duel.told[1]?.t - F.race.time) < 0.01, 'and news of this one is not'); for (const c of H.race.cars) if (c.far) H.duel.drive(c, 0.02); check(Math.hypot(H.race.cars[1].x - F.race.cars[0].x, H.race.cars[1].z - F.race.cars[0].z) < 3, 'so the friend is shown where they are');
     // A host whose page is hidden when the race starts draws nothing, so it never says a word
     for (const [S, host] of [[H, true], [F, false]]) { S.duel.begin({ ...G, bots: 4 }, host); S.race.crew(6); S.race.reset(); S.race.count = 0; } for (let k = 0; k < 600; k++) { F.race.update(1 / 60, { steer: 0, throttle: 1 }); F.duel.tick(1 / 60); F.race.play.events.length = 0; }

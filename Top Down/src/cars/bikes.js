@@ -22,7 +22,9 @@ const strip = (pts, w, t = 0.016) => sweep(pts.map(([x, y]) => [x, y, 0]), t, 10
 
 // The rider. B: where the joints are. hip, mid, sh (shoulders) and head are [x, y] down the middle; elbow, hand, knee, foot and toe are
 // [x, y, z] for the right-hand side. face: which way the helmet looks. hang: how far the body moves into a bend (less than none: out of it).
-export function rider(K, B, L) {
+// shin: which way the shins point, from the foot up. posed: true while it is being built a second time, to see where every part goes in a trick
+export function rider(K, B, L, posed = false) {
+  const first = K.list.length, [ux, uy] = B.shin || [0, 1], boot = (F, d, back) => [F[0] + ux * d - uy * back, F[1] + uy * d + ux * back, F[2]];
   const { hip, mid, sh, head, face: [fx, fy] } = B, top = head[1] - B.seat, loose = MOVE.sway((v) => B.hang * clamp((v.y - B.seat) / top, 0, 1) ** 1.4 * clamp((B.bar - v.x) / 0.3, 0, 1), 1.7);
   const add = (g, c, o) => K.add(g, { c, rough: 0.5, crease: SOFT, move: loose, ...o });
   add([sweep([hip, mid, sh].map(([x, y]) => [x, y, 0]), (t) => 0.125 + 0.05 * Math.sin(Math.PI * Math.min(1, t * 1.2)), 8, 10).scale(1, 1, 1.3), ball(0.15, sh[0] - 0.03, sh[1] - 0.03, 0, 1, 0.88, 1.5, 12), ball(0.135, hip[0], hip[1], 0, 1.05, 0.92, 1.16, 12)], L.suit); // body, rounded off at the shoulders and hips
@@ -32,14 +34,32 @@ export function rider(K, B, L) {
   for (const s of [1, -1]) {
     const S = [sh[0] - 0.02, sh[1] - 0.03, s * 0.19], E = [B.elbow[0], B.elbow[1], s * B.elbow[2]], H = [B.hand[0], B.hand[1], s * B.hand[2]], Q = [hip[0] + 0.03, hip[1] - 0.03, s * 0.12], N = [B.knee[0], B.knee[1], s * B.knee[2]], F = [B.foot[0], B.foot[1], s * B.foot[2]], T = [B.toe[0], B.toe[1], s * B.toe[2]];
     add(sweep([S, E, H], [0.075, 0.048], 8, 7), L.arm || L.suit); add(ball(0.062, ...H, 1.25, 0.95, 1, 9), L.glove, { rough: 0.6 });
-    add(sweep([Q, N, [F[0] - 0.02, F[1] + 0.14, F[2]]], [0.115, 0.07], 8, 8), L.leg || L.suit); add(ball(0.072, ...N, 1, 1, 1, 9), L.pad || L.leg || L.suit, { rough: 0.6 });
-    add([sweep([[F[0] - 0.03, F[1] + 0.24, F[2]], [F[0] - 0.02, F[1] + 0.03, F[2]]], [0.075, 0.07], 3, 7), sweep([[F[0] - 0.05, F[1] + 0.01, F[2]], T], [0.07, 0.055], 3, 7)], L.boot, { rough: 0.55 });
+    add(sweep([Q, N, boot(F, 0.14, 0.02)], [0.115, 0.07], 8, 8), L.leg || L.suit); add(ball(0.072, ...N, 1, 1, 1, 9), L.pad || L.leg || L.suit, { rough: 0.6 });
+    add([sweep([boot(F, 0.24, 0.03), boot(F, 0.03, 0.02)], [0.075, 0.07], 3, 7), sweep([boot(F, 0.01, 0.05), T], [0.07, 0.055], 3, 7)], L.boot, { rough: 0.55 });
   }
   // Helmet, a dark visor or goggles, a stripe over the top, and a peak for off-road
   const [hx, hy] = head, tilt = Math.atan2(fy, fx);
   add(ball(0.168, hx, hy, 0, 1.1, 1, 0.96, 16), L.helmet, { rough: 0.2 }); add(ball(0.125, hx + fx * 0.1, hy + fy * 0.1 + 0.012, 0, 0.9, 0.52, 1.12, 12), L.visor ?? 0x08090c, { rough: 0.12, metal: 0.4 });
   if (L.stripe) add(new THREE.TorusGeometry(0.172, 0.011, 4, fewer(14, 8), Math.PI * 0.9).rotateZ(0.16 + tilt).scale(1.1, 1, 3.4).translate(hx, hy, 0), L.stripe, { rough: 0.25 });
   if (L.peak) { add(box(0.2, 0.022, 0.2, 0.008, hx + fx * 0.2, hy + fy * 0.2 + 0.13, 0, tilt - 0.1), L.peak, { rough: 0.3 }); add(box(0.12, 0.1, 0.2, 0.035, hx + fx * 0.14, hy + fy * 0.14 - 0.09, 0, tilt), L.chin ?? L.helmet, { rough: 0.2 }); } // and a chin bar, part of the helmet
+  if (!posed) ride(K, first, POSES.map((P) => { const Q = new K.constructor(); rider(Q, { ...B, ...P(B) }, L, true); return Q.list; }));
+}
+
+// How the rider is held in a trick (see poseOf in tricks.js), as other places for some of the joints.
+const POSES = [
+  // Superman: flat out behind the bike, holding on by the bars alone
+  ({ seat: y }) => ({ hip: [-0.95, y + 0.46], mid: [-0.62, y + 0.52], sh: [-0.2, y + 0.5], head: [0.02, y + 0.62], face: [0.98, 0.05], elbow: [0.14, y + 0.4, 0.34], knee: [-1.4, y + 0.5, 0.17], foot: [-1.84, y + 0.52, 0.19], toe: [-2, y + 0.46, 0.2], shin: [1, 0] }),
+  // No hands: sat up, arms out wide
+  ({ hip: [x, y] }) => ({ mid: [x + 0.08, y + 0.24], sh: [x + 0.16, y + 0.5], head: [x + 0.26, y + 0.7], face: [1, 0.05], elbow: [x + 0.12, y + 0.52, 0.56], hand: [x + 0.04, y + 0.62, 0.98] }),
+];
+// Tells every point of the rider how far each pose moves it, and turns the way it faces. car.js blends between them on the graphics card
+function ride(K, first, poses) {
+  for (let k = first; k < K.list.length; k++) poses.forEach((list, p) => {
+    const g = K.list[k], q = list[k - first], n = g.attributes.position.count, by = new Float32Array(n * 3), turn = new Int8Array(n * 4); if (q.attributes.position.count !== n) return; // never: it is the same parts again
+    for (let i = 0; i < n * 3; i++) by[i] = q.attributes.position.array[i] - g.attributes.position.array[i];
+    for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) turn[i * 4 + a] = Math.round((q.attributes.normal.array[i * 3 + a] - g.attributes.normal.array[i * 3 + a]) * 63);
+    g.setAttribute(`aRide${p}`, new THREE.BufferAttribute(by, 3)); g.setAttribute(`aTurn${p}`, new THREE.BufferAttribute(turn, 4, true));
+  });
 }
 
 // Tubes of the frame, mirrored: each is [from, to] as [x, y, z]

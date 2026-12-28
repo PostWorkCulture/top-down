@@ -21,7 +21,7 @@ for (const m of MAPS.filter((q) => q.data && (!only.length || only.includes(q.id
       const r = new Race(T, { laps: 3, play: false }), c = r.player, at = `at ${v} from ${lat}`; r.cars.length = 1; r.count = 0; place(T, c, T.next(J.lip, -2), lat, v); const go = { steer: 0, throttle: 0.5, brake: false, use: false, manual: true };
       let took = null, t = 0, was = v, end = '';
       for (; t < 5; t += 1 / 120) {
-        const s = Math.hypot(c.vx, c.vz); r.update(1 / 120, go); if (c.respawned || c.boom || c.out) { end = c.boom ? 'blew up' : 'fell'; break; }
+        const s = Math.hypot(c.vx, c.vz); r.update(1 / 120, go); if (c.respawned || c.out) { end = 'fell'; break; }
         if (!took && c.arc) { took = { t, y: c.y, up: Math.atan2(c.vy, Math.hypot(c.vx, c.vz)), v: Math.hypot(c.vx, c.vz), top: c.y }; was = s; }
         if (took) { took.top = Math.max(took.top, c.y); if (!c.air) break; }
       }

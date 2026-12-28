@@ -8,7 +8,7 @@ import { MAPS, inOrder, listed } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture, noiseData } from './noise.js';
-import { Fleet, STYLES, portraits, chunks, prepare } from './car.js';
+import { Fleet, STYLES, portraits, prepare } from './car.js';
 import { LITE } from './cars/kit.js';
 import { Ready } from './ready.js';
 import { Awake, again, offline } from './phone.js';
@@ -50,7 +50,6 @@ import { layout } from './layouts.js';
 import { layoutView } from './layouts-view.js';
 import { ON as CUPS_ON, load as loadCups, taking, arrived, overall, go as takeCup } from './tournament.js';
 import { Breaks } from './breaks.js';
-import { Shatter } from './shatter.js';
 import { Trial, GOES } from './trial.js';
 import { GhostView } from './ghost-view.js';
 
@@ -189,10 +188,10 @@ async function boot() {
   // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
   function alone(on, G = null) {
     race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); if (on && !trial.best) unbeaten(MAP.id); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
-    for (const c of race.all) if (!race.cars.includes(c)) { c.boom = 1; fleet.update(c.id, c, 0); }
+    for (const c of race.all) if ((c.gone = !race.cars.includes(c))) fleet.update(c.id, c, 0); // not in this race: not drawn
   }
   function begin(G = null) {
-    sound.start(); paused = false; document.body.classList.remove('paused'); race.autopilot = params.has('auto'); mix(); if (G) race.rules(G.laps, RIVALS.find((r) => r.id === G.level).level); else if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(!G && ui.mode === 'trial' && !CUP, G); if (G) { ui.mode = 'friend'; green = G.at; race.count = 0.6 + (green - friend.now()) / 1000; } breaks.reset(); shatter.reset(); skids.clear(); wake.clear(); chunks(race.player.style); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
+    sound.start(); paused = false; document.body.classList.remove('paused'); race.autopilot = params.has('auto'); mix(); if (G) race.rules(G.laps, RIVALS.find((r) => r.id === G.level).level); else if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(!G && ui.mode === 'trial' && !CUP, G); if (G) { ui.mode = 'friend'; green = G.at; race.count = 0.6 + (green - friend.now()) / 1000; } breaks.reset(); skids.clear(); wake.clear(); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
     setState('race'); document.activeElement?.blur?.(); ui.layout.apply();
     told = null; snapCamera(); hud.start(race); calls.reset(); ui.show(null); if (CUP) ui.prizes.roll(touch); detail.rest();
   }
@@ -262,7 +261,7 @@ async function boot() {
   // Looks further ahead when driving down the screen, where there is least room to see.
   // If the car goes over an edge the camera stays up top and watches it fall.
   // It leans towards the start lights during the countdown, and stays at the line when you finish.
-  const breaks = new Breaks(scene), shatter = new Shatter(scene, fleet, T, fx);
+  const breaks = new Breaks(scene);
   let tipped = 1; const line = new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish?.look || new THREE.Vector3());
   const grid = land.finish?.start ? new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish.start) : line;
   function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
@@ -320,7 +319,6 @@ async function boot() {
       if (e.type === 'smash') { things.smash(e); sound.smash(e.kind, k, pan); if (e.kind === 'hay' || e.kind === 'castle') burst('sand', e, 12, 5, 2); else if (e.kind === 'snowman') burst('snow', e, 14, 5, 2); else if (e.kind === 'cubes') burst('chalk', e, 14, 6, 2); else if (e.kind === 'coins') burst('spark', e, 10, 8, 3); else if (map.bits?.[e.kind]) burst(map.bits[e.kind], e, 12, 6, 2); else if (T.dry) burst('crumb', e, e.kind === 'toast' ? 14 : 6, 5, 2); else if (e.kind !== 'cone' && e.kind !== 'tyres') burst('dirt', e, 4, 3, 1); if (mine) { shake = Math.max(shake, e.kind === 'cone' ? 0.1 : 0.35); buzz(20); } }
       if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
       if (e.type === 'breach') { if (e.kind !== 'wall') breaks.open(e); burst(e.kind === 'wall' ? 'spark' : T.dry ? 'crumb' : 'dirt', e, 18, 9, 3); burst('smoke', e, 8, 6, 1); sound.breach(e.kind, k, pan); if (mine) { shake = 1.5; buzz(140); } }
-      if (e.type === 'boom') { shatter.blast(race.cars[e.car], e); burst('spark', e, 40, 17, 7); sound.blowup(k, pan); if (mine) { shake = 1.5; buzz(160); } else shake = Math.max(shake, 0.5 * k); }
       if (e.type === 'horn') sound.one('horn', state === 'race' ? 0.4 * (1 - d / 140) : 0, pan);
       if (e.type === 'train' || e.type === 'rock') { burst('spark', e, 16, 9, 3); sound.one('boom', 0.7 * k, pan); if (mine) { shake = 1.5; buzz(120); } }
       if (e.type === 'timber' && state === 'race') { sound.one(map.tree.name ? 'rustle' : 'creak', 0.6, pan); }
@@ -363,6 +361,10 @@ async function boot() {
         if (c.sweet) { // a perfect landing: dust off the wheels, a rush of air that rises with each one in a row, and the boost
           punch = 1; buzz(18); sound.one('whoosh', 0.3, 0, 1.15 + 0.12 * Math.min(4, c.sweet)); for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; fx.emit(k % 3 ? 'smoke' : 'turbo', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 8, 1.5, c.vz * 0.35 + Math.sin(a) * 8, 0.8); }
         }
+        if (c.styled) { // a trick landed: a breath of air and a little dust, and the boost makes its own sound
+          punch = Math.max(punch, 0.7); buzz(18); sound.one('whoosh', 0.2, 0, 1); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; fx.emit('smoke', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 6, 1.2, c.vz * 0.35 + Math.sin(a) * 6, 0.7); }
+        }
+        if (c.fluffed) { shake = Math.max(shake, 0.6); buzz(40); }
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
@@ -380,7 +382,7 @@ async function boot() {
       if (c.dunk) { const D = c.dunk; c.dunk = null; if (near) { for (let k = 0; k < 44; k++) { const a = k * 0.55, w = 2 + Math.random() * 8; fx.emit('milk', D.x, D.y + 0.2, D.z, Math.cos(a) * w, 6 + Math.random() * 7, Math.sin(a) * w, 1.3); } if (state === 'race') sound.splash(c === p ? 1.2 : 0.4); } } // into the milk
       if (c.plunge) { if (near) { wake.drop(c.plunge.x, c.plunge.z, 2.5); if (state === 'race') sound.splash(c === p ? 1.3 : 0.4); } c.plunge = null; }
       if (c.inWater && near && Math.random() < dt * 9) wake.drop(c.x + (Math.random() - 0.5) * 11, c.z + (Math.random() - 0.5) * 11, 0.35);
-      c.entered = 0; c.hit = 0; c.by = -1; c.landed = 0; c.sweet = 0; c.respawned = 0; c.newLap = false;
+      c.entered = 0; c.hit = 0; c.by = -1; c.landed = 0; c.sweet = 0; c.styled = 0; c.fluffed = false; c.respawned = 0; c.newLap = false;
     });
     happenings(p);
     if (state === 'race') {
@@ -422,10 +424,10 @@ async function boot() {
     const holds = detail.holding; if (holds && holds !== sharp[MAP.id]) { sharp[MAP.id] = holds; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing: it finds out again next time */ } }
     if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${detail.tiers.length - detail.tier} of ${detail.tiers.length}, ${c.width} x ${c.height}, ${gpu}`; }
   }
-  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false };
+  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false, trick: 0 };
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
     if (secs > 0.1) { for (; secs > 0.1; secs -= 0.01) race.update(0.01, IDLE); } // catching up with a friend's race after being away
-    const dt = secs * PACE;
+    const dt = secs * PACE; controls.tricks.frame(T, race.player, state === 'race' && !paused && race.human(race.player), dt, controls.spot);
     if (dt > 0) {
       const input = paused ? IDLE : controls.read();
       // Whole frames are split evenly rather than ticking at a fixed rate, so the
@@ -436,7 +438,7 @@ async function boot() {
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
       land.update(dt, { focus, fx, wake, race, play, camera, sound });
-      below.update(race.cars, dt); fx.update(dt); breaks.update(dt); shatter.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
+      below.update(race.cars, dt); fx.update(dt); breaks.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;

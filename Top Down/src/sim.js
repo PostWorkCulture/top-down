@@ -4,10 +4,12 @@ import { BIKES, FOOT, body, faces, lean, room, sink } from './shape.js';
 import { follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
-import { HIT, apart, blown, breach, burst, rerun, collide, fresh, gateway, missed, settle, thrown, tumble } from './crash.js';
+import { HIT, apart, breach, rerun, collide, fresh, gateway, settle, strayed, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, further, landed, takeOff } from './jump.js';
 import { hop, sweet, SMOOTH, HARD } from './bmx.js';
+import { flying, showOff, stunt, touchdown } from './tricks.js';
+import { VERGE, level } from './verge.js';
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
 // hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
@@ -95,7 +97,8 @@ export function makeCar(id) {
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
     lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last counted for somebody
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
-    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, blown: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0,
+    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, // the last eight: see tricks.js
+    off: false, // riding beside the road, see verge.js
   };
 }
 
@@ -124,18 +127,17 @@ export function spinOut(c, secs, turns) {
 // a car well past a barrier is on its way through or over it, which is step()'s business.
 // Returns whether it moved the car.
 function pen(T, c) {
-  if (c.out > 0 || c.boom > 0 || c.over || c.fell || c.far || c.waiting) return false; const i = c.i; if (!T.face) faces(T); let moved = false;
+  if (c.out > 0 || c.over || c.fell || c.far || c.waiting) return false; const i = c.i; if (!T.face) faces(T); let moved = false;
   const S = T.hold[i], E = T.ends[i]; if (S || E) for (const Q of S && E ? S.concat(E) : S || E) { if (Q.crush || Q.kick || c.y > Q.y + Q.h || c.y < Q.y - 3) continue; const p = sink(Q, c); if (p && p[2] < 1.5) { c.x += p[0] * p[2]; c.z += p[1] * p[2]; moved = true; } }
-  if (T.wild[i] > 0 || (i < T.n && T.apron[i] >= 0) || T.gap[i] || T.edge[i] === 'open') return moved;
-  const lat = (c.x - T.x[i]) * T.nx[i] + (c.z - T.z[i]) * T.nz[i], side = lat < 0 ? -1 : 1, bit = side < 0 ? 1 : 2; if ((T.cut[i] | T.drop[i]) & bit || (c.air && c.y > T.high(i, lat) + HIT.over)) return moved;
+  if (T.wild[i] > 0 || (i < T.n && T.apron[i] >= 0) || T.gap[i] || T.edge[i] === 'open' || T.edge[i] === 'verge') return moved;
+  const lat = (c.x - T.x[i]) * T.nx[i] + (c.z - T.z[i]) * T.nz[i], side = lat < 0 ? -1 : 1, bit = side < 0 ? 1 : 2; if ((T.cut[i] | T.drop[i] | T.free[i]) & bit || (c.air && c.y > T.high(i, lat) + HIT.over)) return moved;
   const over = Math.abs(lat) - room(T, i, c, side, T.limit[i] - (c.size > 1 ? (c.size - 1) * 1.1 : 0)); if (over > 0 && over < 1.5) { c.x -= T.nx[i] * side * over; c.z -= T.nz[i] * side * over; moved = true; }
   return moved;
 }
 
 export function step(T, c, input, dt) {
   if (c.size !== 1 || c.sizeT > 0 || c.spare > 0) sized(c, dt); if (c.flat > 0) input = { ...input, throttle: input.throttle * 0.3 };
-  if (input.manual && !c.out) { if (!input.use) c.armed = true; else if (c.armed) useItem(c); } // nothing to press while the car is off the course or in pieces
-  if (c.boom > 0) { if (blown(c, dt)) putBack(T, c, c.back, 8); return; } // in pieces
+  if (input.manual && !c.out) { if (!input.use) c.armed = true; else if (c.armed) useItem(c); } // nothing to press while the car is off the course
   if (c.out > 0) { if (thrown(T, c, dt)) respawn(T, c); return; } // knocked off the course (see crash.js)
   if (tumble(c, dt)) input = { ...input, steer: 0, throttle: 0, brake: false };
   if (c.spin > 0) {
@@ -145,7 +147,7 @@ export function step(T, c, input, dt) {
   const cs = Math.cos(c.h), sn = Math.sin(c.h);
   let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
   const surf = SURF[c.surf], H = handling(c.style, input.manual), bike = BIKES.has(c.style), [quick, hold, pull, fast] = feel(c); // H: what this car is good at, see stats.js. The rest: how big it is, see size.js
-  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), H.rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1);
+  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), H.rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1) * (c.off ? VERGE.slow : 1);
   c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
   c.invuln = Math.max(0, c.invuln - dt);
 
@@ -155,7 +157,7 @@ export function step(T, c, input, dt) {
     c.drift = clamp(c.drift + (turning ? 2.1 : -3.2) * dt, 0, 1);
     const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1);
     c.yaw += (target - c.yaw) * Math.min(1, dt * (bike ? 11 : 12)); // a motorbike has to lean over before it turns
-    const grip = (c.spin > 0 ? 0.25 : c.daze > 0 ? 0.38 : 1) * (surf.grip < 1 ? surf.grip + (1 - surf.grip) * H.rough : surf.grip) * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift);
+    const grip = (c.spin > 0 ? 0.25 : c.daze > 0 ? 0.38 : c.off ? VERGE.grip : 1) * (surf.grip < 1 ? surf.grip + (1 - surf.grip) * H.rough : surf.grip) * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift);
     const before = Math.abs(vl);
     vl *= Math.exp(-grip * dt);
     vf += (before - Math.abs(vl)) * 0.42; // sliding keeps most of its speed
@@ -173,7 +175,7 @@ export function step(T, c, input, dt) {
 
   const c2 = Math.cos(c.h), s2 = Math.sin(c.h);
   if (c.air) {
-    c.vy -= TUNE.gravity * dt; c.airT += dt;
+    c.vy -= TUNE.gravity * dt; c.airT += dt; stunt(T, c, input.trick || 0, dt);
     if (c.arc && !(c.flipT > 0 || c.spin > 0 || c.whirl > 0)) { const k = Math.min(1, dt * 3.5); c.vx += (c.arc[0] - c.vx) * k; c.vz += (c.arc[1] - c.vz) * k; } // bumped in mid-air: back to the line it took off on. Take off crooked, or get hit by something worse, and it is no help
   }
   else { // velocity is held in the car's old frame, so turning creates slide
@@ -191,14 +193,15 @@ export function step(T, c, input, dt) {
   const short = i < T.n ? T.apron[i] : -1, wild = T.wild[i] > 0 || short >= 0, lay = wild ? T.lay(c.x, c.z) : 0; // open ground has its own height, or none past its edges
   const bit = c.lat < 0 ? 1 : 2, open = T.cut[i] & bit, off = pitted(T, c, i) || (T.lost && T.lost[i] * c.lat > T.lostAt) || (wild ? lay === -Infinity : !!(T.drop[i] & bit) && !open && Math.abs(c.lat) > T.limit[i] + 0.3); // lost: half the road has fallen away
   const gap = (T.gap[i] === 1 && short < 0) || off; // off the side of a pier counts as a gap
-  const ground = gap ? -Infinity : wild ? lay : Math.max(T.y[i] + T.slope[i] * along + T.lean[i] * c.lat, T.sea.y > -900 ? T.afloat(c.x, c.z) : -Infinity);
+  const free = !wild && !gap && (T.free[i] & bit) > 0, out = free && Math.abs(c.lat) > T.limit[i], flat = out ? level(T, i, c.lat) : 0, slope = flat ? T.slope[i] - flat * ((T.hump[T.next(i, 1)] - T.hump[T.next(i, -1)]) / (2 * T.step)) : T.slope[i]; // beside the road, where nothing stands: see verge.js. The jumps are only as wide as the road
+  const ground = gap ? -Infinity : wild ? lay : out ? T.beside(i, c.lat) + slope * along : Math.max(T.y[i] + T.slope[i] * along + T.lean[i] * c.lat, T.sea.y > -900 ? T.afloat(c.x, c.z) : -Infinity);
   const lim = T.limit[short >= 0 ? short : i] - (c.size > 1 && !wild ? (c.size - 1) * 1.1 : 0); // a huge car needs more room
   // A barrier stops the bodywork, so the middle of the car stops short of it by as far as the car reaches that way (see shape.js). High in the air it is above the barrier
   if (!T.face) faces(T); const most = wild || open || (c.air && c.y > T.high(i, c.lat) + HIT.over) ? lim : room(T, i, c, c.lat < 0 ? -1 : 1, lim);
   if (T.funnel[i] && short < 0 && !gap && !c.over) { // the last of the open ground narrows to the mouth of the road (see shape.js): eased in, not stopped
     const side = c.lat < 0 ? -1 : 1, wide = Math.abs(c.lat) - room(T, i, c, side, lim), ox = T.nx[i] * side, oz = T.nz[i] * side, vn = c.vx * ox + c.vz * oz;
     // Only a car on its way to the mouth and near enough to be let in: one further out has missed it, and one heading out across the ground is going somewhere else
-    if (wide > 0 && Math.abs(c.lat) < T.funnel[i] + HIT.miss && c.vx * T.tx[i] + c.vz * T.tz[i] > Math.abs(vn)) { const fix = wide * Math.min(1, 8 * dt), slow = Math.min(1, 10 * dt); c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix; if (vn > 0) { c.vx -= ox * vn * slow; c.vz -= oz * vn * slow; } }
+    if (wide > 0 && Math.abs(c.lat) < T.funnel[i] + HIT.stray && c.vx * T.tx[i] + c.vz * T.tz[i] > Math.abs(vn)) { const fix = wide * Math.min(1, 8 * dt), slow = Math.min(1, 10 * dt); c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix; if (vn > 0) { c.vx -= ox * vn * slow; c.vz -= oz * vn * slow; } }
   }
   const flare = !wild && !gap && !c.over && !(T.drop[i] & bit && !open) ? T.taper[i * 2 + (c.lat < 0 ? 0 : 1)] : Infinity;
   // The road narrows to the end of a barrier (see shape.js), so at a fork a computer driver is steered on to one road or the other and not into the point between them:
@@ -210,10 +213,18 @@ export function step(T, c, input, dt) {
   }
 
   // Edges
-  if (gap && !off && !wild && c.loose >= 0 && missed(T, c, i, Math.abs(c.lat) - lim)) return; // open ground that ends in a ramp, and you went past the side of it
-  if (c.over && (!c.air || c.y < (gap ? T.y[i] - 1.5 : ground + 0.4))) { if (Math.abs(c.lat) > lim) { burst(c, i, rerun(T, c), 'over'); return; } c.over = 0; } // flew over the barrier and came down off the road
-  if (c.air && !c.fell && !gap && !wild && T.edge[i] !== 'open' && !T.closed[i] && Math.abs(c.lat) > lim && c.y > T.high(i, c.lat) + HIT.over) c.over = 1;
-  if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > most) {
+  if (gap && !off && !wild && c.loose >= 0) { const to = strayed(T, c, i, Math.abs(c.lat) - lim); if (to >= 0) return putBack(T, c, to, 8); } // open ground that ends in a ramp, and you went past the side of it
+  if (c.over && free) c.over = 0; // over open ground after all
+  if (c.over && (!c.air || c.y < (gap ? T.y[i] - 1.5 : ground + 0.4))) { if (Math.abs(c.lat) > lim + 4) return putBack(T, c, rerun(T, c), 8); c.over = 0; } // flew over the barrier and came down off the road
+  if (c.air && !c.fell && !gap && !wild && !free && T.edge[i] !== 'open' && !T.closed[i] && Math.abs(c.lat) > lim && c.y > T.high(i, c.lat) + HIT.over) c.over = 1;
+  if (c.over && c.air && !(T.drop[i] & bit) && Math.abs(c.lat) > lim - 1.5) { // high over a barrier: drawn back towards the road, so that you come down on it
+    const side = Math.sign(c.lat), over = Math.abs(c.lat) - lim + 1.5, ox = T.nx[i] * side, oz = T.nz[i] * side, vn = c.vx * ox + c.vz * oz, fix = Math.min(over * 5, 16) * dt, slow = Math.min(1, 9 * dt); c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix;
+    if (vn > 0) { c.vx -= ox * vn * slow; c.vz -= oz * vn * slow; if (c.arc) { c.arc[0] -= ox * vn * slow; c.arc[1] -= oz * vn * slow; } }
+  }
+  if (free && Math.abs(c.lat) > most) { // as far out as you can go: eased back in, not stopped
+    const side = Math.sign(c.lat), over = Math.abs(c.lat) - most, ox = T.nx[i] * side, oz = T.nz[i] * side, vn = c.vx * ox + c.vz * oz, fix = Math.min(over * 8, 24) * dt, slow = Math.min(1, 9 * dt); if (over > 22 && !c.air) return putBack(T, c, rerun(T, c), 8);
+    c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix; if (vn > 0) { c.vx -= ox * vn * slow; c.vz -= oz * vn * slow; if (c.arc) { c.arc[0] -= ox * vn * slow; c.arc[1] -= oz * vn * slow; } }
+  } else if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > most) {
     const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
     if (c.air && c.y < ground - (c.fell && T.path[i] === T.path[c.safe] ? 0.3 : 1.5)) return respawn(T, c); // fell: it went off the side of this road further back, and the barrier here must not haul it up again. Another road below is a place to land
     const vn = c.vx * ox + c.vz * oz, edge = T.edge[short >= 0 ? short : i]; // short of the landing it is the open ground's own edge, not that of a road that is not there: turn round, drive back past where you came down, and nothing should stop you
@@ -223,7 +234,7 @@ export function step(T, c, input, dt) {
       c.vx *= 1 - 0.9 * dt; c.vz *= 1 - 0.9 * dt;
     } else {
       const push = Math.abs(c.lat) - most;
-      if (missed(T, c, i, Math.abs(c.lat) - lim) || breach(T, c, side, vn, ground)) return; // otherwise it only stops you, however fast you hit it
+      const to = strayed(T, c, i, Math.abs(c.lat) - lim); if (to >= 0) return putBack(T, c, to, 8); if (breach(T, c, side, vn, ground)) return; // otherwise it only stops you, however fast you hit it
       const fix = push > 1 ? Math.max(0.6, push * 0.15) : push; // from well outside you slide back on over a few steps, not all at once
       c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (most + push - fix);
       if (vn > 0) {
@@ -269,17 +280,18 @@ export function step(T, c, input, dt) {
     if (c.sunk && c.y < T.y[i] - 11) return respawn(T, c);
     if (wild && off && c.y < T.y[i] - 1 && !c.fell) c.fell = 1;
     c.y += c.vy * dt; const under = T.under(c.x, c.z, c.y);
-    if (c.y <= ground && !wild && c.airT < 0.12 && c.vy > 0 && c.vy > T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]) - 1) c.y = ground + 0.02; // still leaving
+    if (c.y <= ground && !wild && c.airT < 0.12 && c.vy > 0 && c.vy > slope * (c.vx * T.tx[i] + c.vz * T.tz[i]) - 1) c.y = ground + 0.02; // still leaving
     else if (c.y <= ground) {
       if (c.y < ground - 2.2) return respawn(T, c);
       const clean = c.leap && !c.leap.help && !(c.flipT > 0) && landed(T, c.leap, c); c.leap = null; // a big jump, down in its landing strip
       if (wild && !clean && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
-      let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : T.lump[i];
+      let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : !flat && T.lump[i];
       if (clean) { hard = Math.min(hard, 6); sweet(T, c, i, input.manual, wild); }
-      else if (c.airT > 0.28 && (hump || (!wild && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
+      else if (c.airT > 0.28 && (hump || (!wild && !flat && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
         const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH + H.soak && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD + H.soak) { const k = hump ? 1 - clamp((hard - HARD - H.soak + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
-      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+      if (c.trick || c.did || c.bank) touchdown(T, c, i, input.manual, wild);
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
       if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
       // Landed on the table: skid, perhaps off the edge, then get put back.
@@ -289,27 +301,28 @@ export function step(T, c, input, dt) {
   } else {
     const along2 = c.vx * T.tx[i] + c.vz * T.tz[i];
     const J = !off && gap && T.jumpOf[i]; if (J && along2 > 13) takeOff(T, c, J, along2, input.manual); else if (off) { c.air = true; c.vy = 0; c.fell = 1; } else if (gap) c.air = true;
-    else if (T.pop[i] && !wild && along2 > 16) { c.y = Math.max(c.y, ground); hop(T, c, i, along2, input.manual); }
+    else if (T.pop[i] && !wild && !out && along2 > 16) { c.y = Math.max(c.y, ground); hop(T, c, i, along2, input.manual); }
     else {
-      const free = c.y + (c.vy - TUNE.gravity * dt) * dt, held = wild ? c.vy < 2 && T.moundAt(c.x, c.z) > 0 : T.lump[i] || (T.lift[i] && along2 * along2 * T.bow[i] < TUNE.gravity * 2.4); // held: a BMX jump only lets go of you at its lip, not as you roll over its far edge, and the springs keep the wheels down over the top of a hill
-      if (T.lean[i]) { c.vy = clamp(T.slope[i] * along2 + T.lean[i] * (c.vx * T.nx[i] + c.vz * T.nz[i]), -12, 12); c.y = ground; } // on road that leans, the wheels stay down
+      const free = c.y + (c.vy - TUNE.gravity * dt) * dt, held = wild ? c.vy < 2 && T.moundAt(c.x, c.z) > 0 : (!out && T.lump[i]) || (T.lift[i] && along2 * along2 * T.bow[i] < TUNE.gravity * 2.4); // held: a BMX jump only lets go of you at its lip, not as you roll over its far edge, and the springs keep the wheels down over the top of a hill
+      if (T.lean[i] && !out) { c.vy = clamp(T.slope[i] * along2 + T.lean[i] * (c.vx * T.nx[i] + c.vz * T.nz[i]), -12, 12); c.y = ground; } // on road that leans, the wheels stay down
       else if (free > ground + 0.05 && along2 > 16 && !held) c.air = true;
-      else if (!wild && !held && along2 > 16 && along2 * along2 * T.bow[i] > TUNE.gravity * 1.1) { c.air = true; c.y = Math.max(c.y, ground); c.vy = clamp(T.slope[i] * along2, -14, 14); c.aim = Math.atan2(c.vz, c.vx); } // over a crest, the way the road was pointing
+      else if (!wild && !held && !out && along2 > 16 && along2 * along2 * T.bow[i] > TUNE.gravity * 1.1) { c.air = true; c.y = Math.max(c.y, ground); c.vy = clamp(T.slope[i] * along2, -14, 14); c.aim = Math.atan2(c.vz, c.vx); } // over a crest, the way the road was pointing
       else {
-        c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(T.slope[i] * along2, -12, 12); c.y = ground;
+        c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(slope * along2, -12, 12); c.y = ground;
         if (wild) { const gx = T.lay(c.x + 1, c.z) - T.lay(c.x - 1, c.z), gz = T.lay(c.x, c.z + 1) - T.lay(c.x, c.z - 1); if (Math.abs(gx) < 4 && Math.abs(gz) < 4) { c.vx -= gx * 7 * dt; c.vz -= gz * 7 * dt; } } // the sides of a bowl roll you back in
       }
     }
   }
   { // leaning with the road: side to side, and nose up or down when you point across it
-    const over = c.air || gap || wild ? 0 : T.lean[i]; c.tilt += (Math.atan(over * (c2 * T.nz[i] - s2 * T.nx[i])) - c.tilt) * Math.min(1, dt * (c.air ? 4 : 16)); c.tip = Math.atan(over * (c2 * T.nx[i] + s2 * T.nz[i]));
+    const over = c.air || gap || wild || (out && Math.abs(c.lat) > 12.6) ? 0 : T.lean[i]; c.tilt += (Math.atan(over * (c2 * T.nz[i] - s2 * T.nx[i])) - c.tilt) * Math.min(1, dt * (c.air ? 4 : 16)); c.tip = Math.atan(over * (c2 * T.nx[i] + s2 * T.nz[i]));
   }
+  c.off = c.air ? c.off : out && Math.abs(c.lat) > T.limit[i] + 0.4;
   if (!c.air && !gap) {
-    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf;
+    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf; if (c.off) c.surf = T.map.rough || (T.dry ? 'rug' : { snow: 'snow', sand: 'sand' }[T.land[i]] || 'lawn');
     if (Math.abs(c.lat) < lim * 0.8 && (i >= T.n || T.clear[i])) c.safe = i;
     const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
     if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);
-    else c.pitch += (Math.atan(T.slope[i]) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) + c.tip - c.pitch) * Math.min(1, dt * 16);
+    else c.pitch += (Math.atan(slope) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) + c.tip - c.pitch) * Math.min(1, dt * 16);
   } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(Math.atan2(c.vy, Math.max(20, Math.hypot(c.vx, c.vz))) * 0.85, -0.42, 0.6)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 5)); // follows the flight, and goes nose first over an edge
 }
 
@@ -488,6 +501,7 @@ export class Race {
       if (human) c.route = null; else this.choose(c);
       const cmd = human ? assist(this.T, c, input) : aiInput(this.T, c, this.cars, this.time, pp, this.play?.avoid, this.play?.things.train, this.play?.gear.goal(c));
       if (human && this.cars.length > 1 && !(this.duel && !this.duel.alone)) { const next = this.order[this.order.indexOf(c) - 1]; if (next && this.T.speed[this.T.next(c.i, 40)] > 44) cmd.pace = (cmd.pace || 1) * (1 + CATCH.you * far(this.progress(next) - this.progress(c))); }
+      if (!human) { if (!c.air) c.acted = false; else if (!c.acted && c.airT > 0.1 && flying(c)) { c.acted = true; cmd.trick = showOff(this.T, c); } } // the computer's riders do one now and then
       step(this.T, c, cmd, dt);
       // Anything stationary or facing backwards for too long gets put back.
       const facing = Math.cos(c.h) * this.T.tx[c.i] + Math.sin(c.h) * this.T.tz[c.i];
@@ -524,7 +538,7 @@ export class Race {
   }
   // Tells the rest of the game who was rolled over or knocked off the course, and by whom.
   wrecks() {
-    for (const c of this.cars) for (const [key, type] of [['flipped', 'flip'], ['broke', 'breach'], ['blown', 'boom']]) { const w = c[key]; if (!w) continue; c[key] = null; if (!c.far) this.wreck(c, type, w); }
+    for (const c of this.cars) for (const [key, type] of [['flipped', 'flip'], ['broke', 'breach']]) { const w = c[key]; if (!w) continue; c[key] = null; if (!c.far) this.wreck(c, type, w); }
   }
   wreck(c, type, w) {
     const o = w.by >= 0 && w.by !== c.id ? this.cars[w.by] : null;

@@ -25,7 +25,7 @@ export class DropShadows {
   update(cars, dt) {
     let any = false;
     cars.forEach((c, k) => {
-      const on = c.air && c.airT > 0.05 && !c.fell && !(c.boom > 0), at = on ? this.below(c) : null, h = at ? c.y - at[0] : 0, want = at && h > 0.35 && h < 70 ? DARK * (1 - 0.45 * Math.min(1, h / 40)) : 0;
+      const on = c.air && c.airT > 0.05 && !c.fell, at = on ? this.below(c) : null, h = at ? c.y - at[0] : 0, want = at && h > 0.35 && h < 70 ? DARK * (1 - 0.45 * Math.min(1, h / 40)) : 0;
       this.k[k] += (want - this.k[k]) * Math.min(1, dt * (want ? 16 : 24)); if (this.k[k] < 0.01 || !at) { this.a.array[k] = 0; if (!at) this.k[k] = 0; return; }
       any = true; this.a.array[k] = this.k[k]; const s = c.size || 1, cs = Math.cos(c.h), sn = Math.sin(c.h);
       this.x.set(cs, at[1], sn).multiplyScalar(LONG * s); this.y.set(-cs * at[1], 1, -sn * at[1]); this.z.set(-sn, 0, cs).multiplyScalar(WIDE * s);

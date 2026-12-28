@@ -21,14 +21,14 @@ for (const m of tracks) {
   let up = 0, hills = 0, low = 0, high = 0, rising = false; for (let i = 0; i < n; i++) { if (T.gap[i]) continue; const y = T.y[i], e = T.y[W(i + 1)] - y; if (!T.gap[W(i + 1)] && e > 0) up += e; if (!rising && y > low + 2) { rising = true; hills++; high = y; } if (rising) { high = Math.max(high, y); if (y < high - 2) { rising = false; low = y; } } else low = Math.min(low, y); if (T.lift[i] > 0.01 && T.wild[i]) bad.push(`${m.name}: open ground lifted at ${T.u[i].toFixed(1)}`); }
   if (up < 40) bad.push(`${m.name} only climbs ${up.toFixed(0)} a lap`); if (hills < 3) bad.push(`${m.name} has only ${hills} climbs`); console.log(`${m.name.padEnd(26)} climbs ${up.toFixed(0)} a lap in ${hills}, ${T.bmx.reduce((a, R) => a + R.jumps.length, 0)} jumps on the road, ${T.mounds.length} on open ground`);
   // Driven flat out, the wheels stay on the ground over the top of every hill
-  const [, c] = alone(T); place(T, c, 4, 0, 30); c.skill = 1.08; let from = -1, t = 0; for (let k = 0; k < 120 * 60 && c.lap < 1; k++) { step(T, c, aiInput(T, c, [c], 0, c.lap * n + T.prog(c.i)), dt); const i = c.i; if (c.air && !c.arc && i < n && !T.gap[i] && !T.wild[i] && T.lift[i] > 0.5 && !T.lump[i] && !c.boom && !c.out) { if (from < 0) { from = i; t = 0; } t += dt; if (t > 0.45) { bad.push(`${m.name}: a hill throws the car at ${T.u[from].toFixed(1)}`); break; } } else if (!c.air) from = -1; }
+  const [, c] = alone(T); place(T, c, 4, 0, 30); c.skill = 1.08; let from = -1, t = 0; for (let k = 0; k < 120 * 60 && c.lap < 1; k++) { step(T, c, aiInput(T, c, [c], 0, c.lap * n + T.prog(c.i)), dt); const i = c.i; if (c.air && !c.arc && i < n && !T.gap[i] && !T.wild[i] && T.lift[i] > 0.5 && !T.lump[i] && !c.out) { if (from < 0) { from = i; t = 0; } t += dt; if (t > 0.45) { bad.push(`${m.name}: a hill throws the car at ${T.u[from].toFixed(1)}`); break; } } else if (!c.air) from = -1; }
 }
 assert.equal(bad.length, 0, `\n${bad.join('\n')}`);
 
 // The right pace wins, and it lands smoothly, on average over a few runs, as no two are quite alike. Everyone arrives at full speed and is timed to a point well past the row
 for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table', 'double', 'table'], 1]]) {
   const T = buildTrack({ ...pit.data, bmx: [[7.1, kinds, size]], heights: [], routes: [] }), R = T.bmx[0];
-  const time = (pace) => { let sum = 0; for (let q = 0; q < 10; q++) sum += once(pace); return sum / 10; }, once = (pace) => { const [r, c] = alone(T); place(T, c, T.next(R.from, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 14; k++) { const v = Math.hypot(c.vx, c.vz), J = R.jumps.find((j) => (j.lip - c.i + T.n) % T.n < 40), d = J ? (J.lip - c.i + T.n) % T.n : 0, slow = J && v > Math.sqrt(pace ** 2 + 2 * 26 * d); r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: slow ? 0 : 1, brake: slow, use: false, manual: true }); if (c.boom) return 99; const p = (c.i - R.from + T.n) % T.n; if (p > R.len + 110 && p < 600) return k * dt; } return 99; };
+  const time = (pace) => { let sum = 0; for (let q = 0; q < 10; q++) sum += once(pace); return sum / 10; }, once = (pace) => { const [r, c] = alone(T); place(T, c, T.next(R.from, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 14; k++) { const v = Math.hypot(c.vx, c.vz), J = R.jumps.find((j) => (j.lip - c.i + T.n) % T.n < 40), d = J ? (J.lip - c.i + T.n) % T.n : 0, slow = J && v > Math.sqrt(pace ** 2 + 2 * 26 * d); r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: slow ? 0 : 1, brake: slow, use: false, manual: true }); if (c.respawned) return 99; const p = (c.i - R.from + T.n) % T.n; if (p > R.len + 110 && p < 600) return k * dt; } return 99; };
   const best = Math.min(...[0, 1, 2, 3].map((d) => time(R.pace + d))), flat = time(200), slow = time(R.pace - 16); console.log(`${kinds.length} in a row: ${best.toFixed(2)}s at the right pace, ${flat.toFixed(2)}s flat out, ${slow.toFixed(2)}s too slow`); assert(best < flat, 'the right pace should beat flat out'); assert(best < slow, 'too slow should not win either');
 }
 
@@ -36,7 +36,7 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
 {
   const go = { steer: 0, throttle: 1, brake: false, use: false, manual: true }; let things = 0, walls = 0;
   for (const m of tracks) {
-    const T = buildTrack({ ...m.data, mounds: [] }), ram = (c, what, inside) => { let most = 0; for (let k = 0; k < 90; k++) { step(T, c, go, dt); assert(!(c.boom > 0) || c.lastBlown.why === 'missed', `${m.name}: blew up on ${what} (${c.lastBlown?.why})`); if (c.respawned || c.out) return most; /* it bounced off, and then missed the road or fell off the edge */ most = Math.max(most, c.hit); if (inside(c)) assert.fail(`${m.name}: went into ${what}`); } return most; };
+    const T = buildTrack({ ...m.data, mounds: [] }), ram = (c, what, inside) => { let most = 0; for (let k = 0; k < 90; k++) { step(T, c, go, dt); if (c.respawned || c.out) return most; /* it bounced off, and then missed the road or fell off the edge */ most = Math.max(most, c.hit); if (inside(c)) assert.fail(`${m.name}: went into ${what}`); } return most; };
     for (const S of T.solids) {
       if (S.kick || S.crush) continue; const R = S.r || Math.hypot(S.w, S.d) / 2;
       for (const h of [0, 1.57, 3.14, 4.71]) {
@@ -47,17 +47,17 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
       }
     }
     for (let i = 0; i < T.n; i += 12) for (const side of [1, -1]) {
-      if (T.edge[i] !== 'wall' || T.wild[i] || T.gap[i] || (T.cut[i] | T.drop[i])) continue; const [, c] = alone(T); place(T, c, i, 0, 0); const h = Math.atan2(T.nz[i] * side, T.nx[i] * side); Object.assign(c, { h, vx: Math.cos(h) * 60, vz: Math.sin(h) * 60 });
-      if (ram(c, `the wall at ${T.u[i].toFixed(1)}`, (q) => T.edge[q.i] === 'wall' && !T.wild[q.i] && !T.gap[q.i] && !(T.cut[q.i] | T.drop[q.i]) && Math.abs(q.lat) > T.limit[q.i] + 0.5) > 36) walls++;
+      if (T.edge[i] !== 'wall' || T.wild[i] || T.gap[i] || (T.cut[i] | T.drop[i] | T.free[i])) continue; const [, c] = alone(T); place(T, c, i, 0, 0); const h = Math.atan2(T.nz[i] * side, T.nx[i] * side); Object.assign(c, { h, vx: Math.cos(h) * 60, vz: Math.sin(h) * 60 });
+      if (ram(c, `the wall at ${T.u[i].toFixed(1)}`, (q) => T.edge[q.i] === 'wall' && !T.wild[q.i] && !T.gap[q.i] && !(T.cut[q.i] | T.drop[q.i] | T.free[q.i]) && Math.abs(q.lat) > T.limit[q.i] + 0.5) > 36) walls++;
     }
   }
   console.log(`hit flat out and still in one piece: ${things} solid things, ${walls} walls`); assert(things > 20 && walls > 100, 'too few tried');
 }
 
-// Over the barrier: flat out off a lip while steering at the edge. The same line taken slowly stays on the road
+// Over the side: flat out off a lip while steering at the edge. Where there is a barrier you are drawn back over it and come down on the road. Where there is none you come down beside it, and ride on
 {
-  const T = buildTrack({ ...pit.data, bmx: [[7.1, ['table'], 1.2]], heights: [] }), R = T.bmx[0], go = (v, turn) => { const [, c] = alone(T); place(T, c, T.next(R.jumps[0].lip, -5), 4, v); c.h += turn; c.vx = Math.cos(c.h) * v; c.vz = Math.sin(c.h) * v; for (let k = 0; k < 260; k++) { step(T, c, { steer: 0, throttle: v > 40 ? 1 : 0, brake: false, use: false, manual: true }, dt); if (c.boom) return c.lastBlown.why; } return ''; };
-  const wide = [0.3, 0.4, 0.5, 0.6].map((a) => go(56, a)); assert(wide.includes('over'), `flat out off a jump: ${wide}`); for (const a of [0.3, 0.4, 0.5, 0.6]) assert.equal(go(20, a), '', 'slowly over a jump should be safe');
+  for (const verge of [0, 14]) { const T = buildTrack({ ...pit.data, bmx: [[7.1, ['table'], 1.2]], heights: [], verge }), R = T.bmx[0], go = (v, turn) => { const [, c] = alone(T); place(T, c, T.next(R.jumps[0].lip, -5), 4, v); c.h += turn; c.vx = Math.cos(c.h) * v; c.vz = Math.sin(c.h) * v; for (let k = 0; k < 260; k++) { step(T, c, { steer: 0, throttle: v > 40 ? 1 : 0, brake: false, use: false, manual: true }, dt); if (c.respawned) return 'put back'; if (!c.air && k > 60) return Math.abs(c.lat) - T.limit[c.i]; } return 0; };
+  for (const v of [56, 20]) { const at = [0.3, 0.4, 0.5, 0.6].map((a) => go(v, a)); console.log(`${v} off a jump and to one side, ${verge ? 'open' : 'closed in'}: comes down ${at.map((q) => (q.toFixed ? q.toFixed(1) : q))} past the edge`); assert(at.every((q) => q !== 'put back' && q < verge + 4), `off a jump to one side: ${at}`); } }
 }
 
 // Tyre marks: none to begin with, some once a car has slid, and none again after the track is cleared

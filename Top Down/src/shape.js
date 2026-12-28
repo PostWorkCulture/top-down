@@ -30,17 +30,19 @@ export function faces(T) {
   const thick = new Float32Array(total).fill(own ? 2 * (11.45 - own) : 0); if (!own) for (let i = 0; i < total; i++) thick[i] = T.edge[i] === 'wall' ? 0.85 : T.edge[i] === 'tyres' ? 2 : 0.45;
   // Where a barrier stops or steps back, its end is something to run into as well: a short solid across it (see `Solid things` in sim.js).
   // T.ends: for every sample, the ones near enough to matter
-  const E = (T.ends = new Array(total).fill(null)), taper = (T.taper = new Float32Array(total * 2).fill(Infinity)), mouth = (T.funnel = new Float32Array(total)), at = (i, s) => ((T.cut[i] | T.drop[i]) & (s < 0 ? 1 : 2) || T.gap[i] || mouth[i] ? Infinity : F[i]);
+  const E = (T.ends = new Array(total).fill(null)), taper = (T.taper = new Float32Array(total * 2).fill(Infinity)), mouth = (T.funnel = new Float32Array(total)), at = (i, s) => ((T.cut[i] | T.drop[i] | (T.free?.[i] || 0)) & (s < 0 ? 1 : 2) || T.gap[i] || mouth[i] ? Infinity : F[i]);
   // T.funnel: the last of the open ground before a barrier begins narrows to the mouth of the road, half a step wider with every step back from it.
   // step() in sim.js eases cars in there, so nobody arrives outside the barrier and has to come through it. Where the barrier stops and the open
   // ground starts there is none: you leave the road as sharply as you like. It holds how wide the road is at the mouth: further out than
-  // that and a bit, you have missed the way in, and that has its own price (missed() in sim.js)
+  // that and a bit, you have missed the way in, and are put back on the road (strayed() in crash.js)
   for (let i = 0; i < n; i++) { if (T.wild[i] || F[i] === Infinity) continue; for (let k = 1; k <= 16; k++) { const j = (i - k + n) % n; if (!T.wild[j]) break; if (F[i] + k * 0.5 < F[j]) { F[j] = F[i] + k * 0.5; mouth[j] = T.limit[i]; } } }
+  // T.gate: the same where you can ride beside the road (see verge.js). How far out the barrier ahead stands, for the last steps before it: T.verge narrows to nothing there, and the bodywork needs room as well
+  if (T.free) { const G = (T.gate = new Float32Array(total * 2).fill(Infinity)); for (let i = 0; i < n; i++) for (const a of [0, 1]) if (T.free[i] & (a + 1)) for (const d of [1, -1]) for (let k = 1; k <= 30; k++) { const f = at((i + d * k + n) % n, a ? 1 : -1); if (f < Infinity) { G[i * 2 + a] = Math.min(G[i * 2 + a], f + Math.max(0, k - 14) * 0.15); break; } } }
   const beside = (i, d) => { if (i < n) return (i + d + n) % n; const B = T.branches[T.path[i]], j = i + d; return j < B.start || j >= B.start + B.len ? -1 : j; };
   for (let i = 0; i < total; i++) for (const s of [-1, 1]) {
     const f = at(i, s); if (f === Infinity) continue;
     for (const d of [-1, 1]) {
-      const j = beside(i, d); if (j < 0 || at(j, s) <= f + 0.3) continue;
+      const j = beside(i, d); if (j < 0 || (T.free?.[j] || 0) & (s < 0 ? 1 : 2) /* you are eased in there well before it: see T.gate */ || at(j, s) <= f + 0.3) continue;
       // Drawn, a barrier stops somewhere in the step before its last point (measured: at that point on some, up to 1.8 short of it on others)
       const o = (f + thick[i] / 2) * s, S = { kind: 'end', end: true, x: T.x[i] + T.nx[i] * o - T.tx[i] * d * 0.7, z: T.z[i] + T.nz[i] * o - T.tz[i] * d * 0.7, y: T.y[i] - 0.5, h: 2.1, w: 1.4, d: thick[i], c: T.tx[i], s: -T.tz[i] }, round = Math.hypot(0.7, thick[i] / 2);
       for (let q = 0; q < total; q++) { // on whichever road, where two meet
@@ -73,7 +75,7 @@ export function lean(T, i, B, side) {
 }
 
 // How far out its middle may go on that side before its bodywork meets the barrier. lim: the room it has anyway
-export function room(T, i, c, side, lim = T.limit[i], B = body(c)) { const F = (T.face || faces(T).face)[i]; return F === Infinity ? lim : Math.max(Math.min(lim, 1), Math.min(lim, F - lean(T, i, B, side))); }
+export function room(T, i, c, side, lim = T.limit[i], B = body(c)) { if (T.free && T.free[i] & (side < 0 ? 1 : 2)) { const q = i * 2 + (side < 0 ? 0 : 1); if (!T.face) faces(T); return Math.max(1, T.verge[q] + (T.gate[q] < Infinity ? Math.min(lim, T.gate[q] - lean(T, i, B, side)) : lim)); } /* nothing stands there, see verge.js */ const F = (T.face || faces(T).face)[i]; return F === Infinity ? lim : Math.max(Math.min(lim, 1), Math.min(lim, F - lean(T, i, B, side))); }
 
 // Its middle line runs from just behind the nose to just ahead of the tail, and it is B.w wide either side of that.
 // The point on that line nearest to (x, z): [x, z, half width]

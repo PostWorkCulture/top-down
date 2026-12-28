@@ -7,6 +7,7 @@
 import { flatten, weight } from './size.js';
 import { BIKES, touch } from './shape.js';
 import { further } from './jump.js';
+import { drop } from './tricks.js';
 
 export const HIT = {
   apart: 1, // the most two cars are moved apart in one step: one that comes down on another slides off it, it does not jump. More than anything pulls them together (the narrowing of the road in step(), say)
@@ -17,7 +18,7 @@ export const HIT = {
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
   bike: 0.7, down: 1.1, lie: 1.4, // a motorbike goes down this much more easily, lies on its side for this long, and this far over
-  miss: 5, far: 5, wait: 0.94, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone: about a second
+  stray: 5, // this far outside the barrier, past the side of the way back from open ground say, and you are put back on the road
   over: 1.7, // this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
@@ -25,13 +26,13 @@ export const HIT = {
 export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8, 0.62, 0.66, 0.7, 0.66, 0.64, 0.58, 0.68, 0.7];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
-export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
+export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
 // over: flying outside the barrier. airT: how long it has been in the air. flow: perfect landings in a row. sweet: the same number, just after one, for the sound and the picture.
 // twist: extra turning from a hit. daze: seconds of poor grip. flipT: seconds of rolling left, of flipL.
 // firm: seconds before it can roll again. spared: seconds before it can go through a barrier again. knock: seconds since-a-hit window. out: seconds spent beyond the barrier.
-// boom: seconds until a car in pieces is put back, at sample `back`. loose: the last sample of open ground, until it is on the road again.
+// loose: the last sample of open ground, until it is on the road again.
 // vault: seconds left of going straight up, so a car knocked over a wall clears the top of it and does not pass through it.
-export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.boom = c.over = c.airT = c.flow = c.vault = c.metT = 0; c.knockBy = c.loose = -1; }
+export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.over = c.airT = c.flow = c.vault = c.metT = 0; drop(c); c.knockBy = c.loose = -1; }
 
 // A shield takes the hit instead.
 function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } return c.guard > 0; }
@@ -40,7 +41,7 @@ export { blocked as shielded };
 
 export function rollOver(c, dir, power, by = -1) {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
-  if (BIKES.has(c.style)) { c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = HIT.down; c.firm = c.flipL + 5; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, rider and all, then is picked up
+  if (BIKES.has(c.style)) { c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = HIT.down; c.firm = c.flipL + 5; c.boost = 0; c.spin = c.whirl = 0; drop(c); c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, rider and all, then is picked up
   c.vy = Math.max(c.vy, 0) + clamp(4.6 + power * 0.22, 5, 9.5); c.air = true; c.flipDir = dir; c.flipN = power > 19 ? 2 : 1;
   c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + 7; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
 }
@@ -105,9 +106,9 @@ export function gateway(T, c, i) {
   if (Math.abs(lat) <= T.limit[i]) { if (past >= 0) c.loose = -1; return i; }
   return past < 0.5 ? (e - 1 + n) % n : i;
 }
-// Too far outside the road to be let off with a bump. True if the car is now in pieces.
-export function missed(T, c, i, over) {
-  if (over < (c.loose >= 0 ? HIT.miss : HIT.far)) return false;
+// Too far outside the road to find its own way back: past the side of the way in from open ground, say. Where to put it back, or -1 if it is not that far out
+export function strayed(T, c, i, over) {
+  if (over < HIT.stray) return -1;
   let e = i; if (c.loose >= 0) { e = c.loose; while (T.wild[e]) e = (e + 1) % T.n; }
   let back = T.next(e, 3), gap = -1; for (let k = 0; k < 40 && gap < 0; k++) if (T.gap[T.next(e, k)]) gap = T.next(e, k);
   if (gap >= 0) { // a ramp needs a run-up
@@ -115,13 +116,9 @@ export function missed(T, c, i, over) {
     if (J && c.tries > 3) back = T.next(J.land, 8); // three misses in a lap and you are let past
     else { back = T.next(e, -34); for (let k = 0; k < 60 && !T.clear[back]; k++) back = T.next(back, -1); }
   }
-  return burst(c, i, back);
+  return back;
 }
-// Blown to bits here, and put back there.
-export function burst(c, i, back, why = 'missed') {
-  c.blown = c.lastBlown = { i, vx: c.vx, vz: c.vz, by: -1, why }; c.out = 0.001; c.boom = HIT.wait; c.back = back; c.vx = c.vz = c.vy = c.speed = c.slip = 0; c.boost = c.fell = c.lost = c.over = 0; c.air = false; return true;
-}
-// Where to put a car back that flew off the road or was hit by a rocket: a little before the last safe place, with a run-up if a jump comes next. After three goes at the same place it is let past
+// Where to put a car back that flew off the road: a little before the last safe place, with a run-up if a jump comes next. After three goes at the same place it is let past
 export function rerun(T, c) {
   const { n } = T; let i = c.safe;
   if (i >= n) { // on a side road: the same run-up at its jump, and after three goes back to the main road where it began
@@ -133,13 +130,12 @@ export function rerun(T, c) {
   if (c.tries > 3) i = gap >= 0 ? T.next(T.jumpOf[gap].land, 10) : T.next(i, 45); else i = gap >= 0 ? T.next(T.jumpOf[gap].lip, -40 - further(T, T.jumpOf[gap])) : T.next(i, -12);
   for (let k = 0; k < 60 && !T.clear[i]; k++) i = T.next(i, c.tries > 3 ? 1 : -1); return T.gap[i] ? T.next(T.jumpOf[i].land, 10) : i; // only just over a jump: never back into it
 }
-export function blown(c, dt) { c.out += dt; c.boom -= dt; return c.boom <= 0; }
 
 // Going into a barrier at speed vn (outwards, on this side). True if it gives way.
 export function breach(T, c, side, vn, ground) {
-  const kind = T.edge[c.i], hurt = c.knock > 0 || c.flipT > 0, need = HIT[kind]; if (!need || !hurt || T.closed[c.i] || T.map.bounce || c.guard > 0 || c.spared > 0) return false;
+  const kind = T.edge[c.i], hurt = c.knock > 0 || c.flipT > 0, need = HIT[kind]; if (!need || !hurt || T.closed[c.i] || T.free[c.i] & (side < 0 ? 1 : 2) || T.map.bounce || c.guard > 0 || c.spared > 0) return false;
   if (vn < need && !(kind === 'wall' && c.flipT > 0 && c.y > ground + 1.4 && vn > 4)) return false;
-  c.out = 0.001; c.spared = 9; c.air = true; c.vy = Math.max(c.vy, kind === 'wall' ? 10 : 4); c.vault = kind === 'wall' ? 0.2 : 0; c.broke = { i: c.i, side, kind, v: vn, by: c.knockBy }; // a fence or a row of tyres breaks (see breaks.js), a wall has to be cleared
+  c.out = 0.001; c.spared = 9; c.air = true; drop(c); c.vy = Math.max(c.vy, kind === 'wall' ? 10 : 4); c.vault = kind === 'wall' ? 0.2 : 0; c.broke = { i: c.i, side, kind, v: vn, by: c.knockBy }; // a fence or a row of tyres breaks (see breaks.js), a wall has to be cleared
   if (c.flipT <= 0) { c.flipDir = side * (Math.cos(c.h) * T.tx[c.i] + Math.sin(c.h) * T.tz[c.i] < 0 ? -1 : 1); c.flipN = 1; c.flipT = c.flipL = 0.95; }
   c.vx *= 0.8; c.vz *= 0.8; return true;
 }

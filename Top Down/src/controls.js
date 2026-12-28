@@ -1,7 +1,8 @@
 // Keyboard, gamepad and touch, merged into one set of inputs:
-// steer (-1..1), throttle, brake, use (the pickup you are holding).
+// steer (-1..1), throttle, brake, use (the pickup you are holding), trick (see trick-pad.js).
 import { settings } from './settings.js';
 import { jobOf, keyOf } from './keys.js';
+import { TrickPad, handOf } from './trick-pad.js';
 
 const $ = (id) => document.getElementById(id);
 const PRESS = { Enter: 'enter', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right' };
@@ -26,18 +27,20 @@ export const drag = (from, to, far) => (to - from > far ? to - far : from - to >
 
 export class Controls {
   constructor({ touch, press, wake }) {
-    this.keys = new Set(); this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
-    this.stick = { id: null, x0: 0, y0: 0, x: 0 };
+    this.keys = new Set(); this.down = new Set(); this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
+    this.stick = { id: null, x0: 0, y0: 0, x: 0 }; this.tricks = new TrickPad(); const tricks = this.tricks;
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
       const k = keyOf(e), job = jobOf(k); if (!e.repeat) wake(); // after changing track the race starts without a click, and browsers keep the sound off until a key is pressed
+      if (tricks.on && !e.ctrlKey && !e.metaKey && !e.altKey && !this.down.has(k) && tricks.key(k)) { e.preventDefault(); return; } // the other hand's keys do tricks in the air. One already held down before you took off goes on driving
+      if (!e.repeat) this.down.add(k); if (!tricks.on) tricks.hand = handOf(k) || tricks.hand;
       if (job) { this.keys.add(job); if (!e.repeat) this.taps.add(job); e.preventDefault(); }
       if (!e.repeat && PRESS[k] && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
       if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
-    addEventListener('keyup', (e) => { this.keys.delete(jobOf(keyOf(e))); if (HOLD[keyOf(e)]) clearTimeout(this.long); });
+    addEventListener('keyup', (e) => { this.down.delete(keyOf(e)); this.keys.delete(jobOf(keyOf(e))); if (HOLD[keyOf(e)]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.taps.clear(); this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.taps.clear(); this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -65,17 +68,22 @@ export class Controls {
     this.pads = [['pedal-go', 'go'], ['pedal-brake', 'brake'], ['pad-use', 'use']].filter(([id]) => $(id));
     const light = () => { const on = [...this.held.values()].flat(); for (const [id, name] of this.pads) $(id).classList.toggle('on', on.includes(name)); };
     const round = () => this.pads.map(([id, name]) => { const r = $(id).getBoundingClientRect(); return { name, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }).filter((p) => p.r > 12); // Use shrinks away while there is nothing to use
-    for (const [id, name] of this.pads) {
-      const el = $(id), off = (e) => { if (this.held.delete(e.pointerId)) light(); }; let pads = [];
+    this.spots = new Map(); // where each thumb on this side is
+    // In the air the trick stick is where the pedals are (see trick-pad.js). A thumb keeps the pedal it was on, and a new one has the pedal back as it lands. A quick tap where Use was still uses the pickup
+    this.spot = () => { if (!document.body.classList.contains('touch')) return null; for (const [id, names] of this.held) if (!(names.length === 1 && names[0] === 'use')) { const p = this.spots.get(id); if (p) return { id, x: p[0], y: p[1] }; } const p = round().find((q) => q.name === (settings.autogo ? 'brake' : 'go')); return p ? { x: p.x, y: p.y } : { x: innerWidth - 100, y: innerHeight - 100 }; };
+    for (const [id, name] of [...this.pads, ['trick-zone', 'go']]) {
+      const el = $(id), zone = id === 'trick-zone', off = (e) => { tricks.up(e.pointerId); this.spots.delete(e.pointerId); if (this.held.delete(e.pointerId)) light(); }; let pads = []; if (!el) continue;
       const at = (e, was) => { const now = under(pads, e.clientX, e.clientY, was); for (const n of now) if (!was?.includes(n)) this.taps.add(n); this.held.set(e.pointerId, now); light(); };
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); wake(); el.setPointerCapture?.(e.pointerId); el.classList.remove('on'); pads = round(); at(e); if (!this.held.get(e.pointerId).length) { this.held.set(e.pointerId, [name]); this.taps.add(name); light(); } });
-      el.addEventListener('pointermove', (e) => { const was = this.held.get(e.pointerId); if (!was) return; if (e.timeStamp - (this.sized || 0) > 250) { this.sized = e.timeStamp; pads = round(); } at(e, was); }); // a thumb can slide from one to the next without lifting
-      el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); wake(); el.setPointerCapture?.(e.pointerId); this.spots.set(e.pointerId, [e.clientX, e.clientY]); pads = round();
+        if (tricks.on) { const use = pads.find((p) => p.name === 'use'); this.tap = use && Math.hypot(e.clientX - use.x, e.clientY - use.y) < use.r ? [e.pointerId, e.clientX, e.clientY, e.timeStamp] : null; this.held.set(e.pointerId, settings.autogo ? [] : ['go']); tricks.down(e.pointerId, e.clientX, e.clientY); return; } if (zone) return;
+        el.classList.remove('on'); at(e); if (!this.held.get(e.pointerId).length) { this.held.set(e.pointerId, [name]); this.taps.add(name); light(); } });
+      el.addEventListener('pointermove', (e) => { const was = this.held.get(e.pointerId); if (!was) return; this.spots.set(e.pointerId, [e.clientX, e.clientY]); if (tricks.on) { tricks.move(e.pointerId, e.clientX, e.clientY); return; } if (e.timeStamp - (this.sized || 0) > 250) { this.sized = e.timeStamp; pads = round(); } if (was.length && e.timeStamp - tricks.gone < 900 && !under(pads, e.clientX, e.clientY).includes(was[0])) return; /* just landed: a thumb left where the last trick took it keeps its pedal, and does not find itself on the brake */ at(e, was); }); // a thumb can slide from one to the next without lifting
+      el.addEventListener('pointerup', (e) => { const t = this.tap; if (t && t[0] === e.pointerId && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 14 && e.timeStamp - t[3] < 300) this.taps.add('use'); this.tap = null; off(e); }); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
     }
   }
   release(stickOnly) {
     this.dropStick();
-    if (!stickOnly) { this.held.clear(); for (const [id] of this.pads) $(id).classList.remove('on'); }
+    if (!stickOnly) { this.held.clear(); this.spots.clear(); this.tricks.thumb = null; for (const [id] of this.pads) $(id).classList.remove('on'); }
   }
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();
@@ -84,7 +92,7 @@ export class Controls {
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
-      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5,
+      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5, trick: this.tricks.take(gp),
     };
   }
 }

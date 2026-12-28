@@ -7,6 +7,7 @@ import { PACE, SURF, DOTS } from './sim.js';
 import { locate } from './track.js';
 import { ORDER, GEAR } from './gear.js';
 import { rolled } from './crash.js';
+import { TRICKS } from './tricks.js';
 
 const EVERY = 0.04, LOOSE = 0.4; // seconds between reports of the cars, and of the balls and marbles
 const AHEAD = 0.35, GONE = 1.5; // how far ahead a car is guessed, and how long without news before the computer's cars are driven here instead
@@ -14,11 +15,11 @@ const JUMP = 9; // further out than this it was put back on the road, so no slid
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // What is said about each car. MOVE is worked out from there, EASE glides, DOWN are seconds counting down, KEEP is as it is.
-const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['steer', 'drift', 'pitch', 'tilt', 'tip', 'size'], DOWN = ['boost', 'shield', 'guard', 'daze', 'flat', 'sizeT', 'invuln', 'spin', 'flipT', 'boom'];
-const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
+const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['steer', 'drift', 'pitch', 'tilt', 'tip', 'size'], DOWN = ['boost', 'shield', 'guard', 'daze', 'flat', 'sizeT', 'invuln', 'spin', 'flipT'];
+const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i', 'trick', 'trickT', 'trickL'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
 const FLAGS = ['air', 'fell', 'over', 'lost'], GROUND = Object.keys(SURF);
 // Things that happen to a car and are passed on by whoever drives it
-const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'boom', 'rocket', 'oil', 'shock', 'zoom']), WRECK = { flip: 'flipped', breach: 'broke', boom: 'blown' };
+const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'rocket', 'oil', 'shock', 'zoom']), WRECK = { flip: 'flipped', breach: 'broke' };
 // The most each of them can honestly be, either way. Anything beyond is nonsense, and would do harm
 const MOST = Object.fromEntries(ALL.map((k) => [k, { x: 5000, y: 5000, z: 5000, vx: 500, vy: 500, vz: 500 }[k] || (EASE.includes(k) || k === 'h' || k === 'yaw' || k === 'twist' ? 100 : 1e6)]));
 const HEAD = 4; // numbers at the front of a report: what it is, when, how many, and which race it is about
@@ -46,7 +47,7 @@ export class Duel {
   reset() { this.last = false; this.told = {}; this.at = {}; this.lastHit = {}; this.t = this.looseT = -1; this.clock = 0; this.race.play.ids = this.host ? 0 : 1; for (const c of this.race.cars) c.far = !this.mine(c.id); }
   // The friend has gone for good: the computer takes over their car, and any it was driving for you
   left() { this.alone = true; for (const c of this.race.cars) if (c.far) this.take(c); }
-  take(c) { c.far = false; c.route = null; c.fire = null; c.stuck = c.held = 0; c.back = c.safe; if (c.boom > 0) c.out = Math.max(0.001, c.out); else c.out = 0; }
+  take(c) { c.far = false; c.route = null; c.fire = null; c.stuck = c.held = c.out = 0; }
   // The last lap, when some hazards change, starts a moment after the leader crosses the line, so the news has reached both of you by then
   ending() { const { race } = this; return (this.last ||= race.cars.some((c) => !c.finished && c.lap >= race.laps - 1 && c.lapTime >= 0.4)); }
   // How far round the computer's cars think the player is: between the two of you, so they stay with you both
@@ -56,7 +57,7 @@ export class Duel {
   drive(c, dt) {
     const { race } = this, { T } = race, p = this.told[c.id]; c.zoomT = Math.max(0, (c.zoomT || 0) - dt); for (const k of ['firm', 'knock', 'spare', 'spared']) c[k] = Math.max(0, (c[k] || 0) - dt); // from hits on this screen: nothing else counts them down
     if (!p) { if (race.time > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); return; } let q = this.at[c.id]; // not a word yet: still on the grid, and you can drive through it
-    const late = race.time - p.t, age = clamp(late, 0, AHEAD) * PACE, lost = late > AHEAD * 2, w = clamp(p.yaw + p.twist, -4, 4), out = p.out > 0 && !(p.boom > 0);
+    const late = race.time - p.t, age = clamp(late, 0, AHEAD) * PACE, lost = late > AHEAD * 2, w = clamp(p.yaw + p.twist, -4, 4), out = p.out > 0;
     const turn = p.air || lost ? 0 : w * age, cs = Math.cos(turn / 2), sn = Math.sin(turn / 2), belt = c.riding || 0, bx = T.tx[c.i] * belt, bz = T.tz[c.i] * belt, x = p.x + (p.vx * cs - p.vz * sn + bx) * age, z = p.z + (p.vz * cs + p.vx * sn + bz) * age, y = p.y + p.vy * age - (p.air || out ? 12 * age * age : 0), h = p.h + w * age, vx = lost ? 0 : p.vx * Math.cos(turn) - p.vz * Math.sin(turn), vz = lost ? 0 : p.vz * Math.cos(turn) + p.vx * Math.sin(turn);
     if (!q || Math.hypot(x - q.x, z - q.z) > JUMP || Math.abs(y - q.y) > JUMP) { q = this.at[c.id] = { x, y, z, h, i: p.i }; for (const k of EASE) q[k] = p[k]; }
     else { // carries on the way it was going, and drifts over to where it ought to be
@@ -67,7 +68,7 @@ export class Duel {
   write(c) {
     const { T } = this.race, q = this.at[c.id], p = q?.p; if (!p) return; const flew = q.up;
     c.x = q.x; c.y = q.y; c.z = q.z; c.h = q.h; c.vx = q.vx; c.vy = q.vy; c.vz = q.vz; c.yaw = p.yaw; c.twist = p.twist; for (const k of EASE) c[k] = q[k]; for (const k of DOWN) c[k] = Math.max(0, p[k] - q.age); for (const k of KEEP) c[k] = p[k]; for (const k of FLAGS) c[k] = p[k];
-    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; c.sunk = null; c.fire = null; if (!(c.boost > 0) && !(c.zoomT > 0)) c.zoom = 0;
+    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; if (c.trick) { if (TRICKS[c.trick]) c.trickT = clamp(c.trickT + q.age, 0, TRICKS[c.trick].time); else c.trick = 0; } c.sunk = null; c.fire = null; if (!(c.boost > 0) && !(c.zoomT > 0)) c.zoom = 0;
     const a = Math.cos(c.h), b = Math.sin(c.h); c.speed = c.vx * a + c.vz * b; c.slip = c.air ? 0 : c.vz * a - c.vx * b; c.whirl = c.spin > 0 ? (c.spin / c.spinT) * c.turns * TAU : 0; c.roll = rolled(c); if (q.late > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); // no news: you can drive through it
     q.up = c.air; if (flew && !c.air) c.landed = Math.max(c.landed, -c.vy); if (!c.air && !c.out && c.i < T.n && T.clear[c.i]) c.safe = c.i;
   }
@@ -113,7 +114,7 @@ export class Duel {
     const { play } = this.race, m = { t: 'e', e: type, c: this.out(c.id), r: this.stamp }; if (e.by !== undefined) m.by = this.out(e.by);
     if (type === 'pickup') Object.assign(m, { n: play.gear.boxes.indexOf(at), kind: e.kind }); if (type === 'spin' && e.slick !== undefined) m.n = e.slick;
     if (type === 'oil') Object.assign(m, { n: at.id, x: at.x, y: at.y, z: at.z, i: at.i, lat: at.lat }); if (type === 'rocket') m.to = this.out(play.gear.rockets.at(-1)?.target?.id ?? -1);
-    if (WRECK[type]) Object.assign(m, { i: e.i, side: e.side, kind: e.kind, v: e.v, vx: e.vx, vz: e.vz, why: e.why }); this.send(m);
+    if (WRECK[type]) Object.assign(m, { i: e.i, side: e.side, kind: e.kind, v: e.v, vx: e.vx, vz: e.vz }); this.send(m);
   }
   // Something happened to a car the other side drives
   message(m) {
@@ -123,7 +124,7 @@ export class Duel {
       else if (m.e === 'spin') { const s = play.slicks.find((q) => q.id === m.n); if (s) s.hits++; play.emit('spin', c, { car: c.id, by }); }
       else if (m.e === 'oil') { const i = whole(m.i, 0, T.total - 1); if (i !== null && [m.x, m.y, m.z, m.lat, m.n].every((v) => num(v, -5000, 5000) !== null)) { const s = { id: m.n, owner: c.id, x: m.x, y: m.y, z: m.z, i, lat: m.lat, age: 0, hits: 0 }; play.slicks.push(s); play.emit('oil', s, { car: c.id }); } }
       else if (m.e === 'shock') play.blast(c, race.cars); else if (m.e === 'rocket') play.gear.launch(c, race.cars, this.car(m.to) || null);
-      else if (WRECK[m.e]) race.wreck(c, m.e, { by, i: whole(m.i, 0, T.total - 1) ?? c.i, side: Math.sign(num(m.side, -1, 1, 1)) || 1, kind: ['wall', 'fence', 'tyres'].includes(m.kind) ? m.kind : undefined, v: num(m.v, 0, 200, 0), vx: num(m.vx, -200, 200, 0), vz: num(m.vz, -200, 200, 0), why: m.why === 'rocket' ? 'rocket' : 'missed' });
+      else if (WRECK[m.e]) race.wreck(c, m.e, { by, i: whole(m.i, 0, T.total - 1) ?? c.i, side: Math.sign(num(m.side, -1, 1, 1)) || 1, kind: ['wall', 'fence', 'tyres'].includes(m.kind) ? m.kind : undefined, v: num(m.v, 0, 200, 0), vx: num(m.vx, -200, 200, 0), vz: num(m.vz, -200, 200, 0) });
       else { if (m.e === 'zoom') { c.zoom = 1; c.zoomT = 0.5; } /* until the report with the boost in it is here */ play.emit(m.e, c, { car: c.id }); }
     } finally { this.inbound = false; }
   }

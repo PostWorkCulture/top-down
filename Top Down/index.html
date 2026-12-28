@@ -32,11 +32,13 @@
   </div>
   <div id="pads" class="hud">
     <div id="stick-zone"></div>
+    <div id="trick-zone"></div>
     <div id="stick"><div id="knob"></div></div>
     <button id="pad-use" type="button" aria-label="Use pickup"><span></span></button>
     <button id="pedal-brake" type="button">Brake</button>
     <button id="pedal-go" type="button">Go</button>
   </div>
+  <div id="tricks" class="hud" aria-hidden="true"></div>
   <button id="pause" class="round hud" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12"/></svg></button>
   <button id="full" class="round hud" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M5 10V5h5M19 14v5h-5M14 5h5v5M10 19H5v-5"/></svg></button>
   <div id="shout" role="status"><b></b><span></span></div>
@@ -121,6 +123,7 @@
     <p class="lead">Drive through a pickup for a random power. You can only hold one, so use it before you reach the next.</p>
     <table class="keys-list" id="controls-list"></table>
     <p class="thumbs">Steer with your left thumb. Go and brake are under your right. Your pickup appears above them when you have one.</p>
+    <p class="thumbs">On a motorbike, a trick stick takes the place of the pedals while you fly. Keep your thumb down and push it one way for a trick. Finish it before you land and you get a short boost.</p>
     <p class="thumbs">Want fewer buttons? Turn on Automatic go in Settings.</p>
     </div>
     <dl id="kinds"></dl>

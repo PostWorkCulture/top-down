@@ -131,7 +131,11 @@ export class Kit {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 4)); g.setAttribute('aMove', new THREE.BufferAttribute(mv, 4));
     this.list.push(g); return this;
   }
-  done() { const g = mergeGeometries(this.list); this.list = []; return g; }
+  done() {
+    // Only a rider has poses (see ride in bikes.js). Everything else on the bike stays as it is in all of them
+    const has = this.list.find((g) => g.attributes.aRide0); if (has) for (const g of this.list) for (const k of Object.keys(has.attributes)) if (!g.attributes[k]) { const a = has.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(new a.array.constructor(g.attributes.position.count * a.itemSize), a.itemSize, a.normalized)); }
+    const g = mergeGeometries(this.list); this.list = []; return g;
+  }
 }
 
 // Soft shade wherever parts crowd each other: under a wing, inside the cabin, round the wheels, down by the road.

@@ -4,6 +4,7 @@ import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
 import { wheelGeometry } from './cars/wheels.js';
 import { sparkle } from './flake.js';
+import { poseOf } from './tricks.js';
 
 // Draws the cars. Shapes and paintwork live in cars/models.js. All of a car's body is
 // one mesh, moving parts included, and every wheel of one type is drawn together.
@@ -28,14 +29,18 @@ const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 // two: both faces are drawn, the inner ones as dark trim, so you can look in through the windows.
 function material(envMap, two = false) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1, envMap, envMapIntensity: 0.5 });
-  if (two) { m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; m.forceSinglePass = true; }
+  if (two) { m.defines.RIDER = ''; m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; m.forceSinglePass = true; }
   // uMix: colour shift, wear and dirt, strength of the lights, gloss. uPaint: sparkle in the paint, depth of the relief. uAnim: time, how far
-  // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z.
-  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() } };
+  // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z. uRide: how much of each of the rider's two poses, see cars/bikes.js.
+  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aFx, aMove; attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean;`)
+      attribute vec4 aFx, aMove; 
+      #ifdef RIDER // not for the wheels: with the place of each wheel as well it would be more than a graphics card takes (16), and none would be drawn
+        attribute vec3 aRide0, aRide1; attribute vec4 aTurn0, aTurn1; uniform vec2 uRide;
+      #endif
+      attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       #ifdef USE_INSTANCING_COLOR
         if (aFx.x < .2) vColor.rgb = color;
@@ -45,8 +50,14 @@ function material(envMap, two = false) {
       float mk = floor(aMove.w + .01); mat3 turn = mat3(1.);
       if (mk > .5 && mk < 3.5) { float c = cos(uAnim.y), s = sin(uAnim.y); turn = mk < 1.5 ? mat3(1.,0.,0., 0.,c,s, 0.,-s,c) : mk < 2.5 ? mat3(c,0.,-s, 0.,1.,0., s,0.,c) : mat3(c,s,0., -s,c,0., 0.,0.,1.); }
       if (mk > 5.5) { float a = (fract(aMove.w) - .5) * 4.2 * uAnim.z, c = cos(a), s = sin(a); turn = mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
+      #ifdef RIDER
+        if (uRide.x + uRide.y > 0.) objectNormal = normalize(objectNormal + (aTurn0.xyz * uRide.x + aTurn1.xyz * uRide.y) * 2.016);
+      #endif
       objectNormal = turn * objectNormal;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef RIDER
+        if (uRide.x + uRide.y > 0.) transformed += aRide0 * uRide.x + aRide1 * uRide.y;
+      #endif
       if (mk > 5.5) transformed += aMove.xyz * uAnim.z;
       else if (mk > 4.5) { float ph = fract(aMove.w) * 40.; transformed += aMove.xyz * uAnim.w * (.8 + .16*sin(uAnim.x*61. + ph) + .1*sin(uAnim.x*97. + ph*2.3)); }
       else if (mk > 3.5) { float w = aMove.x; transformed.xz += w * (uLean + vec2(sin(uAnim.x*2.6 + aMove.y), cos(uAnim.x*2.1 + aMove.y)) * .12); transformed.y -= w * length(uLean) * .3; }
@@ -143,23 +154,6 @@ function underglow() {
 // Puts a style together ahead of time, so that picking it costs nothing.
 export function prepare(k) { styleGeometry(k); styleArt(k); }
 
-// The body cut into chunks, for when a car blows apart. They all share the car's own
-// mesh data, so cutting is quick and costs almost no memory.
-const cuts = [];
-export function chunks(style) {
-  if (cuts[style]) return cuts[style];
-  const g = styleGeometry(style), P = g.attributes.position, M = g.attributes.aMove, cells = new Map();
-  for (let t = 0; t < P.count; t += 3) {
-    if (Math.floor(M.getW(t) + 0.01) === 5) continue; // exhaust flames
-    const x = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, y = (P.getY(t) + P.getY(t + 1) + P.getY(t + 2)) / 3, z = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3;
-    const key = `${Math.floor((x + 0.55 * Math.sign(z)) / 1.15)} ${y > 1 ? 1 : 0} ${y > 1 ? Math.round(z / 1.6) : z < 0 ? 0 : 1}`; let C = cells.get(key); if (!C) cells.set(key, (C = { list: [], x: 0, y: 0, z: 0 })); C.list.push(t, t + 1, t + 2); C.x += x; C.y += y; C.z += z;
-  }
-  return (cuts[style] = [...cells.values()].filter((C) => C.list.length > 60).map((C) => {
-    const q = new THREE.BufferGeometry(), n = C.list.length / 3; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(new Uint32Array(C.list), 1)); q.boundingSphere = g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere);
-    return { geometry: q, at: new THREE.Vector3(C.x / n, C.y / n, C.z / n) };
-  }));
-}
-export const wheelsOf = (style) => STYLES[style].wheels.flatMap((w) => sides(STYLES[style]).map((z) => ({ geometry: wheelGeometry(STYLES[style].tyre), at: new THREE.Vector3(w.x, w.r, w.z * z), size: new THREE.Vector3(w.r * 2, w.r * 2, w.w * (z || 1)) })));
 export { SIZE };
 
 // Heat on the road round each of your tyres, so it shows from behind as well.
@@ -214,7 +208,7 @@ export class Fleet {
     if (c.hit > 3) { M.rollV += (Math.random() < 0.5 ? -1 : 1) * Math.min(3.2, c.hit * 0.22); M.diveV -= Math.min(1.6, c.hit * 0.1); }
     if (c.landed > 4) M.squash = Math.min(0.34, c.landed * 0.024);
     if (c.air && !M.flew) M.way = Math.abs(c.steer || 0) > 0.15 ? Math.sign(c.steer) : -M.way; M.flew = !!c.air; // which way to throw it sideways off this jump: the way you are steering, or turn about
-    const throwIt = S.whip && c.air && c.vy > -7 && !(c.flipT > 0) ? M.way * S.whip * 0.55 * clamp((c.airT - 0.14) * 4, 0, 1) : 0;
+    const throwIt = S.whip && c.air && !c.trick && c.vy > -7 && !(c.flipT > 0) ? M.way * S.whip * 0.55 * clamp((c.airT - 0.14) * 4, 0, 1) : 0;
     for (let j = 0; j < n; j++) {
       spring('whip', throwIt, 60, 11); // a motocross bike is laid over in the air and brought back straight before it lands
       spring('roll', bike ? 0 : clamp(side * 0.003, -0.2, 0.2), 190, 11); spring('dive', clamp(M.acc * 0.0018, -0.09, 0.08) * (bike ? 0.3 : 1), 170, 11);
@@ -233,6 +227,9 @@ export class Fleet {
     root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0) + M.bank + M.whip * 0.9, -c.h + (c.whirl || 0) + M.whip * 0.5, c.pitch + M.lift);
     if (bike) { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
     else if (c.roll) { const up = 0.85 * z, a = -c.h + (c.whirl || 0), s = Math.sin(c.roll); root.position.x -= up * s * Math.sin(a); root.position.z -= up * s * Math.cos(a); root.position.y += up * (1 - Math.cos(c.roll)) + 0.5 * Math.abs(s); } // rolls about its middle, clear of the ground
+    const pose = poseOf(c); fx.uRide.value.set(...pose.ride); if (pose.flip || pose.yaw || pose.roll || pose.nose) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
+      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += pose.roll; root.rotation.y += pose.yaw; root.rotation.z += pose.nose + pose.flip; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
+    }
     body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
     body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);
     M.gear = (M.gear + dt * (5 + Math.abs(c.speed) * 0.35 + M.turbo * 16)) % TAU;
@@ -242,7 +239,7 @@ export class Fleet {
       M.air += ((c.air || c.roll ? 0 : 1) - M.air) * Math.min(1, dt * 14); this.glow.material.uniforms.uK.value = M.air * Math.max(0, Math.cos((c.roll || 0) * 3)) * (0.95 + 0.12 * Math.sin(M.t * 2.2) + M.turbo * (0.9 + 0.15 * Math.sin(M.t * 50)));
       this.glow.rotation.z = -M.lift; this.glow.position.y = (rear * Math.sin(M.lift)) / SIZE + 0.07;
     }
-    root.visible = !(c.boom > 0) && !(c.invuln > 0 && Math.sin(c.invuln * 32) > 0.35);
+    root.visible = !c.gone && !(c.invuln > 0 && Math.sin(c.invuln * 32) > 0.35);
     root.updateMatrix(); M.spin -= c.speed * dt; M.steer += (c.steer - M.steer) * Math.min(1, dt * 14);
     M.hot = (M.hot || 0) + ((c.id ? 0 : heat(c, M.t)) - (M.hot || 0)) * Math.min(1, dt * 6); const hot = this.wheels[S.tyre].geometry.attributes.aHot;
     if (!c.id) { // flat on the road through wheelies, gone in the air and when rolling

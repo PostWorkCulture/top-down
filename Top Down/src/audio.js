@@ -198,8 +198,6 @@ export class Sound {
   slam(v, k, pan = 0) { const mine = k > 0.9; if (!this.ready(mine ? 'slam' : 'slam2', 0.16)) return; this.play(this.b.slam, Math.min(1.3, 0.45 + v * 0.065) * k, 0.92 + Math.random() * 0.18, pan, 0.3, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.5, 0.3); }
   // A car goes through a fence or a tyre wall, or over a solid one. smash() would add a second, smaller one, so hold it off.
   breach(kind, k, pan = 0) { const mine = k > 0.9; this.ready('smash', 0); if (this.ready(mine ? 'breach' : 'breach2', 0.08)) this.play(this.b[{ fence: 'fence', tyres: 'tyres' }[kind] || 'vault'], (kind === 'tyres' ? 1 : 1.5) * k, 0.92 + Math.random() * 0.16, pan, 0.35, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.5, 0.45); }
-  // A car in pieces. k is 1 for yours.
-  blowup(k, pan = 0) { const mine = k > 0.9; if (!this.ready(mine ? 'blowup' : 'blowup2', 0.1)) return; this.play(this.b.scrap, 1.7 * k, 0.94 + Math.random() * 0.12, pan, 0.45, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.6, 0.7); }
   // Someone goes flying: a thump and a yell
   bowl(k, pan = 0) { if (!this.ready('yell', 0.06)) return; this.play(this.b.thump, 0.4 * k, 1.5, pan); this.play(this.b.yell, 0.3 * k, 0.85 + Math.random() * 0.45, pan, 0.35); }
   smash(kind, k, pan = 0) {

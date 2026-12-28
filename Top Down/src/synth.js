@@ -201,12 +201,6 @@ export function tyres() { // a wall of tyres bursting apart: big rubbery thuds, 
   const rub = howl(0.26, 520, false, (t) => 1.15 - t); S.forEach((d, s) => rub[s].forEach((v, i) => { const t = i / RATE; d[i + 700] += v * 0.16 * Math.min(1, t * 60) * Math.exp(-t * 14); }));
   return tail(level(S.map((d) => drive(d, 1.3))), 0.15);
 }
-export function scrap() { // a car blown to pieces: a deep blast, then the bits of it raining down
-  const len = 2.5, S = two(() => { const a = sweep(len, 7000, 110, 8), b = sweep(len, 900, 60, 2.6); return shape(sum(a.length, [a, 1.5], [b, 2.8]), (t) => Math.min(1, t * 700) * (Math.exp(-t * 3) + 1.4 * Math.exp(-t * 24))); });
-  place(S, sub(1.6, 112, 36, 9, 3.4), 0, 1); const shell = ring(hits(blank(0.9), [[0, 1, 0.008], [0.03, 0.8, 0.005], [0.08, 0.6, 0.005]]), panels(22, 44, 9)); level(shell, 1); shell.forEach((d, s) => ends(S[s], 0, d, 1.4)); for (const d of S) drive(d, 1.9);
-  for (let k = 0; k < 11; k++) { const f = rnd(260, 1500), pan = rnd(-0.95, 0.95), bit = strike([[f, 13, 1], [f * 2.32, 20, 0.6], [f * 3.87, 34, 0.4], [f * 6.1, 60, 0.2]], 0.4); let at = rnd(0.32, 1.05), gap = rnd(0.12, 0.24), a = rnd(0.35, 0.8) * (700 / (f + 500)); while (gap > 0.035 && at < 2) { place(S, bit, at, a, pan); place(S, shape(high(noise(secs(0.02)), 1800), (t) => Math.exp(-t * 260)), at, a * 0.9, pan); at += gap; gap *= 0.62; a *= 0.6; } } // panels and wheels
-  for (let k = 0; k < 90; k++) place(S, ping(rnd(2600, 9000), rnd(80, 320), 0.04 + R() ** 3 * 0.4), 0.12 + R() ** 1.4 * 1.5, 1, rnd(-1, 1)); return tail(level(S), 0.25);
-}
 export function vault() { // up and over a wall: the belly gouges along the top and knocks lumps off it
   const len = 1.7, n = secs(len), rough = low(noise(n), 52), exc = noise(n); level(rough, 1); for (let i = 0; i < n; i++) { const t = i / RATE; exc[i] *= Math.max(0, 0.45 + rough[i]) * Math.min(1, t * 70) * Math.exp(-Math.max(0, t - 0.14) * 9); }
   const S = ring(hits(blank(len), [[0, 1, 0.006], [0.05, 0.5, 0.004], [0.13, 0.7, 0.005]]), panels(16, 58, 16)); level(S, 1); for (let k = 0; k < 8; k++) place(S, band(exc, 330 * 1.36 ** k * rnd(0.93, 1.07), 4), 0, 1.3 / (1 + k * 0.16), rnd(-0.6, 0.6));
@@ -406,7 +400,7 @@ export const SOUNDS = {
   ...Object.fromEntries(['count', 'go'].map((k) => [k, one(TUNES[k])])),
   crash: one(() => crash(1), 4), fender: one(fender, 4), wreck: one(wreck, 3), clunk: one(clunk, 2), pops: one(pops, 4), blowoff: one(blowoff, 2), ignite: one(ignite), flame: loop(flame),
   squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), sand: loop(hiss), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
-  clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), scrap: one(scrap, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
+  clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
   ...Object.fromEntries(Object.entries(TUNES).filter(([k]) => k !== 'count' && k !== 'go').map(([k, f]) => [k, one(f)])),
   ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase),
   cheer: one(cheer, 2, half), gasp: one(gasp, 2, half), yell: one(yell, 6, half), moo: one(moo, 1, half), baa: one(baa, 3, half), cluck: one(cluck, 2, half), chirp: one(chirp, 3), boing: one(boing), horn: one(horn), ding: one(ding), rustle: one(rustle), creak: one(creak), firework: one(firework, 3), cork: one(cork),

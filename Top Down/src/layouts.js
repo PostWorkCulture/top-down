@@ -33,14 +33,14 @@ export function layout(T, spec) {
   const { reverse = false, via = [] } = spec, s = reverse ? -1 : 1, { main, sides, open } = order(T, spec), n = main.length, all = [...main, ...sides.flat()], total = all.length;
   const D = Object.create(T), pick = (a, f = (v) => v) => (ArrayBuffer.isView(a) ? a.constructor.from(all, (b) => f(a[b])) : all.map((b) => f(a[b])));
   Object.assign(D, { base: T, spec, n, total, of: new Int32Array(T.total).fill(-1) }); all.forEach((b, i) => { if (D.of[b] < 0) D.of[b] = i; });
-  for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset', 'wide', 'lump', 'lift', 'fill', 'cap', 'bow']) D[k] = pick(T[k]);
+  for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset', 'wide', 'lump', 'lift', 'fill', 'cap', 'bow', 'hump', 'foot']) D[k] = pick(T[k]);
   for (const k of ['tx', 'tz', 'nx', 'nz', 'k', 'slope', 'lean']) D[k] = pick(T[k], (v) => v * s);
-  D.pop = pick(T.pop, (v) => (reverse ? 0 : v)); D.drop = pick(T.drop, reverse ? swap : undefined); D.closed = pick(T.closed, (v) => v || 0); D.hold = main.map((b) => T.hold[b] || null); D.clear = Uint8Array.from(main, (b) => (b < T.n ? T.clear[b] : 1));
+  D.pop = pick(T.pop, (v) => (reverse ? 0 : v)); D.drop = pick(T.drop, reverse ? swap : undefined); D.free = pick(T.free, reverse ? swap : undefined); D.verge = Float32Array.from({ length: total * 2 }, (_, q) => T.verge[all[q >> 1] * 2 + (reverse ? 1 - (q & 1) : q & 1)]); D.closed = pick(T.closed, (v) => v || 0); D.hold = main.map((b) => T.hold[b] || null); D.clear = Uint8Array.from(main, (b) => (b < T.n ? T.clear[b] : 1));
 
   // Where a side road takes over, the main road drifts across to meet it and narrows to its width.
   for (const B of T.branches) if (via.includes(B.id)) for (const [end, old, out] of [[B.start, B.from, -1], [B.start + B.len - 1, B.to, 1]]) {
     const dx = T.x[end] - T.x[old], dz = T.z[end] - T.z[old], j = D.of[end], w = T.limit[end];
-    for (let k = 1; k <= FUNNEL; k++) { const i = (j + out * s * k + n) % n, f = ease(1 - k / (FUNNEL + 1)); D.x[i] += dx * f; D.z[i] += dz * f; D.limit[i] = Math.min(D.limit[i], w + (D.limit[i] - w) * (1 - f)); }
+    for (let k = 1; k <= FUNNEL; k++) { const i = (j + out * s * k + n) % n, f = ease(1 - k / (FUNNEL + 1)); D.x[i] += dx * f; D.z[i] += dz * f; D.limit[i] = Math.min(D.limit[i], w + (D.limit[i] - w) * (1 - f)); D.free[i] = 0; D.verge[i * 2] = D.verge[i * 2 + 1] = 0; if (D.edge[i] === 'verge') D.edge[i] = 'wall'; }
     for (let k = -3; k <= FUNNEL + 2; k++) {
       const i = (j + out * s * k + n) % n, a = (i - 1 + n) % n, b = (i + 1) % n, ex = D.x[b] - D.x[a], ez = D.z[b] - D.z[a], l = Math.hypot(ex, ez) || 1; D.tx[i] = ex / l; D.tz[i] = ez / l; D.nx[i] = -D.tz[i]; D.nz[i] = D.tx[i];
       if (!D.gap[a] && !D.gap[b] && !D.gap[i]) D.slope[i] = (D.y[b] - D.y[a]) / l;

@@ -178,7 +178,7 @@ export class Menus {
   // How to play: everything the keyboard and a controller can do
   controls() {
     const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
-      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ['Use pickup', key('use'), 'X, Y or right bumper'], ['Pause', is('Esc'), 'Start'], ['Restart the race', `hold ${is('R')}`, ''], ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ['Use pickup', key('use'), 'X, Y or right bumper'], ['Tricks, in the air', `${is('W', 'A', 'S', 'D')} or the arrows, whichever you do not ride with`, 'Right stick'], ['Pause', is('Esc'), 'Start'], ['Restart the race', `hold ${is('R')}`, ''], ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
     ];
     $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }

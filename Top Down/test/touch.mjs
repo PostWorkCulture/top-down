@@ -15,6 +15,12 @@ for (let x = 640; x < 840; x += 3) for (let y = 220; y < 380; y += 3) assert.ok(
 // The stick: 52 to either side is full lock. Pushed 200 to the right, it answers as soon as the thumb comes back.
 let x0 = 100; for (let x = 100; x <= 300; x += 10) x0 = drag(x0, x, 52); assert.equal(x0, 248);
 assert.equal(drag(x0, 290, 52), 248, 'it only moves when pushed'); assert.equal((248 - 52 - x0) / 52, -1); assert.equal(drag(248, 190, 52), 242);
+// The trick stick (src/trick-pad.js): four ways, one trick for one push however unsteady the thumb, and the hand that is not driving on a keyboard
+{ const { pushed, trickKey, handOf } = await import('../src/trick-pad.js'), { chosen } = await import('../src/keys.js');
+  assert.deepEqual([[0, -30], [30, 0], [0, 30], [-30, 0], [5, -8]].map(([x, y]) => pushed(x, y)), [1, 2, 3, 4, 0]); assert.equal(pushed(22, -24, 1), 1, 'a wobble is not another trick'); assert.equal(pushed(26, -20, 1), 1); assert.equal(pushed(30, 2, 1), 2, 'right round is'); assert.equal(pushed(-24, 22, 3), 3); assert.equal(pushed(0, -14, 1), 1); assert.equal(pushed(0, -8, 1), 0); assert.equal(pushed(0.1, -0.9, 0, 0.55), 1);
+  for (let a = 0; a < 6.28; a += 0.05) for (let was = 0; was <= 4; was++) { const k = pushed(Math.sin(a) * 40, -Math.cos(a) * 40, was); assert.ok(k >= 1 && k <= 4 && Number.isInteger(k)); }
+  assert.deepEqual(['w', 'd', 's', 'a', 'ArrowUp', ' ', 'q'].map((k) => trickKey(k, 'arrows')), [1, 2, 3, 4, 0, 0, 0]); assert.deepEqual(['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'w'].map((k) => trickKey(k, 'letters')), [1, 2, 3, 4, 0]);
+  assert.equal(trickKey('d', 'arrows', { ...chosen, use: 'd' }), 0, 'a key you gave a job keeps it'); assert.equal(handOf('ArrowUp'), 'arrows'); assert.equal(handOf('a'), 'letters'); assert.equal(handOf('x'), null); }
 // A phone that has lost its graphics loads the page again, but not for ever.
 { const m = new Map(), s = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; assert.ok(again(s, 1e6)); assert.ok(again(s, 1e6 + 9000)); assert.ok(!again(s, 1e6 + 20000)); assert.ok(again(s, 1e6 + 200000)); }
 // The screen is kept on in a race only, and asked for once, not every frame.

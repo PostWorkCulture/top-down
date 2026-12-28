@@ -24,6 +24,7 @@ const PAINT = { grass: [[0.045, 0.08, 0.008], [0.12, 0.16, 0.015], [0.075, 0.13,
   sand: [[0.62, 0.43, 0.215], [0.7, 0.51, 0.28]], snow: [[0.56, 0.65, 0.8], [0.8, 0.83, 0.88]], moss: [0.12, 0.14, 0.01], water: [[0.3, 0.78, 0.62], [0.075, 0.52, 0.47], [0.025, 0.36, 0.4]] };
 const rgb = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
 const along = (P, x, z) => { let best = 1e9; for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return best; };
+const RIDE = 13.3; // ground you can ride on beside the road is this far off, as far as everything that grows or stands there is concerned: grass may, a tree may not
 const GRIDS = ['h', 'road', 'snow', 'sand', 'dirt', 'rock', 'red'];
 export class Terrain {
   constructor(T, map, cell = 2.5) {
@@ -40,7 +41,7 @@ export class Terrain {
   }
 
   build() {
-    const { T, map, nx, nz, cell } = this;
+    const { T, map, nx, nz, cell } = this, soft = new Uint8Array(nx * nz); // soft: ground you can ride on beside the road
     const HC = 20, hash = new Map();
     for (let i = 0; i < T.total; i += 2) {
       const key = Math.floor(T.x[i] / HC) * 1000 + Math.floor(T.z[i] / HC);
@@ -50,26 +51,29 @@ export class Terrain {
     // Everywhere in one square of the ground looks at the same bits of road, so each square's list is made once. This is
     // the busiest loop of getting a track ready: plain sums on plain numbers here save a phone a second or two.
     const RX = Float64Array.from(T.x), RZ = Float64Array.from(T.z), RY = Float64Array.from(T.y), IN = Float64Array.from({ length: T.total }, (_, i) => T.inset[i]), LOW = Float64Array.from({ length: T.total }, (_, i) => T.y[i] - (T.lift[i] || 0));
-    const KIND = Uint8Array.from({ length: T.total }, (_, i) => (T.wild[i] ? 1 : 0) + (T.gap[i] ? 2 : 0) + (T.bridge[i] ? 4 : 0) + (T.land[i] === 'snow' ? 8 : 0) + (T.land[i] === 'sand' ? 16 : 0)); let slim = 0; for (const v of IN) slim = Math.max(slim, -v); const FAR2 = (99 + slim) ** 2;
+    const KIND = Uint8Array.from({ length: T.total }, (_, i) => (T.wild[i] ? 1 : 0) + (T.gap[i] ? 2 : 0) + (T.bridge[i] ? 4 : 0) + (T.land[i] === 'snow' ? 8 : 0) + (T.land[i] === 'sand' ? 16 : 0)); let slim = 0; for (const v of IN) slim = Math.max(slim, -v);
+    const VL = Float64Array.from({ length: T.total }, (_, i) => T.verge[i * 2]), VR = Float64Array.from({ length: T.total }, (_, i) => T.verge[i * 2 + 1]); for (let i = 0; i < T.total; i++) slim = Math.max(slim, VL[i] + T.wide[i], VR[i] + T.wide[i]);
     const L = new Float32Array(T.total), R = new Float32Array(T.total), sides = this.land.sides || [], NX = Float64Array.from(T.nx), NZ = Float64Array.from(T.nz);
     for (const [u0, u1, l, r] of sides) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + T.n) % T.n, ease = Math.min(34, len / 3); for (let k = 0; k <= len; k++) { const i = (a + k) % T.n, f = smooth(0, ease, Math.min(k, len - k)); L[i] += l * f; R[i] += r * f; } }
     const lists = new Map(), round = (cx, cz) => { const key = cx * 1000 + cz; let l = lists.get(key); if (!l) { const all = []; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const q = hash.get((cx + a) * 1000 + cz + b); if (q) all.push(...q); } lists.set(key, (l = Int32Array.from(all))); } return l; };
     const fields = T.fields.map((F) => { const xs = F.path.map((p) => p[0]), zs = F.path.map((p) => p[1]), m = F.r + 42; return { F, a: Math.min(...xs) - m, b: Math.max(...xs) + m, c: Math.min(...zs) - m, d: Math.max(...zs) + m }; });
+    const FAR2 = (99 + slim) ** 2;
     const Q = map.train, ri = Q ? sampleOf(T, Q.u) : 0, { inland, rise = 16, under = -3.8, rivers = [], craters = [] } = this.land, far = inland ? this.farOut() : null;
     for (let gz = 0; gz < nz; gz++) for (let gx = 0; gx < nx; gx++) {
       const o = gz * nx + gx, x = this.x0 + gx * cell, z = this.z0 + gz * cell;
       const cx = Math.floor(x / HC), cz = Math.floor(z / HC);
-      let dg = 99, ig = -1, db = 99, ib = -1, dj = 99, ij = -1, low = Infinity, lowD = 99, lowI = -1, dr = 99;
+      let dg = 99, tg = 99, ig = -1, // tg: how far the road really is. The rest measure from the edge of what can be ridden (see verge.js), so that everything beside the road stands back from it
+        db = 99, ib = -1, dj = 99, ij = -1, low = Infinity, lowD = 99, lowI = -1, dr = 99;
       let off0 = 99, layY = 0, open = null; for (const { F, a, b, c, d } of fields) if (x > a && x < b && z > c && z < d) { const [q, y] = fieldAt(F, x, z); if (q - F.r < off0) { off0 = q - F.r; layY = y + T.moundAt(x, z); open = F; } } // off0: how far outside open country, negative inside
       let ws = 0, wh = 0, wSnow = 0, wSand = 0, wo = 0;
       const near = round(cx, cz);
       for (let p = 0; p < near.length; p++) {
         const i = near[p], dx = RX[i] - x, dz = RZ[i] - z, d2 = dx * dx + dz * dz; if (d2 > FAR2) continue;
-        const d = Math.sqrt(d2) + IN[i], kind = KIND[i]; // side roads are narrower
+        const r0 = Math.sqrt(d2), d0 = r0 + IN[i], kind = KIND[i], V = VL[i] || VR[i] ? (dx * NX[i] + dz * NZ[i] > 0 ? VL[i] : VR[i]) : 0, d = V && d0 > RIDE ? Math.max(RIDE, d0 - V) + r0 * 1e-3 : d0; // side roads are narrower
         if (!(kind & 1) && d < dr) dr = d;
         if (kind & 2) { if (d < dj) { dj = d; ij = i; } continue; }
         if (kind & 4) { if (d < db) { db = d; ib = i; } continue; }
-        if (d < dg) { dg = d; ig = i; }
+        if (d < dg) { dg = d; ig = i; tg = d0; }
         if (d < 12 && RY[i] < low - 4) { low = RY[i]; lowD = d; lowI = i; }
         else if (lowI >= 0 && d < lowD && Math.abs(RY[i] - RY[lowI]) < 4) { lowD = d; lowI = i; low = RY[i]; }
         if (d < 85) {
@@ -80,7 +84,7 @@ export class Terrain {
           if (kind & 16) wSand += w;
         }
       }
-      if (lowI >= 0 && lowI !== ig && T.y[lowI] < T.y[ig] - 4) { dg = lowD; ig = lowI; }
+      if (lowI >= 0 && lowI !== ig && T.y[lowI] < T.y[ig] - 4) { dg = tg = lowD; ig = lowI; }
       const n1 = fbm(x * 0.02, z * 0.02, 4, 0, 5), n2 = fbm(x * 0.07, z * 0.07, 3, 0, 9);
       const roads = Math.min(dg, db, dj); let all = roads;
       let h = -6, ravine = 0, ice = 0;
@@ -89,8 +93,10 @@ export class Terrain {
         const tar = T.surf[ig] === 'tarmac';
         const leant = T.lean[ig] ? T.lean[ig] * Math.max(-12.6, Math.min(12.6, (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig])) - Math.abs(T.lean[ig]) : 0, roadH = T.y[ig] + leant - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
         const step = wo / ws * (1 - 0.8 * smooth(46, 96, dg)), wide = step + (inland ? lerp(wh / ws, far(x, z) + rise * n1, smooth(34, 78, dg)) : wh / ws) + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
-        const inner = tar ? 12 : 14, up = Math.max(T.lift[ig] || 0, Math.abs(step) * 0.8), bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
-        h = lerp(roadH, wide, smooth(inner, inner + bank, dg));
+        const inner = tar && !(tg > RIDE && dg < tg - 0.05) ? 12 : 14, up = Math.max(T.lift[ig] || 0, Math.abs(step) * 0.8), bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
+        const free = ig < T.n && T.free[ig], lat = free ? (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig] : 0; // beside a road with open sides: as T.beside says, for as far as you can ride
+        const ride = free && free & (lat < 0 ? 1 : 2); if (ride && tg < T.limit[ig] + 18) soft[o] = 1; // grass or snow all the way down, never rock
+        h = lerp(ride ? lerp(roadH, T.beside(ig, lat) - 0.06, smooth(T.limit[ig] + 0.4, T.limit[ig] + 2.2, Math.abs(lat))) : roadH, wide, smooth(inner, inner + bank, dg));
         // Uneven beaches so the shoreline wanders, with grassy dunes further out
         if (!tar && T.surf[ig] !== 'dirt' && T.surf[ig] !== 'ice') h += (fbm(x * 0.11, z * 0.11, 3, 0, 27) - 0.5) * 1.5 * smooth(3, 10, dg) * (T.surf[ig] === 'snow' || T.surf[ig] === 'deep' ? 0.5 : 1);
         if (sandW > 0.4) h += smooth(0.56, 0.7, fbm(x * 0.055, z * 0.055, 2, 0, 39)) * 2.6 * smooth(15, 21, dg);
@@ -123,7 +129,7 @@ export class Terrain {
         }
       }
       let rock = 0, red = 0, cap = 0;
-      const free = smooth(12.5, 20, all);
+      const free = smooth(RIDE + 0.05, 20, all);
       for (const C of craters) { // a hole with a raised edge
         if (Math.abs(x - C.x) > C.r * 2 || Math.abs(z - C.z) > C.r * 2) continue; const d = Math.hypot(x - C.x, z - C.z) + (n2 - 0.5) * C.r * 0.12, w = C.r * (C.wall ?? 0.4); if (d > C.r + w) continue; const off = C.over ? smooth(12.5, 19, dg) : free;
         const t = (1 - smooth(C.r - w, C.r, d)) * off; if (C.dip) { h -= C.dip * smooth(C.r, C.r * 0.25, d) * free; } if (C.rim) h += C.rim * (d < C.r ? smooth(C.r - w * 0.6, C.r, d) : (1 - smooth(C.r, C.r + w, d)) ** 1.4) * free; if (!C.dip) h = Math.min(h, lerp(h, C.floor + (n2 - 0.5) * (C.rough ?? 1), t)); if (C.rock) rock = Math.max(rock, smooth(0.1, 0.4, t) * (1 - smooth(0.96, 1, t) * 0.4));
@@ -145,11 +151,11 @@ export class Terrain {
       this.snow[o] = Math.max(cap, smooth(0.35, 0.6, snowW + (n2 - 0.5) * 0.3) * smooth(1.5, 4, h) * (rock > 0.5 ? 0 : 1));
       this.rock[o] = rock;
       if (this.land.white) this.snow[o] = rock > 0.5 && cap < 0.5 ? 0 : 1;
-      let off = ig >= 0 && dg < 16 ? T.surf[ig] : '';
+      let off = ig >= 0 && tg < 16 ? T.surf[ig] : '';
       // Carry loose ground a little way under the end of the tarmac so no grass shows in the join
       if (off === 'tarmac') for (const d of [-5, 5]) { const s = T.surf[T.next(ig, d)]; if (s !== 'tarmac') off = s; }
       if (open && off0 < 6 && dr > 9) off = open.surf;
-      this.dirt[o] = off === 'dirt' ? 1 - smooth(9, 14, dg + (n2 - 0.5) * 8) : 0;
+      this.dirt[o] = off === 'dirt' ? 1 - smooth(9, 14, tg + (n2 - 0.5) * 8) : 0;
       if (off === 'dirt') this.snow[o] *= 1 - this.dirt[o];
       this.sand[o] = Math.max(this.land.dry ? 0 : 1 - smooth(1, 2, h + (n2 - 0.5) * 1.2), off === 'sand' || off === 'water' ? 1 : 0);
       if (open?.surf === 'snow' || open?.surf === 'deep') { const k = 1 - smooth(1, 11, off0 + (n2 - 0.5) * 6); this.snow[o] = Math.max(this.snow[o], k); this.rock[o] *= 1 - k; this.sand[o] *= 1 - k; }
@@ -160,7 +166,7 @@ export class Terrain {
     for (let gz = 1; gz < nz - 1; gz++) for (let gx = 1; gx < nx - 1; gx++) {
       const o = gz * nx + gx;
       const s = Math.hypot(this.h[o + 1] - this.h[o - 1], this.h[o + nx] - this.h[o - nx]) / (2 * cell);
-      const r = smooth(0.62, 1.0, s) * (this.h[o] > 0.4 || this.land.dry ? 1 : 0);
+      const r = soft[o] ? 0 : smooth(0.62, 1.0, s) * (this.h[o] > 0.4 || this.land.dry ? 1 : 0);
       if (this.land.gorge && this.h[o] < this.land.gorge) this.red[o] = Math.max(this.red[o], r);
       this.rock[o] = Math.max(this.rock[o] * (this.snow[o] > 0.5 ? smooth(0.7, 1.2, s) : 1), r);
       if (r > 0.5) this.snow[o] *= 0.2;

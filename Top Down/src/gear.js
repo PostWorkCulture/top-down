@@ -1,7 +1,8 @@
 // Pickups, rockets, shields and the boost arrows painted on the road. Pure logic, no drawing.
 //   Map data:  pickups: [{ u, lat }, { route, at }]        each is a pair, one on either side of the road; lat is how far from the middle
 //              boosts:  [{ u, lat }, { route, at, lat }]   arrows on one side of the road, so you have to aim
-import { burst, rerun, shielded } from './crash.js';
+import { rollOver, shielded } from './crash.js';
+import { spinOut } from './sim.js';
 import { spot } from './things.js';
 
 // Every pickup looks the same, and which of these you get is only decided as you take it.
@@ -90,7 +91,7 @@ export class Gear {
   }
   bang(r, c) {
     r.done = true; this.play.emit('bang', c, { car: c.id, by: r.owner }); if (shielded(c)) return;
-    burst(c, c.i, rerun(this.T, c), 'rocket'); c.blown.by = r.owner; // to pieces, and back on the road a moment later
+    c.vx *= 0.55; c.vz *= 0.55; if (!rollOver(c, Math.sin(c.h - r.h) < 0 ? -1 : 1, 18, r.owner)) spinOut(c, 1.2, 2); // knocked over, or sent spinning if it has only just been knocked over
   }
 
   // Some computer drivers leave the racing line for a pickup or the arrows. Returns where to aim, or null.

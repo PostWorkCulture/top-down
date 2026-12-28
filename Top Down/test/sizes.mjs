@@ -13,7 +13,7 @@ for (const m of MAPS.filter((q) => q.data?.hazards?.some((H) => H.kind === 'ray'
   const base = buildTrack(m.data), T = spec ? layout(base, spec) : base, name = `${m.name}${spec ? ' ' + JSON.stringify(spec) : ''}`, r = new Race(T, { laps: 3 }), all = r.play.things.hazards.list, rays = all.filter((H) => H.kind === 'ray' && H.i < T.n), ooze = all.find((H) => H.kind === 'ooze'), [c, o] = r.cars; r.count = 0;
   assert(rays.some((H) => H.to === 'tiny') && rays.some((H) => H.to === 'huge'), `${name}: needs a ray of each kind on the road`);
   for (const H of rays) {
-    const want = H.to === 'huge' ? 1 : -1; normal(c); H.reset(); r.play.events.length = 0; Object.assign(c, { x: H.x, y: H.y, z: H.z, i: H.i, out: 0, boom: 0 }); for (let k = 0; k < 20; k++) H.update(dt, { cars: [c] });
+    const want = H.to === 'huge' ? 1 : -1; normal(c); H.reset(); r.play.events.length = 0; Object.assign(c, { x: H.x, y: H.y, z: H.z, i: H.i, out: 0 }); for (let k = 0; k < 20; k++) H.update(dt, { cars: [c] });
     assert.equal(c.grown, want, `${name}: the ray at ${H.D.u} did nothing`); assert.equal(r.play.events.filter((e) => e.type === 'size').length, 1, `${name}: a ray should be told once`);
     assert(Math.abs(H.lat) + H.r < T.limit[H.i] + 6 || T.wild[H.i], `${name}: the ray at ${H.D.u} is out of reach`); if (!H.D.full && !T.wild[H.i]) assert(T.limit[H.i] + H.lat > H.r + 1.5 || T.limit[H.i] - H.lat > H.r + 1.5, `${name}: no way past the ray at ${H.D.u}`);
     normal(c); Object.assign(c, { x: H.x, y: H.y + 9, z: H.z }); H.update(dt, { cars: [c] }); assert.equal(c.grown, 0, `${name}: the ray caught a car on another level`);

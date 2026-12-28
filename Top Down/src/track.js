@@ -6,6 +6,7 @@ import { kicker, reach } from './jump.js';
 import { lay } from './bmx.js';
 const HOP = 30; // how wide a gap normally is
 import { openGround, wildLimits, planWays, aprons } from './wild.js';
+import { sidesOf, verges } from './verge.js';
 
 export const EDGE_LIMIT = { wall: 9.4, tyres: 9.4, fence: 12, open: 14, drop: 9.4 };
 
@@ -102,7 +103,7 @@ export function buildTrack(map, shapeOnly = false) {
     surf: new Array(n), edge: new Array(n), land: new Array(n), drop: new Uint8Array(n), wild: new Uint8Array(n), // wild: open ground with no road (see wild.js)
     limit: null, line: null, speed: null, jumps: [], marks: [],
   };
-  openGround(T, map);
+  openGround(T, map); T.rigid = new Uint8Array(n); T.hump = new Float32Array(n); // rigid: sides that keep their barriers, see verge.js. hump: how much of the height is a jump, which the ground beside the road does not have
   let j = 0;
   const rawY = new Float32Array(n); T.fill = new Uint8Array(n); // fill: road that is built up from the ground, on a hill or a climb
   for (let i = 0; i < n; i++) {
@@ -120,7 +121,7 @@ export function buildTrack(map, shapeOnly = false) {
     if (at.jump) { // the gap sits in the middle, with road up to it on both sides. If it goes up, the road climbs all the way before it
       const p = pts[ci], q = pts[(ci + 1) % np], L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = Math.hypot(T.x[i] - p[0], T.z[i] - p[1]), g = Math.min(L, at.gap || (y0 - y1 > 6 ? L : HOP)), a0 = (L - g) / 2;
       T.gap[i] = d >= a0 && d <= a0 + g ? 1 : 0; rawY[i] = T.gap[i] ? y0 + ((y1 - y0) * (d - a0)) / g : d < a0 ? y0 : y1; }
-    T.surf[i] = at.surf; T.edge[i] = at.edge; T.land[i] = at.land;
+    T.surf[i] = at.surf; T.edge[i] = at.edge; T.land[i] = at.land; T.rigid[i] = sidesOf(at.rigid);
     T.bridge[i] = at.bridge ? 1 : 0; T.drop[i] = dropBits(at);
     if (!at.jump && (at.wild || T.dishAt(T.x[i], T.z[i]))) { T.wild[i] = at.wild > 1 ? at.wild : 1; T.drop[i] = 0; const y = T.lay(T.x[i], T.z[i]); if (y > -Infinity) rawY[i] = y; }
     const F = T.wild[i] || at.jump ? null : T.fieldAt(T.x[i], T.z[i]); if (F) { T.wild[i] = 1; T.drop[i] = T.bridge[i] = 0; T.surf[i] = F.surf; T.land[i] = F.land || T.land[i]; rawY[i] = T.lay(T.x[i], T.z[i]); }
@@ -156,6 +157,7 @@ export function buildTrack(map, shapeOnly = false) {
       if (!T.wild[(J.land + k) % n]) { T.y[(J.land + k) % n] += 2.0 * big * f * f; T.ramp[(J.land + k) % n] += 2.0 * big * f * f; }
     }
   }
+  T.hump.set(T.ramp);
   // Rows of BMX jumps: [where, which ones, size] (see bmx.js)
   T.lump = new Uint8Array(n); T.pop = new Float32Array(n); T.hops = {}; T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
   cambers(T, map.camber || []);
@@ -185,7 +187,7 @@ export function buildTrack(map, shapeOnly = false) {
   // Roofed stretches of the main road: { kind, u: [from, to] }. Nobody is knocked out through the walls.
   T.closed = new Uint8Array(n); T.covers = (map.covers || []).map((C) => { const from = sampleOf(T, C.u[0]), to = sampleOf(T, C.u[1]); for (let i = from; i <= to; i++) T.closed[i] = 1; return { ...C, from, to }; });
   T.spills = (map.spills || []).map((S, k) => ({ seed: k * 1.7 + 1, ...S }));
-  return addRoutes(T, map.routes || [], { stretch, straight, sampleOf, dropBits });
+  addRoutes(T, map.routes || [], { stretch, straight, sampleOf, dropBits }); return shapeOnly ? T : verges(T, { sampleOf, spot });
 }
 
 export function buildRacingLine(T) {

@@ -301,7 +301,7 @@ class Tilt {
     const on = this.way >= 0, s = this.t - rest, W = WAYS[Math.max(0, this.way)], ramp = (a, b) => (on ? ease(clamp((s - a) / 0.8, 0, 1)) * ease(clamp((D.lean + b - s) / 0.7, 0, 1)) : 0);
     // Marbles go first, then what you see, then the cars
     const early = ramp(0, 0), seen = ramp(0.25, 0), late = ramp(0.75, 0); tilt.x = W[0] * seen; tilt.z = W[1] * seen; tilt.ax = W[0] * late * D.push; tilt.az = W[1] * late * D.push; const mx = W[0] * early * 26, mz = W[1] * early * 26;
-    if (late > 0) for (const c of race.cars) { if (c.air || c.out || c.boom > 0 || c.y < D.floor) continue; const s = c.lat * (tilt.ax * T.nx[c.i] + tilt.az * T.nz[c.i]) > 0, k = s && !T.wild[c.i] ? clamp((room(T, c.i, c, Math.sign(c.lat) || 1) - Math.abs(c.lat)) / 3, 0.15, 1) : 1; c.vx += tilt.ax * k * dt; c.vz += tilt.az * k * dt; } // gentler once you are against the low side
+    if (late > 0) for (const c of race.cars) { if (c.air || c.out || c.y < D.floor) continue; const s = c.lat * (tilt.ax * T.nx[c.i] + tilt.az * T.nz[c.i]) > 0, k = s && !T.wild[c.i] ? clamp((room(T, c.i, c, Math.sign(c.lat) || 1) - Math.abs(c.lat)) / 3, 0.15, 1) : 1; c.vx += tilt.ax * k * dt; c.vz += tilt.az * k * dt; } // gentler once you are against the low side
     if (!this.spilt && this.marbles.some((q) => q.last)) { const L = this.marbles.find((q) => q.last); if (finale(T, race, L.home) && race.order[0] && T.prog(race.order[0].i) < L.home + 30) { this.spilt = true; play.emit('loose', { x: T.x[L.home], y: T.y[L.home], z: T.z[L.home] }, { look: 'marbles' }); } }
     for (const q of this.marbles) {
       if (q.last && !q.on) { if (!this.spilt) continue; q.on = true; q.drop = 1 + q.k * 0.16; const e = (T.limit[q.home] + 7) * (q.k % 2 ? 1 : 1); q.x = T.x[q.home] + T.nx[q.home] * e; q.z = T.z[q.home] + T.nz[q.home] * e; q.i = q.home; q.vx = -T.nx[q.home] * (18 + q.k * 3) + T.tx[q.home] * (q.k - 2) * 6; q.vz = -T.nz[q.home] * (18 + q.k * 3) + T.tz[q.home] * (q.k - 2) * 6; }
@@ -336,7 +336,7 @@ class Ray {
   update(dt, race) {
     const { T, D, i } = this; this.t += dt; this.lit = Math.max(0, this.lit - dt * 1.6); if (D.reach) this.where();
     for (const c of race.cars) {
-      const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14 || Math.abs(c.y - this.y) > 4 || c.out || c.boom > 0) continue;
+      const dx = c.x - this.x, dz = c.z - this.z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14 || Math.abs(c.y - this.y) > 4 || c.out) continue;
       if (D.full ? Math.abs(dx * T.tx[i] + dz * T.tz[i]) > 2 : Math.hypot(dx, dz) > this.r) continue;
       if (resize(c, this.to)) { this.lit = 1; this.play.emit('size', c, { car: c.id, to: this.to }); }
     }

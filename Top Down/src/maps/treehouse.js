@@ -5,7 +5,7 @@
 export default {
   id: 'treehouse',
   name: 'Treehouse',
-  laps: 3, fall: -16,
+  laps: 3, fall: -16, rough: 'dirt', // beside the road: dust, not grass (see verge.js)
   points: [
     [646, 190, 6, { surf: 'tarmac', edge: 'wall', land: 'grass', bridge: false }],
     [648, 130, 6],
