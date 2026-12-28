@@ -1,0 +1,67 @@
+// Explore: every big jump does what its board says, the ground joins up, and robot riders let loose on the island never get into trouble.
+import assert from 'node:assert/strict';
+import { World } from '../src/explore/world.js';
+import { Roam, CLASS, HOME, TIERS } from '../src/explore/ride.js';
+import { Traffic } from '../src/explore/traffic.js';
+import { makeSquare, PLANTS } from '../src/explore/square.js';
+import { Chart } from '../src/explore/chart.js';
+import { dice, CELL, SIDE, SPAN } from '../src/explore/land.js';
+import { excuse, praise, tierOf } from '../src/explore/words.js';
+import { EXPLORE } from '../src/explore/index.js';
+import { MAPS } from '../src/maps/index.js';
+import { GARAGE } from '../src/shape.js';
+import { buildTrack } from '../src/track.js';
+
+const w = new World(), DT = 1 / 60;
+
+/* ---------- The jumps ---------- */
+assert(w.jumps.length >= 40, 'where have the jumps gone?'); assert.equal(new Set(w.jumps.map((J) => J.id)).size, w.jumps.length); assert.equal(new Set(w.jumps.map((J) => J.name)).size, w.jumps.length, 'two jumps with one name');
+for (const k of [1, 2, 3, 4, 5]) assert(w.jumps.filter((J) => J.try === k).length >= 3, `hardly any jumps of the kind "${CLASS[k]}"`);
+const R = new Roam({ n: 1 }, w, null, { store: null });
+// Rides one from the start of its run-up. cap: no faster than this
+function ride(J, { cap = 99, style = GARAGE[0], boost = true } = {}) {
+  R.pick = style; R.dress(); const { pads } = w; if (!boost) w.pads = []; R.toJump(J, 0); const c = R.player; let out = null, news = null;
+  for (let k = 0; k < 60 * 26 && !out; k++) {
+    const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = (c.z - J.z) * J.c - (c.x - J.x) * J.sn, off = J.h - Math.atan2(c.vz, c.vx || 1e-6), turn = Math.atan2(Math.sin(off), Math.cos(off)), steer = c.speed < 3 ? 0 : Math.max(-1, Math.min(1, turn * 2.2 - a * 0.12));
+    for (let q = 0; q < 2; q++) R.update(DT / 2, { steer, throttle: c.speed < cap ? 1 : 0.12, brake: c.speed > cap + 3, response: 14 });
+    for (const e of R.news.splice(0)) if (e.type === 'made' || e.type === 'missed') { out = e.type; news = e; } else if (e.type === 'lost') out = 'lost'; c.sweet = c.landed = c.hit = c.styled = 0; c.fluffed = false; if (d > J.gap + 200) out = 'rode past';
+  }
+  w.pads = pads; return { is: out || 'stuck', news, long: news ? Math.round(news.dist) : 0 };
+}
+const quick = GARAGE.at(0), all = (J, o, want) => { const r = ride(J, o); assert.equal(r.is, want, `${J.name}: ${JSON.stringify(o)} gives ${r.is}, ${r.long} m`); return r; };
+for (const J of w.jumps) {
+  if (J.try <= 2) { for (const style of [quick, 17]) all(J, { style }, 'made'); if (J.try === 1) all(J, { cap: J.right }, 'made'); } // easy ones do not even need all your speed
+  if (J.try === 3) { all(J, { cap: J.right }, 'made'); const fast = all(J, {}, 'missed'), slow = all(J, { cap: J.least - 3 }, 'missed'); assert(fast.news.much, `${J.name} should be too much flat out`); assert(slow.news.by > 0, `${J.name} should be short when slow`); assert(/Too fast/.test(excuse(fast.news)) && /short/.test(excuse(slow.news))); }
+  if (J.try === 4) { for (const style of [quick, 17]) all(J, { style }, 'made'); all(J, { boost: false }, 'missed'); }
+  if (J.try === 5) for (const style of GARAGE) assert.notEqual(ride(J, { style }).is, 'made', `${J.name} was not supposed to be possible`);
+}
+
+/* ---------- What is said about them ---------- */
+for (const J of w.jumps) for (const time of [1.4, 2, 2.6, 3.4, 4.6]) { const e = { type: 'made', J, first: true, dist: J.gap + 20, time, high: 9, over: new Set(['road', 'water', 'bus', 'tower', 'church']), count: 3, perfect: true, tricked: { loops: 2, back: true }, record: true }, q = praise(e, 4, 43); assert(q && q.title && q.tier === tierOf(e)); assert(!/undefined|NaN/.test(Object.values(q).join(' ')), `odd words for ${J.name}: ${JSON.stringify(q)}`); assert(!/undefined|NaN/.test(excuse({ type: 'missed', J, by: 12, over: new Set() }) + excuse({ type: 'missed', J, by: 0, over: new Set() }))); }
+{ const said = new Set(); for (let k = 0; k < 40; k++) for (const [t] of TIERS) { const q = praise({ type: 'air', dist: 60, time: t + 0.01, over: new Set(), count: 0 }, 0, 43); said.add(q.title).add(q.also); } for (const words of ['Wicked jump', 'Big air', 'That was aces', 'Ridiculous effort', 'WTF!']) assert(said.has(words), `nobody ever says "${words}"`); assert.equal(praise({ type: 'air', dist: 9, time: 0.9, over: new Set(), count: 0 }, 0, 43), null, 'a hop is nothing to shout about'); }
+
+/* ---------- The ground ---------- */
+const N = SIDE + 1, M = N + 2; for (const [a, b] of [[0, 4], [-2, 3], [5, -3], [9, 0], [11, -9], [-1, -9], [-11, -4], [1, 11], [8, 9], [-5, 2], [-10, 3], [15, 10]]) {
+  w.nets.clear(); w.last = null; const p = makeSquare(w, a, b), q = makeSquare(w, a + 1, b), r = makeSquare(w, a, b + 1);
+  for (const S of [p.pos, p.net, ...p.plants, ...(p.roads ? [p.roads.pos, p.roads.info] : [])]) assert(S.every(Number.isFinite), `square ${a}, ${b} has numbers that are not numbers`); assert.equal(p.plants.length, PLANTS.length);
+  for (let k = 0; k < N; k++) { assert(Math.abs(p.net[(k + 1) * M + N] - q.net[(k + 1) * M + 1]) < 1e-3, `a crack between squares at ${a}, ${b}`); assert(Math.abs(p.net[N * M + k + 1] - r.net[M + k + 1]) < 1e-3, `a crack below square ${a}, ${b}`); }
+  for (const l of p.plants) for (let k = 0; k < l.length; k += 16) { const x = l[k + 12], z = l[k + 14]; for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z; assert(!(Math.abs(dx * B.c + dz * B.sn) < B.l / 2 && Math.abs(dz * B.c - dx * B.sn) < B.w / 2), `something grows through a ${B.k} at ${x.toFixed(0)}, ${z.toFixed(0)}`); } }
+}
+{ const c = new Chart(w, 60); while (!c.rows(9)); assert(c.tall.every(Number.isFinite)); assert(c.tall.some((y) => y > 90), 'no mountains on the map'); assert(c.tall[0] < 0 && c.tall.at(-1) < 0, 'the island goes on beyond the map'); }
+
+/* ---------- The road the rest of the game is given, and which nobody sees ---------- */
+assert(!MAPS.some((m) => m.id === EXPLORE.id), 'the island is not a track'); { const T = buildTrack(EXPLORE.data); assert([...T.x, ...T.y, ...T.z].every(Number.isFinite), 'the stand-in road has no heights'); assert(Math.abs(T.x[0]) > 4000); }
+
+/* ---------- Robot riders, let loose ---------- */
+const trunks = new Map(); w.trunks = (x, z) => { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), k = a * 1000 + b; let q = trunks.get(k); if (!q) trunks.set(k, (q = makeSquare(w, a, b).trunks)); return q[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))]; };
+let stuck = 0, metres = 0, flown = 0; const MINS = 2.5; for (let s = 1; s <= 8; s++) {
+  const r = dice(s * 991), T = new Traffic(w.roads, 1), Q = new Roam({ n: 1 }, w, T, { store: null }), c = Q.player; Q.pick = GARAGE[s % GARAGE.length]; Q.dress(); Q.put(...(s === 1 ? HOME : [(r() - 0.5) * 1800, (r() - 0.5) * 1500, r() * 6.28]), 15); let steer = 0, hold = 0, x = c.x, z = c.z; Q.moved = false;
+  for (let t = 0; t < MINS * 60; t += DT) {
+    hold -= DT; if (hold < 0) { hold = 0.3 + r() * 2.2; steer = r() < 0.5 ? 0 : (r() - 0.5) * 2; if (Math.hypot(c.x, c.z) > 1100) steer = Math.sign(Math.sin(Math.atan2(-c.z, -c.x) - c.h)); } T.update(DT, c); Q.update(DT, { steer, throttle: 1, brake: false });
+    if (Q.moved) { Q.moved = false; if (!Q.news.some((e) => e.type === 'lost' || e.type === 'missed')) stuck++; } else metres += Math.hypot(c.x - x, c.z - z); for (const e of Q.news.splice(0)) if (e.type === 'air' || e.type === 'made') flown++; x = c.x; z = c.z; const at = `rider ${s} after ${t.toFixed(1)} s at ${x.toFixed(0)}, ${z.toFixed(0)}`;
+    assert([c.x, c.y, c.z, c.vx, c.vy, c.vz, c.h].every(Number.isFinite), `${at}: not a number`); const g = w.ground(x, z); assert(c.y > g - 0.5, `${at}: ${(g - c.y).toFixed(1)} m under the ground`); assert(c.y < g + 190, `${at}: ${(c.y - g).toFixed(0)} m up in the air`);
+    for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z, d = dx * B.c + dz * B.sn, a = dz * B.c - dx * B.sn; assert(!(Math.abs(d) < B.l / 2 - 0.6 && Math.abs(a) < B.w / 2 - 0.6 && c.y > B.y0 + 0.3 && c.y < B.top(d, a) - 1.3), `${at}: inside a ${B.k}`); }
+  }
+}
+assert(stuck <= 8, `put back ${stuck} times for being stuck`); assert(metres > 25000, `only ${Math.round(metres)} m in all: something holds them up`); assert(flown > 25, 'hardly any jumps worth a word on the way');
+console.log(`explore: ${w.jumps.length} jumps ridden, ${w.mounds.length} mounds, ${Math.round(metres / 1000)} km of wandering, ${flown} big jumps on the way, stuck ${stuck} times (cells of ${CELL} m)`);

@@ -265,6 +265,19 @@ The track menu shows every track on one page, under what kind of place it is, wi
 
 The groups are `GROUPS` in `src/maps/index.js`, six tracks at most in each. A new map goes in exactly one of them, or in `RESTING` to keep it off the menu, and needs a picture: `src/ui/tracks/<id>.webp`, 600 by 375, under 90 KB, taken in the game with the camera a little further back than in a race. `test/groups.mjs` checks both.
 
+## Explore: the island
+
+Not a track: an open island of about 2.8 by 2.6 km with no road to keep to, no laps and nobody to beat. All of it is in `src/explore/`.
+
+- `land.js`: the shape of the land and what kind of country it is (town, farms, wood, snow, volcano, canyon, quarry, beach), from sums, so nothing is stored
+- `jumps.js`: the 43 named jumps, one line each: where, which way, how far, how steep, and `try`, how hard it is: 1 easy, 2 flat out, 3 the exact speed, 4 needs the boost arrows, 5 never made
+- `world.js`: puts roads, buildings and jumps on the land, and answers "what is under me here?"
+- `ride.js`: the riding (a cousin of `step` in `sim.js`) and `Roam`, which stands in for `Race`
+- `words.js`: what is said after a jump. `board.js`: the display and both maps
+- `square.js`, `square-worker.js`, `ground-view.js`: the ground, made in squares while you ride
+
+A new jump is one line in `jumps.js`. `node test/explore.mjs` then rides it: it must do what its `try` says, on the fastest and the slowest bike. The same test lets robot riders loose on the island, and nobody may get stuck, end up inside anything or under the ground.
+
 ## A map is finished when
 
 - a first-time player finishes the race and can say what the map's big idea was

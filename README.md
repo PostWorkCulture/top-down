@@ -1,6 +1,6 @@
 # Top Down
 
-A top-down mini racer for desktop and mobile, made with three.js. Twenty tracks, twelve cars, eight motorbikes, races, time trials and races against a friend.
+A top-down mini racer for desktop and mobile, made with three.js. Twenty tracks, twelve cars, eight motorbikes, races, time trials, races against a friend, and an open island to explore.
 
 ## Run it
 
@@ -28,6 +28,7 @@ The two browsers talk to each other directly, so there is no server to run. Two 
 
 - `src/tricks.js`: the tricks in the air: flips you hold and let go of, the others, how long each takes and what it pays. `src/trick-pad.js` is the stick they are done with. `src/ragdoll.js`: the ways a rider comes off, and the ragdoll itself, on the skeleton in `src/bones.js`; when he does is in `src/crash.js`
 - `src/verge.js`: where you can ride off the side of the road
+- `src/explore/`: the open island, with its jumps. See Explore in `MAPS.md`
 - `src/link.js`: finding the other browser and keeping the line open. Raise `VERSION` there when the messages, a track, or anything else both screens must agree on, change.
 - `src/friend.js`: the race code, who is in, and starting at the same moment
 - `src/duel.js`: sharing the race. Everybody drives their own car and the host drives the computer's.

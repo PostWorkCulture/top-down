@@ -1,0 +1,74 @@
+// What is on the screen while you explore: how many jumps you have made, the map in the corner, the plate for the jump ahead of you, and the
+// words that pop up when one comes off. And the big map behind the pause button, where a tap takes you to any jump.
+import './explore.css';
+import { GRADE } from './models.js';
+import { CLASS } from './ride.js';
+import { HALF, placeAt } from './land.js';
+import { excuse, praise } from './words.js';
+
+const $ = (id) => document.getElementById(id), hex = (c) => `#${c.toString(16).padStart(6, '0')}`, make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const LOW = 22, TOP = 88; // the ends of the speed gauge
+const at = (v) => `${(Math.max(0, Math.min(1, (v - LOW) / (TOP - LOW))) * 100).toFixed(1)}%`;
+
+export class Board {
+  constructor(w, roam) {
+    this.w = w; this.roam = roam; this.said = 0; this.t = 0; document.body.classList.add('explore');
+    const map = make('<canvas id="minimap" aria-hidden="true"></canvas>'); $('minimap').replaceWith(map); this.map = map;
+    this.plate = make('<div id="leap" class="hud" aria-hidden="true"><p><b></b><span></span></p><div class="gauge"><i class="band"></i><i class="needle"></i></div><small></small></div>');
+    this.wow = make('<div id="wow" role="status"><b></b><em></em><p></p><span></span><strong></strong></div>');
+    this.again = make('<button id="again" class="round hud" type="button" aria-label="Try that jump again"><svg viewBox="0 0 24 24"><path d="M6 12a6.500 6.500 0 1 0 2.200-4.900M8.500 3.500v4h4"/></svg></button>'); this.again.onclick = () => { roam.again(); this.again.blur(); };
+    this.veil = make('<div id="veil" aria-hidden="true"></div>'); document.body.append(this.plate, this.wow, this.again, this.veil);
+    this.lines = new Path2D(); for (const R of w.roads.all) { if (R.kind === 'runway') continue; for (let i = 0; i < R.n; i += 3) this.lines[i ? 'lineTo' : 'moveTo'](R.x[i], R.z[i]); if (R.loop) this.lines.closePath(); else this.lines.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
+    this.strip = new Path2D(); for (const R of w.roads.all) if (R.kind === 'runway') { this.strip.moveTo(R.x[0], R.z[0]); this.strip.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
+    this.score(); this.atlas();
+  }
+  // The picture of the island comes from the worker a little later
+  picture(q) { const c = document.createElement('canvas'); c.width = q.w; c.height = q.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(q.data), q.w, q.h), 0, 0); this.pic = c; this.chart(); }
+
+  score() {
+    const { roam } = this, P = $('place'), n = roam.made; P.firstElementChild.textContent = n; P.lastElementChild.textContent = `/${this.w.jumps.length}`; $('time').textContent = roam.done.far ? `Longest ${Math.round(roam.done.far)} m` : 'Find a ramp'; if (this.had !== undefined && n > this.had) { P.className = ''; void P.offsetWidth; P.className = 'up'; } this.had = n; $('standing').hidden = false;
+  }
+  // Something happened: e comes from ride.js. Gives back how big a moment it was, for the camera and the sound
+  happen(e) {
+    if (e.type === 'made' || e.type === 'air') { const q = praise(e, this.roam.made, this.w.jumps.length); if (e.type === 'made') { this.score(); this.chart(); } if (q) this.shout(q); return q ? q.tier + 1 : 0; }
+    if (e.type === 'missed' || e.type === 'lost') { this.score(); this.note(excuse(e), e.J && e.J.name); } return 0;
+  }
+  shout(q) { const [b, em, p, span, strong] = this.wow.children; b.textContent = q.title; em.textContent = q.also; p.textContent = q.line; span.textContent = q.more; strong.textContent = q.news; this.wow.className = ''; void this.wow.offsetWidth; this.wow.className = `show t${q.tier}${q.title.length > 13 ? ' long' : ''}`; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 1900 + q.tier * 260 + (q.news ? 500 : 0)); }
+  note(text, name) { const el = $('note'); el.textContent = name ? `${name}: ${text[0].toLowerCase()}${text.slice(1)}` : text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), 2600); }
+  moved() { clearTimeout(this.end); this.wow.className = ''; $('note').classList.remove('show'); } // somewhere else now: nothing more to say about the last jump
+  hide(on) { this.veil.classList.toggle('on', on); }
+
+  // Every frame
+  update(dt) {
+    const { roam } = this, c = roam.player, J = c.leap ? null : roam.near; this.t += dt;
+    if (J !== this.jump) { this.jump = J; this.plate.classList.toggle('on', !!J); if (J) { const [p, g, s] = this.plate.children; this.plate.style.setProperty('--grade', hex(GRADE[J.try])); p.firstChild.textContent = J.name; p.lastChild.textContent = CLASS[J.try]; g.firstChild.style.left = at(J.least); g.firstChild.style.right = `calc(100% - ${at(J.try === 3 ? J.most : TOP)})`; s.textContent = `${Math.round(J.gap)} m over ${typeof J.over === 'string' ? J.over : { market: 'the supermarket', shop: 'the shops', bus: 'a dozen buses', church: 'the church', pitch: 'the football', cars: 'a car park', lorry: 'the lorries', pumps: 'the petrol station', jet: 'three planes', hangar: 'the hangar', bags: 'the luggage', barn: 'the barn', bales: 'the bales', combine: 'six combines', windmill: 'the windmill', logs: 'the logs', copse: 'the trees', digger: 'six diggers', cacti: 'the cacti', chalet: 'three chalets', icecream: 'the ice cream vans', castle: 'the sandcastle' }[J.over[0][0]]}`; } }
+    if (J) { const g = this.plate.children[1], v = Math.max(0, c.speed); g.lastChild.style.left = at(v); this.plate.classList.toggle('right', v >= J.least && (J.try !== 3 || v <= J.most)); }
+    this.again.classList.toggle('on', !!roam.want); if (this.t < 0.08) return; this.t = 0; this.little(c);
+    this.where = (this.where || 0) - 1; if (this.where <= 0) { this.where = 6; const p = placeAt(c.x, c.z)?.name || (c.y < 1 ? 'The coast' : 'Open country'); if (p !== this.place) { this.place = p; $('lap').textContent = p; } }
+  }
+  // The map in the corner: north is up, like the picture itself
+  little(c) {
+    const M = this.map, css = M.clientWidth; if (!css) return; const k = Math.min(2, devicePixelRatio || 1), S = Math.round(css * k); if (M.width !== S) { M.width = M.height = S; } const g = M.getContext('2d'), R = 430, z = S / (2 * R); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.roundRect(0, 0, S, S, S * 0.045); g.clip(); g.fillStyle = '#1f6f82'; g.fillRect(0, 0, S, S); this.draw(g, S / 2, S / 2, c.x, c.z, z, 1.3, S / 2 / z + 60);
+    g.translate(S / 2, S / 2); g.rotate(c.h); g.beginPath(); const s = S * 0.05; g.moveTo(s * 1.25, 0); g.lineTo(-s, s * 0.85); g.lineTo(-s * 0.5, 0); g.lineTo(-s, -s * 0.85); g.closePath(); g.fillStyle = '#f6f0e2'; g.strokeStyle = '#17181d'; g.lineWidth = S * 0.022; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore();
+  }
+  // The island with its roads and jumps: (px, pz) is drawn at (x, y), z dots to the metre
+  draw(g, x, y, px, pz, z, pin, reach) {
+    g.save(); g.translate(x, y); g.scale(z, z); g.translate(-px, -pz); if (this.pic) { g.imageSmoothingEnabled = true; g.drawImage(this.pic, -HALF[0], -HALF[1], HALF[0] * 2, HALF[1] * 2); }
+    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#17181d'; g.lineWidth = 34 * pin * 0.55; g.stroke(this.strip); g.lineWidth = 4.6 / z; g.stroke(this.lines); g.strokeStyle = '#f6f0e2'; g.lineWidth = 2.2 / z; g.stroke(this.lines); g.restore();
+    const r = 4.6 * pin * (g.canvas.width / Math.max(180, g.canvas.clientWidth || 180)); for (const J of this.w.jumps) { if (reach && (Math.abs(J.x - px) > reach || Math.abs(J.z - pz) > reach)) continue; const a = x + (J.x - px) * z, b = y + (J.z - pz) * z, made = this.roam.done.jumps[J.id], on = J === this.chosen && !reach; g.beginPath(); g.arc(a, b, on ? r * 1.7 : r, 0, 6.3); g.lineWidth = r * 0.62; g.strokeStyle = on ? '#f6f0e2' : '#17181d'; g.stroke(); g.fillStyle = hex(GRADE[J.try]); g.fill(); if (made) { g.beginPath(); g.moveTo(a - r * 0.5, b); g.lineTo(a - r * 0.1, b + r * 0.42); g.lineTo(a + r * 0.55, b - r * 0.42); g.lineWidth = r * 0.36; g.strokeStyle = '#17181d'; g.stroke(); } }
+  }
+
+  /* ---------- The big map ---------- */
+  atlas() {
+    const box = $('atlas-map'); this.big = make('<canvas aria-label="Map of the island"></canvas>'); box.replaceChildren(this.big); const pick = (e) => { const r = this.big.getBoundingClientRect(), { z, x, y } = this.fit, px = ((e.clientX - r.left) * this.big.width) / r.width, py = ((e.clientY - r.top) * this.big.height) / r.height; let best = null, d = 1e9; for (const J of this.w.jumps) { const q = Math.hypot(x + J.x * z - px, y + J.z * z - py); if (q < d) { d = q; best = J; } } if (best) this.choose(best); };
+    this.big.addEventListener('click', pick); $('atlas-legend').innerHTML = CLASS.map((n, k) => (k ? `<li style="--grade:${hex(GRADE[k])}">${n}</li>` : '')).join(''); $('atlas-go').onclick = () => { const J = this.chosen; this.travel(J); }; new ResizeObserver(() => this.chart()).observe(box);
+  }
+  step(d) { const l = [...this.w.jumps].sort((a, b) => a.x - b.x), k = l.indexOf(this.chosen); this.choose(l[(k + d + l.length) % l.length]); }
+  // open: called when the pause menu shows it
+  open(travel) { this.travel = travel; if (!this.chosen) { const c = this.roam.player; this.chosen = this.roam.want || [...this.w.jumps].sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]; } this.choose(this.chosen); }
+  choose(J) { this.chosen = J; const best = this.roam.done.jumps[J.id], el = $('atlas-name'); el.textContent = J.name; el.parentElement.style.setProperty('--grade', hex(GRADE[J.try])); $('atlas-line').textContent = `${CLASS[J.try]}. ${Math.round(J.gap)} m to clear. ${best ? `Made it, best ${best} m.` : J.try === 5 ? 'So far.' : 'Not made yet.'}`; $('atlas-tally').textContent = `${this.roam.made} of ${this.w.jumps.length} jumps made`; this.chart(); }
+  chart() {
+    const C = this.big, box = C?.parentElement; if (!box || !box.clientWidth || document.body.dataset.screen === 'race') return; const k = Math.min(2, devicePixelRatio || 1), W = Math.round(box.clientWidth * k), H = Math.round(box.clientHeight * k); if (C.width !== W || C.height !== H) { C.width = W; C.height = H; } const g = C.getContext('2d'), z = Math.min(W / (HALF[0] * 1.98), H / (HALF[1] * 1.94)); this.fit = { z, x: W / 2, y: H / 2 }; g.fillStyle = '#1f6f82'; g.fillRect(0, 0, W, H); this.draw(g, W / 2, H / 2, 0, 0, z, Math.max(0.8, Math.min(1.5, box.clientHeight / 420)), 0);
+    const c = this.roam.player, s = 9 * k; g.save(); g.translate(W / 2 + c.x * z, H / 2 + c.z * z); g.rotate(c.h); g.beginPath(); g.moveTo(s * 1.25, 0); g.lineTo(-s, s * 0.85); g.lineTo(-s * 0.5, 0); g.lineTo(-s, -s * 0.85); g.closePath(); g.lineJoin = 'round'; g.lineWidth = s * 0.5; g.strokeStyle = '#17181d'; g.stroke(); g.fillStyle = '#f6f0e2'; g.fill(); g.restore();
+  }
+}

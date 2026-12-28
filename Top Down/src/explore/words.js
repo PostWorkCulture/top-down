@@ -1,0 +1,26 @@
+// What is said about a jump. Pure logic: from what happened (ride.js) to the words that pop up (board.js).
+import { TIERS } from './ride.js';
+
+// The same five steps as TIERS: how long you were in the air. The first is said most often
+const SAY = [['Nice air', 'Tidy', 'Up you go'], ['Wicked jump', 'Lovely stuff', 'Get in'], ['Big air', 'Superb'], ['Ridiculous effort', 'Absolutely bonkers'], ['WTF!']];
+const ALSO = [[], [], ['That was aces', 'Textbook'], ['Somebody should have filmed that'], ['Physics would like a word']];
+const OVER = { lava: 'the volcano', canyon: 'the canyon', runway: 'the runway', motorway: 'the motorway', jet: 'a jumbo', church: 'the church', tower: 'the church tower', hangar: 'the hangar', market: 'the supermarket', windmill: 'the windmill', barn: 'the barn', castle: 'the sandcastle', pumps: 'the petrol station', chalet: 'a chalet', house: 'a house', shop: 'the shops', terminal: 'the terminal', control: 'the control tower', stand: 'the football ground', store: 'a roof', bus: 'the buses', lorry: 'the lorries', cars: 'the car park', combine: 'the combines', digger: 'the diggers', logs: 'the logs', bales: 'the bales', bags: 'the luggage', icecream: 'the ice cream vans', ferry: 'the ferry', water: 'the water', road: 'the road' };
+export const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple '];
+
+// Which step a jump is on. A named one that takes some doing counts for more
+export function tierOf(e) { if (e.J?.try === 5) return 4; let t = -1; for (let k = 0; k < TIERS.length; k++) if (e.time >= TIERS[k][0]) t = k; return e.type === 'made' ? Math.min(4, Math.max(0, t) + (e.J.try === 4 || e.J.try === 3 ? 1 : 0)) : t; }
+export function crossed(e) { const l = Object.keys(OVER).filter((k) => e.over.has(k)); if (l.includes('tower')) l.splice(l.indexOf('church') >= 0 ? l.indexOf('church') : 0, l.includes('church') ? 1 : 0); const words = l.slice(0, 2).map((k) => OVER[k]); if (e.count > 1) words.push(`${e.count} vehicles`); return words.length ? `Over ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]}` : ''; }
+
+let turn = 0; const vary = (l) => (l.length ? l[turn % l.length] : '');
+// { title, also, line, more, tier } for a jump that came off, or null if it is not worth a word
+export function praise(e, made, all) {
+  const tier = tierOf(e); if (tier < 0) return null; turn++; const flips = e.tricked?.loops ? `${TIMES[Math.min(4, e.tricked.loops)] ?? ''}${e.tricked.back ? 'backflip' : 'front flip'}` : e.tricked?.did ? 'With a trick' : '';
+  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', flips ? flips[0].toUpperCase() + flips.slice(1) : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
+  return { title: vary(SAY[tier]), also: vary(ALSO[tier]), line, more: bits.join('. '), news: e.first ? (made === all ? 'Every jump on the island. Take a bow.' : `New jump: ${made} of ${all}`) : '', tier };
+}
+// A few plain words when it did not
+export function excuse(e) {
+  const J = e.J; if (e.type === 'lost') return e.where === 'lava' ? 'Too hot in there' : 'Out you come'; if (J.try === 5) return e.by ? `${e.by} m short. Nobody has ever made that one` : 'So close';
+  if (e.fell && !e.by) return 'You got there. So did the bike. Just not together';
+  if (e.much) return 'Too fast. Ease off a little before the ramp'; if (e.by) return e.by < 9 ? `${e.by} m short. So close` : `${e.by} m short. ${J.try === 4 ? 'Ride over the raked ground for more speed' : J.try === 3 ? 'A little faster' : 'Take a longer run-up'}`; return 'Not quite. Stay straight off the ramp';
+}

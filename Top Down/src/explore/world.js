@@ -1,0 +1,172 @@
+// The whole island as something to ride on: the land with its roads, the big jumps worked out, the small mounds, the buildings, and what is
+// under a car at any place and height. Pure logic, no drawing. The ground you ride on is the same net of triangles that is drawn.
+import { CELL, SIDE, SPAN, HALF, W, raw, Roads, KINDS, RIVER, CANYON, CRATER, PLACES, smooth, lerp, clamp, dice, vn, riverAway, canyonAway } from './land.js';
+import { JUMPS, THINGS } from './jumps.js';
+import { mound } from '../bmx.js';
+
+const RAD = Math.PI / 180, N = SIDE + 1, HASH = 48, FALL = 12; // FALL: half of gravity, for how far something drops in a time
+export const STEP = 1.15; // a car gets up on anything no higher than this
+export const RAMP = 6.5; // half as wide as a ramp
+const key = (x, z, s) => (Math.floor(x / s) + 400) * 1000 + Math.floor(z / s) + 400;
+const smax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;
+const file = (map, o, x, z, r, s) => { for (let a = Math.floor((x - r) / s); a <= Math.floor((x + r) / s); a++) for (let b = Math.floor((z - r) / s); b <= Math.floor((z + r) / s); b++) { const k = (a + 400) * 1000 + b + 400, l = map.get(k); if (l) l.push(o); else map.set(k, [o]); } };
+const NONE = [];
+
+// Leave the lip at speed v, and this is how high you are after d metres
+export const flight = (J, v, d) => J.lipY + J.s * d - (FALL * d * d) / (v * v);
+// The speed that comes down to height y after d metres
+export const paceFor = (J, d, y) => { const up = J.lipY + J.s * d - y; return up > 0 ? Math.sqrt((FALL * d * d) / up) : Infinity; };
+
+export class World {
+  constructor() {
+    this.roads = new Roads(); this.strips = new Map(); this.solids = new Map(); this.blocks = []; this.heaps = new Map(); this.mounds = []; this.nets = new Map(); this.q = {};
+    this.jumps = JUMPS.map((J, n) => this.solve(J, n)); for (const J of this.jumps) this.furnish(J);
+    this.build(); this.scatterMounds(); this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
+  }
+
+  /* ---------- The height of the ground ---------- */
+  // Land and roads, but none of the jumps
+  base(x, z) {
+    let h = raw(x, z); const n = this.roads.near(x, z, this.q); if (!n) return h;
+    if (n.bridge) return n.d < n.R.half + 3 ? Math.min(h, n.y - 0.3) : h;
+    const inner = n.R.half + 2.6, reach = clamp(5 + Math.abs(h - n.y) * 1.8, 7, 22); return lerp(h, n.y, 1 - smooth(inner, inner + reach, n.d));
+  }
+  height(x, z) {
+    let h = raw(x, z); const l = this.strips.get(key(x, z, HASH)); let on = 0;
+    if (l) for (let k = 0; k < l.length; k++) {
+      const S = l[k], dx = x - S.x, dz = z - S.z, d = dx * S.c + dz * S.sn, a = Math.abs(dz * S.c - dx * S.sn); if (d < S.d0 - S.e || d > S.d1 + S.e) continue;
+      if (S.cut) { if (d > S.d0 && d < S.d1) { const top = S.y(d) + Math.max(0, a - S.w) * 0.9; if (h > top) h = top; } continue; }
+      const y = S.y(clamp(d, S.d0, S.d1)), b = clamp(4 + Math.abs(h - y) * 1.6, 6, 32); if (a > S.w + b) continue;
+      const w = (1 - smooth(S.w, S.w + b, a)) * smooth(S.d0 - S.e, S.d0, d) * (1 - smooth(S.d1, S.d1 + S.e, d)); h = lerp(h, y, w); if (S.dirt && w > on) on = w * (a < S.w + 1.5 ? 1 : 0);
+    }
+    const m = this.heaps.get(key(x, z, HASH));
+    if (m) for (let k = 0; k < m.length; k++) {
+      const Q = m[k], dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn, a = dz * Q.c - dx * Q.sn, e = Math.max(-d - 8, d - Q.M.len - 8, Math.abs(a) - 14, 0); if (e > 12) continue;
+      const w = 1 - smooth(0, 12, e), side = 1 - smooth(Q.w, Q.w + Q.fall, Math.abs(a)); h = lerp(h, Q.y + Q.gd * d + Q.gl * a + Q.M.y(d) * side, w); if (side > 0.4 && d > -14 && d < Q.M.len + 14) on = Math.max(on, 0.9);
+    }
+    this.worn = on; // 1 where the ground has been levelled and ridden bare
+    const n = this.roads.near(x, z, this.q); this.road = n && n.d < n.R.half + 0.5 && !n.bridge ? n.R.kind : ''; this.kerb = !!n && !n.bridge && n.d < n.R.half + (n.R.kind === 'street' ? 4.8 : 1.4); if (!n) return h;
+    if (n.bridge) return n.d < n.R.half + 3 ? Math.min(h, n.y - 0.3) : h;
+    const inner = n.R.half + 2.6, reach = clamp(5 + Math.abs(h - n.y) * 1.8, 7, 22); return lerp(h, n.y, 1 - smooth(inner, inner + reach, n.d));
+  }
+
+  /* ---------- Working out a jump ---------- */
+  solve(o, n) {
+    const h = o.deg * RAD, c = Math.cos(h), sn = Math.sin(h), G = o.gap, J = { hk: 7, flat: 3, run: 100, out: 50, ...o, n, h, c, sn, x: o.at[0] - (c * G) / 2, z: o.at[1] - (sn * G) / 2 }, at = (d) => this.base(J.x + c * d, J.z + sn * d);
+    J.q ??= clamp(J.s * 0.8, 0.3, 0.58); const deck = J.pier ? 5.2 : 0;
+    const line = (lo, hi) => { const M = Math.round((hi - lo) / 4), y = Float32Array.from({ length: M + 1 }, (_, k) => (J.pier ? Math.max(deck, at(lo + k * 4)) : at(lo + k * 4))); for (let pass = 0; pass < 2; pass++) { const was = y.slice(); for (let k = 0; k <= M; k++) { let s = 0, t = 0; const r = Math.min(4, k, M - k); for (let j = -r; j <= r; j++) { s += was[k + j]; t++; } y[k] = s / t; } } return (d) => { const f = clamp((d - lo) / 4, 0, M - 1e-4), k = Math.floor(f); return y[k] + (y[k + 1] - y[k]) * (f - k); }; };
+    const rough = line(-J.run - 40, 0), y0 = rough(-J.run), y1 = at(0), up = J.glide ? (d) => { const t = clamp((d + J.run) / J.run, 0, 1); return y0 + (y1 - y0) * (y1 < y0 ? 1 - (1 - t) ** 1.5 : t ** 1.15); } : rough, L = J.len, foot = up(-L), p0 = clamp((foot - up(-L - 10)) / 10, -0.8, 0.8), cl = L * 0.6; // p0: how the ground slopes where the ramp begins
+    J.foot = foot; J.top = (d) => { const u = clamp(d + L, 0, L); return foot + p0 * u + (J.s - p0) * (u < cl ? (u * u) / (2 * cl) : u - cl / 2); }; J.lipY = J.top(0);
+    const down = line(G - 24, G + J.flat + J.out + 60), ground = down(G + 4); J.up = up; J.down = down;
+    if (J.roof && J.pier) J.kneeY = J.roof; else if (J.roof) J.kneeY = ground + J.roof; else if (J.id === 'table') J.kneeY = at(G + 10); else J.kneeY = down(G) + J.hk;
+    J.least = paceFor(J, G, J.kneeY); J.most = J.try === 3 ? paceFor(J, G + J.flat, J.kneeY) : Infinity; J.right = J.try === 3 ? (J.least + J.most) / 2 : paceFor(J, G + 9, J.kneeY - 0.8);
+    // The ground: the run-up, room for the flight, and the landing hill
+    const strip = (d0, d1, w, e, y, extra) => { const S = { x: J.x, z: J.z, c, sn, d0, d1, w, e, y, ...extra }, mid = (d0 + d1) / 2; file(this.strips, S, J.x + c * mid, J.z + sn * mid, Math.hypot((d1 - d0) / 2 + e, w + 34), HASH); return S; };
+    const solid = Array.isArray(J.over), wide = solid ? Math.max(...J.over.map(([k]) => THINGS[k].w)) / 2 + 3 : 0;
+    strip(0.2, G, 13, 0, (d) => flight(J, J.least, d) - 4.5, { cut: true });
+    if (solid) strip(1, G - 2, wide, 6, (d) => lerp(up(0), down(G), smooth(0, G, d)));
+    if (J.pier) strip(4 - J.pier, 2, 8.5, 0, (d) => lerp(deck + 1, deck - 1.3, smooth(4 - J.pier, 20 - J.pier, d)), { cut: true }); // no dune comes up through the boards
+    if (!J.pier) strip(-J.run, 1, 9, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: 1 });
+    if (!J.roof && J.id !== 'table') {
+      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 11, 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - 10, G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: 1 });
+    }
+    { const e = -(J.pier ? J.pier + 6 : Math.min(J.run - 6, L + 52)), a = c >= 0 ? -15 : 15; J.board = { x: J.x + c * e - sn * a, z: J.z + sn * e + c * a }; } // where its name stands
+    // The ramp itself, and a building or a boat to land on
+    this.block({ k: 'ramp', x: J.x - (c * L) / 2, z: J.z - (sn * L) / 2, h, l: L, w: RAMP * 2, y0: Math.min(foot, up(0)) - 1, top: (d) => J.top(d - L / 2), J });
+    if (J.roof) this.block({ k: J.pier ? 'ferry' : 'store', x: J.x + c * (G + J.flat / 2), z: J.z + sn * (G + J.flat / 2), h, l: J.flat, w: 24, y0: J.pier ? -1 : ground - 0.5, y1: J.kneeY, J });
+    if (J.pier) this.block({ k: 'pier', x: J.x - c * (J.pier / 2 - 1), z: J.z - sn * (J.pier / 2 - 1), h, l: J.pier, w: 15, y0: 4.2, y1: deck, deck: true, J });
+    return J;
+  }
+  // What stands in the gap
+  furnish(J) {
+    if (!Array.isArray(J.over)) return; const r = dice(J.n * 77 + 5);
+    for (const [k, n] of J.over) {
+      const D = THINGS[k], row = D.row || 0, long = D.l + row * (n - 1), room = J.gap - 13, from = 3 + Math.max(0, (room - long) / 2) + D.l / 2;
+      for (let i = 0; i < n; i++) { const d = from + i * row, y = this.height(J.x + J.c * d, J.z + J.sn * d); this.thing(k, J.x + J.c * d, J.z + J.sn * d, J.h, y, { J, i, v: r() }); }
+    }
+  }
+
+  /* ---------- Things that stand on it ---------- */
+  // A solid with a top you can land on. h: which way its length goes. l, w: length and width. y0, y1: from and to how high. top(d, l): if it is not flat
+  block(o) {
+    const B = { v: 0, ...o, c: Math.cos(o.h), sn: Math.sin(o.h) }; B.top ||= () => B.y1; B.y1 ??= Math.max(B.top(-B.l / 2, 0), B.top(B.l / 2, 0)); // y1: its highest place
+    B.S = { x: B.x, z: B.z, w: B.l, d: B.w, c: B.c, s: -B.sn }; // as shape.js likes it
+    B.n = this.blocks.length; this.blocks.push(B); file(this.solids, B, B.x, B.z, Math.hypot(B.l, B.w) / 2 + 4, HASH); return B;
+  }
+  thing(k, x, z, h, y, extra = {}) {
+    const D = THINGS[k], o = { k, x, z, h, l: D.l, w: D.w, y0: y - 0.5, y1: y + D.h, ...extra }, g = y;
+    if (k === 'barn') { const e = 5.4; o.top = (d) => g + e + (D.h - e) * (1 - Math.abs(d) / (D.l / 2)); o.y1 = g + D.h; } // the ridge lies across: a barn is a ramp too, if you come down on it
+    if (k === 'chalet') { const e = 3; o.top = (d, l) => g + e + (D.h - e) * (1 - Math.abs(l) / (D.w / 2)); }
+    if (k === 'hangar') o.top = (d, l) => g + 5 + (D.h - 5) * Math.sqrt(Math.max(0, 1 - (l / (D.w / 2)) ** 2));
+    if (k === 'church') { this.block({ ...o, k: 'tower', x: x + Math.cos(h) * 13, z: z + Math.sin(h) * 13, l: 9, w: 9, y1: y + D.tower }); o.l = 27; o.x = x - Math.cos(h) * 5; o.z = z - Math.sin(h) * 5; o.w = 13; o.top = (d, l) => g + 6 + (D.h - 6) * (1 - Math.abs(l) / 6.5); }
+    if (k === 'jet') { this.block({ ...o, k: 'jet', l: 5.6, w: D.w, y0: y + 1.2, y1: y + 6.6 }); this.block({ ...o, k: 'wing', l: D.l, w: 8, y0: y + 2, y1: y + 3.2 }); const s = D.w / 2 - 3; this.block({ ...o, k: 'tail', x: x + Math.sin(h) * s, z: z - Math.cos(h) * s, l: 1.2, w: 6, y0: y + 5, y1: y + D.tail }); return null; }
+    if (k === 'pitch') { for (const e of [-1, 1]) { const b = (D.l / 2 - 4) * e; this.block({ ...o, k: 'stand', x: x + Math.cos(h) * b, z: z + Math.sin(h) * b, l: 8, w: D.w * 0.8, turn: e, top: (d) => y + 1.5 + (D.h - 1.5) * clamp(0.5 + (d * e) / 8, 0, 1), y1: y + D.h }); } this.spots ||= []; this.spots.push({ k: 'pitch', x, z, h, y, l: D.l - 18, w: D.w }); return null; }
+    if (k === 'copse' || k === 'cacti') { (this.spots ||= []).push({ k, x, z, h, y, l: D.l, w: D.w }); return null; }
+    return this.block(o);
+  }
+  // Is there room here for something this big, clear of jumps, roads and other buildings?
+  clear(x, z, r, road = 6) {
+    const n = this.roads.near(x, z, this.q); if (n && n.d < n.R.half + r + road) return false;
+    for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 40 - r && d < J.gap + J.flat + J.out + 50 + r && a < 13 + r) return false; }
+    for (const B of this.solids.get(key(x, z, HASH)) || NONE) if (Math.hypot(B.x - x, B.z - z) < Math.hypot(B.l, B.w) / 2 + r) return false; return true;
+  }
+  build() {
+    const r = dice(31), put = (k, x, z, h, l, w, ht, o = {}) => { const y = this.height(x, z); return this.block({ k, x, z, h, l, w, y0: y - 1, y1: y + ht, v: r(), ...o }); };
+    // Shops along the north and the south side of every block of the town, with a yard in the middle to ride through
+    const X = [-210, -70, 70, 210], Z = [290, 380, 470]; for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) for (const e of [0, 1]) {
+      const z = e ? Z[b + 1] - 18 : Z[b] + 18, x1 = X[a + 1] - 10; let x = X[a] + 10; while (x < x1 - 9) { let w = 11 + Math.floor(r() * 4) * 3; if (x + w > x1 - 9) w = x1 - x; if (r() < 0.12) { x += 9; continue; } if (this.free(x + w / 2, z, w / 2 + 1, 8)) put('shop', x + w / 2, z, e ? Math.PI / 2 : -Math.PI / 2, 15, w - 0.4, 5 + Math.floor(r() * 3) * 1.6, { row: true }); x += w; }
+    }
+    // Houses round the edge of the town and here and there in the country, each facing the nearest road
+    const house = (x, z, kind = 'house') => { const n = this.roads.near(x, z, {}), h = n ? Math.atan2(n.R.z[n.i] - z, n.R.x[n.i] - x) : r() * 6.28; const y = this.height(x, z); return this.block({ k: kind, x, z, h, l: 11, w: 14, y0: y - 1, v: r(), top: (d) => y + 4.4 + 3.4 * (1 - Math.abs(d) / 5.5), y1: y + 7.8 }); };
+    for (let k = 0, n = 0; k < 900 && n < 46; k++) { const p = PLACES[0], a = r() * 6.283, d = 0.72 + r() * 0.5, x = p.x + Math.cos(a) * p.a * d, z = p.z + Math.sin(a) * p.b * d; if (this.slope(x, z) < 0.12 && raw(x, z) > 3 && this.clear(x, z, 13, 4)) { house(x, z); n++; } }
+    for (const [x, z] of [[165, -60], [-150, -250], [480, -420], [470, 150], [-480, 480], [-780, -90], [-560, -480], [120, 780], [-60, 800], [400, 840], [-820, 700]]) { let done = false; for (let k = 0; k < 60 && !done; k++) { const px = x + (r() - 0.5) * k * 3, pz = z + (r() - 0.5) * k * 3; if (raw(px, pz) > 2.5 && this.slope(px, pz) < 0.2 && this.clear(px, pz, 15, 4)) { house(px, pz); done = true; } } }
+    for (const [x, z] of [[-120, -560], [240, -560], [470, -700], [-380, -700], [560, -760], [-640, -760], [60, -700]]) { let done = false; for (let k = 0; k < 90 && !done; k++) { const px = x + (r() - 0.5) * k * 3, pz = z + (r() - 0.5) * k * 3; if (this.slope(px, pz) < 0.3 && this.clear(px, pz, 14, 4)) { this.thing('chalet', px, pz, r() * 6.28, this.height(px, pz), { v: r() }); done = true; } } }
+    // The airport: a terminal, a tower, and planes at their stands
+    put('terminal', 860, 790, 0, 120, 18, 9); put('control', 975, 792, 0, 9, 9, 24); for (const x of [780, 840, 900]) this.thing('jet', x, 836, Math.PI / 2 + Math.PI, this.height(x, 836), { v: r() });
+    for (const [k, x, z, h] of [['windmill', 520, -230, 0.4], ['windmill', -340, -330, 1.1], ['barn', 130, -330, 0.5], ['barn', -90, 90, 1.9], ['barn', 420, -70, 2.4], ['digger', -1090, 380, 0.7], ['digger', -1150, 430, 2.2], ['digger', -800, 400, 1.2]]) if (this.free(x, z, THINGS[k].l / 2, THINGS[k].w / 2)) this.thing(k, x, z, h, this.height(x, z), { v: r() });
+  }
+  // The same as clear(), for a box that may stand close to a street
+  free(x, z, a, b) { for (const J of this.jumps) for (const [i, k] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const dx = x + a * i - J.x, dz = z + b * k - J.z, d = dx * J.c + dz * J.sn, l = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 10 && d < J.gap + J.flat + J.out + 20 && l < 14) return false; } return true; }
+  slope(x, z) { const e = 5; return Math.hypot(this.base(x + e, z) - this.base(x - e, z), this.base(x, z + e) - this.base(x, z - e)) / (2 * e); }
+
+  /* ---------- Small jumps, everywhere ---------- */
+  // x, z: the middle of its foot. Each lies on a patch of its own, level or on a gentle hill
+  heap(x, z, h, kind, size) {
+    const M = mound(kind, size), c = Math.cos(h), sn = Math.sin(h), mid = M.len / 2, X = x + c * mid, Z = z + sn * mid, e = mid * 0.8, gd = clamp((this.base(X + c * e, Z + sn * e) - this.base(X - c * e, Z - sn * e)) / (2 * e), -0.3, 0.3), gl = clamp((this.base(X - sn * 10, Z + c * 10) - this.base(X + sn * 10, Z - c * 10)) / 20, -0.25, 0.25), y = (this.base(X, Z) + this.base(x, z) + this.base(X + c * mid, Z + sn * mid)) / 3 - gd * mid;
+    const Q = { x, z, h, c, sn, kind, size, M, w: 5.5, fall: 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 26), HASH); return Q;
+  }
+  scatterMounds() {
+    // The quarry's own motocross track: rows of them, side by side
+    const rows = [[-1080, 205, 0, ['table', 'double', 'table'], 1], [-1060, 238, 0, ['roll', 'roll', 'roll', 'roll', 'triple'], 1], [-880, 372, 0, ['whoops', 'table'], 1.1], [-900, 410, 0, ['double', 'triple'], 1.15], [-760, 455, 180, ['table', 'roll', 'roll', 'table'], 1]];
+    for (const [x, z, deg, kinds, size] of rows) { const h = deg * RAD; let d = 0; for (const k of kinds) { this.heap(x + Math.cos(h) * d, z + Math.sin(h) * d, h, k, size); d += mound(k, size).len + (k === 'roll' ? 0 : 15 * size); } }
+    const r = dice(2025), KIND = ['table', 'table', 'double', 'double', 'triple', 'roll', 'low', 'whoops'], spots = this.mounds.map((Q) => [Q.x + Q.c * Q.M.len / 2, Q.z + Q.sn * Q.M.len / 2, Q.M.len / 2]);
+    for (let k = 0; k < 5200 && this.mounds.length < 330; k++) {
+      const x = (r() * 2 - 1) * 1350, z = (r() * 2 - 1) * 1200, h = Math.floor(r() * 24) * 15 * RAD, kind = KIND[Math.floor(r() * KIND.length)], size = [0.8, 1, 1, 1.3, 1.6][Math.floor(r() * 5)], more = kind === 'roll' ? 3 : r() < 0.45 ? 2 : 1, M = mound(kind, size), gap = kind === 'roll' || kind === 'whoops' ? 0 : 15 * size, long = (M.len + gap) * more, c = Math.cos(h), sn = Math.sin(h), mx = x + (c * long) / 2, mz = z + (sn * long) / 2;
+      const s = raw(mx, mz); if (s < 3.4 || W.s < 70 || W.town > 0.3 || W.airport > 0.3 || W.lava || W.canyon || W.mesa || W.quarry > 0.5) continue; if (spots.some(([a, b, q]) => (a - mx) ** 2 + (b - mz) ** 2 < (q + long / 2 + 16) ** 2)) continue;
+      let ok = true, lo = 1e9, hi = -1e9; for (let d = -14; d <= long + 14 && ok; d += 9) for (const a of [-13, 0, 13]) { const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz); if (a === 0) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < 2 || W.canyon || W.mesa || !this.clear(px, pz, 6, 14)) { ok = false; break; } } if (!ok || (hi - lo) / long > 0.3) continue;
+      for (let i = 0; i < more; i++) this.heap(x + c * i * (M.len + gap), z + sn * i * (M.len + gap), h, kind, size); spots.push([mx, mz, long / 2]);
+    }
+  }
+
+  /* ---------- What is under you ---------- */
+  // The heights of one square of the ground, with a row to spare all round for working out which way it faces
+  net(a, b) {
+    const k = (a + 400) * 1000 + b + 400; let g = this.nets.get(k); if (g) return g; g = this.work(a, b); if (this.nets.size > 420) this.nets.delete(this.nets.keys().next().value); this.nets.set(k, g); return g;
+  }
+  work(a, b) { const M = N + 2, g = new Float32Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) g[j * M + i] = this.height(a * SPAN + (i - 1) * CELL, b * SPAN + (j - 1) * CELL); return g; }
+  ground(x, z) {
+    const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), g = this.last === a * 1000 + b ? this.near : ((this.last = a * 1000 + b), (this.near = this.net(a, b))), M = N + 2, fx = (x - a * SPAN) / CELL, fz = (z - b * SPAN) / CELL, i = Math.min(SIDE - 1, Math.floor(fx)), j = Math.min(SIDE - 1, Math.floor(fz)), u = fx - i, v = fz - j, o = (j + 1) * M + i + 1, p = g[o], q = g[o + 1], r = g[o + M], s = g[o + M + 1];
+    return (i + j) & 1 ? (u + v < 1 ? p + (q - p) * u + (r - p) * v : s + (r - s) * (1 - u) + (q - s) * (1 - v)) : u > v ? p + (q - p) * u + (s - q) * v : p + (r - p) * v + (s - r) * u;
+  }
+  near48(x, z) { return this.solids.get(key(x, z, HASH)) || NONE; }
+  // The highest thing that would hold you up at this place, if you are about this high. under.B says what it is: null for the ground, 'bridge' for a bridge
+  floor(x, z, y) {
+    let best = this.ground(x, z); this.on = null; const l = this.near48(x, z);
+    for (let k = 0; k < l.length; k++) { const B = l[k], dx = x - B.x, dz = z - B.z, d = dx * B.c + dz * B.sn, a = dz * B.c - dx * B.sn; if (Math.abs(d) > B.l / 2 || Math.abs(a) > B.w / 2) continue; const t = B.top(d, a); if (t > best && y > t - STEP) { best = t; this.on = B; } }
+    const n = this.roads.near(x, z, this.q); if (n && n.bridge && n.d < n.R.half + 0.7 && n.y > best && y > n.y - 1.8) { best = n.y; this.on = 'bridge'; } return best;
+  }
+  // The same, seen from far above
+  top(x, z) { return this.floor(x, z, 1e6); }
+  // For the picture of the island: where the jumps are
+  marks() { return [...this.mounds.map((Q) => ({ x: Q.x + (Q.c * Q.M.len) / 2, z: Q.z + (Q.sn * Q.M.len) / 2, r: 1, c: [90, 50, 20] })), ...this.jumps.flatMap((J) => { const col = [[60, 220, 90], [250, 210, 60], [255, 140, 30], [80, 160, 255], [255, 40, 60]][J.try - 1]; return Array.from({ length: 24 }, (_, k) => { const d = -J.run + ((J.run + J.gap + 20) * k) / 23; return { x: J.x + J.c * d, z: J.z + J.sn * d, r: 1, c: d < 0 ? [255, 255, 255] : col }; }).concat({ x: J.x, z: J.z, r: 3, c: col }); })]; }
+}

@@ -21,7 +21,7 @@ function flip(g) { const p = g.attributes, n = p.position.count; for (const k of
 // Fast ground: grooves raked across the road from side to side, bent forwards in the middle so they point the way. It has no paint and no colour of its own: it only makes the
 // road under it lighter on the ridges and darker in the grooves, so it is always made of whatever that track is. Ride on to it and a warm glow runs on ahead through the grooves
 const PITCH = 3.4, RAKE = 'attribute vec3 way; varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vW = way; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
-function raked(T, at, lat, L, wide, uniforms, sun = [-0.77, -0.64]) {
+export function raked(T, at, lat, L, wide, uniforms, sun = [-0.77, -0.64]) {
   const pos = [], uv = [], way = [], idx = [], across = 9, N = L * 2, H = wide(at), long = (N * T.step).toFixed(1);
   for (let k = 0; k <= N; k++) for (let q = 0; q < across; q++) {
     const s = (2 * q) / (across - 1) - 1, i = T.next(at, k - L), w = wide(i), l = lat + s * w, x = T.x[i] + T.nx[i] * l, z = T.z[i] + T.nz[i] * l, y = T.wild[i] ? T.lay(x, z) : T.high(i, l);

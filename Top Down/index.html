@@ -56,7 +56,8 @@
       <button class="btn main wide" data-do="solo" type="button">Race</button>
       <button class="btn main" data-do="tour" type="button" hidden><span>Tournament</span><small id="title-cup" hidden></small></button>
       <button class="btn main" data-do="friend" type="button">Race a friend</button>
-      <button class="btn main wide" data-do="trial" type="button">Time trial</button>
+      <button class="btn main" data-do="trial" type="button">Time trial</button>
+      <button class="btn main" data-do="explore" type="button">Explore</button>
       <button class="btn" data-go="records" type="button">Trophies</button>
       <button class="btn" data-go="help" type="button">How to play</button>
       <button class="btn" data-go="settings" type="button">Settings</button>
@@ -90,10 +91,18 @@
       <button class="btn main" data-do="resume" type="button">Resume</button>
       <button id="paused-view" class="btn opt" data-do="view" type="button"><span>Camera view</span><output></output></button>
       <button class="btn" data-do="restart" type="button">Restart race</button>
+      <button class="btn free" data-go="atlas" type="button" hidden>Map</button>
+      <button class="btn free" data-go="cars" type="button" hidden>Change bike</button>
       <button class="btn" data-go="help" type="button">How to play</button>
       <button class="btn" data-go="settings" type="button">Settings</button>
       <button class="btn" data-do="quit" type="button">Quit race</button>
     </nav>
+  </section>
+
+  <section id="atlas" class="screen side page" aria-label="Map">
+    <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Map</h2></header>
+    <div id="atlas-map"></div>
+    <aside><h3 id="atlas-name"></h3><p id="atlas-line" role="status"></p><button id="atlas-go" class="btn main" type="button">Take me there</button><p id="atlas-tally"></p><ul id="atlas-legend"></ul></aside>
   </section>
 
   <section id="settings" class="screen side page" aria-label="Settings">
@@ -121,9 +130,10 @@
   <section id="help" class="screen side page" aria-label="How to play">
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>How to play</h2></header>
     <div class="how">
+    <p class="lead free">Ride wherever you like. The boards name the jumps: green is easy, gold wants a proper run-up, orange the right speed and no other, blue the raked ground as well. Nobody has ever made a red one. The round arrow takes you back to try a jump again.</p>
     <p class="lead">Ride through a pickup for a random power. Use it before you reach the next.</p>
     <table class="keys-list" id="controls-list"></table>
-    <p class="thumbs">Steer with your left thumb. Go and brake are under your right. Your pickup appears above them when you have one.</p>
+    <p class="thumbs">Steer with your left thumb. Go and brake are under your right.<span class="racing"> Your pickup appears above them when you have one.</span></p>
     <p class="thumbs">In the air a trick stick replaces the pedals. Hold up or down to flip, and let go in time to land on your wheels. Push left or right, up to three times, for other tricks. Link them for a bigger boost: push again while one is still going, or sideways during a flip. Land halfway through and you are off.</p>
     <p class="thumbs">Want fewer buttons? Turn on Automatic go in Settings. For a closer look, pause and tap Camera view.</p>
     </div>
