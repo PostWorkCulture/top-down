@@ -271,6 +271,7 @@ The groups are `GROUPS` in `src/maps/index.js`, six tracks at most in each. A ne
 - all six cars finish, and an average player isn't put back on track unfairly
 - there are at least three big jumps, all plain ones (rule 15), a BMX jump about every five seconds, and it never stays flat for long. There is no tunnel, or one short one with a good reason, and two stretches with no road that rivals cross in different ways
 - every machine has a sound of its own (`src/synth-jumps.js`)
+- it has a quiet background sound of its own (`PLACES` in `src/synth-moto.js`, checked by `test/audio.mjs`), and a song that suits it (`raceSong` in `src/playlist.js`, checked by `test/music.mjs`)
 - both side roads pass the risk and reward test, every jump passes `test/jumps.mjs` and the hills and BMX jumps pass `test/bumps.mjs`
 - it is in one group and has its picture (`test/groups.mjs`)
 - the car is never hidden for more than about 1.3 seconds, and every hazard can be seen in time to react

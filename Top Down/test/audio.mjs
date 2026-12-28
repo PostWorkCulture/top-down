@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import * as S from '../src/synth.js';
 import { EVENTS, BREAKS, NEAR, STING } from '../src/audio.js';
+import { PLACES } from '../src/synth-moto.js';
+import { MAPS } from '../src/maps/index.js';
+import { BIKES } from '../src/shape.js';
 
 const stats = (d, rate) => { let p = 0, e = 0, z = 0, dc = 0; for (let i = 0; i < d.length; i++) { if (!Number.isFinite(d[i])) assert.fail('not a number'); p = Math.max(p, Math.abs(d[i])); e += d[i] ** 2; dc += d[i]; if (i && d[i] * d[i - 1] < 0) z++; } return { peak: p, rms: Math.sqrt(e / d.length), dc: dc / d.length, bright: (z * rate) / d.length / 2 }; };
 // A loop's join must be no rougher than the sound itself. Engines start on a firing, their steepest
@@ -13,7 +16,12 @@ const check = (name, sides, { loop, rate = S.RATE }, floor = 0.015) => {
   assert(all.some((s) => s.rms > floor), `${name} is too quiet`); return all[0];
 };
 
-for (const [what, [name]] of [...Object.entries(EVENTS), ...Object.entries(BREAKS), ...[...Object.keys(NEAR), ...Object.keys(STING), ...['turbo', 'oil', 'shock', 'rocket', 'shield'].map((k) => `got-${k}`), 'chase'].map((k) => [k, [k]])]) assert(S.SOUNDS[name], `${what} asks for a sound that does not exist: ${name}`);
+for (const [what, [name]] of [...Object.entries(EVENTS), ...Object.entries(BREAKS), ...[...Object.keys(NEAR), ...Object.keys(STING), ...['turbo', 'oil', 'shock', 'rocket', 'shield'].map((k) => `got-${k}`), 'chase', 'loam', 'knobs', 'roost', 'touch', 'stomp', 'tumble', 'flick', 'gear', 'surge', ...['grass', 'leaves', 'snow', 'brush', 'dust', 'crumbs', 'chalk', 'light'].map((k) => `veil-${k}`)].map((k) => [k, [k]])]) assert(S.SOUNDS[name], `${what} asks for a sound that does not exist: ${name}`);
+for (const { id } of MAPS) if (id !== 'ultra') { const P = PLACES[id]; assert(P, `${id} has no background sound`); for (const k of [`bed-${P.bed}`, ...(P.calls || []).map((c) => `call-${c}`)]) assert(S.SOUNDS[k] && S.wanted(k, [id]), `${id} asks for ${k}, which is not made for it`); } // Ultra is black and white, and silent on purpose
+// Anything heard every few seconds in a race has to be dull rather than bright, and still be there on a phone, which plays next to nothing below 200 Hz
+const share = (d, rate, lo, hi) => { const pass = (x, f) => { const a = 1 - Math.exp((-2 * Math.PI * f) / rate), o = x.slice(); for (let n = 0; n < 2; n++) { let y = 0; for (let i = 0; i < o.length; i++) { y += a * (o[i] - y); o[i] = y; } } return o; }, e = (x) => x.reduce((s, v) => s + v * v, 0), up = pass(d, hi), low = pass(d, lo); return e(up.map((v, i) => v - low[i])) / e(d); };
+for (const name of ['touch', 'stomp', 'loam', 'surge', 'gear', 'got', 'shield', 'lead', 'veil-grass', 'veil-snow']) for (const [d] of S.build(name)) { const rate = S.SOUNDS[name].rate || S.RATE, mid = share(d, rate, 200, 2000), top = 1 - share(d, rate, 0.01, 4000); assert(mid > 0.1, `${name} would hardly be heard on a phone: ${(mid * 100).toFixed(0)}% of it is in the middle`); assert(top < 0.3, `${name} is too bright to hear every few seconds: ${(top * 100).toFixed(0)}%`); }
+assert([...BIKES].filter((i) => S.ENGINES[i].moto).length >= 6, 'the motocross bikes have lost their engines');
 let total = 0, bytes = 0; const slow = [];
 for (const name in S.SOUNDS) {
   const t = performance.now(), all = S.build(name), ms = performance.now() - t; total += ms; slow.push([ms, name]);

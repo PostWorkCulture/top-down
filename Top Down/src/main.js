@@ -35,6 +35,7 @@ import { Split, orderly } from './split.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
+import { BIKES } from './shape.js';
 import { Hud } from './hud.js';
 import { Callouts } from './callouts-view.js';
 import { Menus } from './ui/menus.js';
@@ -223,13 +224,13 @@ async function boot() {
   // Options apply at once, whether changed from the menu or mid-race.
   const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100, music: settings.music / 100 });
   onChange((key, value) => {
-    if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts' || key === 'music') { volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
+    if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts' || key === 'music' || key === 'soundtrack') { score.setStyle(settings.soundtrack); volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
     if (key === 'help') setHelp(value / 100); if (key === 'autogo') document.body.classList.toggle('autogo', value);
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'graphics' && !params.has('level')) { detail.set(value); apply(); }
     if (key === 'blur') apply();
   });
-  volumes(); document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
+  volumes(); score.setStyle(settings.soundtrack); sound.pitch = () => score.pitch; document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
 
   // Everything there is to draw is here now. Its shaders are built together, and meanwhile the cars nobody is driving yet are put together for the menu.
   orderly(renderer, scene); ready.scene(scene); ready.passes(world.steps.concat(bloom.steps)); ready.passes([world.lastQuad.material, final.quad.material], true);
@@ -318,7 +319,7 @@ async function boot() {
       if (e.type === 'shock') { playView.wave(e, 28); playView.wave(e, 20, 0.12); burst('smoke', e, 30, 32); burst('shock', e, 40, 24, 3); sound.shock(k, pan); shake = Math.max(shake, 1.5 - d / 40); if (mine) buzz(80); }
       if (e.type === 'startle') sound.animal(e.kind, k * 0.7 + 0.2 * (state === 'race'), pan);
       if (e.type === 'smash') { things.smash(e); sound.smash(e.kind, k, pan); if (e.kind === 'hay' || e.kind === 'castle') burst('sand', e, 12, 5, 2); else if (e.kind === 'snowman') burst('snow', e, 14, 5, 2); else if (e.kind === 'cubes') burst('chalk', e, 14, 6, 2); else if (e.kind === 'coins') burst('spark', e, 10, 8, 3); else if (map.bits?.[e.kind]) burst(map.bits[e.kind], e, 12, 6, 2); else if (T.dry) burst('crumb', e, e.kind === 'toast' ? 14 : 6, 5, 2); else if (e.kind !== 'cone' && e.kind !== 'tyres') burst('dirt', e, 4, 3, 1); if (mine) { shake = Math.max(shake, e.kind === 'cone' ? 0.1 : 0.35); buzz(20); } }
-      if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
+      if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan, BIKES.has(race.cars[e.car]?.style)); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
       if (e.type === 'breach') { if (e.kind !== 'wall') breaks.open(e); burst(e.kind === 'wall' ? 'spark' : T.dry ? 'crumb' : 'dirt', e, 18, 9, 3); burst('smoke', e, 8, 6, 1); sound.breach(e.kind, k, pan); if (mine) { shake = 1.5; buzz(140); } }
       if (e.type === 'horn') sound.one('horn', state === 'race' ? 0.4 * (1 - d / 140) : 0, pan);
       if (e.type === 'train' || e.type === 'rock') { burst('spark', e, 16, 9, 3); sound.one('boom', 0.7 * k, pan); if (mine) { shake = 1.5; buzz(120); } }
@@ -361,12 +362,13 @@ async function boot() {
         if (c.hit > 4) { shake = Math.min(1.4, c.hit * 0.06); sound.hit(c.hit); buzz(Math.min(60, c.hit * 3)); }
         if (c.landed > 5) { shake = Math.max(shake, Math.min(1.25, c.landed * 0.05)); if (!wrecked(c)) sound.land(c.landed); buzz(c.landed > 20 ? 60 : 25); }
         if (c.sweet) { // a perfect landing: dust off the wheels, a rush of air that rises with each one in a row, and the boost
-          punch = 1; buzz(18); sound.one('whoosh', 0.3, 0, 1.15 + 0.12 * Math.min(4, c.sweet)); for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; fx.emit(k % 3 ? 'smoke' : 'turbo', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 8, 1.5, c.vz * 0.35 + Math.sin(a) * 8, 0.8); }
+          punch = 1; buzz(18); sound.one('whoosh', 0.14, 0, 1.15 + 0.12 * Math.min(4, c.sweet)); for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; fx.emit(k % 3 ? 'smoke' : 'turbo', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 8, 1.5, c.vz * 0.35 + Math.sin(a) * 8, 0.8); }
         }
         if (c.styled) { // a trick landed: a breath of air and a little dust, and the boost makes its own sound
-          punch = Math.max(punch, 0.5 + 0.6 * c.styled); buzz(18); sound.one('whoosh', 0.14 + 0.16 * c.styled, 0, 1); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; fx.emit('smoke', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 6, 1.2, c.vz * 0.35 + Math.sin(a) * 6, 0.7); }
+          punch = Math.max(punch, 0.5 + 0.6 * c.styled); buzz(18); sound.one('whoosh', 0.07 + 0.09 * c.styled, 0, 1); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; fx.emit('smoke', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 6, 1.2, c.vz * 0.35 + Math.sin(a) * 6, 0.7); }
         }
         if (c.fluffed) { shake = Math.max(shake, 0.6); buzz(40); }
+        const act = c.trick || (c.loop ? 9 : 0); if (act && act !== c.wasAct) sound.trick(); c.wasAct = act;
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
@@ -377,7 +379,7 @@ async function boot() {
           if (c.lap < race.laps) sound.sting(c.lap === race.laps - 1 ? 'final' : c.lastLap < before ? 'best' : 'lap');
         }
       }
-      if (near && c.landed > 4 && wrecked(c) && state === 'race') sound.slam(c.landed, c === p ? 1 : Math.max(0, 0.6 - Math.hypot(c.x - focus.x, c.z - focus.z) / 130), (c.x - focus.x) / 40);
+      if (near && c.landed > 4 && wrecked(c) && state === 'race') sound.slam(c.landed, c === p ? 1 : Math.max(0, 0.6 - Math.hypot(c.x - focus.x, c.z - focus.z) / 130), (c.x - focus.x) / 40, BIKES.has(c.style));
       if (c.entered && near && c !== p && state === 'race') sound.splash(0.35, (c.x - focus.x) / 40);
       if (c.fell && !c.wasFell && c === p && state === 'race') { sound.one('whoosh', 0.5, 0, 0.7); buzz(40); }
       c.wasFell = c.fell;
@@ -403,7 +405,7 @@ async function boot() {
   // Which music suits the moment. The Music room plays its own tune while you drive, so there it stays quiet.
   const mood = () => {
     if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen === 'reel' ? 'last' : ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
-    return map.id === 'music' ? 'none' : paused ? 'paused' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
+    return map.id === 'music' ? 'none' : paused ? 'paused' : race.count > 0.6 ? 'grid' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
   };
   let last = performance.now(), gradeT = 0, gaps = [], span = 0, crawl = 0, shadowAt = 0, throttle = 0, changed = false;
   const stats = { fps: 0, frame: 0 }; let gpu = '';
@@ -414,7 +416,7 @@ async function boot() {
     awake.update(); if (hidden) playOut(race); advance(both ? shared(raw) : paused || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); ui.update(dt);
     if (told !== null && race.cars[1].finished) { const won = race.order.indexOf(race.player) < race.order.indexOf(race.cars[1]); if (won !== told) { friend.result(won, told); ui.recount(race); } told = null; }
     if (changed) { changed = false; apply(); } // only now: a change of size wipes the picture, and after drawing it the screen would flash
-    draw(); score.play(mood()); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
+    draw(); score.play(mood(), state === 'race' && !paused ? Math.max(0, Math.min(1, ((sound.aloft || 0) - 0.55) / 0.7)) : 0); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
     crawl = raw >= 0.2 && raw < 1.5 ? crawl + 1 : 0; // one long wait is no fault of the picture, but one after another is
     if ((raw < 0.2 || crawl > 3) && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (crawl ? gaps.length > 3 : span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
     requestAnimationFrame(frame);
@@ -474,7 +476,7 @@ async function boot() {
   // Timed this way a frame takes longer than it will in the race (the shadows are redrawn every time, and the card is
   // made to finish before the next). So a frame may take a little more than the screen's beat, within limits.
   stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 17.5 : Math.max(7.8, Math.min(14, 1250 / (detail.known || 160)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
-  draw(); sound.prepare({ indoors: !!T.dry, extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare();
+  draw(); sound.prepare({ indoors: !!T.dry, place: map.id, styles: race.cars.map((c) => c.style), extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare(map.id);
   if (spent) return; friend.loaded(); if (state === 'race') { /* the friend was already waiting */ } else if (friend.room?.go) setTimeout(() => { if (state === 'menu' && ui.screen === 'loading') ui.show('friend'); }, 15000); else if (friend.room) ui.show('friend');
   else if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');
   if (shelf.made) { const made = shelf.made; shelf.made = null; setTimeout(() => keep(`ground-${MAP.id}-${tier}`, made), 1500); } // for the next visit

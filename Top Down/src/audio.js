@@ -1,14 +1,15 @@
 // Mixes the sounds from synth.js: engines, tyres, surfaces, crowd, one-shots and callouts.
 import * as S from './synth.js';
-import { room } from './shape.js';
+import { PLACES } from './synth-moto.js';
+import { room, BIKES } from './shape.js';
 
 const RIVALS = 3; // how many other engines you can hear at once
 const TOP = [0, 9, 18, 27, 37, 62]; // speed at which each gear starts
 const MAX = 26; // one-shots at a time
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Surfaces that borrow another one's sound
-const LIKE = { ice: 'snow', deep: 'snow', chalk: 'snow', enamel: 'water', foam: 'water', sawdust: 'sand', paper: 'butter', ink: 'syrup', wasabi: 'syrup', icing: 'butter', slime: 'syrup', frost: 'snow', felt: 'sand', crushed: 'dirt', rug: 'sand', lawn: 'sand', mud: 'dirt', wet: 'water', loam: 'dirt' };
-const GROUND = { dirt: 0.34, snow: 0.34, sand: 0.18, water: 0.3, syrup: 0.32, butter: 0.24 };
+const LIKE = { ice: 'snow', deep: 'snow', chalk: 'snow', enamel: 'water', foam: 'water', sawdust: 'sand', paper: 'butter', ink: 'syrup', wasabi: 'syrup', icing: 'butter', slime: 'syrup', frost: 'snow', felt: 'sand', crushed: 'dirt', rug: 'sand', lawn: 'sand', mud: 'dirt', wet: 'water' };
+const GROUND = { loam: 0.3, dirt: 0.34, snow: 0.34, sand: 0.18, water: 0.3, syrup: 0.32, butter: 0.24 };
 
 // What happens on each map: 'event:look' -> [sound, volume, pitch, how much the pitch varies, more]
 //   all: everyone hears it in full, wherever they are   least: heard at least this well from anywhere   add: on top of the usual sound, not in place of it   dip: turns the engines down for this long
@@ -24,21 +25,26 @@ export const BREAKS = { baubles: ['glass', 0.75, 1], beakers: ['glass', 0.75, 0.
 export const NEAR = { roller: 0.3, bubbling: 0.3, whirr: 0.35, hum: 0.25, mower: 0.3, rollers: 0.2, sails: 0.4, crackle: 0.22 };
 
 // How loud each callout is, and whether the engines make room for it
-export const STING = { count: [0.38, 1], go: [0.45, 1], win: [0.5, 1], finish: [0.48, 1], got: [0.54, 0], ouch: [0.75, 0], lead: [0.46, 0], lost: [0.42, 0], final: [0.48, 0], lap: [0.36, 0], best: [0.42, 0] };
+export const STING = { count: [0.42, 1], go: [0.56, 1], win: [0.55, 1], finish: [0.52, 1], got: [0.54, 0], ouch: [0.75, 0], lead: [0.46, 0], lost: [0.42, 0], final: [0.48, 0], lap: [0.36, 0], best: [0.42, 0] };
+const TUNED = new Set(['count', 'go', 'win', 'finish']); // these are played in the key of the music
 
 export class Sound {
   constructor() {
     this.ctx = null; this.muted = localStorage.getItem('drift-muted') === '1'; this.raw = []; this.b = {}; this.rev = 0; this.gear = 0; this.load = 0; this.shift = 0; this.live = 0; this.woken = 0; this.at = {}; this.vol = { volume: 0.8, engines: 1, effects: 1, callouts: 1, music: 0.6 };
   }
   // Makes the samples ahead of time in the background. indoors: which echo to use. extra: kinds of thing on this map, for sounds only they need.
-  prepare({ indoors = false, extra = [] } = {}) {
-    if (this.workers) return; const need = new Set(['echo', ...S.ENGINES.map((_, i) => `engine${i}`), ...Object.keys(S.SOUNDS).filter((k) => S.SOUNDS[k].loop && S.wanted(k, extra))]), of = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
+  // styles: the vehicles in this race. Any other engine is made when somebody turns up in it, see order().
+  prepare({ indoors = false, extra = [], styles = [0], place = '' } = {}) {
+    if (this.workers) return; styles = [...new Set(styles)]; this.place = PLACES[place] || null; this.asked = new Set(styles); const need = new Set(['echo', ...styles.map((i) => `engine${i}`), ...Object.keys(S.SOUNDS).filter((k) => S.SOUNDS[k].loop && S.wanted(k, extra))]), of = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
     this.workers = Array.from({ length: of }, (_, part) => {
       const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => console.warn('No sound:', e.message);
       // Each is made ready as it arrives, not all at once on the first tap. The echo has to know the phone's own rate.
       w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x || (data.name !== 'echo' && globalThis.AudioBuffer)) this.load1(data); else this.raw.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
-      w.postMessage({ indoors, extra, part, of }); return w;
+      w.postMessage({ indoors, extra, part, of, styles }); return w;
     });
+  }
+  order(style) { // one more engine. Until it is here, that vehicle borrows another's
+    if (this.asked.has(style)) return; this.asked.add(style); const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => console.warn('No engine:', e.message); w.onmessage = ({ data }) => { if (data.done) w.terminate(); else if (this.x) this.load1(data); else this.raw.push(data); }; w.postMessage({ styles: [style], only: true });
   }
   start() {
     this.wanted = true; this.woken = performance.now();
@@ -68,8 +74,9 @@ export class Sound {
     const voice = () => { // one engine: recordings at three speeds, on and off the throttle, muffled by distance and placed left or right
       const lp = x.createBiquadFilter(), pan = x.createStereoPanner(), g = gain(0), wet = gain(0.12); lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = 0.4; lp.connect(g).connect(pan).connect(this.motors); g.connect(wet).connect(verb); return { lp, pan, g, style: -1, id: -1, v: 0, d: 0, set: null, idle: Math.random() * 9 };
     };
-    this.me = voice(); this.others = Array.from({ length: RIVALS }, voice);
-    this.fire = loop('flame', this.motors); this.squeal = loop('squeal'); this.scrub = loop('scrub'); this.tar = loop('tarmac'); this.air = loop('wind'); this.wall = loop('grind'); this.hunt = loop('chase');
+    this.me = voice(); this.pin = gain(); this.pinned = gain(0); this.me.g.disconnect(this.me.pan); this.me.g.connect(this.pin).connect(this.me.pan); { const o = x.createOscillator(); o.type = 'square'; o.frequency.value = 19; o.connect(this.pinned).connect(this.pin.gain); o.start(); } // the rev limiter: chops the engine up when it is held flat out with nothing to push
+    this.others = Array.from({ length: RIVALS }, voice);
+    this.fire = loop('flame', this.motors); this.squeal = loop('squeal'); this.scrub = loop('scrub'); this.tar = loop('tarmac'); this.air = loop('wind'); this.wall = loop('grind'); this.hunt = loop('chase'); this.lugs = loop('knobs'); this.spray = loop('roost'); this.bed = this.place && b[`bed-${this.place.bed}`] ? loop(`bed-${this.place.bed}`) : null;
     this.ground = Object.fromEntries(Object.keys(GROUND).map((k) => [k, loop(k)])); this.hazard = { train: loop('train'), bell: loop('bell', this.noises, 0), rock: loop('rock') };
     this.close = Object.fromEntries(Object.keys(NEAR).filter((k) => b[k]).map((k) => [k, { ...loop(k), v: 0, rate: 1 }]));
     this.sea = loop('surf'); this.fans = loop('crowd'); const send = gain(0.35); this.fans.g.connect(send).connect(verb);
@@ -89,7 +96,7 @@ export class Sound {
 
   /* ---------- Engines ---------- */
   tune(V, style) { // swap an engine voice to another car's recordings
-    if (V.style === style) return; V.style = style; const { x } = this;
+    if (V.style === style) return; if (!this.b[`engine${style}`]) { this.order(style); if (V.set) return; style = [...this.asked].find((i) => this.b[`engine${i}`]); if (style === undefined || V.style === style) return; } V.style = style; const { x } = this;
     for (const q of V.set || []) { q.s.stop(); q.g.disconnect(); }
     V.set = this.b[`engine${style}`].flatMap((set, hard) => set.map((buffer, k) => { const s = x.createBufferSource(), g = x.createGain(); s.buffer = buffer; s.loop = true; g.gain.value = 0; s.connect(g).connect(V.lp); s.start(0, Math.random() * buffer.duration); return { s, g, k, hard }; }));
   }
@@ -101,23 +108,23 @@ export class Sound {
   // Fades between the recordings nearest this speed, so none is stretched far
   run(V, rev, load, bend = 1, glide = 0.03) {
     const t = this.x.currentTime, R = S.REVS, k = rev <= R[0] ? 0 : rev >= R[2] ? 2 : rev < R[1] ? Math.log(rev / R[0]) / Math.log(R[1] / R[0]) : 1 + Math.log(rev / R[1]) / Math.log(R[2] / R[1]);
-    for (const q of V.set) { const near = Math.max(0, 1 - Math.abs(q.k - k)), w = Math.sin((near * Math.PI) / 2), l = Math.sin(((q.hard ? load : 1 - load) * Math.PI) / 2); q.g.gain.setTargetAtTime(w * l, t, glide); q.s.playbackRate.setTargetAtTime(clamp((rev / R[q.k]) * bend, 0.4, 2.4), t, glide); }
+    for (const q of V.set || []) { const near = Math.max(0, 1 - Math.abs(q.k - k)), w = Math.sin((near * Math.PI) / 2), l = Math.sin(((q.hard ? load : 1 - load) * Math.PI) / 2); q.g.gain.setTargetAtTime(w * l, t, glide); q.s.playbackRate.setTargetAtTime(clamp((rev / R[q.k]) * bend, 0.4, 2.4), t, glide); }
   }
 
   update(race, active, focus, dt, throttle, crowd = 0, sea = 0, danger = {}) {
     if (!this.x || !this.out) return;
-    const { x, b } = this, t = x.currentTime, c = race.player, E = S.ENGINES[c.style], set = (p, v, k = 0.05) => p.setTargetAtTime(v, t, k), on = active ? 1 : 0, v = Math.max(0, c.speed), grid = race.count > 0.6;
+    const { x, b } = this, t = x.currentTime, c = race.player, E = S.ENGINES[c.style], set = (p, v, k = 0.05) => p.setTargetAtTime(v, t, k), on = active ? 1 : 0, v = Math.max(0, c.speed), grid = race.count > 0.6, bike = BIKES.has(c.style);
     // Your engine. On the grid it revs freely with the pedal.
     let [gear, rate, r] = this.revs(v, c.boost > 0); this.tune(this.me, c.style);
     if (grid) { rate = 46 + throttle * 96 + Math.sin(t * 9) * 3 * throttle; r = throttle; }
-    if (gear > this.gear && active) { this.shift = 0.1; this.play(b.clunk, 0.22, 0.9 + Math.random() * 0.2); if (E.turbo > 1) this.play(b.blowoff, 0.09 * E.turbo, 1.15 + Math.random() * 0.15); if (throttle > 0.5 && Math.random() < (E.shift || 0)) this.play(b.pops, 0.26, 0.9 + Math.random() * 0.3); }
+    if (gear > this.gear && active) { this.shift = 0.1; this.play(bike ? b.gear : b.clunk, bike ? 0.13 : 0.22, 0.9 + Math.random() * 0.2); if (E.turbo > 1) this.play(b.blowoff, 0.09 * E.turbo, 1.15 + Math.random() * 0.15); if (throttle > 0.5 && Math.random() < (E.shift || 0)) this.play(b.pops, 0.26, 0.9 + Math.random() * 0.3); }
     this.gear = gear; this.shift = Math.max(0, this.shift - dt);
     this.rev += ((c.air || c.spin > 0 ? rate * 1.28 : rate) - this.rev) * Math.min(1, dt * (grid ? 7 : 13)); this.load += ((this.shift ? 0.1 : throttle) - this.load) * Math.min(1, dt * 13);
     this.run(this.me, this.rev * (1 + Math.sin(t * 31) * 0.005), this.load * 0.94 + 0.03, (c.size || 1) ** -0.62, 0.02); // squeaky when tiny, deep when huge
     set(this.me.g.gain, on * (0.2 + this.load * 0.08)); set(this.me.lp.frequency, 1300 + this.load * 4600 + r * 2600);
     if (active && this.before > 0.7 && throttle < 0.2 && r > 0.5) { if (E.turbo) this.play(b.blowoff, 0.2 * E.turbo ** 0.6, (0.95 + Math.random() * 0.15) / E.turbo ** 0.4); if (Math.random() < E.pops) this.play(b.pops, 0.36, 0.85 + Math.random() * 0.3); }
-    this.before = throttle;
-    const lit = c.boost > 0; set(this.fire.g.gain, on * (lit ? 0.24 : 0), lit ? 0.04 : 0.12); set(this.fire.s.playbackRate, 0.85 + v * 0.008, 0.1);
+    this.before = throttle; const flat = bike && !E.volt && active && ((grid && throttle > 0.9) || (this.aloft > 0.5 && throttle > 0.7)); set(this.pinned.gain, flat ? 0.24 : 0, 0.05); set(this.pin.gain, flat ? 0.78 : 1, 0.05);
+    const lit = c.boost > 0; set(this.fire.g.gain, on * (lit ? (bike ? 0.09 : 0.2) : 0), lit ? 0.04 : 0.12); set(this.fire.s.playbackRate, 0.85 + v * 0.008, 0.1);
     if (this.lit && !lit && active) this.play(b.pops, 0.32); this.lit = lit;
     // The nearest rivals, with a touch of doppler
     const near = race.cars.filter((o) => o !== c).map((o) => ({ o, d: Math.hypot(o.x - focus.x, o.z - focus.z) })).sort((a, q) => a.d - q.d).slice(0, RIVALS), free = this.others.filter((V) => !near.some((q) => q.o.id === V.id));
@@ -130,16 +137,19 @@ export class Sound {
       set(V.lp.frequency, 450 + 5200 / (1 + (d / 13) ** 1.6)); set(V.g.gain, (on * (o.boost > 0 ? 0.24 : 0.17)) / (1 + (d / 15) ** 2), 0.09); set(V.pan.pan, clamp((o.x - focus.x) / 34, -0.9, 0.9), 0.08);
     }
     // Tyres: a scrubbing hiss as the car starts to slide, a howl when it really goes
-    const slide = c.air ? 0 : clamp((Math.abs(c.slip) - 3) / 12, 0, 1), spin = c.spin > 0 ? 1 : 0, tar = c.surf === 'tarmac', go = Math.min(1, v / 26), launch = !grid && tar && !c.air && throttle > 0.8 && v < 9 && race.time < 3 ? 1 : 0;
+    const slide = c.air ? 0 : clamp((Math.abs(c.slip) - 3) / 12, 0, 1), spin = c.spin > 0 ? 1 : 0, T = race.T, dirt = (this.dirt = !!T.map.dirt), earth = (c.surf === 'loam' || (dirt && c.surf === 'tarmac')) && !c.inWater, /* the short cuts of a dirt track still say tarmac */ tar = c.surf === 'tarmac' && !earth, go = Math.min(1, v / 26), launch = !grid && tar && !c.air && throttle > 0.8 && v < 9 && race.time < 3 ? 1 : 0;
     set(this.squeal.g.gain, on * (tar ? Math.max(slide ** 1.5 * 0.22, spin * 0.14, launch * 0.12) : 0), 0.05); set(this.squeal.s.playbackRate, 0.84 + slide * 0.24 + v * 0.003 + spin * 0.12 * Math.sin(t * 13), 0.07);
     set(this.scrub.g.gain, on * (tar ? Math.min(1, slide * 2.2) * 0.16 * Math.max(go, launch) : slide * 0.08), 0.05); set(this.scrub.s.playbackRate, 0.8 + v * 0.01, 0.08);
     set(this.tar.g.gain, on * (tar && !c.air ? 0.055 * go : 0), 0.06); set(this.tar.s.playbackRate, 0.6 + v * 0.014, 0.1); this.aloft = c.air ? (this.aloft || 0) + dt : 0; const fly = clamp(this.aloft / 1.6, 0, 1); set(this.air.g.gain, on * (clamp((v - 14) / 40, 0, 1) ** 1.4 * 0.11 + (c.air ? 0.07 + 0.13 * fly : 0)), 0.12); set(this.air.s.playbackRate, 0.8 + v * 0.008 + fly * 0.45, 0.12);
     for (const k in this.ground) {
-      const here = !c.air && (k === 'water' ? c.inWater || c.surf === 'milk' : (LIKE[c.surf] || c.surf) === k && !c.inWater);
+      const here = !c.air && (k === 'loam' ? earth : k === 'dirt' ? !earth && (LIKE[c.surf] || c.surf) === k : k === 'water' ? c.inWater || c.surf === 'milk' : (LIKE[c.surf] || c.surf) === k && !c.inWater);
       set(this.ground[k].g.gain, on * (here ? go * GROUND[k] * (1 + slide * 0.6) : 0), 0.06); set(this.ground[k].s.playbackRate, 0.72 + v * 0.012, 0.1);
     }
+    // The blocks of the tyres humming on hard earth, and what the back wheel throws up: most when it slides, or digs in from slow
+    const soil = !c.air && (earth || /^(dirt|mud|sand|lawn|crushed)$/.test(c.surf)), dig = soil ? Math.min(1, slide * 0.9 + spin * 0.7 + (grid ? 0 : throttle * clamp(1 - v / 17, 0, 1) * 0.75)) : 0; set(this.lugs.g.gain, on * (earth && !c.air ? 0.085 * go ** 1.5 : 0), 0.05); set(this.lugs.s.playbackRate, 0.35 + v * 0.032, 0.05); set(this.spray.g.gain, on * dig * 0.26, dig ? 0.04 : 0.1); set(this.spray.s.playbackRate, 0.85 + v * 0.008, 0.1);
+    if (this.bed) set(this.bed.g.gain, on * this.place.vol, 0.8); // the place itself
     // Bodywork along a wall
-    const T = race.T, rub = !c.air && !(T.wild?.[c.i] > 0) && T.edge[c.i] !== 'open' && !((T.cut[c.i] | T.drop[c.i]) & (c.lat < 0 ? 1 : 2)) && Math.abs(c.lat) > room(T, c.i, c, c.lat < 0 ? -1 : 1) - 0.12 && v > 5 ? 1 : 0;
+    const rub = !c.air && !(T.wild?.[c.i] > 0) && T.edge[c.i] !== 'open' && !((T.cut[c.i] | T.drop[c.i]) & (c.lat < 0 ? 1 : 2)) && Math.abs(c.lat) > room(T, c.i, c, c.lat < 0 ? -1 : 1) - 0.12 && v > 5 ? 1 : 0;
     set(this.wall.g.gain, on * rub * (T.edge[c.i] === 'tyres' ? 0.08 : 0.24) * Math.min(1, v / 22), rub ? 0.02 : 0.07); set(this.wall.s.playbackRate, 0.7 + v * 0.014, 0.06);
     // A rocket after you: rushing air that builds as it closes in
     let hot = 0; if (race.human?.(c)) for (const r of race.play?.gear?.rockets || []) if (r.target === c && r.owner !== c.id) hot = Math.max(hot, clamp(1 - Math.hypot(r.x - c.x, r.z - c.z) / 90, 0.25, 1)); set(this.hunt.g.gain, on * hot * 0.4, hot ? 0.09 : 0.16); set(this.hunt.s.playbackRate, 0.85 + hot * 0.4, 0.1);
@@ -147,7 +157,7 @@ export class Sound {
     for (const k in this.close) { const q = this.close[k]; set(q.g.gain, on * q.v * NEAR[k], 0.1); set(q.s.playbackRate, q.rate, 0.12); }
     this.near = crowd; set(this.fans.g.gain, on * crowd * crowd * 0.34, 0.15); set(this.sea.g.gain, sea * (active ? 0.12 : 0.07), 0.4);
     if (T.map.balls) { if (active && Math.random() < dt * 0.22) this.play(b.clack, 0.05 + Math.random() * 0.05, 0.9 + Math.random() * 0.2, Math.random() * 1.6 - 0.8, 0.7, 0.55); } // another table, somewhere across the room
-    else if (active && Math.random() < dt * 0.35 * (1 - sea)) this.play(b.chirp, 0.035 + Math.random() * 0.03, 0.9 + Math.random() * 0.3, Math.random() * 1.6 - 0.8, 0.6);
+    const { calls, call, every } = this.place || {}; if (calls && active && t > (this.nextCall ??= t + every * 0.4)) { this.nextCall = t + every * (1 + Math.random() * 1.3); this.play(b[`call-${calls[(Math.random() * calls.length) | 0]}`], call * (0.7 + Math.random() * 0.5), 0.93 + Math.random() * 0.14, Math.random() * 1.6 - 0.8, 0.5, 0.25); } // something calls, far off
   }
 
   /* ---------- One-shots ---------- */
@@ -181,21 +191,25 @@ export class Sound {
     else if (v < 17) this.play(this.b.crash, (0.34 + v * 0.024) * k, rate, pan, 0.1, far);
     else { this.play(this.b.wreck, Math.min(0.95, 0.5 + v * 0.016) * k, rate, pan, 0.16, far); if (mine) this.dip(0.3, 0.3); if (this.near > 0.25) this.play(this.b.gasp, 0.5 * this.near, 1, 0, 0.4); }
   }
-  // v is how hard you came down: a hop is under 10, a big jump 20 to 45. A heavy one is deeper, rattles, and people beside the road enjoy it
+  // v is how hard you came down: a hop is under 10, a big jump 20 to 45. With a jump every few seconds this is the sound you hear most, so it is all
+  // earth and springs, and people beside the track only cheer the big ones
   land(v) {
-    const big = clamp((v - 14) / 22, 0, 1); this.play(this.b.thump, Math.min(0.95, v * 0.06), (0.88 + Math.random() * 0.2) * (1 - big * 0.22)); if (big < 0.1) return;
-    this.play(this.b.slam, 0.55 * big, 1.25 - big * 0.2, 0, 0.3); this.play(this.b.clunk, 0.3 * big, 0.8); this.dip(0.25, 0.25 * big); if (this.near > 0.2 && this.ready('cheered', 5)) this.play(this.b.cheer, 0.3 * big * this.near, 1.05, 0, 0.4);
+    const big = clamp((v - 13) / 20, 0, 1), rate = 0.94 + Math.random() * 0.12; if (big < 0.12) { this.play(this.b.touch, Math.min(0.62, 0.16 + v * 0.03), rate); return; }
+    this.play(this.b.stomp, 0.46 + 0.4 * big, rate * (1.06 - 0.14 * big), 0, 0.12); this.dip(0.22, 0.2 * big); if (this.near > 0.2 && this.ready('cheered', 7)) this.play(this.b.cheer, 0.3 * big * this.near, 1.05, 0, 0.4);
   }
-  boost() { this.play(this.b.ignite, 0.62); this.play(this.b.whoosh, 0.3); }
+  trick() { if (this.ready('trick', 0.15)) this.play(this.b.flick, 0.16, 0.9 + Math.random() * 0.2, 0, 0.08); }
+  boost() { if (this.ready('boost', 0.6)) this.play(this.b.surge, 0.5, 0.95 + Math.random() * 0.1); }
+  // Through the soft gate across a short cut: grass, leaves, snow, brush, dust, crumbs, chalk or light
+  veil(kind, k = 1, pan = 0) { if (this.ready('veil', 0.1)) this.play(this.b[`veil-${kind}`], 0.42 * k, 0.92 + Math.random() * 0.16, pan, 0.15); }
   splash(k = 1, pan = 0) { this.play(this.b.splash, 0.6 * k, 0.85 + Math.random() * 0.3, pan, 0.3); }
   pickup(kind) { this.play(this.b[`got-${kind}`], 0.42, 0.95 + Math.random() * 0.1, 0, 0.1, 0, this.calls); }
   oil(k, pan = 0) { this.play(this.b.squelch, 0.6 * k, 1, pan); }
-  spin(k, pan = 0) { if (this.ready('spin', 0.12)) this.play(this.b.screech, 0.4 * k, 0.9 + Math.random() * 0.2, pan, 0.25, clamp(1 - k, 0, 0.7)); }
+  spin(k, pan = 0) { if (this.ready('spin', 0.12)) this.play(this.dirt ? this.b['veil-dust'] : this.b.screech, (this.dirt ? 0.55 : 0.4) * k, 0.9 + Math.random() * 0.2, pan, 0.25, clamp(1 - k, 0, 0.7)); }
   shock(k, pan = 0) { this.play(this.b.boom, 0.95 * k, 1, pan, 0.45); if (k > 0.5) this.dip(0.5, 0.3); }
   bang(k, pan = 0) { this.play(this.b.explode, 0.95 * k, 0.92 + Math.random() * 0.16, pan, 0.45, clamp(0.8 - k, 0, 0.7)); if (k > 0.5) this.dip(0.55, 0.4); }
   // A car rolls over, and later comes down on its roof. v is how hard it lands. k is 1 for your car, which other cars' wrecks never silence.
-  flip(k, pan = 0) { const mine = k > 0.9; if (!this.ready(mine ? 'flip' : 'flip2', 0.1)) return; this.play(this.b.heave, k, 0.92 + Math.random() * 0.16, pan, 0.25, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.45, 0.7); }
-  slam(v, k, pan = 0) { const mine = k > 0.9; if (!this.ready(mine ? 'slam' : 'slam2', 0.16)) return; this.play(this.b.slam, Math.min(1.3, 0.45 + v * 0.065) * k, 0.92 + Math.random() * 0.18, pan, 0.3, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.5, 0.3); }
+  flip(k, pan = 0, bike = false) { const mine = k > 0.9; if (!this.ready(mine ? 'flip' : 'flip2', 0.1)) return; this.play(bike ? this.b.tumble : this.b.heave, k * (bike ? 0.62 : 1), 0.92 + Math.random() * 0.16, pan, 0.25, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.45, 0.7); }
+  slam(v, k, pan = 0, bike = false) { const mine = k > 0.9; if (!this.ready(mine ? 'slam' : 'slam2', 0.16)) return; this.play(bike ? this.b.stomp : this.b.slam, Math.min(bike ? 0.8 : 1.3, (0.45 + v * 0.065) * (bike ? 0.6 : 1)) * k, 0.92 + Math.random() * 0.18, pan, 0.3, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.5, 0.3); }
   // A car goes through a fence or a tyre wall, or over a solid one. smash() would add a second, smaller one, so hold it off.
   breach(kind, k, pan = 0) { const mine = k > 0.9; this.ready('smash', 0); if (this.ready(mine ? 'breach' : 'breach2', 0.08)) this.play(this.b[{ fence: 'fence', tyres: 'tyres' }[kind] || 'vault'], (kind === 'tyres' ? 1 : 1.5) * k, 0.92 + Math.random() * 0.16, pan, 0.35, clamp(0.8 - k, 0, 0.6)); if (mine) this.dip(0.5, 0.45); }
   // Someone goes flying: a thump and a yell
@@ -225,6 +239,6 @@ export class Sound {
   ui(kind = 'move') { this.play(this.b[kind], kind === 'move' ? 0.2 : 0.3, 1, 0, 0.05, 0, this.calls); }
 
   /* ---------- Callouts ---------- */
-  sting(name) { if (!this.b[name] || !STING[name]) return; const [vol, room] = STING[name]; this.play(this.b[name], vol, 1, 0, 0.14, 0, this.calls); if (room) this.dip(0.3, 0.4); }
+  sting(name) { if (!this.b[name] || !STING[name]) return; const [vol, room] = STING[name]; this.play(this.b[name], vol, TUNED.has(name) ? this.pitch?.() || 1 : 1, 0, 0.14, 0, this.calls); if (room) this.dip(0.3, 0.4); }
   fanfare(won) { this.sting(won ? 'win' : 'finish'); this.play(this.b.cheer, won ? 0.6 : 0.35, 1, 0, 0.4); }
 }

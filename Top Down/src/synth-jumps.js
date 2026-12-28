@@ -1,6 +1,6 @@
 // What each launcher sounds like as it throws you, and the machines beside the road. One or two to a map, made with the
 // tools in synth.js, and only for the map being raced. Import SOUNDS from synth.js, never this file directly.
-import { RATE, TAU, R, rnd, secs, blank, noise, low, high, band, shape, two, place, ping, sub, sweep, strike, pluck, clash, blub, loopy, level } from './synth.js';
+import { RATE, TAU, R, rnd, secs, blank, noise, low, high, band, shape, two, place, ping, sub, sweep, strike, clash, blub, loopy, level } from './synth.js';
 import { stereo, done, slide, reed, peak, puff, thud, bits } from './synth-maps.js';
 
 // A spring let go: a low note that wobbles as it settles, with the metal ringing over it
@@ -9,7 +9,6 @@ const spring = (S, at, f, { rate = 9, len = 1, wob = 0.3, metal = 0.2, gain = 0.
   place(S, slide(len, (t) => f * bend(t), env, (p) => Math.sin(p) + 0.45 * Math.sin(2.01 * p) + 0.24 * Math.sin(3.03 * p)), at, gain); if (metal) place(S, slide(len, (t) => f * 7.3 * bend(t), env, (p) => Math.sin(p) + 0.5 * Math.sin(1.51 * p)), at, gain * metal, 0.2);
 };
 const rung = (list, len, a = 1, m = 1) => strike(list.map(([f, k, g]) => [f * m, k, g * a]), len);
-const tune = (S, notes, at, gap, a) => notes.forEach((m, k) => place(S, pluck(m), at + k * gap, a, notes.length > 1 ? (k / (notes.length - 1)) * 0.8 - 0.4 : 0));
 
 /* ---------- Launchers ---------- */
 function drumhead(v) { // Music: a big drum skin, and the jingles round it
@@ -27,13 +26,13 @@ function chopsticks() { // Sushi: two lacquered sticks bent back and let go
   spring(S, 0, 158, { rate: 17, len: 0.6, wob: 0.16, metal: 0, gain: 0.7, dies: 6 }); place(S, puff(0.35, 1500, 11, 0.6), 0.02, 0.7); bits(S, 24, 3000, 7000, 300, 800, 0.25, 0.05, 0.45); return done(S);
 }
 function flipper() { // Pinball: the bat comes up
-  const S = stereo(0.95); place(S, thud(0.07, 2600, 70), 0, 2); place(S, sub(0.18, 230, 95, 36, 24), 0, 1.1); place(S, rung([[1480, 26, 0.5], [2750, 34, 0.4], [4310, 46, 0.3]], 0.3), 0, 0.6); place(S, thud(0.06, 1700, 80), 0.055, 1.2); tune(S, [79, 84, 88, 91], 0.07, 0.055, 0.5); return done(S);
+  const S = stereo(0.95); place(S, thud(0.07, 2600, 70), 0, 2); place(S, sub(0.18, 230, 95, 36, 24), 0, 1.1); place(S, rung([[1480, 26, 0.5], [2750, 34, 0.4], [4310, 46, 0.3]], 0.3), 0, 0.6); place(S, thud(0.06, 1700, 80), 0.055, 1.2); return done(S);
 }
 function coil() { // Pinball: a great spring lets go, and the points run up
-  const S = stereo(1.4); place(S, thud(0.09, 1500, 55), 0, 2); place(S, sub(0.26, 220, 72, 26, 16), 0, 1.2); spring(S, 0.01, 142, { rate: 11, len: 1.1, wob: 0.24, metal: 0.42, gain: 0.8 }); place(S, slide(0.5, (t) => 260 + 3000 * t ** 1.6, (t) => 0.2 * Math.min(1, t * 30) * Math.min(1, (0.5 - t) * 12)), 0.03); tune(S, [72, 76, 79, 84, 88, 91, 96], 0.08, 0.05, 0.42); return done(S, 0.12);
+  const S = stereo(1.4); place(S, thud(0.09, 1500, 55), 0, 2); place(S, sub(0.26, 220, 72, 26, 16), 0, 1.2); spring(S, 0.01, 142, { rate: 11, len: 1.1, wob: 0.24, metal: 0.42, gain: 0.8 }); place(S, slide(0.5, (t) => 260 + 3000 * t ** 1.6, (t) => 0.2 * Math.min(1, t * 30) * Math.min(1, (0.5 - t) * 12)), 0.03); return done(S, 0.12);
 }
 function jackbox() { // Christmas: the lid flies up and out he comes
-  const S = stereo(1.5), m = rnd(0.97, 1.03); place(S, rung([[520, 20, 1], [1240, 34, 0.6], [2380, 52, 0.4]], 0.35, 1, m), 0, 0.9, -0.2); place(S, thud(0.07, 1900, 60), 0, 1.4); spring(S, 0.03, 196, { rate: 8, len: 1.25, wob: 0.36, metal: 0.26, gain: 0.75, dies: 3.2 }); tune(S, [84, 88, 91, 96, 100], 0.05, 0.06, 0.42); bits(S, 20, 4200, 9000, 20, 50, 0.16, 0.1, 0.7); return done(S, 0.15);
+  const S = stereo(1.5), m = rnd(0.97, 1.03); place(S, rung([[520, 20, 1], [1240, 34, 0.6], [2380, 52, 0.4]], 0.35, 1, m), 0, 0.9, -0.2); place(S, thud(0.07, 1900, 60), 0, 1.4); spring(S, 0.03, 196, { rate: 8, len: 1.25, wob: 0.36, metal: 0.26, gain: 0.75, dies: 3.2 }); bits(S, 20, 4200, 9000, 20, 50, 0.16, 0.1, 0.7); return done(S, 0.15);
 }
 function volcano() { // Golf: the painted volcano goes off under you
   const S = two(() => { const n = noise(secs(2.1)), a = low(n, 170), b = band(n, 520, 0.5), c = high(n, 3000); return a.map((v, i) => { const t = i / RATE; return (v * 5 * Math.exp(-t * 2.3) + b[i] * 2.4 * Math.exp(-t * 4) + c[i] * 0.5 * Math.exp(-t * 7)) * Math.min(1, t * 500); }); });
@@ -100,16 +99,16 @@ function gong() { // the chef is in a hurry
 }
 
 function lid(v) { // Picnic: the lid of a jam jar pops up under you
-  const S = stereo(1), m = v ? 1.06 : 0.97; place(S, rung([[690, 22, 1], [1480, 34, 0.7], [2960, 52, 0.4]], 0.3, 1, m), 0, 0.8); place(S, thud(0.09, 1500, 46), 0, 1.8); place(S, slide(0.22, (t) => 240 + 1500 * t, (t) => Math.min(1, t * 90) * Math.exp(-t * 16)), 0.01, 1); place(S, rung([[1240, 26, 0.8], [2610, 40, 0.4]], 0.25, 1, m), 0.09, 0.4, 0.25); tune(S, [79, 83, 86], 0.08, 0.06, 0.4); return done(S);
+  const S = stereo(1), m = v ? 1.06 : 0.97; place(S, rung([[690, 22, 1], [1480, 34, 0.7], [2960, 52, 0.4]], 0.3, 1, m), 0, 0.8); place(S, thud(0.09, 1500, 46), 0, 1.8); place(S, slide(0.22, (t) => 240 + 1500 * t, (t) => Math.min(1, t * 90) * Math.exp(-t * 16)), 0.01, 1); place(S, rung([[1240, 26, 0.8], [2610, 40, 0.4]], 0.25, 1, m), 0.09, 0.4, 0.25); return done(S);
 }
 function plunger(v) { // Chess: you hit the button on top of the clock, and the other side starts to tick
-  const S = stereo(1.2); place(S, thud(0.06, 2400, 80), 0, 2); place(S, rung([[420, 24, 1], [980, 36, 0.6], [2200, 60, 0.4]], 0.25), 0, 0.9); place(S, rung([[1760, 5, 0.6], [3530, 8, 0.25]], 0.9), 0.05, 0.6); for (let k = 0; k < 5; k++) place(S, rung([[k % 2 ? 1900 : 2500, 90, 1], [5200, 150, 0.4]], 0.06), 0.22 + k * 0.16, 0.5, k % 2 ? 0.3 : -0.3); if (v) place(S, pluck(91), 0.1, 0.4); return done(S);
+  const S = stereo(1.2); place(S, thud(0.06, 2400, 80), 0, 2); place(S, rung([[420, 24, 1], [980, 36, 0.6], [2200, 60, 0.4]], 0.25), 0, 0.9); place(S, rung([[1760, 5, 0.6], [3530, 8, 0.25]], 0.9), 0.05, 0.6); for (let k = 0; k < 5; k++) place(S, rung([[k % 2 ? 1900 : 2500, 90, 1], [5200, 150, 0.4]], 0.06), 0.22 + k * 0.16, 0.5, k % 2 ? 0.3 : -0.3); return done(S);
 }
 function poof(v) { // Bedtime: a fat pillow, sat on hard, and the feathers coming down
-  const S = stereo(1.1); place(S, thud(0.42, 360, 11), 0, 2.6); place(S, puff(0.5, 900, 8, 0.5), 0.01, 0.9); place(S, slide(0.6, (t) => 150 + (v ? 300 : 260) * Math.min(1, t * 2.4), (t) => 0.5 * Math.min(1, t * 30) * Math.min(1, (0.6 - t) * 8) * Math.exp(-t * 2)), 0.03, 0.7); for (let k = 0; k < 12; k++) place(S, shape(high(noise(secs(0.09)), 3600), (t) => Math.sin((Math.PI * t) / 0.09) ** 2), 0.2 + R() * 0.7, 0.12, rnd(-0.8, 0.8)); tune(S, [76, 79, 84], 0.1, 0.07, 0.3); return done(S, 0.12, 1.1);
+  const S = stereo(1.1); place(S, thud(0.42, 360, 11), 0, 2.6); place(S, puff(0.5, 900, 8, 0.5), 0.01, 0.9); place(S, slide(0.6, (t) => 150 + (v ? 300 : 260) * Math.min(1, t * 2.4), (t) => 0.5 * Math.min(1, t * 30) * Math.min(1, (0.6 - t) * 8) * Math.exp(-t * 2)), 0.03, 0.7); for (let k = 0; k < 12; k++) place(S, shape(high(noise(secs(0.09)), 3600), (t) => Math.sin((Math.PI * t) / 0.09) ** 2), 0.2 + R() * 0.7, 0.12, rnd(-0.8, 0.8)); return done(S, 0.12, 1.1);
 }
 function scoop(v) { // Sandpit: a plastic spade flicks up, and the sand goes with it
-  const S = stereo(1.1), m = v ? 1.05 : 0.96; place(S, rung([[310, 13, 1], [740, 22, 0.7], [1530, 38, 0.4]], 0.45, 1, m), 0, 0.9); place(S, thud(0.1, 1300, 40), 0, 1.7); spring(S, 0.01, 176, { rate: 13, len: 0.7, wob: 0.24, metal: 0, gain: 0.6, dies: 5 }); place(S, shape(high(noise(secs(0.9)), 2600), (t) => Math.min(1, t * 26) * Math.exp(-t * 5)), 0.02, 0.5); tune(S, [74, 78, 81, 86], 0.08, 0.055, 0.36); return done(S);
+  const S = stereo(1.1), m = v ? 1.05 : 0.96; place(S, rung([[310, 13, 1], [740, 22, 0.7], [1530, 38, 0.4]], 0.45, 1, m), 0, 0.9); place(S, thud(0.1, 1300, 40), 0, 1.7); spring(S, 0.01, 176, { rate: 13, len: 0.7, wob: 0.24, metal: 0, gain: 0.6, dies: 5 }); place(S, shape(high(noise(secs(0.9)), 2600), (t) => Math.min(1, t * 26) * Math.exp(-t * 5)), 0.02, 0.5); return done(S);
 }
 
 /* ---------- Heard as you get near ---------- */

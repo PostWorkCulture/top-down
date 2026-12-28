@@ -1,9 +1,11 @@
 // Builds every sound as raw samples. No audio files and no browser needed, so
 // the results can be measured in a test. The list at the bottom, SOUNDS, says
 // what exists; synth-worker.js makes them all while the menu is up. Sounds that
-// only one map needs are in synth-maps.js.
+// only one map needs are in synth-maps.js, and the bikes, the dirt and the background
+// of each place are in synth-moto.js.
 import { mapSounds } from './synth-maps.js';
 import { jumpSounds } from './synth-jumps.js';
+import { motoSounds, moto } from './synth-moto.js';
 export const RATE = 44100;
 export const HALF = RATE / 2;
 const TAU = Math.PI * 2;
@@ -63,6 +65,7 @@ function sub(len, f0, f1, k, decay) { const d = blank(len); let p = 0; for (let 
 //  bang: how long each firing lasts, short for a racing engine and long for a truck. 1 if left out
 //  level: turned down, for engines so high they sound louder than they are
 //  hybrid: electric motor [times firing rate, amount], as loud off the throttle as on it
+//  moto: a motocross bike, 4 or 2 strokes, made by moto() in synth-moto.js, which says what its numbers are
 //  turbo: size of the blow-off   pops: chance of a bang when you lift off   shift: chance of one on a gear change
 export const ENGINES = [
   { beat: [1, 0.8, 0.95, 0.74], late: [0, 0.07, 0, 0.06], bank: [0, 1, 1, 0], pipe: [1.15, 1.45], grit: 0.5, bright: 0.9, whine: [6.2, 0.05], pitch: 1.0, pops: 0.7, turbo: 1 }, // Trax: turbo flat-four
@@ -77,17 +80,18 @@ export const ENGINES = [
   { beat: [1, 0.74, 0.92, 0.98, 0.52, 0.94, 0.72, 0.86], late: [0, 0.06, -0.04, 0, 0.1, 0.01, -0.05, 0.04], bank: [0, 1, 0, 0, 1, 0, 1, 1], pipe: [1.3, 1.46], grit: 0.6, bright: 0.7, bang: 1.1, diesel: 0.16, pitch: 0.92, pops: 0.45 }, // The Cops: tired V8 with side pipes and ticking tappets
   { beat: [1, 0.8, 0.95, 0.76, 0.98, 0.84, 0.92, 0.78, 0.97, 0.82], late: [0, 0.05, 0, 0.04, 0, 0.05, 0, 0.04, 0, 0.05], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.65, 0.73], grit: 0.36, bright: 1.0, bang: 0.62, level: 0.9, pitch: 1.8, pops: 0.7, shift: 0.15 }, // Vicious: V10 with open trumpets
   { beat: [1, 0.9, 0.96, 0.88, 0.98, 0.92, 0.95, 0.89, 0.97, 0.91], late: [0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.35, 0.44], grit: 0.18, bright: 1.2, bang: 0.32, level: 0.8, whine: [3, 0.05], pitch: 3.7, pops: 0.3, shift: 0.1 }, // Apex: Grand Prix car
-  { beat: [1, 0.92], late: [0, 0.02], bank: [0, 0], pipe: [0.78, 0.8], grit: 0.62, bright: 1.02, bang: 1.15, pitch: 0.8, pops: 0.75 }, // Triple: big four-stroke single through two silencers
-  { beat: [1, 0.9], late: [0, 0.02], bank: [0, 0], pipe: [0.7, 0.7], grit: 0.6, bright: 0.9, bang: 1.1, pitch: 0.82, pops: 0.6 }, // Roost: big single cylinder
-  { beat: [1, 0.92], late: [0, 0.02], bank: [0, 0], pipe: [0.84, 0.84], grit: 0.65, bright: 0.95, bang: 1.2, pitch: 0.76, pops: 0.7 }, // Holeshot: big four-stroke single
-  { beat: [1, 0.9], late: [0, 0.02], bank: [0, 0], pipe: [0.62, 0.62], grit: 0.55, bright: 1.0, bang: 0.95, pitch: 0.98, pops: 0.6 }, // Scrub: smaller four-stroke single, revving higher
-  { beat: [1, 0.7], late: [0, 0.06], bank: [0, 0], pipe: [0.5, 0.5], grit: 0.42, bright: 1.2, bang: 0.5, level: 0.85, pitch: 1.55, pops: 0.25 }, // Kicker: two-stroke, firing every turn
-  { beat: [1, 0.74], late: [0, 0.05], bank: [0, 0], pipe: [0.42, 0.42], grit: 0.4, bright: 1.25, bang: 0.42, level: 0.82, pitch: 1.95, pops: 0.2 }, // Berm: small two-stroke, higher still
-  { beat: [1, 0.9], late: [0, 0.02], bank: [0, 0], pipe: [0.72, 0.72], grit: 0.6, bright: 0.98, bang: 1.05, pitch: 0.87, pops: 0.65 }, // Pinned: a four-stroke single, between the other two
+  { moto: 4, pipe: 1.35, ring: 430, rasp: 0.6, tick: 0.8, pitch: 0.8, pops: 0.75 }, // Triple: big four-stroke single through two silencers
+  { moto: 4, pipe: 1.5, ring: 390, rasp: 0.5, tick: 1.2, pitch: 0.8, pops: 0.6 }, // Roost: big single cylinder, soft and loose
+  { moto: 4, pipe: 1.25, ring: 470, rasp: 0.75, tick: 0.8, pitch: 0.76, pops: 0.7 }, // Holeshot: big four-stroke single, all bark
+  { moto: 4, pipe: 1.05, ring: 610, rasp: 0.7, tick: 0.9, pitch: 0.98, pops: 0.6 }, // Scrub: smaller four-stroke single, revving higher
+  { moto: 2, pipe: 0.8, ring: 720, rasp: 0.5, tick: 0.5, level: 0.9, pitch: 1.4, pops: 0.15 }, // Kicker: two-stroke, firing every turn
+  { moto: 2, pipe: 0.62, ring: 960, rasp: 0.45, tick: 0.5, level: 0.85, pitch: 1.75, pops: 0.1 }, // Berm: small two-stroke, higher still
+  { moto: 4, pipe: 1.15, ring: 540, rasp: 0.72, tick: 0.85, pitch: 0.87, pops: 0.65 }, // Pinned: a four-stroke single, between the other two
   { volt: 1, whine: [7.5, 0.34], pitch: 1.2, pops: 0 }, // Hush: electric
 ];
 export const REVS = [56, 100, 176]; // firings a second of the three recordings, before each car's own pitch
 export function engine(E, k, hard) {
+  if (E.moto) return moto(E, k, hard);
   const fire = REVS[k] * E.pitch, per = RATE / fire, group = E.beat?.length || 8, fires = Math.max(3, Math.round((1.15 * fire) / group)) * group, len = Math.round(fires * per), turns = (x) => Math.max(1, Math.round(x * fires));
   if (E.volt) return electric(E, len, turns, hard);
   const pipes = two(() => new Float32Array(len)), knock = new Float32Array(len), size = E.bang ?? 1, rise = (hard ? 0.00055 : 0.0011) * size, fall = (hard ? 0.0026 : 0.0032) * size, span = Math.round(RATE * fall * 6);
@@ -315,9 +319,9 @@ function mob(len, count, make, wrap) { const n = secs(len, HALF), S = two(() => 
 const person = () => (R() < 0.55 ? rnd(130, 230) : rnd(230, 420)), whistle = () => { const n = secs(0.55, HALF), g = new Float32Array(n), f = rnd(1700, 2300); let p = 0; for (let i = 0; i < n; i++) { const t = i / n; p += (TAU * (f + 900 * Math.sin(Math.PI * Math.min(1, t * 1.5)) ** 2)) / HALF; g[i] = Math.sin(p) * Math.sin(Math.PI * t) * 0.35; } return g; };
 export function crowd() { // people cheering and clapping, all round you
   const S = mob(4, 110, () => { const f = person(); return [voice(rnd(0.5, 1.4), f, f * rnd(0.8, 1.45), ['ah', 'ey', 'oh', 'oo'][(R() * 4) | 0]), R() * 4, rnd(0.25, 1)]; }, true), clap = mob(4, 420, () => { const n = secs(0.03, HALF), g = new Float32Array(n), k = rnd(140, 260); for (let i = 0; i < n; i++) g[i] = N() * Math.exp((-i / HALF) * k); return [g, R() * 4, rnd(0.4, 1.2)]; }, true), wh = mob(4, 3, () => [whistle(), R() * 4, 0.8], true);
-  return level(S.map((d, s) => sum(d.length, [d, 1], [band(clap[s], 1500, 0.9, true, HALF), 1], [wh[s], 0.6])));
+  return level(S.map((d, s) => sum(d.length, [d, 1], [high(d, 1000, true, HALF), 8], [band(clap[s], 1500, 0.9, true, HALF), 2.4], [wh[s], 0.35])));
 }
-export const cheer = () => { const S = mob(2.3, 90, (k) => { const f = person(); return [voice(rnd(0.6, 1.5), f * rnd(0.9, 1.1), f * rnd(1.15, 1.6), k % 3 ? 'ey' : 'ah', HALF, 0.12, k % 3 ? 'ah' : 'ey'), R() ** 1.6 * 0.7, rnd(0.4, 1)]; }), w = mob(2.3, 4, () => [whistle(), rnd(0.1, 1.4), 1]); return tail(level(S.map((d, s) => sum(d.length, [d, 1], [w[s], 0.7]))), 0.4, HALF); };
+export const cheer = () => { const S = mob(2.3, 90, (k) => { const f = person(); return [voice(rnd(0.6, 1.5), f * rnd(0.9, 1.1), f * rnd(1.15, 1.6), k % 3 ? 'ey' : 'ah', HALF, 0.12, k % 3 ? 'ah' : 'ey'), R() ** 1.6 * 0.7, rnd(0.4, 1)]; }), w = mob(2.3, 4, () => [whistle(), rnd(0.1, 1.4), 1]); return tail(level(S.map((d, s) => sum(d.length, [d, 1], [high(d, 1000, false, HALF), 8], [w[s], 0.45]))), 0.4, HALF); };
 export const gasp = () => tail(level(mob(1.7, 80, () => { const f = person() * 1.12; return [voice(rnd(0.9, 1.4), f * rnd(1.05, 1.2), f * rnd(0.62, 0.8), 'oo', HALF, 0.14, 'oh'), R() ** 1.4 * 0.24, rnd(0.5, 1)]; })), 0.3, HALF); // "ooooh"
 export const yell = (k) => tail(level(voice(rnd(0.42, 0.66), ...[[430, 760, 'ah'], [300, 180, 'oh'], [520, 330, 'ah'], [240, 470, 'oo'], [380, 590, 'ey'], [610, 380, 'ah']][k % 6], HALF, 0.12)), 0.02, HALF);
 export const moo = () => level(voice(1.5, 142, 96, 'oo', HALF, 0.05, 'oh').map((v, i, d) => v * (0.8 + 0.2 * Math.sin(i / 700)) * Math.min(1, (d.length - i) / 5000)));
@@ -337,7 +341,7 @@ const strike = (parts, len) => { const d = blank(len); for (const [f, k, a] of p
 export const bell = () => { const d = strike([[1180, 8, 1], [1187, 8, 0.4], [2390, 11, 0.5], [3560, 16, 0.3], [5210, 26, 0.15]], 0.8); return level(shape(d, (t) => Math.min(1, (0.8 - t) * 22))); };
 export const ding = () => { const d = strike([[620, 38, 1], [1650, 72, 0.4], [2750, 130, 0.16]], 0.6), s = boing(); return tail(level(sum(d.length, [d, 1], [s, 0.4]))); }; // a wooden tap on a spring: the toaster
 
-/* ---------- Tunes: only for the start and the finish ---------- */
+/* ---------- Notes: for the start and the finish, which are in synth-moto.js, and for tracks that play tunes of their own ---------- */
 const note = (m) => 440 * 2 ** ((m - 69) / 12);
 const pluck = (m, v = 1) => { const f = note(m), d = strike([[f, 6.5, 1], [f * 2.001, 9, 0.3], [f * 3.99, 17, 0.26], [f * 9.1, 40, 0.1]], 0.9); ends(d, 0, shape(band(noise(400), 2600, 0.8), (t) => Math.exp(-t * 700)), 0.5); for (let i = 0; i < d.length; i++) d[i] *= v; return tail(d, 0.1); };
 // Three slightly different horns, bright at the front of the note
@@ -354,10 +358,6 @@ const tune = (len, write) => { const S = two(() => blank(len)); write(S); return
 const plucks = (len, notes, gap, v = 1) => tune(len, (S) => notes.forEach((m, k) => place(S, pluck(m, v), k * gap, 1, notes.length > 1 ? (k / (notes.length - 1) - 0.5) * 0.9 : 0)));
 
 export const TUNES = {
-  count: () => tune(0.55, (S) => { brass(S, 60, 0, 0.16, 1); brass(S, 67, 0, 0.16, 0.7); place(S, pluck(84), 0, 0.6); drum(S, 0, 0.6); }),
-  go: () => tune(1.5, (S) => { for (const m of [60, 67, 72, 76, 79]) brass(S, m, 0, 0.62, 0.8); place(S, pluck(96), 0, 0.5); drum(S, 0); clash(S, 0); }),
-  win: () => tune(3.4, (S) => { [[60, 0], [64, 0.13], [67, 0.26], [72, 0.39]].forEach(([m, at]) => { brass(S, m, at, 0.1, 1); brass(S, m + 12, at, 0.1, 0.6); drum(S, at, 0.6); }); for (const m of [65, 69, 72, 77]) brass(S, m, 0.62, 0.3, 0.75); drum(S, 0.62); for (const m of [60, 67, 72, 76, 79, 84]) brass(S, m, 1.0, 1.25, 0.72); drum(S, 1.0); clash(S, 1.0); [84, 88, 91, 96].forEach((m, k) => place(S, pluck(m), 1.05 + k * 0.09, 0.7, k * 0.5 - 0.75)); }),
-  finish: () => tune(2, (S) => { [[67, 0], [72, 0.14]].forEach(([m, at]) => { brass(S, m, at, 0.11, 0.9); drum(S, at, 0.5); }); for (const m of [60, 64, 69, 72]) brass(S, m, 0.3, 0.7, 0.7); drum(S, 0.3, 0.8); clash(S, 0.3, 0.5); }),
   move: () => moment(0.09, (S) => place(S, strike([[430, 95, 1], [980, 170, 0.25]], 0.08), 0), 2400), select: () => moment(0.24, (S) => tap(S, 0, 290)), back: () => moment(0.24, (S) => tap(S, 0, 215)), // menus: one soft tap each
 };
 
@@ -397,11 +397,11 @@ const one = (make, n = 1, more = {}) => ({ make, n, ...more }), loop = (make, mo
 function clack() { const m = rnd(0.95, 1.06), S = two(() => blank(0.32)); place(S, strike([[2350 * m, 95, 1], [3720 * m, 130, 0.7], [5480 * m, 190, 0.45], [7900 * m, 260, 0.22], [1180 * m, 75, 0.5]], 0.3), 0, 1); place(S, shape(high(noise(secs(0.012)), 2600), (t) => Math.exp(-t * 520)), 0, 0.55); place(S, sub(0.09, 260, 130, 40, 48), 0, 0.42); return tail(level(S, 0.9), 0.06); }
 
 export const SOUNDS = {
-  ...Object.fromEntries(['count', 'go'].map((k) => [k, one(TUNES[k])])),
+  ...motoSounds(), // first, because the countdown is one of them
   crash: one(() => crash(1), 4), fender: one(fender, 4), wreck: one(wreck, 3), clunk: one(clunk, 2), pops: one(pops, 4), blowoff: one(blowoff, 2), ignite: one(ignite), flame: loop(flame),
   squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), sand: loop(hiss), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
   clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
-  ...Object.fromEntries(Object.entries(TUNES).filter(([k]) => k !== 'count' && k !== 'go').map(([k, f]) => [k, one(f)])),
+  ...Object.fromEntries(Object.entries(TUNES).map(([k, f]) => [k, one(f)])),
   ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase),
   cheer: one(cheer, 2, half), gasp: one(gasp, 2, half), yell: one(yell, 6, half), moo: one(moo, 1, half), baa: one(baa, 3, half), cluck: one(cluck, 2, half), chirp: one(chirp, 3), boing: one(boing), horn: one(horn), ding: one(ding), rustle: one(rustle), creak: one(creak), firework: one(firework, 3), cork: one(cork),
   ...Object.fromEntries(Object.entries({ rip: [rip, 3], popout: [popout, 1], bounce: [bounce, 3], crank: [crank, 1], sproing: [sproing, 1], clockwork: [clockwork, 1], tin: [tin, 2], candy: [candy, 1], snap: [snap, 1] }).map(([k, [f, n]]) => [k, one(f, n, { only: 'gift' })])), sweetie: one(sweetie, 3, { only: ['gift', 'cake'] }), glass: one(glass, 3, { only: ['baubles', 'lab'] }),
@@ -409,6 +409,6 @@ export const SOUNDS = {
 };
 // Is this one wanted on a map with these things on it?
 export const wanted = (name, extra) => !SOUNDS[name].only || [].concat(SOUNDS[name].only).some((k) => extra.includes(k));
-export { TAU, R, N, rnd, secs, blank, noise, level, band, low, high, sum, shape, drive, tail, two, place, ping, scatter, sub, sweep, strike, pluck, drum, clash, blub, loopy };
+export { TAU, R, N, rnd, secs, blank, noise, level, loud, ends, mob, person, brass, band, low, high, sum, shape, drive, tail, two, place, ping, scatter, sub, sweep, strike, pluck, drum, clash, blub, loopy };
 // Makes one named sound as a list of versions, each a list of channels.
 export const build = (name) => Array.from({ length: SOUNDS[name].n }, (_, k) => { const d = SOUNDS[name].make(k); return Array.isArray(d) ? d : [d]; });

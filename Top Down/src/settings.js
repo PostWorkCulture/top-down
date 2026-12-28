@@ -1,10 +1,13 @@
 // The player's options: saved in the browser and applied as soon as they change.
 // The options screen draws OPTIONS and calls change(); main.js listens and applies.
+import { STYLES } from './playlist.js';
+
 const KEY = 'drift-settings', store = globalThis.localStorage;
 
 export const OPTIONS = [
   { key: 'volume', group: 'Sound', label: 'Volume', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 80 },
   { key: 'music', group: 'Sound', label: 'Music', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 60 },
+  { key: 'soundtrack', group: 'Sound', label: 'Soundtrack', type: 'choice', choices: STYLES, start: 'mix' }, // the songs are in songs.js
   { key: 'engines', group: 'Sound', label: 'Engines', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 100 },
   { key: 'effects', group: 'Sound', label: 'Crashes, crowd and effects', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 100 },
   { key: 'callouts', group: 'Sound', label: 'Pickups, menus and signals', type: 'range', min: 0, max: 100, step: 5, unit: '%', start: 100 },
