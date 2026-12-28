@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { BONES, Skeleton, bent, J, jointsOf } from './bones.js';
+import { BIG_TRICKS } from './cars/bikes.js';
+import { Doll, GOES, LOOSE } from './ragdoll.js';
+import { SPILLS } from './crash.js';
 import { Kit, TAU, box, cyl, shade } from './cars/kit.js';
 import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
@@ -28,6 +32,14 @@ const styleGlass = (k) => (styleGeometry(k), panes[k]);
 const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base, STYLES[k].bike ? 1.5 : 1); STYLES[k].art?.(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
 
 const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
+// The rider's poses, and the bike and its rider going different ways. Shared by the picture and the shadow
+const RIDING = 'attribute vec3 aRide0, aRide1, aRide2, aRide3; attribute vec4 aTurn0, aTurn1, aTurn2, aTurn3; uniform vec2 uRide; uniform vec3 uBody; uniform float uApart; uniform mat4 uFrame, uBone[10];';
+const LEG = 'float leg = position.z > 0. ? uBody.y : uBody.z;', POSED = 'if (uRide.x + uRide.y + uBody.x + leg > 0.) transformed += aRide0 * uRide.x + aRide1 * uRide.y + aRide2 * uBody.x + aRide3 * leg;';
+const APART = (what, how) => `if (uApart > .5) { if (aTurn0.w < .25) ${what} = ${how('uFrame')}; else if (aTurn0.w > .75) ${what} = ${how('uBone[int(aTurn1.w * 127. + .5)]')}; }`, MOVED = APART('transformed', (m) => `(${m} * vec4(transformed, 1.)).xyz`), TURNED = APART('objectNormal', (m) => `mat3(${m}) * objectNormal`);
+function shadowOf(u) {
+  const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = (s) => { for (const k of ['uRide', 'uBody', 'uApart', 'uFrame', 'uBone']) s.uniforms[k] = u[k]; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${RIDING}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${LEG} ${POSED} ${MOVED}`); };
+  return m;
+}
 // two: both faces are drawn, the inner ones as dark trim, so you can look in through the windows.
 function material(envMap, two = false) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1, envMap, envMapIntensity: 0.5 });
@@ -35,13 +47,15 @@ function material(envMap, two = false) {
   // uMix: colour shift, wear and dirt, strength of the lights, gloss. uPaint: sparkle in the paint, depth of the relief. uAnim: time, how far
   // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z. uRide: how much of each of the rider's two trick poses, see cars/bikes.js.
   // uBody: how far the rider has sat down, and how far the right and the left foot are out. uSusp: how far a motorbike's forks are pushed in, and how far its back wheel has swung up.
-  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() }, uSusp: { value: new THREE.Vector2() }, uBody: { value: new THREE.Vector3() } };
+  // uApart: 1 while the bike and its rider part company. uFrame: where all but the front end of the bike goes then, and uBone: where each of the rider's bones does.
+  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() }, uSusp: { value: new THREE.Vector2() }, uBody: { value: new THREE.Vector3() }, uApart: { value: 0 }, uFrame: { value: new THREE.Matrix4() }, uBone: { value: BONES.map(() => new THREE.Matrix4()) } };
+  if (two) m.userData.shadow = shadowOf(m.userData);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aFx, aMove; 
       #ifdef RIDER // not for the wheels: with the place of each wheel as well it would be more than a graphics card takes (16), and none would be drawn
-        attribute vec3 aRide0, aRide1, aRide2, aRide3; attribute vec4 aTurn0, aTurn1, aTurn2, aTurn3; uniform vec2 uRide; uniform vec3 uBody;
+        ${RIDING}
       #endif
       attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean, uSusp;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
@@ -54,20 +68,26 @@ function material(envMap, two = false) {
       if (mk > .5 && mk < 3.5) { float c = cos(uAnim.y), s = sin(uAnim.y); turn = mk < 1.5 ? mat3(1.,0.,0., 0.,c,s, 0.,-s,c) : mk < 2.5 ? mat3(c,0.,-s, 0.,1.,0., s,0.,c) : mat3(c,s,0., -s,c,0., 0.,0.,1.); }
       if (mk > 5.5 && mk < 6.5) { float a = (fract(aMove.w) - .5) * 4.2 * uAnim.z, c = cos(a), s = sin(a); turn = mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
       #ifdef RIDER
-        float leg = position.z > 0. ? uBody.y : uBody.z; // only the leg on the inside of the bend comes off its footrest
+        ${LEG} // only the leg on the inside of the bend comes off its footrest
         if (uRide.x + uRide.y + uBody.x + leg > 0.) objectNormal = normalize(objectNormal + (aTurn0.xyz * uRide.x + aTurn1.xyz * uRide.y + aTurn2.xyz * uBody.x + aTurn3.xyz * leg) * 2.016);
       #endif
-      objectNormal = turn * objectNormal;`)
+      objectNormal = turn * objectNormal;
+      #ifdef RIDER
+        ${TURNED}
+      #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef RIDER
-        if (uRide.x + uRide.y + uBody.x + leg > 0.) transformed += aRide0 * uRide.x + aRide1 * uRide.y + aRide2 * uBody.x + aRide3 * leg;
+        ${POSED}
       #endif
       if (mk > 7.5) transformed += aMove.xyz * uSusp.y; // what goes up and down with a motorbike's back wheel, and with its front one
       else if (mk > 6.5) transformed += aMove.xyz * uSusp.x;
       else if (mk > 5.5) transformed += aMove.xyz * uAnim.z;
       else if (mk > 4.5) { float ph = fract(aMove.w) * 40.; transformed += aMove.xyz * uAnim.w * (.8 + .16*sin(uAnim.x*61. + ph) + .1*sin(uAnim.x*97. + ph*2.3)); }
       else if (mk > 3.5) { float w = aMove.x; transformed.xz += w * (uLean + vec2(sin(uAnim.x*2.6 + aMove.y), cos(uAnim.x*2.1 + aMove.y)) * .12); transformed.y -= w * length(uLean) * .3; }
-      else if (mk > .5) transformed = turn * (transformed - aMove.xyz) + aMove.xyz;`);
+      else if (mk > .5) transformed = turn * (transformed - aMove.xyz) + aMove.xyz;
+      #ifdef RIDER
+        ${MOVED}
+      #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin, uBump; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase; uniform vec2 uPaint;
       float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -173,13 +193,16 @@ function embers() {
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const SEAT = -0.52; // where along a bike its rider catches hold of the seat
+// The joints of a bike's rider: as he sits, and in the two big tricks. The hands stay on the bars in the first of them
+const sat = new Map(), riderOf = (B) => { if (!sat.has(B)) { const rest = jointsOf(B); sat.set(B, { rest, bones: new Skeleton(rest), big: [bent(rest, BIG_TRICKS[0](B), [J.WL, J.WR]), bent(rest, BIG_TRICKS[1](B))] }); } return sat.get(B); };
 export class Fleet {
   // glass: false leaves the windows out, for the ghost.
   constructor(cars, envMap, { glass = true } = {}) {
     this.root = new THREE.Group(); this.clear = glass ? glazing(envMap) : null;
     this.models = cars.map((c) => {
       const root = new THREE.Group(), body = new THREE.Mesh(styleGeometry(c.style || 0), material(envMap, true)), pane = this.clear && new THREE.Mesh(nothing, this.clear); if (pane) { pane.visible = false; body.add(pane); }
-      root.rotation.order = 'YZX'; root.scale.setScalar(SIZE); body.castShadow = body.receiveShadow = true; root.add(body); this.root.add(root);
+      root.rotation.order = 'YZX'; root.scale.setScalar(SIZE); body.castShadow = body.receiveShadow = true; body.customDepthMaterial = body.material.userData.shadow; if (pane) pane.matrixAutoUpdate = false; root.add(body); this.root.add(root);
       return { root, body, pane, style: -1, air: 0, squash: 0, roll: 0, rollV: 0, dive: 0, diveV: 0, leanX: 0, leanXV: 0, leanZ: 0, leanZV: 0, bank: 0, bankV: 0, whip: 0, whipV: 0, sf: 0, sfV: 0, sr: 0, srV: 0, way: 1, lastV: 0, acc: 0, spin: 0, steer: 0, turbo: 0, pop: 0, rest: 0, lift: 0, t: Math.random() * 50, gear: 0 };
     });
     this.glow = underglow(); this.glow.renderOrder = 1.8; this.glow.visible = false; this.root.add(this.glow); this.wheels = {}; this.embers = embers(); this.embers.renderOrder = 1.9; this.embers.position.y = 0.08; this.embers.visible = false; const own = cars.findIndex((c) => !c.id); if (own >= 0) this.models[own].root.add(this.embers);
@@ -188,8 +211,9 @@ export class Fleet {
       w.material.userData.uMix.value.z = 2; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.castShadow = w.receiveShadow = true; w.frustumCulled = false; w.count = 0; this.root.add(w);
       for (let i = 0; i < most; i++) w.setColorAt(i, new THREE.Color(1, 1, 1));
     }
-    this.b = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YZX'); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.k = new THREE.Color();
+    this.b = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YZX'); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.k = new THREE.Color(); this.joints = Array.from({ length: 15 }, () => new THREE.Vector3()); this.u = new THREE.Matrix4(); this.thuds = []; this.floor = null;
   }
+  // floor(c, x, z): how high the ground is there, near that car, for riders who come off. thuds: where one has just hit it, [x, y, z, how hard], emptied by whoever makes the dust
   // What the paint, the glass and the chrome mirror
   mirror(envMap) { for (const m of [this.clear, ...this.models.map((M) => M.body.material), ...Object.values(this.wheels).map((w) => w.material)]) if (m) m.envMap = envMap; }
   // Gives each car its place among the wheels that share its tyres.
@@ -249,10 +273,19 @@ export class Fleet {
     root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0) + M.bank + M.whip * 0.9, -c.h + (c.whirl || 0) + M.whip * 0.5, c.pitch + M.lift);
     if (bike) { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
     else if (c.roll) { const up = 0.85 * z, a = -c.h + (c.whirl || 0), s = Math.sin(c.roll); root.position.x -= up * s * Math.sin(a); root.position.z -= up * s * Math.cos(a); root.position.y += up * (1 - Math.cos(c.roll)) + 0.5 * Math.abs(s); } // rolls about its middle, clear of the ground
-    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, flip: 0 }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
-    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); if (pose.flip) P.flip = pose.flip; else to('flip', 0); fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
+    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, c: 0, d: 0, flip: 0, tail: 0, orbit: 0, lift: 0, back: 0 }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
+    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); to('c', pose.ride[2]); to('d', pose.ride[3]); to('lift', pose.lift); to('back', pose.back); for (const k of ['flip', 'tail', 'orbit']) if (pose[k]) P[k] = pose[k]; else { P[k] = Math.atan2(Math.sin(P[k]), Math.cos(P[k])); to(k, 0); } fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
     if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || pose.spin || P.yaw || P.roll || P.nose) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
       const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + pose.spin; root.rotation.z += P.nose + P.flip; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
+    }
+    const apart = S.rider && (P.c || P.d || P.tail || P.orbit || P.lift || P.back) ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider round the seat
+      const [ux, uy] = S.axis, [hx, hy] = S.head, R = riderOf(S.rider), U = this.u.makeRotationY(P.orbit); F.makeRotationAxis(this.v.set(ux, uy, 0), P.tail); this.v.set(hx, hy, 0).applyMatrix4(F); F.setPosition(hx - this.v.x, hy - this.v.y, -this.v.z);
+      this.v.set(SEAT, 0, 0).applyMatrix4(U); U.setPosition(SEAT - this.v.x - P.back, P.lift, -this.v.z); this.joints.forEach((q, j) => q.copy(R.rest[j]).multiplyScalar(1 - P.c - P.d).addScaledVector(R.big[0][j], P.c).addScaledVector(R.big[1][j], P.d).applyMatrix4(U)); R.bones.pose(this.joints, fx.uBone.value);
+    } else if (fx.uApart.value) F.identity(); if (apart || fx.uApart.value) M.pane?.matrix.copy(F); fx.uApart.value = apart;
+    const falling = S.rider && c.flipT > 0, d = falling ? 1 - c.flipT / c.flipL : 0, kind = SPILLS[c.spill] || 'bars', flung = falling && !(M.fell && d >= M.fell - 0.05); M.fell = falling ? Math.max(d, 1e-6) : 0;
+    if (falling) { // the bike goes its own way, see LOOSE
+      const L = LOOSE[GOES[kind]](d, c.flipDir, c.roll || 0), mid = this.v.set(0, 0.95 * Math.abs(Math.sin((L.nose || 0) / 2)), 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += L.roll - (c.roll || 0); root.rotation.y += L.yaw || 0; root.rotation.z += L.nose || 0;
+      root.position.y += (L.hop || 0) - 0.3 * z * (Math.abs(Math.sin(c.roll || 0)) - Math.abs(Math.sin(L.roll))); root.position.sub(this.v.set(0, 0.95 * Math.abs(Math.sin((L.nose || 0) / 2)), 0).multiply(root.scale).applyEuler(root.rotation));
     }
     if (sus) { // sat on its springs, so that both tyres stay on the ground
       const f = S.wheels[0], r = S.wheels[1], wb = f.x - r.x; body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, (M.sr - M.sf) / wb);
@@ -260,6 +293,11 @@ export class Fleet {
     } else {
       body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
       body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);
+    }
+    if (falling) { // and so does its rider (see ragdoll.js), who is back on by the end
+      root.updateMatrix(); body.updateMatrix(); const D = (M.doll ||= new Doll(riderOf(S.rider).rest)), W = this.u.multiplyMatrices(root.matrix, body.matrix); if (flung) D.start(kind, W, c.vx, c.vy, c.vz, c.flipDir, apart ? this.joints : null);
+      const px = D.p[0].x, pz = D.p[0].z, at = (x, z) => { const y = this.floor ? this.floor(c, x, z) : c.y; return y > -900 ? y : -1e4; }, y0 = at(px, pz), sx = clamp(at(px + 1, pz) - y0, -3, 3), sz = clamp(at(px, pz + 1) - y0, -3, 3); // the ground under him, taken as flat but for its slope
+      D.update(dt, d, W, (x, z) => y0 + sx * clamp(x - px, -4, 4) + sz * clamp(z - pz, -4, 4), c.vx, c.vz, fx.uBone.value); fx.uApart.value = 1; F.identity(); if (D.thud) { this.thuds.push([px, y0, pz, D.thud]); D.thud = 0; }
     }
     M.gear = (M.gear + dt * (5 + Math.abs(c.speed) * 0.35 + M.turbo * 16)) % TAU;
     fx.uAnim.value.set(M.t % 600, M.gear, M.turbo, Math.max(M.turbo, M.pop * (1 - M.turbo))); fx.uLean.value.set(M.leanX, M.leanZ);
@@ -286,10 +324,10 @@ export class Fleet {
         this.v.applyEuler(body.rotation).add(body.position);
       }
       this.b.compose(this.v, this.q, this.s.set(w.r * 2, w.r * 2, w.w).multiplyScalar(hide));
-      wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = M.hot; wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
+      if (apart && k) this.b.premultiply(F); /* the back wheel goes with the frame */ wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = M.hot; wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
     }
   }
-  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) M.body.material.dispose(); for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
+  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) { M.body.material.dispose(); M.body.customDepthMaterial?.dispose(); } for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
 }
 
 // Pictures of each car for the menu: transparent, with a soft shadow, lit like the race. Gives a file for each.

@@ -4,12 +4,13 @@ import { BIKES, BIKES_ONLY, FOOT, body, faces, lean, room, sink } from './shape.
 import { earthen, follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
-import { HIT, apart, breach, rerun, collide, fresh, gateway, settle, strayed, thrown, tumble } from './crash.js';
+import { HIT, apart, breach, plummet, rerun, collide, fresh, gateway, rollOver, settle, smack, strayed, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, further, landed, takeOff } from './jump.js';
 import { hop, sweet, tight, SMOOTH, HARD, TOLL } from './bmx.js';
 import { flying, showOff, showing, stunt, touchdown } from './tricks.js';
 import { VERGE, level } from './verge.js';
+const CRASH = 32; // come down this hard off a jump, and more on a bike with good springs, and you are off
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
 // hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
@@ -141,6 +142,7 @@ export function step(T, c, input, dt) {
   if (c.size !== 1 || c.sizeT > 0 || c.spare > 0) sized(c, dt); if (c.flat > 0) input = { ...input, throttle: input.throttle * 0.3 };
   if (input.manual && !c.out) { if (!input.use) c.armed = true; else if (c.armed) useItem(c); } // nothing to press while the car is off the course
   if (c.out > 0) { if (thrown(T, c, dt)) respawn(T, c); return; } // knocked off the course (see crash.js)
+  if (c.smack > 0) { c.smack -= dt; tumble(c, dt); if (c.smack < HIT.splat * 0.55) c.vy -= TUNE.gravity * 0.6 * dt; else c.vy = 0; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.speed = 0; if (c.smack <= 0) respawn(T, c); return; } // flat against the far side of a gap (see crash.js)
   if (tumble(c, dt)) input = { ...input, steer: 0, throttle: 0, brake: false };
   if (c.spin > 0) {
     c.spin = Math.max(0, c.spin - dt); c.whirl = (c.spin / c.spinT) * c.turns * Math.PI * 2;
@@ -167,7 +169,7 @@ export function step(T, c, input, dt) {
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
     else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
-    if (bike && c.flipT > 0) vf -= vf * 1.2 * dt; // down on its side, it scrapes to a crawl
+    if (bike && c.flipT > 0) vf -= vf * 0.35 * dt; // down on its side, it scrapes to a crawl
     if (tight(T.rolls[c.i]) && vf > 0) vf -= vf * TOLL * Math.max(0, 1 - H.soak / 3) * dt; // whoops shake the speed out of anything not sprung for them
     if (T.lean[c.i]) { const a = TUNE.gravity * TUNE.camber * T.lean[c.i] * dt; vl -= a * (cs * T.nz[c.i] - sn * T.nx[c.i]); vf -= a * 0.4 * (cs * T.nx[c.i] + sn * T.nz[c.i]); } // pulled towards the low side
     if (!T.wild[c.i]) vf -= TUNE.gravity * TUNE.climb * T.slope[c.i] * (cs * T.tx[c.i] + sn * T.tz[c.i]) * dt; // slower uphill, faster down
@@ -229,7 +231,7 @@ export function step(T, c, input, dt) {
     c.x -= ox * fix; c.z -= oz * fix; c.lat -= side * fix; if (vn > 0) { c.vx -= ox * vn * slow; c.vz -= oz * vn * slow; if (c.arc) { c.arc[0] -= ox * vn * slow; c.arc[1] -= oz * vn * slow; } }
   } else if (!c.over && !gap && !(open && Math.abs(c.lat) < lim + 3) && !(T.drop[i] & bit && !open) && Math.abs(c.lat) > most) {
     const side = Math.sign(c.lat), ox = T.nx[i] * side, oz = T.nz[i] * side;
-    if (c.air && c.y < ground - (c.fell && T.path[i] === T.path[c.safe] ? 0.3 : 1.5)) return respawn(T, c); // fell: it went off the side of this road further back, and the barrier here must not haul it up again. Another road below is a place to land
+    if (c.air && c.y < ground - (c.fell && T.path[i] === T.path[c.safe] ? 0.3 : 1.5)) return smack(c) || respawn(T, c); // fell: it went off the side of this road further back, and the barrier here must not haul it up again. Another road below is a place to land
     const vn = c.vx * ox + c.vz * oz, edge = T.edge[short >= 0 ? short : i]; // short of the landing it is the open ground's own edge, not that of a road that is not there: turn round, drive back past where you came down, and nothing should stop you
     if (edge === 'open') { // soft edge: deep water and dunes drag you back
       const over = Math.abs(c.lat) - lim;
@@ -282,10 +284,11 @@ export function step(T, c, input, dt) {
   if (c.air) {
     if (c.sunk && c.y < T.y[i] - 11) return respawn(T, c);
     if (wild && off && c.y < T.y[i] - 1 && !c.fell) c.fell = 1;
+    if (bike && !c.flipT && c.vy < 0 && (gap && !off ? shortfall(T, c, i) : c.fell && c.y < T.y[i] - 1.6)) plummet(c); // is not going to make it
     c.y += c.vy * dt; const under = T.under(c.x, c.z, c.y);
     if (c.y <= ground && !wild && c.airT < 0.12 && c.vy > 0 && c.vy > slope * (c.vx * T.tx[i] + c.vz * T.tz[i]) - 1) c.y = ground + 0.02; // still leaving
     else if (c.y <= ground) {
-      if (c.y < ground - 2.2) return respawn(T, c);
+      if (c.y < ground - 2.2) return smack(c) || respawn(T, c);
       const clean = c.leap && !c.leap.help && !(c.flipT > 0) && landed(T, c.leap, c); c.leap = null; // a big jump, down in its landing strip
       if (wild && !clean && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
       let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : !flat && T.lump[i];
@@ -293,7 +296,7 @@ export function step(T, c, input, dt) {
       else if (c.airT > 0.28 && (hump || (!wild && !flat && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
         const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH + H.soak && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD + H.soak) { const k = hump ? 1 - clamp((hard - HARD - H.soak + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
-      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = c.low = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = c.low = false; c.y = ground; c.fell = c.lost = 0; if (bike && input.manual && hard > CRASH + H.soak && !clean) rollOver(c, i % 2 ? 1 : -1, 0, -1, 'hard'); c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
       if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) touchdown(T, c, i, input.manual, wild);
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
       if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
@@ -329,6 +332,11 @@ export function step(T, c, input, dt) {
   } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(Math.atan2(c.vy, Math.max(20, Math.hypot(c.vx, c.vz))) * 0.85, -0.42, 0.6)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 5)); // follows the flight, and goes nose first over an edge
 }
 
+// Over a gap and on the way down: whether it will be too low by the time it gets to the other side
+function shortfall(T, c, i) {
+  const J = T.jumpOf[i]; if (!J) return false; const v = c.vx * T.tx[i] + c.vz * T.tz[i], left = (i < T.n ? (J.land - i + T.n) % T.n : J.land - i) * T.step; if (left < 0) return false; if (v < 1) return c.y < T.y[i] - 1.6;
+  const t = left / v; return c.y + c.vy * t - (TUNE.gravity / 2) * t * t < T.y[J.land] - 3.5;
+}
 function jumpEnd(T, i) { const J = T.jumpOf[i]; return J ? T.y[J.land] : 0; }
 
 // Holes in the road (see Pit in hazards.js): once most of the car is over one it tips in, and there is no climbing out

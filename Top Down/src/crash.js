@@ -17,7 +17,8 @@ export const HIT = {
   guarded: 2.2, // and one with a shield up, this much
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
-  bike: 0.7, down: 1.1, lie: 1.4, // a motorbike goes down this much more easily, lies on its side for this long, and this far over
+  bike: 0.7, down: 1.6, lie: 1.4, // a motorbike goes down this much more easily, lies on its side for this long, and this far over
+  splat: 0.75, drop: 1.5, // how long a rider who did not make the jump sticks to what he hit, and falls when there is nothing below him
   stray: 5, // this far outside the barrier, past the side of the way back from open ground say, and you are put back on the road
   over: 1.7, // this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
@@ -26,13 +27,28 @@ export const HIT = {
 export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8, 0.62, 0.66, 0.7, 0.66, 0.64, 0.58, 0.68, 0.7];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
-export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
+// How a rider comes off, by what went wrong: over a front or a back flip, in the middle of another trick, down far too hard, hit by somebody, into the far side of a gap, or down it.
+// Each is a kind of fall in ragdoll.js, which only draws them: a fall takes as long and slides as far whichever it is. Never one of the last two again
+export const FALLS = { front: ['bars', 'dart', 'ball', 'skip'], back: ['rocket', 'skip', 'towed', 'cartwheel'], trick: ['towed', 'runner', 'rocket', 'cartwheel', 'bars'], hard: ['dart', 'bars', 'skip', 'ball', 'runner'], hit: ['cartwheel', 'ball', 'runner', 'bars', 'towed', 'rocket'], splat: ['splat'], gap: ['flap'] };
+export const SPILLS = ['bars', 'towed', 'cartwheel', 'dart', 'skip', 'runner', 'rocket', 'ball', 'flap', 'splat'];
+function comeOff(c, why, dir, secs, dice = Math.random) {
+  const all = FALLS[why], can = all.filter((k) => !(c.spilt || []).includes(k)), kind = (can.length ? can : all)[Math.floor(dice() * (can.length || all.length))]; c.spilt = [kind, ...(c.spilt || [])].slice(0, 2);
+  c.spill = SPILLS.indexOf(kind); c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = secs; c.boost = 0; c.spin = c.whirl = 0; drop(c);
+}
+// Did not make the jump. Into the far side: he sticks to it for a moment, like a fly, and is then put back. True if he has only just hit it
+export function smack(c) {
+  if (!BIKES.has(c.style) || c.smack || c.far) return false; comeOff(c, 'splat', c.id % 2 ? 1 : -1, HIT.splat); c.smack = HIT.splat; c.landed = Math.max(c.landed, 16); c.hit = Math.max(c.hit, 8); c.vx *= -0.08; c.vz *= -0.08; c.vy = 1; c.air = true; return true;
+}
+// Down the gap, or off the edge: there is nothing under him
+export function plummet(c) { if (BIKES.has(c.style) && !c.flipT && !c.far && !c.sunk) comeOff(c, 'gap', c.id % 2 ? 1 : -1, HIT.drop); }
+
+export const fresh = () => ({ spill: 0, smack: 0, twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
 // over: flying outside the barrier. airT: how long it has been in the air. flow: perfect landings in a row. sweet: the same number, just after one, for the sound and the picture.
 // twist: extra turning from a hit. daze: seconds of poor grip. flipT: seconds of rolling left, of flipL.
 // firm: seconds before it can roll again. spared: seconds before it can go through a barrier again. knock: seconds since-a-hit window. out: seconds spent beyond the barrier.
 // loose: the last sample of open ground, until it is on the road again.
 // vault: seconds left of going straight up, so a car knocked over a wall clears the top of it and does not pass through it.
-export function settle(c) { c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.over = c.airT = c.flow = c.vault = c.metT = 0; drop(c); c.knockBy = c.loose = -1; }
+export function settle(c) { c.smack = c.twist = c.daze = c.roll = c.flipT = c.knock = c.out = c.over = c.airT = c.flow = c.vault = c.metT = 0; drop(c); c.knockBy = c.loose = -1; }
 
 // A shield takes the hit instead.
 function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped = true; } return c.guard > 0; }
@@ -40,9 +56,10 @@ function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped 
 export { blocked as shielded };
 
 export const firmFor = (c) => (BIKES.has(c.style) ? 5 : 7); // how long after a fall before it can fall again
-export function rollOver(c, dir, power, by = -1) {
+// why: what went wrong, for a motorbike. See FALLS
+export function rollOver(c, dir, power, by = -1, why = 'hit') {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
-  if (BIKES.has(c.style)) { c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = HIT.down; c.firm = c.flipL + firmFor(c); c.boost = 0; c.spin = c.whirl = 0; drop(c); c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, rider and all, then is picked up
+  if (BIKES.has(c.style)) { comeOff(c, why, dir, HIT.down); c.firm = c.flipL + firmFor(c); c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, its rider comes off, and then he gets back on
   c.vy = Math.max(c.vy, 0) + clamp(4.6 + power * 0.22, 5, 9.5); c.air = true; c.flipDir = dir; c.flipN = power > 19 ? 2 : 1;
   c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + firmFor(c); c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
 }
@@ -137,7 +154,7 @@ export function breach(T, c, side, vn, ground) {
   const kind = T.edge[c.i], hurt = c.knock > 0 || c.flipT > 0, need = HIT[kind]; if (!need || !hurt || T.closed[c.i] || T.free[c.i] & (side < 0 ? 1 : 2) || T.map.bounce || c.guard > 0 || c.spared > 0) return false;
   if (vn < need && !(kind === 'wall' && c.flipT > 0 && c.y > ground + 1.4 && vn > 4)) return false;
   c.out = 0.001; c.spared = 9; c.air = true; drop(c); c.vy = Math.max(c.vy, kind === 'wall' ? 10 : 4); c.vault = kind === 'wall' ? 0.2 : 0; c.broke = { i: c.i, side, kind, v: vn, by: c.knockBy }; // a fence or a row of tyres breaks (see breaks.js), a wall has to be cleared
-  if (c.flipT <= 0) { c.flipDir = side * (Math.cos(c.h) * T.tx[c.i] + Math.sin(c.h) * T.tz[c.i] < 0 ? -1 : 1); c.flipN = 1; c.flipT = c.flipL = 0.95; }
+  if (c.flipT <= 0) { c.flipDir = side * (Math.cos(c.h) * T.tx[c.i] + Math.sin(c.h) * T.tz[c.i] < 0 ? -1 : 1); c.flipN = 1; c.flipT = c.flipL = 0.95; c.spill = SPILLS.indexOf('cartwheel'); }
   c.vx *= 0.8; c.vz *= 0.8; return true;
 }
 

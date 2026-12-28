@@ -17,7 +17,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap 
 
 // What is said about each car. MOVE is worked out from there, EASE glides, DOWN are seconds counting down, KEEP is as it is.
 const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['steer', 'drift', 'pitch', 'tilt', 'tip', 'size'], DOWN = ['boost', 'shield', 'guard', 'daze', 'flat', 'sizeT', 'invuln', 'spin', 'flipT'];
-const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i', 'trick', 'trickT', 'trickL', 'loop', 'loopV'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
+const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'spill', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i', 'trick', 'trickT', 'trickL', 'loop', 'loopV'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
 const FLAGS = ['air', 'fell', 'over', 'lost'], GROUND = Object.keys(SURF);
 // Things that happen to a car and are passed on by whoever drives it
 const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'rocket', 'oil', 'shock', 'zoom']), WRECK = { flip: 'flipped', breach: 'broke' };

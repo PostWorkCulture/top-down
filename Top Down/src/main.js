@@ -11,6 +11,7 @@ import { makeNoiseTexture, noiseData } from './noise.js';
 import { Fleet, STYLES, portraits, prepare } from './car.js';
 import { LITE } from './cars/kit.js';
 import { GARAGE } from './shape.js';
+import { floorAt } from './tricks.js';
 import { Ready } from './ready.js';
 import { Awake, again, offline } from './phone.js';
 import { kept, keep, shelf } from './kept.js';
@@ -127,7 +128,7 @@ async function boot() {
   race.count = 0;
   const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = GARAGE.includes(pick) ? pick : GARAGE[0]; // one that is put away, or none yet: the first on the menu
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
-  const fleet = new Fleet(race.cars, scene.environment), below = new DropShadows(T, race.cars.length); scene.add(fleet.root, below.root); along(0.45); await next();
+  const fleet = Object.assign(new Fleet(race.cars, scene.environment), { floor: (c, x, z) => floorAt(T, c, x, z) }), below = new DropShadows(T, race.cars.length); scene.add(fleet.root, below.root); along(0.45); await next();
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
   wake.pool = land.pool || null; earth(map.earth); const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
@@ -354,6 +355,7 @@ async function boot() {
     race.cars.forEach((c, i) => {
       fleet.update(i, c, dt);
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
+      for (const [x, y, z, v] of fleet.thuds.splice(0)) if (near) for (let k = 0; k < Math.min(12, 3 + v * 0.7); k++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 4; fx.emit('dirt', x, y + 0.2, z, c.vx * 0.3 + Math.cos(a) * s, 1.5 + Math.random() * 2.5, c.vz * 0.3 + Math.sin(a) * s, 0.8); } // a rider hits the ground
       if (near) carEffects(c, fx, skids, dt);
       if (near && c.padT > 0.5 && !c.air) for (const s of [-1, 1]) if (Math.random() < dt * 55) { const a = Math.cos(c.h), b = Math.sin(c.h), v = 4 + Math.random() * 7; fx.emit('dirt', c.x - a * 1.4, c.y + 0.3, c.z - b * 1.4, c.vx * 0.35 - b * s * v, 3 + Math.random() * 4, c.vz * 0.35 + a * s * v); } // fast ground: earth thrown up on both sides
       if (near && c.zoom > 0 && c.boost > 0) for (const s of [-0.7, 0.7]) if (Math.random() < dt * 60) fx.emit('flame', c.x - Math.cos(c.h) * 2.9 - Math.sin(c.h) * s, c.y + 0.6, c.z - Math.sin(c.h) * 2.9 + Math.cos(c.h) * s, c.vx * 0.45, 0.5, c.vz * 0.45, 1.5); // a long flame from each exhaust

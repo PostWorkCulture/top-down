@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LITE, MOVE, both, box, coil, cyl, fewer, fin, loft, range, ring, sweep, tube } from './kit.js';
-import { ALLOY, BIG, BLACK, CHROME, INK, SOFT, beam, bike, forks, frame, hub, hull, outfit, rider, shell } from './bikes.js';
+import { ALLOY, BIG, BLACK, CHROME, INK, SOFT, beam, bike, forks, frame, front, hub, hull, outfit, rider, shell } from './bikes.js';
 
 // The eight motorbikes, all of them of the last few years and built for dirt and nothing else: knobbly tyres, long upside-down
 // forks, one shock absorber in the middle, disc brakes, mudguards held high over the wheels, a number board where a lamp
@@ -31,8 +31,9 @@ function build(K, P, G) {
   const four = P.motor === 'four', volt = P.motor === 'volt', [fw, rw] = P.wheels, R = [rw.x, rw.r], Y = P.head, [px, py] = P.pivot, B = [0.43, 1.41];
   const steel = { c: P.frame ?? 0x0d0d10, rough: 0.35, metal: 0.3 }, metal = P.frame ? steel : DULL, swing = MOVE.rear(px, py), tint = (g, c, o) => K.tint(g, c, { rough: 0.42, crease: SOFT, ...o });
   // Upside-down forks with a guard on each lower leg and the front brake, then the middle of each wheel
-  const { at, tilt, go } = forks(K, P, { high: P.fork, r: 0.035, guard: P.guard, brake: CAST });
-  hub(K, fw, P.hub ?? DULL, go); hub(K, rw, P.hub ?? DULL, swing);
+  // What is inside front() turns with the bars
+  let F; front(K, () => { F = forks(K, P, { high: P.fork, r: 0.035, guard: P.guard, brake: CAST }); hub(K, fw, P.hub ?? DULL, F.go); }); const { at, tilt } = F;
+  hub(K, rw, P.hub ?? DULL, swing);
   // Frame: two alloy beams from the steering head back to the pivot and a tube down the front that splits in two under the engine. Or all of it in steel tube. Then a light one for the seat
   K.add(tube([...at(0.775), 0], [...at(0.975), 0], 0.047, 0.047, 10), metal);
   if (P.frame) frame(K, [[[Y[0] - 0.02, Y[1] - 0.06, 0.03], [-0.2, 1.0, 0.09]], [[-0.2, 1.0, 0.09], [-0.29, 0.56, 0.125]], [[Y[0], Y[1] - 0.16, 0.035], [0.34, 0.45, 0.1]], [[0.34, 0.45, 0.1], [-0.2, 0.41, 0.12]], [[-0.2, 0.41, 0.12], [px, py - 0.05, 0.125]]], 0.027, steel);
@@ -53,20 +54,22 @@ function build(K, P, G) {
   K.add(coil([-0.32, 0.62, 0], [-0.215, 0.98, 0], 0.06, 6, 0.017), { c: P.spring, rough: 0.4 }).iron(tube([-0.335, 0.56, 0], [-0.2, 1.04, 0], 0.032, 0.032, 8)).add(tube([-0.35, 0.93, 0.072], [-0.27, 1.05, 0.072], 0.028, 0.028, 8), DULL).add(box(0.12, 0.05, 0.1, 0.012, px - 0.06, py - 0.05, 0, 0.3), CAST);
   // Wide bars that rise and sweep back, a brace under a pad, grips, levers, the brake's cylinder and the throttle. Cables down from them
   const bar = [[B[0] + 0.02, B[1] - 0.045, 0.07], [B[0] + 0.02, B[1] - 0.02, 0.16], [B[0], B[1], 0.3], [B[0] - 0.02, B[1] + 0.004, 0.47]];
+  front(K, () => {
   K.add([tube([B[0] + 0.02, B[1] - 0.045, -0.07], [B[0] + 0.02, B[1] - 0.045, 0.07], 0.0165, 0.0165, 6), both((s) => [sweep(bar.map(([x, y, z]) => [x, y, s * z]), 0.0165, 10, 6), tube([B[0] + 0.02, B[1] - 0.02, s * 0.16], [B[0] + 0.02, B[1] - 0.02, 0], 0.011, 0.011, 5)])], P.bar ?? BLACK);
   K.add(both((s) => tube([Y[0] - 0.005, Y[1] + 0.02, s * 0.07], [B[0] + 0.02, B[1] - 0.045, s * 0.07], 0.026, 0.024, 6)), DULL); tint(box(0.085, 0.08, 0.2, 0.034, B[0] + 0.02, B[1] - 0.022, 0), P.pad ?? COAL, { rough: 0.7 });
   K.dark(both((s) => [tube([B[0] - 0.004, B[1] + 0.001, s * 0.335], [B[0] - 0.02, B[1] + 0.004, s * 0.47], 0.027, 0.027, 8), cyl(0.033, 0.012, B[0] - 0.02, B[1] + 0.004, s * 0.474, 'z', 8)]), { rough: 0.55 });
   K.add(both((s) => sweep([[B[0] + 0.03, B[1] - 0.008, s * 0.29], [B[0] + 0.062, B[1] - 0.018, s * 0.33], [B[0] + 0.08, B[1] - 0.03, s * 0.44]], 0.0075, 6, 4)), ALLOY).add([both((s) => box(0.03, 0.035, 0.04, 0.008, B[0] + 0.012, B[1] - 0.004, s * 0.3)), box(0.04, 0.04, 0.05, 0.01, B[0] + 0.035, B[1] + 0.012, 0.262), cyl(0.031, 0.045, B[0], B[1], 0.318, 'z', 8)], BLACK);
   if (P.hands) K.tint(both((s) => [box(0.022, 0.1, 0.17, 0.01, B[0] + 0.1, B[1] + 0.004, s * 0.4), sweep([[B[0] + 0.03, B[1] - 0.012, s * 0.27], [B[0] + 0.1, B[1] - 0.012, s * 0.33], [B[0] + 0.1, B[1] - 0.012, s * 0.47], [B[0] - 0.01, B[1] + 0.002, s * 0.5]], 0.011, 8, 5)]), P.hands, { rough: 0.5 });
   if (!LITE) K.dark([sweep([[B[0] + 0.04, B[1] - 0.01, 0.3], [Y[0] + 0.11, Y[1] + 0.04, 0.17], [Y[0] + 0.07, Y[1] - 0.16, 0.09], [0.3, 1.0, 0.06]], 0.007, 10, 4), sweep([[B[0] + 0.04, B[1] - 0.01, -0.3], [Y[0] + 0.11, Y[1] + 0.03, -0.17], [Y[0] + 0.06, Y[1] - 0.18, -0.09], [0.2, 0.8, -0.1]], 0.007, 10, 4)], { rough: 0.6 });
+  });
   // The number board, and both mudguards
   if (P.tower) { // a fairing fixed to the frame, two lamps one above the other in its face, and a clear screen leaning back over the bars
     K.paint(hull([[0.5, 1.47, 1.24, 0.06], [0.63, 1.57, 1.17, 0.1], [0.75, 1.6, 1.15, 0.112], [0.83, 1.58, 1.17, 0.1]], 5), { crease: 0.5 }).dark(box(0.03, 0.36, 0.165, 0.02, 0.836, 1.375, 0, -0.03), { c: 0x08080a, rough: 0.35 });
     K.lamp([cyl(0.046, 0.02, 0.853, 1.455, 0, 'x', 14), cyl(0.046, 0.02, 0.858, 1.33, 0, 'x', 14)], { c: 0xeaf2ff }).steel([ring(0.05, 0.008, 0.853, 1.455, 0, 'x', 14, 4), ring(0.05, 0.008, 0.858, 1.33, 0, 'x', 14, 4)]).add(both((s) => tube([Y[0] - 0.02, Y[1] - 0.05, s * 0.05], [0.6, 1.3, s * 0.07], 0.014, 0.014, 5)), BLACK);
     G.pane(hull([[0.57, 1.99, 1.95, 0.07], [0.63, 1.97, 1.8, 0.105], [0.71, 1.84, 1.64, 0.118], [0.79, 1.68, 1.58, 0.11]], 3.4), 0x0a1016, 0.16);
-  } else K.paint(fin([[-0.16, 0.17], [0.16, 0.17], [0.172, 0.05], [0.125, -0.13], [0.065, -0.21], [-0.065, -0.21], [-0.125, -0.13], [-0.172, 0.05]], 0.022, 0, 0.008).rotateY(Math.PI / 2).rotateZ(tilt - 0.06).translate(...at(0.9, 0.085), 0));
+  } else front(K, () => K.paint(fin([[-0.16, 0.17], [0.16, 0.17], [0.172, 0.05], [0.125, -0.13], [0.065, -0.21], [-0.065, -0.21], [-0.125, -0.13], [-0.172, 0.05]], 0.022, 0, 0.008).rotateY(Math.PI / 2).rotateZ(tilt - 0.06).translate(...at(0.9, 0.085), 0)));
   const guards = [wing([[0.36, 1.03, 0.09], [0.62, 1.12, 0.128], [0.98, 1.17, 0.13], [1.29, 1.12, 0.105], [1.45, 1.05, 0.05]]), wing([[-0.6, 1.2, 0.12], [-0.92, 1.26, 0.13], [-1.19, 1.325, 0.105], [-1.35, 1.36, 0.06]])];
-  if (P.wings) tint(guards, P.wings, { crease: 0.5 }); else K.paint(guards, { crease: 0.5 }); // not SOFT: the turned-down edge takes the picture on the side of the bike, and the join between the two has to be a clean line
+  const wear = (g) => (P.wings ? tint(g, P.wings, { crease: 0.5 }) : K.paint(g, { crease: 0.5 })); front(K, () => wear(guards[0])); wear(guards[1]); // not SOFT: the turned-down edge takes the picture on the side of the bike, and the join between the two has to be a clean line
   // The tank and its cap, under a curved panel each side that reaches forward and down over the radiators
   K.paint(hull([[0.5, 1.24, 1.05, 0.07], [0.36, 1.31, 1.0, 0.15], [0.14, 1.29, 1.0, 0.15], [-0.06, 1.23, 1.02, 0.13]], 3), { crease: SOFT }).paint(both((s) => shell([[0.64, 0.97, 0.93, 0.2, 0.205, 0.2], [0.52, 1.14, 0.84, 0.19, 0.225, 0.2], [0.36, 1.29, 0.8, 0.15, 0.235, 0.2], [0.18, 1.3, 0.86, 0.14, 0.225, 0.19], [0.0, 1.26, 0.98, 0.14, 0.2, 0.17], [-0.16, 1.2, 1.06, 0.14, 0.17, 0.15]], s, 0.016, fewer(12, 6)))).dark(cyl(0.045, 0.03, 0.34, 1.318, 0, 'y', 12), { rough: 0.5 });
   if (!volt) K.dark(both((s) => box(0.05, 0.3, 0.11, 0.008, 0.41, 1.01, s * 0.145, 0.16)), { rough: 0.7 }).add(LITE ? [] : both((s) => range(6, (k) => box(0.012, 0.012, 0.1, 0.002, 0.437 - 0.008 * (k - 2.5), 1.014 + 0.049 * (k - 2.5), s * 0.145, 0.16))), DULL); // radiators, and their louvres
@@ -106,7 +109,7 @@ function build(K, P, G) {
 }
 
 const dirt = (o) => bike({
-  finish: [0.4, 0, 0], mix: [0.12, 0, 1.25, 0.5], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, whip: 1, ...o, big: BIG * (o.size || 1), pivot: [-0.3, 0.5], head: [0.5, 1.26],
+  finish: [0.4, 0, 0], mix: [0.12, 0, 1.25, 0.5], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, whip: 1, ...o, big: BIG * (o.size || 1), pivot: [-0.3, 0.5], head: [0.5, 1.26], rider: STAND,
   wheels: [{ x: 0.95, r: 0.45, w: 0.46, z: 0, tyre: 'dirtFront' }, { x: -0.85, r: 0.42, w: 0.66, z: 0 }],
   art(A) {
     const [a, b] = o.trim, two = o.no.length > 1, fw = this.wheels[0], yc = fw.r + this.axis[1] * Math.hypot(this.head[0] - fw.x, this.head[1] - fw.r) * 0.9 - this.axis[0] * 0.085; // yc: the middle of the number board

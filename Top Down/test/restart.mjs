@@ -9,7 +9,7 @@ const dt = 1 / 120, tracks = MAPS.filter((m) => m.data).map((m) => [m.name, buil
 
 // Everything that marks "this just happened" is cleared when a race restarts
 {
-  const race = new Race(T1), flags = ['newLap', 'ballT', 'trainT', 'rockT', 'padT', 'dunk', 'plunge', 'entered', 'scrape', 'bounced', 'flipped', 'broke', 'styled', 'fluffed', 'trick', 'trickT', 'queued', 'did', 'bank', 'loop', 'loopV', 'loops', 'off', 'low'];
+  const race = new Race(T1), flags = ['newLap', 'ballT', 'trainT', 'rockT', 'padT', 'dunk', 'plunge', 'entered', 'scrape', 'bounced', 'flipped', 'broke', 'styled', 'fluffed', 'trick', 'trickT', 'queued', 'did', 'bank', 'loop', 'loopV', 'loops', 'smack', 'off', 'low'];
   for (const c of race.cars) for (const k of flags) c[k] = 1;
   race.reset(); for (const c of race.cars) for (const k of flags) assert(!c[k], `${k} was left over from the last race`);
 }

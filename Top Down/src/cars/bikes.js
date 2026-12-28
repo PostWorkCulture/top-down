@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { boneAt, jointsOf } from '../bones.js';
 import { LITE, MOVE, TAU, ball, both, box, cyl, fewer, loft, range, ring, sweep, tube } from './kit.js';
 
 // What every motorbike is made from, and its rider: from above, the rider is most of what you see. The bikes themselves are in mx.js.
@@ -70,7 +71,7 @@ export function rider(K, B, L, posed = false) {
     add(put(ball(0.128, 0.078, 0.03, 0, 0.92, 0.6, 1.2, 12)), 0x101114, { rough: 0.6 }); add(put(ball(0.122, 0.094, 0.032, 0, 0.9, 0.5, 1.14, 12)), L.visor ?? 0x08090c, { rough: 0.08, metal: 0.6 });
     add(put(hull([[0.02, 0.156, 0.128, 0.15], [0.17, 0.184, 0.164, 0.136], [0.315, 0.192, 0.178, 0.086]], 4, fewer(10, 8))), L.peak, { rough: 0.3 }); add(put(box(0.03, 0.05, 0.075, 0.01, 0.226, -0.12, 0)), 0x050506, { rough: 0.8 });
   }
-  if (!posed) ride(K, first, POSES.map((P) => { const Q = new K.constructor(); rider(Q, { ...B, ...P(B) }, L, true); return Q.list; }));
+  if (!posed) ride(K, first, jointsOf(B), POSES.map((P) => { const Q = new K.constructor(); rider(Q, { ...B, ...P(B) }, L, true); return Q.list; }));
 }
 
 // The jersey and the helmet of a rider with `wear` are painted along with the bike's plastics: the number across the back, to be read from above, under a band at the shoulders,
@@ -94,13 +95,24 @@ const POSES = [
   ({ hip: [x, y] }) => ({ mid: [x + 0.08, y + 0.24], sh: [x + 0.16, y + 0.5], head: [x + 0.26, y + 0.7], face: [1, 0.05], elbow: [x + 0.12, y + 0.52, 0.56], hand: [x + 0.04, y + 0.62, 0.98] }),
   (B) => B.sit || {}, (B) => ({ ...B.sit, ...B.out }),
 ];
+// And the two big tricks. He moves so far in these that he is bent at the joints (see bones.js)
+export const BIG_TRICKS = [
+  // Tailwhip: flying above the bars with his knees up and his feet out behind, so the bike can go round below
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.62, y + 0.74], sh: [0.02, y + 0.78], head: [0.22, y + 0.9], elbow: [0.22, y + 0.46, 0.46], knee: [-0.56, y + 0.42, 0.26], foot: [-1.02, y + 0.62, 0.22] }),
+  // Volt: stretched out behind, reaching for the seat
+  ({ seat: y, ...B }) => ({ ...B, hip: [-1.72, y + 0.34], sh: [-1.06, y + 0.38], head: [-0.88, y + 0.52], elbow: [-0.82, y + 0.26, 0.27], hand: [-0.52, y + 0.1, 0.15], knee: [-2.08, y + 0.42, 0.24], foot: [-2.5, y + 0.5, 0.34] }),
+];
+// Marks what fn adds as part of the front end: it turns with the bars, so it stays with the rider when the rest of the bike goes round
+export function front(K, fn) { const n = K.list.length; fn(); for (const g of K.list.slice(n)) { const t = new Int8Array(g.attributes.position.count * 4); for (let i = 3; i < t.length; i += 4) t[i] = 64; g.setAttribute('aTurn0', new THREE.BufferAttribute(t, 4, true)); } return K; }
 // Tells every point of the rider how far each pose moves it, and turns the way it faces. car.js blends between them on the graphics card.
-// The last is kept as what it adds to the one before, so that either leg can be moved without the other
-function ride(K, first, poses) {
+// The last is kept as what it adds to the one before, so that either leg can be moved without the other.
+// The last number of aTurn0 says what a point belongs to: 0 the bike, a half its front end, 1 the rider, and that of aTurn1 which of his bones it follows
+function ride(K, first, rest, poses) {
   for (let k = first; k < K.list.length; k++) poses.forEach((list, p) => {
     const g = K.list[k], q = list[k - first], from = p === 3 ? poses[2][k - first] : g, n = g.attributes.position.count, by = new Float32Array(n * 3), turn = new Int8Array(n * 4); if (q.attributes.position.count !== n) return; // never: it is the same parts again
     for (let i = 0; i < n * 3; i++) by[i] = q.attributes.position.array[i] - from.attributes.position.array[i];
     for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) turn[i * 4 + a] = Math.round((q.attributes.normal.array[i * 3 + a] - from.attributes.normal.array[i * 3 + a]) * 63);
+    if (p < 2) for (let i = 0, P = g.attributes.position; i < n; i++) turn[i * 4 + 3] = p ? boneAt(rest, P.getX(i), P.getY(i), P.getZ(i)) : 127;
     g.setAttribute(`aRide${p}`, new THREE.BufferAttribute(by, 3)); g.setAttribute(`aTurn${p}`, new THREE.BufferAttribute(turn, 4, true));
   });
 }
