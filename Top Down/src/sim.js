@@ -391,9 +391,9 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   c.bias += (dodge + Math.sin(time * 0.35 + c.wobble) * 1.3 * (c.wander || 1) - c.bias) * 0.03;
   const room = Math.min(7 + wide, T.limit[t] - 1.7); let off = clamp(goal === null ? T.line[t] + ((c.id % 3) - 1) * wide * 1.3 + c.bias : goal + dodge * 0.5, -room, room);
   // Line up early for a side road.
-  const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null; if (J && (J.from - c.i + T.n) % T.n < 80) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
+  const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null, soon = J && (J.from - c.i + T.n) % T.n < 80; if (soon) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
   // Open ground: each driver takes one of the planned lines, a different one each lap.
-  const W = t < T.n ? T.wayOf[t] : -1, way = c.mid ? 0 : (c.id * 5 + Math.max(0, c.lap) + W) % 3; if (W < 0) c.mid = false; if (W >= 0) { const Y = T.ways[W]; off = Y.lat[way][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
+  const W = t < T.n ? T.wayOf[t] : -1, way = c.mid ? 0 : (c.id * 5 + Math.max(0, c.lap) + W) % 3; if (W < 0) c.mid = false; if (W >= 0 && !soon) { const Y = T.ways[W]; off = Y.lat[way][(t - Y.from + T.n) % T.n] + c.bias * 0.25; }
   // Coming off open ground: line up with the way back onto the road.
   const G = c.i < T.n && (T.wild[c.i] || !(J && (J.from - c.i + T.n) % T.n < 110)) ? T.gateIn[c.i] : 0; if (G) off *= G > 50 ? 1 : 0.55;
   // Solid things in the road: aim for whichever side has space.

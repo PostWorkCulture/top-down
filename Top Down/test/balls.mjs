@@ -28,17 +28,16 @@ const far = (r) => r.cars.forEach((c, k) => place(T, c, (T.n * 0.72 + k * 20) | 
 }
 { // it goes off with the lights, not before
   const r = new Race(T), B = r.play.things.balls, c = B.list[0], x0 = c.x; far(r); r.count = 2; for (let n = 0; n < 60; n++) r.update(dt, idle); assert.equal(c.x, x0, 'too early');
-  let clack = 0; for (let n = 0; n < 720; n++) { r.update(dt, idle); clack += r.play.events.filter((e) => e.type === 'clack').length; r.play.events.length = 0; } assert(B.broke && clack > 5, 'no break'); const start = new Race(T).play.things.balls.list, gone = B.list.filter((b) => b.id && (b.state !== 'on' || Math.hypot(b.x - start[b.id].x, b.z - start[b.id].z) > 14)).length; assert(gone > 9, `only ${gone} balls left the rack`); assert.equal(c.state, 'alley');
+  let clack = 0; for (let n = 0; n < 720; n++) { r.update(dt, idle); clack += r.play.events.filter((e) => e.type === 'clack').length; r.play.events.length = 0; } assert(B.broke && clack > 5, 'no break'); const start = new Race(T).play.things.balls.list, gone = B.list.filter((b) => b.id && (b.state !== 'on' || Math.hypot(b.x - start[b.id].x, b.z - start[b.id].z) > 14)).length; assert(gone > 9, `only ${gone} balls left the rack`); assert.notEqual(c.state, 'alley', 'there is no alley for it');
 }
 { // a car shoves a ball, and is slowed but not stopped dead
   const r = new Race(T); r.count = 0; far(r); const p = r.player, B = r.play.things.balls, b = B.list[5]; r.update(dt, idle); for (const q of B.list) if (q !== b) q.state = 'potted';
   const i = B.mid + 60; place(T, p, i, 0, 34); Object.assign(b, { state: 'on', x: T.x[i + 26], z: T.z[i + 26], vx: 0, vz: 0 }); const at = [b.x, b.z];
   for (let n = 0; n < 200; n++) r.update(dt, { ...idle, throttle: 1 }); assert(Math.hypot(b.x - at[0], b.z - at[1]) > 6, 'the ball should roll'); assert(p.speed > 8, `stuck behind it, ${p.speed}`);
 }
-{ // the cue ball stays in its alley and bowls you over it
-  const r = new Race(T); r.count = 0; far(r); const B = r.play.things.balls, c = B.list[0], [a, e] = B.lane;
-  for (let n = 0; n < 60 * 120; n++) { r.update(dt, idle); if (c.state === 'alley') { let d = 1e9; for (let i = a - 2; i <= e + 2; i++) d = Math.min(d, Math.hypot(c.x - T.x[i], c.z - T.z[i])); assert(d < 1, 'left the alley'); } }
-  const p = r.player; place(T, p, c.i - 30, 0, 30); let up = 0, hit = false; for (let n = 0; n < 900 && !hit; n++) { r.update(dt, { ...idle, throttle: 1 }); hit = p.spin > 0; if (hit) up = p.vy; } assert(hit && up > 5, 'should be bowled over');
+{ // no ball ever rolls into a short cut
+  const r = new Race(T); r.count = 0; far(r); const B = r.play.things.balls; for (let n = 0; n < 20 * 120; n++) r.update(dt, idle);
+  for (const c of B.list) if (c.state !== 'potted') for (let i = T.n; i < T.total; i++) if (!T.gap[i] && T.y[i] > -1 && T.y[i] < 3) assert(Math.hypot(c.x - T.x[i], c.z - T.z[i]) > 5, `ball ${c.id} (${c.state}) lies in a short cut`);
 }
 { // last lap: the black drops in ahead of the leader, slower than the pack, with room to pass
   const r = new Race(T); r.count = 0; far(r); const p = r.player, B = r.play.things.balls, b = B.list[8]; r.update(dt, idle); place(T, p, 10, 0, 30); p.lap = r.laps - 1; let seen = false, off = 0, ran = 0;

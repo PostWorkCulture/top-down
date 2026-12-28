@@ -9,9 +9,9 @@ let s = 1; const rnd = () => { s = (s * 48271) % 2147483647; return s / 21474836
 const maps = MAPS.filter((m) => m.data && listed(m)), track = (id) => buildTrack(MAPS.find((m) => m.id === id).data);
 
 { // Holding right where the Knife bridge comes back to the road: a car could be wedged there for good, slipping off the edge for a moment and back on
-  const T = track('breakfast'); let worst = 0;
+  const T = track('breakfast'), B = T.branches[1]; let worst = 0;
   for (const fps of [30, 60, 144]) for (let n = 1; n <= 30; n++) {
-    s = n * 7919; const race = new Race(T, { play: false }); race.alone(true); race.pick = n % 12; race.reset(); race.count = 0; const c = race.player, secs = 1 / fps / Math.ceil((PACE * 120) / fps); place(T, c, 1640 + Math.floor(rnd() * 40), 3 + rnd() * 5.8, 28 + rnd() * 20); c.h += (rnd() - 0.2) * 0.3; c.lap = 0;
+    s = n * 7919; const race = new Race(T, { play: false }); race.alone(true); race.pick = n % 12; race.reset(); race.count = 0; const c = race.player, secs = 1 / fps / Math.ceil((PACE * 120) / fps); place(T, c, B.to - 119 + Math.floor(rnd() * 40), 3 + rnd() * 5.8, 28 + rnd() * 20); c.h += (rnd() - 0.2) * 0.3; c.lap = 0;
     let x = c.x, z = c.z, still = 0; for (let t = 0; t < 8; t += secs) { race.update(secs, { steer: 1, throttle: 1, brake: false, use: false }); if (c.respawned || c.out || Math.hypot(c.x - x, c.z - z) > 5) { c.respawned = 0; x = c.x; z = c.z; still = 0; } else still += secs; worst = Math.max(worst, still); }
   }
   assert.ok(worst < 4, `Knife bridge: ${worst.toFixed(1)} s in one place`);

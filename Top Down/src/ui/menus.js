@@ -3,6 +3,7 @@
 // showing, `stage` is the full-screen showroom in stage.js.
 import { toggleFull, needsHomeScreen } from '../fullscreen.js';
 import { buildTrack } from '../track.js';
+import { foundOn, hidden } from '../veil.js';
 import { Stage } from './stage.js';
 import { GARAGE } from '../shape.js';
 import { OPTIONS, settings, change, reset, onChange } from '../settings.js';
@@ -281,13 +282,14 @@ export class Menus {
     const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : this.mode === 'friend' ? 'Choose' : 'Race';
     if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${GARAGE.includes(G.style) ? ` in ${this.styles[G.style].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
     else $('track-facts').textContent = `${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` Record ${clock(R.lap.t)}, ${R.lap.name}.` : R.lap ? ' That is the record.' : ''}`;
+    if (hidden(m.data)) $('track-facts').textContent += ` Short cuts found: ${foundOn(m.data.id).length} of ${m.data.routes.length}.`;
   }
   // The track as a circuit diagram, drawn from the map itself. Short cuts are only hinted at.
   art(m) {
-    if (m.art) return m.art;
+    const known = foundOn(m.data.id), veiled = hidden(m.data); if (m.art && m.artFound === known.length) return m.art; m.artFound = known.length;
     const T = buildTrack(m.data), line = (a, n, step) => { let d = ''; for (let k = 0; k < n; k += step) d += `${k ? 'L' : 'M'}${T.x[a + k].toFixed(1)} ${T.z[a + k].toFixed(1)}`; return d; };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < T.n; i += 6) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); }
-    const main = `${line(0, T.n, 4)}Z`, sides = T.branches.map((B) => line(B.start, B.len, 3)), S = Math.max(x1 - x0, z1 - z0), w = S * 0.03, p = w * 1.6, a = Math.atan2(T.tz[0], T.tx[0]) * 57.296;
+    const main = `${line(0, T.n, 4)}Z`, sides = T.branches.filter((B) => !veiled || known.includes(B.id)).map((B) => line(B.start, B.len, 3)), S = Math.max(x1 - x0, z1 - z0), w = S * 0.03, p = w * 1.6, a = Math.atan2(T.tz[0], T.tx[0]) * 57.296;
     return (m.art = `<svg viewBox="${x0 - p} ${z0 - p} ${x1 - x0 + 2 * p} ${z1 - z0 + 2 * p}" style="--w:${w}px"><path class="road" pathLength="1" d="${main}" style="stroke-width:${w}"/>${sides.map((d) => `<path class="side-road" d="${d}"/>`).join('')}<g transform="translate(${T.x[0]} ${T.z[0]}) rotate(${a})"><path class="grid" d="M0 ${-w * 1.6}V${w * 1.6}" style="stroke-width:${w * 0.9}"/></g></svg>`);
   }
 

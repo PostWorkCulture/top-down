@@ -127,7 +127,7 @@ export class ThingsView {
     });
     if (M.barn) this.buildBarn(M.barn, T.base || T);
     const W = (this.W = T.base || T); // every road that exists, though a layout may not use them all
-    if (!models.ownRoads) for (const B of W.branches) { const look = W.map.routes?.[B.id]?.look, g = OWN.has(look) ? sideLook(W, B, look) : null; if (g) this.solid(g); if (!g || (!W.bridge[B.start + 20] && look !== 'stream')) this.buildPier(B, W.bridge[B.start + 20] ? 999 : 9); }
+    if (!models.ownRoads) for (const B of W.branches) { const look = W.map.routes?.[B.id]?.look, g = OWN.has(look) ? sideLook(W, B, look) : null; if (g) this.solid(g); if (!g || (!W.bridge[B.start + 20] && look !== 'stream' && look !== 'snow')) this.buildPier(B, W.bridge[B.start + 20] ? 999 : 9); }
     this.buildSigns();
   }
   solid(geo, mat = this.mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; this.root.add(m); return m; }
@@ -178,9 +178,9 @@ export class ThingsView {
     for (let k = 0; k < B.len; k++) {
       const i = B.start + k; if (T.gap[i]) continue; let e = 99; for (let q = 0; q < 10; q++) if (T.gap[T.next(i, q)] || T.gap[T.next(i, -q)]) { e = q; break; }
       if (e >= reach && !all) continue;
-      const L = offMain(T, i, 4.85, main); if (!L) continue; const mid = (L[0] + L[1]) / 2, w = L[1] - L[0] - (e < 3 ? rand(0, 1.4) : 0); put(i, -0.19 + lift, part(box(0.92, 0.22, w), e < 3 ? 0xd8bd92 : wood[(k * 7) % 4], 0, 0, mid + (e < 3 ? rand(-0.5, 0.5) : rand(-0.08, 0.08)), 0, e < 2 ? rand(-0.06, 0.06) : 0));
+      const L = offMain(T, i, 4.85, main); if (!L) continue; const big = 1 + (T.wide[i] || 0) / 4.9, mid = ((L[0] + L[1]) / 2) * big, w = (L[1] - L[0]) * big - (e < 3 ? rand(0, 1.4) : 0); put(i, -0.19 + lift, part(box(0.92, 0.22, w), e < 3 ? 0xd8bd92 : wood[(k * 7) % 4], 0, 0, mid + (e < 3 ? rand(-0.5, 0.5) : rand(-0.08, 0.08)), 0, e < 2 ? rand(-0.06, 0.06) : 0));
       put(i, -0.5, ...[-3.9, 3.9].filter((z) => z > L[0] && z < L[1]).map((z) => part(box(1.04, 0.4, 0.4), DARKWOOD, 0, 0, z)));
-      if (all ? k % 7 === 3 && !this.models.legs : e === 1 || e === 7) for (const [bit, s] of [[1, -1], [2, 1]]) if (!(T.cut[i] & bit)) put(i, 0, part(rod(0.34, 9.6, 0.3, 9), 0x7c5838, 0, -3.8, s * 4.95), part(rod(0.37, 0.16, 0.37, 9), CREAM, 0, 0.94, s * 4.95));
+      if (all ? k % 7 === 3 && !this.models.legs : e === 1 || e === 7) for (const [bit, s] of [[1, -1], [2, 1]]) if (!(T.cut[i] & bit)) put(i, 0, part(rod(0.34, 9.6, 0.3, 9), 0x7c5838, 0, -3.8, s * 4.95 * big), part(rod(0.37, 0.16, 0.37, 9), CREAM, 0, 0.94, s * 4.95 * big));
     }
     if (P.length) this.solid(join(P));
   }
@@ -192,7 +192,7 @@ export class ThingsView {
   buildSigns() {
     const T = this.T, up = (x, z, y) => Math.max(this.terrain.height(x, z), T.y[0] * 0 + y - 1.2);
     for (const G of T.gores) if (G.fork) {
-      const B = T.branches.find((b) => (G.i - b.from + T.n) % T.n < 90); if (!B) continue; const q = B.start + 30, a = Math.atan2(T.tz[q], T.tx[q]);
+      const B = T.branches.find((b) => (G.i - b.from + T.n) % T.n < 90); if (!B || T.map.routes?.[B.was ?? B.id]?.veil) continue; /* a hidden way in has no sign */ const q = B.start + 30, a = Math.atan2(T.tz[q], T.tx[q]);
       this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, this.models.board || '#ffc21e'); g.save(); g.translate(w / 2, 104); g.rotate(a); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); g.restore(); g.font = 'italic 700 78px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText(B.name, w / 2, 254); }), G.x, Math.max(this.terrain.height(G.x, G.z), G.y), G.z, 6.4, 3.6, [0]); // one post, in the point between the two roads, and high enough to drive under: two would stand in the lanes
     }
     for (const G of T.signs || []) this.board(picture(512, 288, (g, w, h) => { panel(g, w, h, '#ffc21e'); g.translate(w / 2, h / 2); g.rotate(G.a); g.scale(1.45, 1.45); g.beginPath(); for (const [x, y] of [[78, 0], [8, -66], [8, -26], [-78, -26], [-78, 26], [8, 26], [8, 66]]) g.lineTo(x, y); g.fill(); }), G.x, up(G.x, G.z, G.y), G.z, 6.4, 3.6);

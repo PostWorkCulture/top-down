@@ -85,14 +85,14 @@ export default {
   roofs: [{ kind: 'triangle', x: -42, z: 6, r: 45, turn: -0.459, y: 10.6 }],
   covers: [{ kind: 'pocket', u: [9.7, 10.75], open: true }, { kind: 'pocket', u: [11.55, 12.35], open: true }], // two gutters with no lid, so you are never out of sight
   routes: [
-    { name: 'Cue ball alley', from: 1.03, to: 6.95, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.18,
-      points: [[124, -78, 0], [104, -120, 0], [60, -180, 0], [16, -236, 0], [-18, -272, 0]] },
-    { name: 'High rail', from: 7.55, to: 16.05, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'rim', ai: 0.25,
-      points: [[-112, -272, 1], [-146, -252, 7], [-178, -226, 10, { drop: 'right' }], [-188, -190, 10], [-184, -155, 9.8], [-190, -118, 9.5]] },
+    { name: 'Baulk line', veil: { kind: 'chalk' }, from: 0.67, to: 6.95, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', ai: 0.18,
+      points: [[112.3, -81.6, 0], [101, -113.4, 0], [70.3, -176.1, 0], [32.4, -243.7, 0], [4.7, -273.2, 0]] },
+    { name: 'High rail', veil: { kind: 'chalk' }, from: 7.47, to: 15.74, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'rim', ai: 0.25,
+      points: [[-111.5, -269.1, 1], [-146.7, -253.5, 7], [-174.6, -226.1, 10, { drop: 'right' }], [-186.7, -190.2, 10], [-192, -156.9, 9.8, { drop: false }], [-203.4, -121.8, 9.5]] },
   ],
   balls: {
     count: 10, rack: [73, -4], cue: [107, -10], spread: [-150, -75, 85, 75], keep: [[-126, -34, 34], [-164, -62, 30], [44, 50, 26]],
-    alley: { route: 0, from: 0.32, to: 0.84, speed: 15 }, loose: { u: 1.2, speed: 34 },
+    loose: { u: 1.2, speed: 34 },
     posts: [[-6, -14.6, 2.6], [6, -14.6, 2.6], [12, -15, 6]], // two flags and a dice cup by the start line: how far past it, how far to the side, how big
   },
   // Left on the rails by whoever was playing
@@ -101,14 +101,14 @@ export default {
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: -20, z: 256, rx: 13, rz: 7, seed: 3.1 }],
-  camber: [[12.46, 15.25, 0.42], [21.49, 24.25, -0.42], [27.52, 29.13, 0.42], [31.3, 33.1, -0.42], [34.12, 35.9, 0.42], [41.26, 43.33, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  camber: [[12.46, 14.9, 0.42], [21.49, 24.25, -0.42], [27.52, 29.13, 0.42], [31.3, 33.1, -0.42], [34.12, 35.9, 0.42], [41.26, 43.33, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.6, 10], [24, 10], [26.2, 0], [26.5, 0], [28.6, 13], [28.9, 13], [30.9, 2], [31.2, 2], [33.2, 13], [33.5, 13], [35.2, 3], [35.3, 3], [36.3, 7.2], [36.99, 7.2], [37.01, 0], [46.61, 4], [48.47, 4], [49.3, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
   bmx: [[3.32, ['low', 'roll'], 0.9], [5.31, ['table'], 0.75], [8.47, ['roll', 'roll'], 1], [21.16, ['low'], 0.9], [23.2, ['roll', 'roll'], 1], [24.4, ['table', 'double'], 0.85], [28.27, ['roll', 'roll'], 0.9], [29.3, ['double'], 0.85], [30.8, ['roll', 'roll'], 1.1], [32.13, ['roll', 'roll', 'roll', 'roll'], 0.9], [34.38, ['low'], 1], [46.76, ['table'], 0.75], [49.6, ['double'], 0.75]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[-28, 466, 0.2, 'double', 0.66]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0x74503a, 0x4e3424], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[33.3, 34.9, 4.5], [50.9, 51.9, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 5.27, lat: -4 }, { u: 13.2, lat: 4 }, { u: 23, lat: -4 }, { u: 28.6, lat: 4 }, { u: 34.44, lat: -4 }, { u: 46.6, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
-  boosts: [{ u: 4.51 }, { u: 14.16 }, { u: 33.8 }, { route: 1, at: 0.33 }],
+  pickups: [{ u: 5.27, lat: -4 }, { u: 13.2, lat: 4 }, { u: 23, lat: -4 }, { u: 28.6, lat: 4 }, { u: 34.44, lat: -4 }, { u: 46.6, lat: 4 }, { route: 0, at: 0.58 }, { route: 0, at: 0.77 }, { route: 1, at: 0.69 }, { route: 1, at: 0.86 }],
+  boosts: [{ u: 4.51 }, { u: 14.16 }, { u: 33.8 }, { route: 0, at: 0.46 }, { route: 1, at: 0.54 }],
   smash: [
     { u: 6.9, kind: 'nuts', lat: 8, n: 2, gap: 3 }, { u: 20, kind: 'cubes', lat: -17, n: 2, gap: 7 }, { u: 39.3, kind: 'nuts', lat: -18, n: 2, gap: 4 }, { u: 47.6, kind: 'coins', lat: 8, n: 2, gap: 4 },
     { route: 0, at: 0.1, kind: 'cubes', lat: 3.2 }, { route: 1, at: 0.44, kind: 'coins', lat: -2.6 }, { route: 1, at: 0.6, kind: 'cubes', lat: 2.6 },

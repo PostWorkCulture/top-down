@@ -52,7 +52,7 @@ export function earthMaterial(noise, look) {
   const code = earthCode(look), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uNoise = { value: noise };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = uv; vWp = position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = uv; vWp = position;\n#ifdef USE_INSTANCING\nvWp = (instanceMatrix * vec4(position, 1.)).xyz;\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; varying vec2 vR; varying vec3 vWp; float rough; ' + EARTH_HIGH)
       .replace('#include <color_fragment>', `vec3 col; vec2 p = vWp.xz + vWp.y * .37; float al = abs(vR.y), bank = vColor.g, dark = vColor.b, hill = (vColor.r - .5) * 2.; ${code} diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
@@ -78,6 +78,8 @@ export function dirtRoad(T, noise, { sun, foot, air, slope = 0, ribbons = [], tu
     const run = rest === 'free' ? OPEN.map(([d, h], c) => { const w = T.wide[i] || 0, o = T.limit[i] - w + d + (c > 3 ? (fbm(i * 0.21, sg * 9 + 40, 2, 0, 5) - 0.5) * 0.5 * (c - 3) : 0), lat = (o + w) * sg, there = (T.free?.[i] || 0) & bit ? T.beside(i, lat) : T.y[i] + (T.lean[i] || 0) * lat; return [o, there - T.y[i] - (T.lean[i] || 0) * lat + h]; }) : LOOK[rest];
     return { b, rest: run, out: b === 1 ? out : 0, high: (look.even ? 1 : 0.84 + 0.4 * fbm(i * 0.045, sg * 7 + 20, 2, 0, 5)) * (1 + 0.45 * out) * (1 - 0.2 * south) * (main ? 1 : 0.62) };
   };
+  // The bank as it would be where there is an opening instead: veil-view.js hides the ways in to the short cuts with it
+  const whole = (i, sg) => { const w = T.wide[i] || 0, high = (look.even ? 1 : 0.84 + 0.4 * fbm(i * 0.045, sg * 7 + 20, 2, 0, 5)) * (1 + 0.45 * smooth(0.005, 0.02, -turn(i) * sg)) * (1 - 0.2 * Math.max(0, T.nz[i] * sg)); return LOOK.bank.map(([o, h], c) => { const j = c > 1 && c < 7 && !look.even ? fbm(i * 0.31, c * 1.9 + sg * 5 + 9, 2, 0, 6) - 0.5 : 0, up = (h > 0 ? h * high : h) + j * 0.55; return [o + (c > 3 ? j * 0.5 : 0) + w, up, Math.min(1, Math.max(0, up / 0.9)), c > 6 ? 0.25 : 0]; }); };
   // Is there room for the sides to spread out as they go down?
   const cell = new Map(), key = (x, z) => Math.floor(x / 24) * 1000 + Math.floor(z / 24); if (slope) for (let i = 0; i < T.total; i += 3) { const k = key(T.x[i], T.z[i]); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); }
   const free = (i, x, z) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of cell.get(key(x + a * 24, z + b * 24)) || []) { const d = i < n && j < n ? Math.abs(i - j) : 999; if (Math.min(d, n - d) < 40) continue; if (T.path[j] === T.path[i] && j >= n) continue; if (Math.hypot(T.x[j] - x, T.z[j] - z) < (j < n ? 17 : 11) + (T.wide[j] || 0)) return 0; } return 1; };
@@ -108,6 +110,7 @@ export function dirtRoad(T, noise, { sun, foot, air, slope = 0, ribbons = [], tu
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); const mat = material || earthMaterial(noise, look), box = new THREE.Box3(), v3 = new THREE.Vector3();
   for (const P of parts) for (let r = 0; r < P.rows; r += 120) { const list = idx.slice(P.from + r * P.per, P.from + Math.min(P.rows, r + 120) * P.per), q = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv']) q.setAttribute(k, g.attributes[k]); q.setAttribute('aAt', g.attributes.uv); q.setIndex(list); box.makeEmpty(); for (const k of list) box.expandByPoint(v3.fromArray(pos, k * 3)); q.boundingBox = box.clone(); q.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(q, mat); m.castShadow = m.receiveShadow = true; group.add(m); }
 
+  T.bank = { at: whole, mat, light };
   if (!look.blocks) return group; // the scene draws its own lines (Ultra)
   // Foam blocks: along the top of the bank round the outside of the bends, and a pair beside the lip of every jump
   const [one, two] = look.blocks.map((c) => new THREE.Color(c)), items = [], block = (i, sg, c) => { const w = T.wide[i] || 0, o = (11.45 + w) * sg, E = edge(i, sg < 0 ? 1 : 2, sg); if (E.b < 0.3) return; const j = step(i, 1), slopeUp = j < 0 || T.gap[j] ? T.slope[i] : T.slope[i]; items.push({ x: T.x[i] + T.nx[i] * o, y: T.high(i, o) + E.high * 1.5 * E.b + 0.42, z: T.z[i] + T.nz[i] * o, r: -Math.atan2(T.tz[i], T.tx[i]), rz: Math.atan(slopeUp), s: 1, c }); };

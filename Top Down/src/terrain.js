@@ -91,7 +91,7 @@ export class Terrain {
       const snowW = ws ? wSnow / ws : 0, sandW = ws ? wSand / ws : 0;
       if (ig >= 0 && ws > 0) {
         const tar = T.surf[ig] === 'tarmac';
-        const leant = T.lean[ig] ? T.lean[ig] * Math.max(-12.6, Math.min(12.6, (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig])) - Math.abs(T.lean[ig]) : 0, roadH = T.y[ig] + leant - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
+        const leant = T.lean[ig] ? T.lean[ig] * Math.max(-12.6, Math.min(12.6, (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig])) - Math.abs(T.lean[ig]) : 0, under_ = ig >= T.n && !tar ? this.tucked(ig, x, z) : 0, roadH = T.y[ig] + leant - under_ - (tar ? 0.45 + Math.abs(T.slope[ig]) * 1.6 : ig >= T.n && (T.jumpOf[T.next(ig, 8)] || T.jumpOf[T.next(ig, -8)]) ? 0.5 : 0); // tucked under the plank ramps
         const step = wo / ws * (1 - 0.8 * smooth(46, 96, dg)), wide = step + (inland ? lerp(wh / ws, far(x, z) + rise * n1, smooth(34, 78, dg)) : wh / ws) + (n2 - 0.5) * 3.2 + (n1 - 0.5) * 5;
         const inner = tar && !(tg > RIDE && dg < tg - 0.05) ? 12 : 14, up = Math.max(T.lift[ig] || 0, Math.abs(step) * 0.8), bank = lerp(16, Math.max(5, up * 0.95) * (0.8 + n1 * 0.4), smooth(1.2, 3.5, up)); // bank: a raised road drops away steeply, and steep ground turns to rock
         const free = ig < T.n && T.free[ig], lat = free ? (x - T.x[ig]) * T.nx[ig] + (z - T.z[ig]) * T.nz[ig] : 0; // beside a road with open sides: as T.beside says, for as far as you can ride
@@ -153,10 +153,12 @@ export class Terrain {
       if (this.land.white) this.snow[o] = rock > 0.5 && cap < 0.5 ? 0 : 1;
       let off = ig >= 0 && tg < 16 ? T.surf[ig] : '';
       // Carry loose ground a little way under the end of the tarmac so no grass shows in the join
+      const B = ig >= T.n ? T.branches[T.path[ig]] : null, V = B && map.routes?.[B.id]?.veil; const hid = V?.long && (ig - B.start) * T.step < Math.max(44, V.long + 14) ? this.offMain(ig, x, z) : null; if (hid) { off = T.wild[hid[1]] ? T.surf[hid[1]] : ''; if (V.kind === 'grass') this.snow[o] = 0; } // the hidden start of a short cut looks like the ground around it
       if (off === 'tarmac') for (const d of [-5, 5]) { const s = T.surf[T.next(ig, d)]; if (s !== 'tarmac') off = s; }
       if (open && off0 < 6 && dr > 9) off = open.surf;
       this.dirt[o] = off === 'dirt' ? 1 - smooth(9, 14, tg + (n2 - 0.5) * 8) : 0;
-      if (off === 'dirt') this.snow[o] *= 1 - this.dirt[o];
+      if (hid && T.surf[hid[1]] === 'dirt') this.dirt[o] = 1 - smooth(-1, 3.5, hid[0] + (n2 - 0.5) * 6);
+      if (off === 'dirt' || hid) this.snow[o] *= 1 - this.dirt[o];
       this.sand[o] = Math.max(this.land.dry ? 0 : 1 - smooth(1, 2, h + (n2 - 0.5) * 1.2), off === 'sand' || off === 'water' ? 1 : 0);
       if (open?.surf === 'snow' || open?.surf === 'deep') { const k = 1 - smooth(1, 11, off0 + (n2 - 0.5) * 6); this.snow[o] = Math.max(this.snow[o], k); this.rock[o] *= 1 - k; this.sand[o] *= 1 - k; }
       if (ice > 0) { this.sand[o] = Math.max(this.sand[o], ice); this.snow[o] *= 1 - ice; }
@@ -171,6 +173,17 @@ export class Terrain {
       this.rock[o] = Math.max(this.rock[o] * (this.snow[o] > 0.5 ? smooth(0.7, 1.2, s) : 1), r);
       if (r > 0.5) this.snow[o] *= 0.2;
     }
+  }
+
+  // Near either end of a side road: how far outside the main road this is, and which of its samples is nearest
+  offMain(ig, x, z) {
+    const { T } = this, n = T.n, B = T.branches[T.path[ig]], k = ig - B.start, m = k < B.len / 2 ? B.from + k : B.to - (B.len - k); let d = 1e9, at = (m + n) % n; if (Math.min(k, B.len - k) > 110) return [d, at];
+    for (let q = -34; q <= 34; q++) { const i = (m + q + n) % n; if (T.gap[i]) continue; const e = Math.hypot(T.x[i] - x, T.z[i] - z) - T.limit[i]; if (e < d) { d = e; at = i; } } return [T.wild[at] ? 1e9 : d, at];
+  }
+  // Where a side road made of the ground itself runs in under the main road it goes down a little, so that it does not come up through it
+  tucked(ig, x, z) {
+    const { T } = this, [d, i] = this.offMain(ig, x, z); if (d > 4.2) return 0; const B = T.branches[T.path[ig]], k = ig - B.start, j = k < B.len / 2 ? B.start + Math.min(50, B.len >> 1) : B.start + B.len - Math.min(50, B.len >> 1), lat = (a, b) => (a - T.x[i]) * T.nx[i] + (b - T.z[i]) * T.nz[i];
+    return 1.3 * (1 - (lat(x, z) * lat(T.x[j], T.z[j]) < 0 ? smooth(-3.5, -1, d) : smooth(1.8, 4.2, d))); // on the far side of the main road the ground is left as it is
   }
 
   // How high the country is a long way from any road: a coarse, soft average of the road's own height

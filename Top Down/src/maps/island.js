@@ -133,25 +133,25 @@ export default {
     { x: 150, z: -458, r: 34, h: 34, kind: 'snow' }, { x: 246, z: -402, r: 30, h: 25, kind: 'rock' }, { x: 186, z: -198, r: 32, h: 20, kind: 'rock' }, { x: 220, z: -176, r: 20, h: 17, kind: 'rock' },
     { x: 318, z: -244, r: 26, h: 21, kind: 'rock' }, { x: 432, z: -350, r: 23, h: 21, kind: 'rock' }, { x: 470, z: -462, r: 36, h: 30, kind: 'rock' }, { x: 562, z: -392, r: 32, h: 27, kind: 'rock' },
     { x: 412, z: -236, r: 23, h: 19, kind: 'red' }, { x: 474, z: -150, r: 25, h: 17, kind: 'red' }, { x: 554, z: -152, r: 27, h: 20, kind: 'red' }, { x: 556, z: -226, r: 26, h: 18, kind: 'red' },
-    { x: 552, z: -86, r: 20, h: 12, kind: 'red' }, { x: 240, z: 106, r: 27, h: 15, kind: 'red' }, { x: 98, z: 104, r: 30, h: 15, kind: 'rock' }, { x: 334, z: 172, r: 28, h: 15, kind: 'red' },
+    { x: 552, z: -86, r: 20, h: 12, kind: 'red' }, { x: 98, z: 104, r: 30, h: 15, kind: 'rock' }, { x: 334, z: 172, r: 28, h: 15, kind: 'red' },
     { x: 206, z: 246, r: 27, h: 13, kind: 'red' },
   ],
   // Side roads: shorter but narrow. Every map needs at least two.
   //   from, to: where they leave and rejoin (control point)   width: how far from the middle you can go
   //   ai: chance a computer driver takes it                   edge 'drop': no rail, you fall off
   routes: [
-    { name: 'Barn jump', from: 22.4, to: 27.6, width: 4.6, surf: 'dirt', edge: 'fence', land: 'snow', ai: 0.25,
-      points: [[147, -231, 9.4], [137, -217, 9.6], [134, -204, 9.9, { jump: true }], [134, -189, 8.8], [136, -171, 7.4], [148, -156, 6]] },
-    { name: 'Broken pier', from: 65.5, to: 69.7, width: 4.2, surf: 'tarmac', edge: 'fence', land: 'sand', bridge: true, ai: 0.25,
-      points: [[171, -39, 2], [162, -30, 2.2], [159, -17, 2.6, { jump: true, edge: 'drop' }], [157, 0, 2.3, { edge: 'fence' }], [159, 14, 2.1], [173, 30, 2]] },
+    { name: 'Barn jump', veil: { kind: 'grass', long: 30 }, from: 21.77, to: 28.57, width: 4.6, surf: 'dirt', edge: 'fence', land: 'snow', ai: 0.25,
+      points: [[146.3, -226.8, 9.4], [140.5, -213.9, 9.6], [138, -204.7, 9.9, { jump: true }], [137.3, -199.4, 8.8], [134.1, -177.5, 7.4], [145, -162.3, 6]] },
+    { name: 'Broken pier', veil: { kind: 'dust' }, from: 69.42, to: 75.99, width: 4.2, surf: 'tarmac', edge: 'fence', land: 'sand', bridge: true, ai: 0.25,
+      points: [[185.5, 39.9, 2.4], [221.3, 69.4, 3.2, { jump: true, gap: 16 }], [237.4, 87.9, 3.6], [256.7, 112, 3.5], [250.4, 138.4, 3.9]] },
   ],
   // Each pickup is a pair, one on either side of the road, see gear.js
-  camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [66.35, 68.66, 0.42], [72.78, 76.54, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  camber: [[17.67, 21.9, -0.42], [23.35, 26.51, 0.42], [66.35, 68.66, 0.42], [72.78, 75.02, -0.42], [78.41, 82.64, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[8.34, 0], [8.42, 0], [9.28, -1], [11.57, -1], [12.27, 0], [17.34, 0], [19.11, 10], [19.82, 10], [21.85, 0], [46.21, 0], [46.98, -1.5], [49.42, -1.5], [52.82, 6], [54.62, 1.9], [57.37, 1.9], [58.53, 0], [65.65, 0], [67.77, 10], [67.9, 10], [70.22, 0], [74.04, 0], [76.37, 18], [78.75, 18], [81.04, 1.5], [81.18, 1.5], [82.54, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
   bmx: [[1.5, ['table'], 1.2], [4.96, ['double', 'table'], 1], [8.75, ['table'], 1], [18.27, ['roll', 'roll', 'roll', 'roll'], 0.9], [23.72, ['roll', 'roll'], 1.1], [25.21, ['roll', 'roll', 'roll'], 0.9], [31.03, ['table'], 0.8], [33.45, ['roll', 'roll'], 1], [41.15, ['low'], 1], [47.23, ['double'], 0.8], [50.44, ['low'], 1], [54.81, ['double'], 1.2], [58.63, ['table', 'double'], 0.9], [69.72, ['table'], 1], [72.05, ['roll', 'roll', 'low'], 1], [79.22, ['roll', 'roll'], 1.1], [82.23, ['low'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   moundLook: { c: [0x9a7248, 0x7c5834], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 11.17, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.22, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.35, lat: 4 }, { route: 0, at: 0.688 }, { route: 1, at: 0.74 }],
+  pickups: [{ u: 11.17, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.22, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.35, lat: 4 }, { route: 0, at: 0.62 }, { route: 1, at: 0.71 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
   boosts: [{ u: 0.7 }, { u: 21.31 }, { u: 29.92 }, { u: 68.57 }],
   // Things that break: lat is how far right of the middle

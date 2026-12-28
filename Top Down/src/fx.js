@@ -38,6 +38,7 @@ export const KIND = { //        r    g    b   alpha size grow life rise drag
   paint: { c: [1.1, 0.2, 0.16], a: 1, s: 0.5, g: -0.1, l: 0.75, up: 5, drag: 0.6, fall: 22 },
   rice: { c: [1.15, 1.12, 1.02], a: 1, s: 0.34, g: -0.08, l: 0.85, up: 5, drag: 0.8, fall: 24 },
   leaf: { c: [0.2, 0.52, 0.14], a: 1, s: 0.44, g: -0.1, l: 1.0, up: 4, drag: 1.4, fall: 11 },
+  autumn: { c: [0.72, 0.3, 0.06], a: 1, s: 0.44, g: -0.1, l: 1.2, up: 4, drag: 1.4, fall: 10 },
   mud: { c: [0.14, 0.085, 0.045], a: 0.95, s: 0.42, g: -0.08, l: 0.75, up: 4, drag: 0.7, fall: 22 },
   petal: { c: [1.3, 0.7, 0.95], a: 1, s: 0.42, g: -0.1, l: 1.3, up: 3.4, drag: 1.5, fall: 7 },
   neon: { c: [0.6, 3.2, 5], a: 1, s: 0.4, g: -0.35, l: 0.5, up: 5, drag: 1.2, fall: 14 },

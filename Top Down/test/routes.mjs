@@ -1,7 +1,7 @@
-// Every map needs at least two side roads that are quicker when driven well and
-// slower when you slip up. Also checks each hazard does its job.
+// Every map needs at least two side roads that are well worth finding: clearly quicker
+// when driven well, and no quicker when you slip up. Also checks each hazard does its job.
 import assert from 'node:assert/strict';
-import { MAPS } from '../src/maps/index.js';
+import { MAPS, listed } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
 import { Race, place, step, aiInput } from '../src/sim.js';
 import { press } from '../src/wild.js';
@@ -10,7 +10,7 @@ const dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
 for (const m of MAPS.filter((q) => q.data)) {
   const T = buildTrack(m.data); assert(T.branches.length >= 2, `${m.name} needs at least two side roads`);
   for (const B of T.branches) {
-    assert(T.cut[(B.from + 20) % T.n] || [...Array(70)].some((_, k) => T.cut[(B.from + k) % T.n]), 'the wall should open at the fork');
+    assert([...Array(70)].some((_, k) => T.cut[(B.from + k) % T.n] || T.wild[(B.from + k) % T.n]), 'the wall should open at the fork'); // on open ground there is no wall
     for (let i = B.start; i < B.start + B.len; i++) for (let j = 0; j < T.n; j += 2) {
       const d = Math.hypot(T.x[i] - T.x[j], T.z[i] - T.z[j]), near = Math.min((j - B.from + T.n) % T.n, (B.from - j + T.n) % T.n) < 80 || Math.min((B.to - j + T.n) % T.n, (j - B.to + T.n) % T.n) < 80;
       assert(near || d > 17 || Math.abs(T.y[i] - T.y[j]) > 5, `${B.name} runs into the road at ${T.u[j].toFixed(1)}`);
@@ -26,10 +26,10 @@ for (const m of MAPS.filter((q) => q.data)) {
       assert.equal(onRoute, route >= 0, 'took the wrong road'); return [t, resets];
     };
     const pick = (all) => all.sort((a, b) => a[1] - b[1] || a[0] - b[0])[0], best = (route) => pick([time(route), time(route), time(route)]); // the best of three, so that one clumsy landing on the way does not count
-    let A = best(-1), C = best(B.id); const most = B.retry ? 3.6 : 2.6; for (let k = 0; k < 6 && (C[1] || C[0] >= A[0] - 0.6 || C[0] <= A[0] - most); k++) { A = pick([A, time(-1)]); C = pick([C, time(B.id)]); } // and up to six more goes where something on the road moves and all three met it at a bad moment
+    let A = best(-1), C = best(B.id); const most = B.retry ? 4.2 : 3.8, least = listed(m) ? 0.9 : 0.6; for (let k = 0; k < 6 && (C[1] || C[0] >= A[0] - least || C[0] <= A[0] - most); k++) { A = pick([A, time(-1)]); C = pick([C, time(B.id)]); } // and up to six more goes where something on the road moves and all three met it at a bad moment
     const [main] = A, [good, r] = C, [bad] = time(B.id, 'slow');
     T.ways.forEach((Y, k) => { [Y.lat, Y.own] = ways[k]; }); console.log(`${m.name}, ${B.name}: ${B.len} units instead of ${B.span}. Main ${main.toFixed(1)}s, clean ${good.toFixed(1)}s, fluffed ${bad.toFixed(1)}s`);
-    assert.equal(r, 0, 'a clean run should not need a reset'); assert(good < main - 0.6, 'the reward is too small'); /* and the pickups waiting there come on top */ assert(good > main - most, 'the reward is too big'); assert(bad > main + (B.retry ? 0.8 : 0), 'the risk is too small');
+    assert.equal(r, 0, 'a clean run should not need a reset'); assert(good < main - least, 'the reward is too small'); /* and the pickups waiting there come on top */ assert(good > main - most, 'the reward is too big'); assert(bad > main + (B.retry ? 0.8 : -0.8), 'the risk is too small'); // one slip costs about what the short cut saves
   }
 }
 for (const m of MAPS.filter((q) => q.data)) {

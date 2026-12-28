@@ -99,10 +99,10 @@ export default {
     { kind: 'loaf', x: -149.5, z: -95, w: 40, d: 30, h: 20, turn: 0.44 },
   ],
   routes: [
-    { name: 'Rim run', from: 1.18, to: 13.31, width: 4.6, surf: 'tarmac', edge: 'wall', drop: 'right', land: 'cloth', look: 'ribbon', ai: 0.25,
-      points: [[-74, 105, 0], [-30, 107, 0], [20, 152, 0], [56, 148, 0], [112, 103, 0], [130, 106, 0], [162, 140, 0], [187, 142, 0], [211, 117, 0], [215, 69, 0], [245, 15, 0]] },
-    { name: 'Knife bridge', from: 35.2, to: 44.4, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
-      points: [[-19, -21.6, 6], [-41, -14, 7.4, { jump: true }], [-75, -2.4, 7], [-98, 3, 5], [-118, -8, 2]] },
+    { name: 'Rim run', veil: { kind: 'crumbs' }, from: 1.15, to: 11.08, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'cloth', look: 'ribbon', ai: 0.25,
+      points: [[-85.2, 120.1, 0], [-29.6, 124.2, 0, { drop: 'right' }], [27.1, 129.8, 0], [55.7, 124.8, 0, { jump: true, gap: 17 }], [72.6, 118.5, 0], [105.6, 108.5, 0], [128.1, 112.4, 0], [164.5, 134.6, 0], [193.3, 135.6, 0], [218.3, 119.9, 0, { drop: false }], [238.2, 74.7, 0], [245.8, 28.4, 0]] },
+    { name: 'Knife bridge', veil: { kind: 'crumbs' }, from: 34.86, to: 47.16, lead: 4.6, retry: true, width: 4.6, surf: 'butter', edge: 'drop', land: 'cloth', look: 'knife', bridge: true, ai: 0.25,
+      points: [[3.2, -38.8, 0.6], [-33.3, -48.2, 1.7], [-78.2, -71.8, 2.8, { jump: true, gap: 18 }], [-97.9, -84.5, 2.4], [-132.2, -107.8, 1.5], [-155.6, -138, 0.7]] },
   ],
   heights: [[0.23, 0], [2.27, 7.7], [3.02, 7.7], [3.05, 0], [15.22, 0], [17, 15], [21.25, 15], [23.28, 0], [24.95, 0], [26.03, 4.6], [28.41, 4.6], [29.59, 6.1], [32.7, 6.1], [46.45, 0.4], [47.51, 4.6], [47.7, 4.6], [49.14, 0], [51.13, 13], [51.2, 13], [52.44, 5], [54.39, 5], [55.57, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
   bmx: [[12.75, ['triple'], 1], [16, ['roll', 'roll'], 0.9], [17.2, ['double', 'table'], 0.9], [21.29, ['roll', 'roll', 'roll', 'roll', 'roll'], 0.9], [26.19, ['table'], 1], [29.78, ['table'], 0.95], [43.94, ['table'], 1], [49.88, ['roll', 'roll', 'low'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
@@ -110,8 +110,8 @@ export default {
   moundLook: { c: [0xd8a860, 0xb88444], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[8.16, 10.15, 0.42], [21.45, 25.55, 0.42], [40.24, 42.76, -0.42], [47.38, 51.48, 0.42], [54.55, 56.08, 0.38]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   wide: [[17.4, 19.6, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 15.28, lat: -4 }, { u: 28.6, lat: 4 }, { u: 54.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
-  boosts: [{ u: 42.1 }, { u: 55.09 }, { route: 0, at: 0.18 }],
+  pickups: [{ u: 15.28, lat: -4 }, { u: 28.6, lat: 4 }, { u: 54.8, lat: 3 }, { route: 0, at: 0.6 }, { route: 0, at: 0.87 }, { route: 1, at: 0.69 }, { route: 1, at: 0.86 }],
+  boosts: [{ u: 42.1 }, { u: 55.09 }, { route: 0, at: 0.19 }, { route: 0, at: 0.45 }, { route: 1, at: 0.26 }],
   spills: [
     { surf: 'milk', x: -17, z: -2, rx: 11, rz: 9, seed: 1.2 },
   ],

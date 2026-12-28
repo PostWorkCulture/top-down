@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ORD, hex, clock } from './ui/theme.js';
 import { ICONS, NAME } from './ui/icons.js';
 import { GOES } from './trial.js';
+import { foundOn, hidden } from './veil.js';
 
 const $ = (id) => document.getElementById(id);
 const LEARN = 3; // races before the key hints stop showing
@@ -18,13 +19,15 @@ export class Hud {
   buildMap(T, cars) {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, d = '';
     for (let i = 0; i < T.n; i += 8) { x0 = Math.min(x0, T.x[i]); x1 = Math.max(x1, T.x[i]); z0 = Math.min(z0, T.z[i]); z1 = Math.max(z1, T.z[i]); d += `${i ? 'L' : 'M'}${T.x[i].toFixed(0)} ${T.z[i].toFixed(0)}`; }
-    const sides = T.branches.map((B) => { let q = ''; for (let k = 0; k < B.len; k += 5) q += `${k ? 'L' : 'M'}${T.x[B.start + k].toFixed(0)} ${T.z[B.start + k].toFixed(0)}`; return `<path class="side" d="${q}"/>`; }).join('');
+    const veiled = hidden(T.map), known = foundOn(T.map.id), sides = T.branches.map((B) => { let q = ''; for (let k = 0; k < B.len; k += 5) q += `${k ? 'L' : 'M'}${T.x[B.start + k].toFixed(0)} ${T.z[B.start + k].toFixed(0)}`; const id = B.was ?? B.id; return `<path class="side" id="cut${id}" d="${q}"${veiled && !known.includes(id) ? ' style="display:none"' : ''}/>`; }).join(''); // a short cut you have not found yet is not on the map
     let open = ''; for (const Y of T.ways) for (let k = 0; k < Y.len; k += 4) { const i = (Y.from + k) % T.n; open += `${k ? 'L' : 'M'}${T.x[i].toFixed(0)} ${T.z[i].toFixed(0)}`; } // no road here
     const svg = $('minimap'), s = Math.max(x1 - x0, z1 - z0) / 640; svg.style.setProperty('--s', s);
     svg.setAttribute('viewBox', `${x0 - 26 * s} ${z0 - 26 * s} ${x1 - x0 + 52 * s} ${z1 - z0 + 52 * s}`);
     svg.innerHTML = `<path class="under" d="${d}Z"/><path class="over" d="${d}Z"/><path class="open" d="${open}"/>${sides}<circle class="ghost" r="${17 * s}"/>` + [...cars].reverse().map((c) => `<circle id="dot${c.id}" class="${c.id ? '' : 'me'}" r="${(c.id ? 13 : 22) * s}" fill="${hex(c.color)}"/>`).join('');
     this.dots = cars.map((c) => svg.querySelector(`#dot${c.id}`)); this.spirit = svg.querySelector('.ghost');
   }
+
+  reveal(id) { const el = $('minimap').querySelector(`#cut${id}`); if (el) el.style.display = ''; }
 
   // Digits get equal widths, so the clock does not wobble.
   tick(text) {

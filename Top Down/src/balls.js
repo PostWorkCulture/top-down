@@ -31,9 +31,9 @@ export class Balls {
     this.grid = new Map(); for (let i = 0; i < T.total; i += 2) { if (T.wild[i] || T.gap[i] || T.y[i] < -1.5 || !this.inside(T.x[i], T.z[i])) continue; const k = this.key(T.x[i], T.z[i]); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(i); }
     // Rough distance to the nearest road, so balls out in the open cost next to nothing.
     const [x0, z0, x1, z1] = T.map.table, C = 4, W = (this.W = Math.ceil((x1 - x0) / C) + 1), F = (this.far = new Float32Array(W * (Math.ceil((z1 - z0) / C) + 1)).fill(1e3)); for (const l of this.grid.values()) for (const i of l) { const h = (i < T.n ? WALL : LANE) + R, m = h + 8; for (let a = Math.max(0, Math.floor((T.x[i] - m - x0) / C)); a <= (T.x[i] + m - x0) / C && a < W; a++) for (let c = Math.max(0, Math.floor((T.z[i] - m - z0) / C)); c <= (T.z[i] + m - z0) / C && c * W + a < F.length; c++) F[c * W + a] = Math.min(F[c * W + a], Math.hypot(x0 + a * C - T.x[i], z0 + c * C - T.z[i]) - h); }
-    const A = D.alley, B = T.branches[A.route], lane = [A.from, A.to].map((f) => B.start + Math.round(B.len * f)).map((i) => (L.of ? L.of[i] : i)).sort((a, b) => a - b);
+    const A = D.alley, B = A && T.branches[A.route], lane = A && [A.from, A.to].map((f) => B.start + Math.round(B.len * f)).map((i) => (L.of ? L.of[i] : i)).sort((a, b) => a - b); // only on a table that has an alley for it
     this.posts = D.posts.map(([k, lat, r]) => { const i = (3 + k + T.n) % T.n; return [T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat, r]; });
-    T = L; this.lane = lane[0] >= T.n ? lane : null; // the cue ball stays out of its alley when that is the only way through
+    T = L; this.lane = lane?.[0] >= T.n ? lane : null; // the cue ball stays out of its alley when that is the only way through
     this.mid = T.wild.findIndex((w, i) => w && this.inside(T.x[i], T.z[i])); this.end = this.mid; while (T.wild[this.end]) this.end++;
     this.solids = [...T.solids.filter((S) => (S.y || 0) > -2), ...triangleBars(T.map, T.solids)];
     this.loose = spot(T, D.loose); this.reset();

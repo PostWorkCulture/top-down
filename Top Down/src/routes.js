@@ -6,6 +6,7 @@ import { kicker, reach } from './jump.js';
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const KEYS = ['x', 'z', 'y', 'tx', 'tz', 'nx', 'nz', 'k', 'slope', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'drop', 'wild', 'limit', 'line', 'speed'];
+const NARROW = new Set(['knife', 'rim', 'pot']); // these are drawn one width all along
 const ZONE = 75; // how far from a junction a car may swap between the two roads
 
 // The points of a side road, lifted along with the main road. While the two run side by side they climb together; once they
@@ -47,6 +48,7 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
       S.x[i] = p.x + (q.x - p.x) * f; S.z[i] = p.z + (q.z - p.z) * f; S.y[i] = p.y + (q.y - p.y) * f;
       Object.assign(p.o, {}); S.surf[i] = p.o.surf; S.edge[i] = p.o.edge; S.land[i] = p.o.land; S.gap[i] = p.o.jump ? 1 : 0; S.bridge[i] = p.o.bridge ? 1 : 0; S.drop[i] = dropBits(p.o); S.limit[i] = R.width || 4.6;
     }
+    const mouth = R.mouth ?? (T.map.dirt && !NARROW.has(R.look) ? 2.2 : 0), extra = S.limit.map((_, i) => mouth * (1 - smooth(34, 78, Math.min(i, len - 1 - i) * st))); extra.forEach((e, i) => { S.limit[i] += e; }); // wider where you slip in and where you come back out
     const raw = S.y.slice(), cl = (i) => Math.max(0, Math.min(len - 1, i));
     for (let i = 0; i < len; i++) { let sum = 0, w = 0; for (let k = -9; k <= 9; k++) { const j = i + k; if (j < 0 || j >= len || S.gap[j] !== S.gap[i]) continue; const g = Math.exp(-4 * (k / 9) ** 2); sum += raw[j] * g; w += g; } S.y[i] = sum / w; }
     // Ramps up to and down from each gap
@@ -77,7 +79,7 @@ export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
     for (let i = len - 2; i >= 0; i--) S.speed[i] = Math.min(S.speed[i], Math.sqrt(S.speed[i + 1] ** 2 + 48));
 
     for (const k of KEYS) T[k] = ArrayBuffer.isView(T[k]) ? T[k].constructor.from([...T[k], ...S[k]]) : [...T[k], ...S[k]];
-    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...new Array(len).fill(0)]); T.lean = Float32Array.from([...T.lean, ...new Array(len).fill(0)]); T.bow = Float32Array.from([...T.bow, ...new Array(len).fill(0)]); T.lump = Uint8Array.from([...T.lump, ...new Array(len).fill(0)]); T.rolls = Uint8Array.from([...T.rolls, ...new Array(len).fill(0)]); T.skim = Float32Array.from([...T.skim, ...new Array(len).fill(0)]); T.pop = Float32Array.from([...T.pop, ...new Array(len).fill(0)]); T.lift = Float32Array.from([...T.lift, ...new Array(len).fill(0)]); T.hump = Float32Array.from([...T.hump, ...new Array(len).fill(0)]); T.fill = Uint8Array.from([...T.fill, ...new Array(len).fill(0)]); T.cap = Float32Array.from([...T.cap, ...new Array(len).fill(56)]);
+    T.path = Int16Array.from([...T.path, ...new Array(len).fill(id)]); T.inset = Float32Array.from([...T.inset, ...S.limit.map((w) => 9.4 - w)]); T.wide = Float32Array.from([...T.wide, ...extra]); T.lean = Float32Array.from([...T.lean, ...new Array(len).fill(0)]); T.bow = Float32Array.from([...T.bow, ...new Array(len).fill(0)]); T.lump = Uint8Array.from([...T.lump, ...new Array(len).fill(0)]); T.rolls = Uint8Array.from([...T.rolls, ...new Array(len).fill(0)]); T.skim = Float32Array.from([...T.skim, ...new Array(len).fill(0)]); T.pop = Float32Array.from([...T.pop, ...new Array(len).fill(0)]); T.lift = Float32Array.from([...T.lift, ...new Array(len).fill(0)]); T.hump = Float32Array.from([...T.hump, ...new Array(len).fill(0)]); T.fill = Uint8Array.from([...T.fill, ...new Array(len).fill(0)]); T.cap = Float32Array.from([...T.cap, ...new Array(len).fill(56)]);
     T.jumpOf.push(...new Array(len).fill(null)); for (const J of jumps) { const x = T.x[J.land] - T.x[J.lip], z = T.z[J.land] - T.z[J.lip], l = Math.hypot(x, z) || 1; let far = l; for (let q = J.land; q < start + len; q++) { if (Math.abs((T.x[q] - T.x[J.lip]) * z - (T.z[q] - T.z[J.lip]) * x) / l > T.limit[q] * 0.6) break; far = ((T.x[q] - T.x[J.lip]) * x + (T.z[q] - T.z[J.lip]) * z) / l; } let v = 30; while (v < 56 && reach(v, T.slope[J.lip], T.y[J.lip] - T.y[Math.min(J.land + 6, start + len - 1)]) < far) v += 0.5; for (let i = J.lip; i >= start; i--) T.speed[i] = Math.min(T.speed[i], (T.cap[i] = Math.min(T.cap[i], Math.sqrt((v * 0.94) ** 2 + 48 * (J.lip - i))))); T.jumps.push(J); for (let i = J.lip; i <= J.land; i++) T.jumpOf[i] = J; }
     T.branches.push({ id, side: sideOf(T, a, start, len), retry: !!R.retry, name: R.name, start, len, from: a, to: b, span: (b - a + n) % n, ai: R.ai ?? 0.25 }); T.total += len;
   });

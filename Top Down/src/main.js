@@ -24,6 +24,8 @@ import { startFull, keepFull, toggleFull } from './fullscreen.js';
 import { calm } from './calm.js';
 import { PlayView } from './play-view.js';
 import { ThingsView } from './things-view.js';
+import { VeilView } from './veil-view.js';
+import { find } from './veil.js';
 import { WorldPass } from './world-pass.js';
 import { Lens } from './lens.js';
 import { FinalPass, Halo } from './final.js';
@@ -135,6 +137,7 @@ async function boot() {
   wake.pool = land.pool || null; earth(map.earth); const fx = new Particles(QUALITY.particles, noise), skids = new Skids(tier === 'low' ? 2500 : 6000);
   const playView = new PlayView(play, uniforms, noise, land.models); scene.add(playView.root);
   const things = new ThingsView(play, uniforms, land, land.models, fx); scene.add(things.root);
+  const veils = new VeilView(play, { noise, fx, height: land.height }); scene.add(veils.root);
   scene.add(fx.mesh, skids.mesh, layoutView(T, uniforms).root);
   const hints = hinted(CUP) ? new Hints(T, uniforms.uTime) : null; if (hints) scene.add(hints.mesh); // the way across open ground, in the gentler races
   { const trail = paintTrail(T, noise), mounds = moundMesh(T, land.models.mat, noise); if (trail) scene.add(trail); if (mounds) scene.add(mounds); }
@@ -320,6 +323,7 @@ async function boot() {
       const mine = e.car === p.id && state === 'race', k = state === 'race' ? (mine ? 1 : Math.max(0, 0.6 - d / 130)) : 0;
       if (e.type === 'pickup') { burst(e.kind, e, 22, 9, 1); if (mine) { sound.pickup(e.kind); sound.one('whoosh', 0.18, 0, 1.7); buzz(15); } }
       if (e.type === 'pad') { if (mine) { sound.one('pad', 0.5); punch = Math.max(punch, 0.7); buzz(25); } }
+      if (e.type === 'veil') { sound.veil(e.kind, k, (e.x - focus.x) / 40); if (mine) { punch = Math.max(punch, 0.3); buzz(20); } }
       if (e.type === 'trail') { fx.emit('smoke', e.x, e.y - 0.4, e.z, 0, 0, 0, 0.5); fx.emit('flame', e.x - Math.cos(e.h || 0), e.y - 0.4, e.z - Math.sin(e.h || 0), 0, 0, 0, 0.9); }
       if (e.type === 'rocket') { burst('smoke', e, 8, 6); sound.one('rocket', 0.8 * k, (e.x - focus.x) / 40); if (mine) buzz(35); }
       if (e.type === 'bang') { playView.wave(e); burst('spark', e, 26, 15, 4); burst('smoke', e, 12, 9); sound.bang(k, (e.x - focus.x) / 40); shake = Math.max(shake, (mine ? 1.5 : 0.8) - d / 60); if (mine) buzz(90); }
@@ -446,6 +450,8 @@ async function boot() {
     const holds = detail.holding; if (holds && holds !== sharp[MAP.id]) { sharp[MAP.id] = holds; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing: it finds out again next time */ } }
     if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${detail.tiers.length - detail.tier} of ${detail.tiers.length}, ${c.width} x ${c.height}, ${gpu}`; }
   }
+  // Halfway along a short cut you have found it, and it is drawn on the maps
+  let scouted = -1; const scout = (p) => { const B = p.i >= T.n ? T.branches[T.path[p.i]] : null; if (!B) { scouted = -1; return; } if (scouted === B.id || p.i - B.start < B.len * 0.5) return; scouted = B.id; const id = B.was ?? B.id; if (find(T.map.id, id)) hud.reveal(id); };
   const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false, trick: 0, turn: 0 };
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
     if (secs > 0.1) { for (; secs > 0.1; secs -= 0.01) race.update(0.01, IDLE); } // catching up with a friend's race after being away
@@ -460,7 +466,7 @@ async function boot() {
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
       land.update(dt, { focus, fx, wake, race, play, camera, sound, live: state === 'race' && !paused, snap: snapCamera, moment });
-      below.update(race.cars, dt); fx.update(dt); breaks.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); if (!free) calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); hints?.update(race.player, state === 'race', dt);
+      below.update(race.cars, dt); fx.update(dt); breaks.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); if (!free) calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); veils.update(dt, race.cars); if (state === 'race' && race.human(race.player)) scout(race.player); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }
     if (free) land.board.update(secs);

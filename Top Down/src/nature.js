@@ -66,7 +66,8 @@ export function buildNature(T, terrain, noise, uniforms, quality, people = [], o
   }
   // Shuffled, so drawing only part of the list thins the grass evenly.
   for (const list of [grass, flowers]) for (let i = list.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
-  if (grass.length) scatter(g, tuftGeometry(quality.blades), grassMaterial(noise, uniforms, o.grass || undefined), grass, { cell: 56, grass: true });
+  const turf = o.grass === false ? null : (T.turf = { geo: tuftGeometry(quality.blades), mat: grassMaterial(noise, uniforms, o.grass || undefined), step, s: quality.grassScale }); // also for what hides the ways in to the short cuts: veil-view.js
+  if (turf && grass.length) scatter(g, turf.geo, turf.mat, grass, { cell: 56, grass: true });
   scatter(g, flowerGeometry(), flowerMaterial(uniforms), flowers, { cell: 100, grass: true });
 
   // Trees. Keep the view of the road clear: nothing tall just south of it.
@@ -128,7 +129,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
     let prev = null;
     for (let k = 0; k <= len; k += 5) {
       const j = s + Math.min(k, len - 1), i = s < T.n ? j % T.n : j, pier = s >= T.n && T.bridge[i], o = (s < T.n ? 13 + T.wide[i] : T.limit[i] + (pier ? 0.5 : 1)) * side, x = T.x[i] + T.nx[i] * o, z = T.z[i] + T.nz[i] * o, y = pier ? T.y[i] - 0.1 : terrain.height(x, z);
-      if ((T.cut[i] | T.free[i]) & (side > 0 ? 2 : 1) || onRail(x, z)) { prev = null; continue; }
+      if ((T.cut[i] | T.free[i]) & (side > 0 ? 2 : 1) || onRail(x, z) || (s >= T.n && i - T.branches[T.path[i]].start < (T.map.routes[T.path[i]].veil?.long || -9) + 26)) { prev = null; continue; } // nor where a hidden way in would be given away by it
       const p = V(x, y, z);
       posts.push({ x, y: y + 0.75, z, r: r() * 0.4, rz: (r() - 0.5) * 0.12, s: 1 });
       if (prev) for (const h of [0.62, 1.2]) {
@@ -151,7 +152,7 @@ function buildProps(T, terrain, g, r, crowded, o) {
   for (const J of T.jumps) if (!T.map.dirt || J.lip >= T.n) for (const [at, dir] of [[J.lip, -1], [J.land, 1]]) for (const side of [-1, 1]) for (let k = 0; k < 5; k++) { // a dirt track has foam blocks there instead (dirt.js)
     if (at >= T.n && T.bridge[at]) continue; const i = T.next(at, dir * (1 + k * 1.9 | 0)), e = T.edge[i], main = at < T.n, wide = T.wide[i] || 0;
     // They stand on the barrier or just behind it, never on ground a car can reach: it is the barrier that stops a car (see shape.js), so one on the ground in front of it would be driven through
-    if (at >= T.n && OWN.has(T.map.routes?.[T.path[at]]?.look)) continue;
+    if (at >= T.n && (OWN.has(T.map.routes?.[T.path[at]]?.look) || T.map.routes?.[T.path[at]]?.veil)) continue; // and none that would show from the road where a hidden short cut is
     const [o, up] = e === 'wall' && main ? [11 + wide, 1.87] : e === 'tyres' && main ? [10.6, 1.45] : e === 'fence' ? [(main ? 12.75 + wide : T.limit[i] + 0.75) + 1.6, 0.3] : [0, 0]; if (!o) continue;
     const x = T.x[i] + T.nx[i] * o * side, z = T.z[i] + T.nz[i] * o * side;
     for (let h = 0; h < (up > 1 ? 2 : 3) - (k > 2 ? 1 : 0); h++) T2(x, T.high(i, o * side) + up + h * 0.62, z);
