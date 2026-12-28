@@ -76,7 +76,7 @@ export function touchdown(T, c, i, own, wild) {
   if (c.trick) { if (c.trickT / TRICKS[c.trick].time >= TRICK.done) finish(c); else return botch(c, false, i); } // not finished
   c.queued = c.did = 0; if (!c.bank) return; for (let k = 2; k < AGAIN && !wild; k++) if (T.pop[T.next(i, k)]) return;
   const pay = c.bank; c.bank = 0; c.styled = pay; if (!own) return;
-  const v = Math.hypot(c.vx, c.vz) || 1; c.vx += (c.vx / v) * TRICK.push; c.vz += (c.vz / v) * TRICK.push; c.boost = Math.min(1.6, c.boost + pay);
+  const v = Math.hypot(c.vx, c.vz) || 1; c.vx += (c.vx / v) * TRICK.push; c.vz += (c.vz / v) * TRICK.push; c.boost = Math.max(c.boost, Math.min(1.6, c.boost + pay)); // never less than what is left of a turbo
 }
 
 // Came down in the middle of one: a wobble, or a fall if it was nowhere near its wheels

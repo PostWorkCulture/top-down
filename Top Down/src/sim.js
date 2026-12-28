@@ -1,7 +1,7 @@
 // Driving, AI and race rules. Pure logic so it can be tested without a browser.
 import { locate, inSpill } from './track.js';
 import { BIKES, BIKES_ONLY, FOOT, body, faces, lean, room, sink } from './shape.js';
-import { follow } from './routes.js';
+import { earthen, follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
 import { HIT, apart, breach, rerun, collide, fresh, gateway, settle, strayed, thrown, tumble } from './crash.js';
@@ -53,7 +53,7 @@ export const SURF = {
   felt: { grip: 1.18, speed: 0.98 }, // holds on well
   slime: { grip: 1.12, speed: 0.78 }, // sticky
   frost: { grip: 0.44, speed: 1 },
-  loam: { grip: 0.92, speed: 1 }, // packed earth: every track with `dirt` in its map file has it in place of tarmac (dirt.js)
+  loam: { grip: 0.92, speed: 1 }, // packed earth: every track with `dirt` in its map file has it in place of tarmac (dirt.js), side roads as well where they are drawn as earth (earthen)
 };
 export const DRIVERS = [
   { name: 'You', color: 0xd4d4d0 },
@@ -100,6 +100,7 @@ export function makeCar(id) {
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
     newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, loop: 0, loopV: 0, loops: 0, loopNo: false, show: null, // from trick on: see tricks.js
     off: false, // riding beside the road, see verge.js
+    low: false, // in the air off a low table top, see bmx.js
   };
 }
 
@@ -109,7 +110,7 @@ export function place(T, c, i, lat, speed = 0) {
   c.x = T.x[i] + T.nx[i] * lat; c.z = T.z[i] + T.nz[i] * lat; c.y = T.y[i];
   c.h = Math.atan2(T.tz[i], T.tx[i]);
   c.vx = T.tx[i] * speed; c.vz = T.tz[i] * speed; c.vy = 0;
-  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.near = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = false; settle(c);
+  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.near = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = c.low = false; settle(c);
 }
 
 // Each use needs a fresh press.
@@ -292,7 +293,7 @@ export function step(T, c, input, dt) {
       else if (c.airT > 0.28 && (hump || (!wild && !flat && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
         const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH + H.soak && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD + H.soak) { const k = hump ? 1 - clamp((hard - HARD - H.soak + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
-      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = c.low = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
       if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) touchdown(T, c, i, input.manual, wild);
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
       if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
@@ -320,7 +321,7 @@ export function step(T, c, input, dt) {
   }
   c.off = c.air ? c.off : out && Math.abs(c.lat) > T.limit[i] + 0.4;
   if (!c.air && !gap) {
-    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); if (T.map.dirt && c.surf === 'tarmac' && i < T.n) c.surf = 'loam'; for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf; if (c.off) c.surf = T.map.rough || (T.dry ? 'rug' : { snow: 'snow', sand: 'sand' }[T.land[i]] || 'lawn');
+    c.surf = T.skin?.(c, i) || (wild && lay < -0.3 && T.surf[i] === 'sand' && !T.dry ? 'water' : T.surf[short >= 0 ? short : i]); if (T.map.dirt && c.surf === 'tarmac' && earthen(T, i)) c.surf = 'loam'; for (const S of T.spills) if (inSpill(S, c.x, c.z)) c.surf = S.surf; if (c.off) c.surf = T.map.rough || (T.dry ? 'rug' : { snow: 'snow', sand: 'sand' }[T.land[i]] || 'lawn');
     if (Math.abs(c.lat) < lim * 0.8 && (i >= T.n || T.clear[i])) c.safe = i;
     const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
     if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);

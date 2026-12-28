@@ -23,6 +23,7 @@ import { loadTrial, GOES } from '../trial.js';
 import { Prizes } from './prizes.js';
 import { drop } from '../reel.js';
 import { Lobby } from './lobby.js';
+import { watchTaps } from './taps.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,11 +50,11 @@ export class Menus {
     this.deal();
     $('cup-row').replaceChildren(...CUPS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cup'; b.tabIndex = -1; b.append(new Image(), document.createElement('span')); b.firstChild.alt = ''; b.firstChild.draggable = false; b.onclick = () => this.reach(i - this.shelf); return b; }));
     $('car-stats').innerHTML = STATS.map(([, label]) => `<div><dt>${label}</dt><dd>${'<i></i>'.repeat(5)}<span class="sr"></span></dd></div>`).join('');
+    watchTaps(document);
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do]'); if (b && this.screen) { this.sound.start(); if (b.dataset.go) this.go(b.dataset.go); else this.act(b.dataset.do); } });
     addEventListener('keydown', (e) => this.key(e), true);
     addEventListener('resize', () => { this.sweep(this.at, true); this.look(true); });
     document.addEventListener('fullscreenchange', () => this.switches());
-    document.addEventListener('pointerover', (e) => { const b = e.target.closest('.screen .btn'); if (b && e.pointerType === 'mouse' && !e.buttons) (b.querySelector('input') || b).focus({ preventScroll: true }); });
     const v = $('view'), swipe = { id: null };
     for (const el of [$('cars'), $('tracks'), $('cups')]) {
       el.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) { swipe.id = e.pointerId; swipe.x = swipe.x0 = e.clientX; } });

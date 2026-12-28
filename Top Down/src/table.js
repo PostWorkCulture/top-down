@@ -188,7 +188,7 @@ function sideMaterial(P) {
 
 // How high the main road is at a place beside where a side road leaves or joins it, or null if it isn't under the main road there
 export function mainAt(T, B, x, z) {
-  const n = T.n; let best = 3, y = null; for (const [c, dir] of [[B.from, 1], [B.to, -1]]) for (let k = -6; k < 75; k++) { const j = (c + dir * k + n) % n, dx = x - T.x[j], dz = z - T.z[j], along = dx * T.tx[j] + dz * T.tz[j]; if (Math.abs(along) < best && Math.abs(dx * T.nx[j] + dz * T.nz[j]) < 12.5 && !T.gap[j]) { best = Math.abs(along); y = T.y[j] + T.slope[j] * along; } }
+  const n = T.n; let best = 3, y = null; for (const [c, dir] of [[B.from, 1], [B.to, -1]]) for (let k = -6; k < 75; k++) { const j = (c + dir * k + n) % n, dx = x - T.x[j], dz = z - T.z[j], along = dx * T.tx[j] + dz * T.tz[j], lat = dx * T.nx[j] + dz * T.nz[j]; if (Math.abs(along) < best && Math.abs(lat) < 12.5 && !T.gap[j]) { best = Math.abs(along); y = T.high(j, lat) + T.slope[j] * along; } }
   return y;
 }
 

@@ -44,6 +44,9 @@ for (const k of [1, 2, 3, 4]) { const r = fly((t) => (t > plain.flew - 0.2 ? k :
   const twice = fly((t) => (t < 0.05 || (t > 0.52 && t < 0.56) ? 4 : 0), { v: 48 }), both = fly((t) => (t < 0.03 ? 4 : t < 0.1 ? 2 : 0), { v: 48 }); assert(Math.abs(twice.styled - TRICKS[4].worth) < 1e-6); assert(both.fluffed || Math.abs(both.styled - TRICKS[4].worth - TRICKS[2].worth) < 1e-6, `both paid ${both.styled}`);
   const c = Object.assign(makeCar(0), { style: bike, air: true }); place(T, c, 100, 0, 30); c.air = true; for (let round = 0; round < 3; round++) { c.did = 0; for (let k = 1; k <= 4; k++) { stunt(T, c, k, dt); c.trickT = 9; stunt(T, c, 0, dt); } } assert.equal(c.bank, TRICK.most);
 }
+{ // a turbo that is still running when you land goes on for as long as it would have
+  const c = Object.assign(makeCar(0), { style: bike }); for (const [had, bank, want] of [[2.4, 0.5, 2.4], [0, 0.5, 0.5], [0.4, 0.5, 0.9], [1.4, 0.9, 1.6]]) { place(T, c, 100, 0, 30); Object.assign(c, { boost: had, bank }); touchdown(T, c, 100, true, true); assert(Math.abs(c.boost - want) < 1e-6, `a boost of ${had} and a trick worth ${bank} make ${c.boost}, not ${want}`); }
+}
 { // a car cannot, nothing happens on the ground, and an unknown trick is no trick
   const r = fly((t) => (t < 0.1 ? 1 : 0), { style: car }); assert(!r.seen.length && !r.styled); const c = Object.assign(makeCar(0), { style: bike }); place(T, c, 100, 0, 30); step(T, c, go(1), dt); assert.equal(c.trick, 0); c.air = true; stunt(T, c, 9, dt); stunt(T, c, -1, dt); assert.equal(c.trick, 0); assert(flying(c)); c.spin = 1; assert(!flying(c));
 }

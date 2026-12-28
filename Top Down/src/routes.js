@@ -22,6 +22,9 @@ function raised(T, points, a, b) {
   return points.map((p, i) => [p[0], p[1], p[2] + h[i], p[3]]);
 }
 
+// On a dirt track: is the road made of earth here? The main road is, and so are the side roads that no scene draws in its own way (table.js, ultra-road.js)
+export function earthen(T, i) { if (i < T.n) return true; const { look } = T.map.routes[T.path[i]]; return look === 'beam' || (T.dry && (!look || look === 'ribbon')); }
+
 export function addRoutes(T, specs, { stretch, straight, sampleOf, dropBits }) {
   const n = T.n;
   T.total = n; T.branches = []; T.path = new Int16Array(n).fill(-1); T.inset = T.wide.map((w) => -w);

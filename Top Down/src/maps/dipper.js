@@ -7,7 +7,7 @@ export default {
   name: 'Big dipper',
   laps: 3,
   dirt: { c: [[0.115, 0.066, 0.036], [0.235, 0.145, 0.083]], blocks: [0xf4efe4, 0xb8332c], boards: 0xf1ece0 }, // see dirt.js
-  earth: { dust: [0.42, 0.29, 0.19], mark: [0.055, 0.03, 0.015] }, fall: -6, fall: -6, fall: -6, fall: -6,
+  earth: { dust: [0.42, 0.29, 0.19], mark: [0.055, 0.03, 0.015] }, fall: -6,
   points: [
     [60, 190, 5, { surf: 'tarmac', edge: 'wall', land: 'sand', bridge: false }], // the promenade
     [57, 130, 5],

@@ -26,4 +26,8 @@ assert.equal(drag(x0, 290, 52), 248, 'it only moves when pushed'); assert.equal(
 // The screen is kept on in a race only, and asked for once, not every frame.
 { let asked = 0, freed = 0, race = false; const lock = { released: false, release: async () => { freed++; lock.released = true; } }; globalThis.document ??= { hidden: false }; Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { wakeLock: { request: async () => { asked++; lock.released = false; return lock; } } } });
   const a = new Awake(() => race), tick = () => new Promise((r) => setTimeout(r)); a.update(0); await tick(); assert.equal(asked, 0); race = true; for (let t = 0; t < 5; t++) { a.update(100 + t); await tick(); } assert.equal(asked, 1); race = false; a.update(9000); await tick(); a.update(9001); await tick(); assert.equal(freed, 1); }
+{ // the second half of a double-click does not press a button that has only just turned up there
+  const { stray } = await import('../src/ui/taps.js'), a = { b: 'settings', x: 100, y: 100, t: 1000 }; assert(!stray(null, a)); assert(stray(a, { b: 'layout', x: 101, y: 100, t: 1150 }), 'another button, at once, in the same place'); assert(!stray(a, { ...a, t: 1100 }), 'the same button again, quickly, is meant');
+  assert(!stray(a, { b: 'layout', x: 101, y: 100, t: 1600 }), 'and so is another one later'); assert(stray(a, { b: 'layout', x: 101, y: 100, t: 1600, n: 2 }), 'unless the browser says it is one double-click, on a slow computer'); assert(!stray(a, { b: 'layout', x: 160, y: 100, t: 1150 }), 'or somewhere else');
+}
 console.log('touch ok');

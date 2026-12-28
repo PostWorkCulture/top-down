@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { offline } from '../src/phone.js';
 
 const HOME = 'https://game.test/top-down/', code = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// A phone: what it has kept, how full it is, and the helper running on it. line: how the signal is, in milliseconds (a hundredth of real ones), or null for none
+// A phone: what it has kept, how full it is, and the helper running on it. line: how the signal is, in milliseconds (a hundredth of real ones), or null for none. still: the helper's own clock stands still
 function phone({ files }) {
   const P = { kept: new Map(), files, line: 0, room: Infinity, broken: false, asked: [] }, hear = {}, urlOf = (q) => (typeof q === 'string' ? q : q.url);
   const box = {
@@ -14,7 +14,7 @@ function phone({ files }) {
     put: async (q, r) => { const b = await r.text(); if (P.kept.size >= P.room && !P.kept.has(urlOf(q))) throw new Error('no room'); if (P.room === 0) throw new Error('no room'); P.kept.set(urlOf(q), new Response(b)); },
   };
   const fetch = async (q) => { const url = urlOf(q), { line } = P; P.asked.push(url); await wait(url === HOME ? line ?? 0 : 0); if (line === null) throw new TypeError('no signal'); const f = P.files[url.slice(HOME.length)]; return f === undefined ? new Response('gone', { status: 404 }) : f === 500 ? new Response('broken', { status: 500 }) : new Response(f); };
-  vm.runInNewContext(code, { self: { registration: { scope: HOME }, location: new URL(HOME), addEventListener: (type, f) => { hear[type] = f; }, skipWaiting() {}, clients: { claim() {} } }, caches: { open: async () => { if (P.broken) throw new Error('not allowed'); return box; } }, fetch, Response, URL, Set, Promise, setTimeout: (f, ms) => setTimeout(f, ms / 100) });
+  vm.runInNewContext(code, { self: { registration: { scope: HOME }, location: new URL(HOME), addEventListener: (type, f) => { hear[type] = f; }, skipWaiting() {}, clients: { claim() {} } }, caches: { open: async () => { if (P.broken) throw new Error('not allowed'); return box; } }, fetch, Response, URL, Set, Promise, setTimeout: (f, ms) => (P.still ? 0 : setTimeout(f, ms / 100)) });
   P.ask = (path, mode = 'cors') => { let out; hear.fetch({ request: { url: HOME + path, method: 'GET', mode, headers: new Map() }, respondWith: (r) => { out = r; } }); return Promise.resolve(out); };
   P.visit = async () => (await P.ask('', 'navigate')).text(); P.get = async (path) => { const r = await P.ask(path); return r.ok ? r.text() : null; };
   P.tell = async (keep) => { let done; hear.message({ data: { keep }, waitUntil: (p) => { done = p; } }); await done; }; P.has = (path) => P.kept.has(HOME + path); return P;
@@ -34,7 +34,7 @@ const played = async () => { const P = phone({ files: ONE }); assert.equal(await
 }
 { // a line that is always that slow: the new version is not put off for ever
   const P = await played(); P.files = TWO; P.line = 60; assert.equal(await P.visit(), 'page one', 'the copy'); await wait(80); assert.equal(await P.visit(), 'page two', 'the second time it is waited for'); assert.ok(P.kept.size === 1, 'and the note about it is gone, with the old files');
-  P.files = { ...TWO, '': 'page three' }; P.line = 400; assert.equal(await P.visit(), 'page two'); await wait(450); const t = Date.now(); P.line = null; assert.equal(await P.visit(), 'page two', 'without any signal: the copy'); assert.ok(Date.now() - t < 100, 'and at once');
+  P.files = { ...TWO, '': 'page three' }; P.line = 400; assert.equal(await P.visit(), 'page two'); await wait(450); P.line = null; P.still = true; assert.equal(await P.visit(), 'page two', 'without any signal: the copy, and at once, not when the helper is done waiting');
 }
 { const P = await played(); P.files = TWO; P.room = 0; assert.equal(await P.visit(), 'page two', 'no room to keep anything: it still opens'); assert.equal(await P.get('assets/game-2.js'), 'game two'); }
 { const P = await played(); P.kept.delete(HOME); P.room = 3; P.files = TWO; assert.equal(await P.visit(), 'page two'); assert.ok(P.has(''), 'room only once the old files are gone'); }

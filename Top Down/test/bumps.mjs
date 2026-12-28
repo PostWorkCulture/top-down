@@ -39,6 +39,17 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
   const best = Math.min(...[0, 1, 2, 3].map((d) => time(R.pace + d))), flat = time(200), slow = time(R.pace - 16); console.log(`${kinds.length} in a row: ${best.toFixed(2)}s at the right pace, ${flat.toFixed(2)}s flat out, ${slow.toFixed(2)}s too slow`); assert(best < flat, 'the right pace should beat flat out'); assert(best < slow, 'too slow should not win either');
 }
 
+// A low table top is forgotten once you are down, however badly you landed, or the next big jump would pay as little as a low one
+{
+  const T = buildTrack({ ...pit.data, bmx: [], heights: [], routes: [] }), [, c] = alone(T); place(T, c, T.u.findIndex((u) => u >= 7.1), 0, 30); Object.assign(c, { air: true, low: true, y: c.y + 2, vy: -14 }); for (let k = 0; k < 60; k++) step(T, c, { steer: 0, throttle: 0, brake: false, use: false, manual: true }, dt); assert(!c.air && !c.low, 'down again: not off a low one any more');
+}
+
+// Side roads made of the same earth as the main road ride like it. The rest are what their scene draws them as: planks, rock, rope
+{
+  let earth = 0, other = 0; for (const m of tracks.filter((q) => q.data.dirt)) { const T = buildTrack(m.data); for (const B of T.branches) { const D = m.data.routes[B.id], at = B.start + Math.floor(B.len / 2), i = Array.from({ length: B.len }, (_, k) => B.start + ((at - B.start + k) % B.len)).find((k) => T.surf[k] === 'tarmac' && !T.gap[k]); if (i === undefined) continue; const [, c] = alone(T); place(T, c, i, 0, 5); step(T, c, { steer: 0, throttle: 0, brake: false, use: false, manual: true }, dt); const same = D.look === 'beam' || (T.dry && (!D.look || D.look === 'ribbon')); assert.equal(c.surf === 'loam', same, `${m.name}: ${B.name} is ${c.surf}`); if (same) earth++; else other++; } }
+  console.log(`side roads of earth: ${earth}, of something else: ${other}`); assert(earth >= 5);
+}
+
 // Whoops: nobody leaves the ground on them, a car comes out of them slower than it went in, and a motocross bike loses much less. Flat out, each is timed against the same road without them
 {
   const at = buildTrack({ ...pit.data, bmx: [[7.1, ['whoops'], 1]], heights: [], routes: [] }).bmx[0].from;
