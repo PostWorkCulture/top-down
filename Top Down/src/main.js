@@ -362,7 +362,7 @@ async function boot() {
           punch = 1; buzz(18); sound.one('whoosh', 0.3, 0, 1.15 + 0.12 * Math.min(4, c.sweet)); for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; fx.emit(k % 3 ? 'smoke' : 'turbo', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 8, 1.5, c.vz * 0.35 + Math.sin(a) * 8, 0.8); }
         }
         if (c.styled) { // a trick landed: a breath of air and a little dust, and the boost makes its own sound
-          punch = Math.max(punch, 0.7); buzz(18); sound.one('whoosh', 0.2, 0, 1); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; fx.emit('smoke', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 6, 1.2, c.vz * 0.35 + Math.sin(a) * 6, 0.7); }
+          punch = Math.max(punch, 0.5 + 0.6 * c.styled); buzz(18); sound.one('whoosh', 0.14 + 0.16 * c.styled, 0, 1); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; fx.emit('smoke', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 6, 1.2, c.vz * 0.35 + Math.sin(a) * 6, 0.7); }
         }
         if (c.fluffed) { shake = Math.max(shake, 0.6); buzz(40); }
         if (c.boost > 0 && !c.wasBoost) sound.boost();
@@ -424,10 +424,10 @@ async function boot() {
     const holds = detail.holding; if (holds && holds !== sharp[MAP.id]) { sharp[MAP.id] = holds; try { localStorage.setItem('drift-sharp', JSON.stringify(sharp)); } catch { /* private browsing: it finds out again next time */ } }
     if (!$('fps').hidden) { const c = renderer.domElement; $('fps').textContent = `${Math.round(fps)} fps, detail ${detail.tiers.length - detail.tier} of ${detail.tiers.length}, ${c.width} x ${c.height}, ${gpu}`; }
   }
-  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false, trick: 0 };
+  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false, trick: 0, turn: 0 };
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
     if (secs > 0.1) { for (; secs > 0.1; secs -= 0.01) race.update(0.01, IDLE); } // catching up with a friend's race after being away
-    const dt = secs * PACE; controls.tricks.frame(T, race.player, state === 'race' && !paused && race.human(race.player), dt, controls.spot);
+    const dt = secs * PACE; controls.tricks.frame(T, race.player, state === 'race' && !paused && race.human(race.player), dt, controls.spot); if (controls.tricks.tick) { controls.tricks.tick = false; buzz(12); } // let go now
     if (dt > 0) {
       const input = paused ? IDLE : controls.read();
       // Whole frames are split evenly rather than ticking at a fixed rate, so the

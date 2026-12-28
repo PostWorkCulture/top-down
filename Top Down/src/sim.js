@@ -8,7 +8,7 @@ import { HIT, apart, breach, rerun, collide, fresh, gateway, settle, strayed, th
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, further, landed, takeOff } from './jump.js';
 import { hop, sweet, SMOOTH, HARD } from './bmx.js';
-import { flying, showOff, stunt, touchdown } from './tricks.js';
+import { flying, showOff, showing, stunt, touchdown } from './tricks.js';
 import { VERGE, level } from './verge.js';
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
@@ -97,7 +97,7 @@ export function makeCar(id) {
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
     lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last counted for somebody
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
-    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, // the last eight: see tricks.js
+    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, loop: 0, loopV: 0, loops: 0, loopNo: false, show: null, // from trick on: see tricks.js
     off: false, // riding beside the road, see verge.js
   };
 }
@@ -175,7 +175,7 @@ export function step(T, c, input, dt) {
 
   const c2 = Math.cos(c.h), s2 = Math.sin(c.h);
   if (c.air) {
-    c.vy -= TUNE.gravity * dt; c.airT += dt; stunt(T, c, input.trick || 0, dt);
+    c.vy -= TUNE.gravity * dt; c.airT += dt; stunt(T, c, input.trick || 0, dt, input.turn || 0);
     if (c.arc && !(c.flipT > 0 || c.spin > 0 || c.whirl > 0)) { const k = Math.min(1, dt * 3.5); c.vx += (c.arc[0] - c.vx) * k; c.vz += (c.arc[1] - c.vz) * k; } // bumped in mid-air: back to the line it took off on. Take off crooked, or get hit by something worse, and it is no help
   }
   else { // velocity is held in the car's old frame, so turning creates slide
@@ -291,7 +291,7 @@ export function step(T, c, input, dt) {
         const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH + H.soak && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD + H.soak) { const k = hump ? 1 - clamp((hard - HARD - H.soak + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
       c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
-      if (c.trick || c.did || c.bank) touchdown(T, c, i, input.manual, wild);
+      if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) touchdown(T, c, i, input.manual, wild);
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
       if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
       // Landed on the table: skid, perhaps off the edge, then get put back.
@@ -501,7 +501,7 @@ export class Race {
       if (human) c.route = null; else this.choose(c);
       const cmd = human ? assist(this.T, c, input) : aiInput(this.T, c, this.cars, this.time, pp, this.play?.avoid, this.play?.things.train, this.play?.gear.goal(c));
       if (human && this.cars.length > 1 && !(this.duel && !this.duel.alone)) { const next = this.order[this.order.indexOf(c) - 1]; if (next && this.T.speed[this.T.next(c.i, 40)] > 44) cmd.pace = (cmd.pace || 1) * (1 + CATCH.you * far(this.progress(next) - this.progress(c))); }
-      if (!human) { if (!c.air) c.acted = false; else if (!c.acted && c.airT > 0.1 && flying(c)) { c.acted = true; cmd.trick = showOff(this.T, c); } } // the computer's riders do one now and then
+      if (!human) { if (!c.air) { c.acted = false; c.show = null; } else if (!c.acted && c.airT > 0.1 && flying(c)) { c.acted = true; cmd.trick = showOff(this.T, c); } cmd.turn = c.air ? showing(c) : 0; } // the computer's riders do one now and then
       step(this.T, c, cmd, dt);
       // Anything stationary or facing backwards for too long gets put back.
       const facing = Math.cos(c.h) * this.T.tx[c.i] + Math.sin(c.h) * this.T.tz[c.i];

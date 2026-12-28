@@ -1,5 +1,5 @@
 // Keyboard, gamepad and touch, merged into one set of inputs:
-// steer (-1..1), throttle, brake, use (the pickup you are holding), trick (see trick-pad.js).
+// steer (-1..1), throttle, brake, use (the pickup you are holding), trick and turn (see trick-pad.js).
 import { settings } from './settings.js';
 import { jobOf, keyOf } from './keys.js';
 import { TrickPad, handOf } from './trick-pad.js';
@@ -35,14 +35,17 @@ export class Controls {
       if (!e.repeat) this.spent.delete(k); else if (this.spent.has(k)) { e.preventDefault(); return; }
       const hand = handOf(k); if (!e.repeat && hand && hand !== tricks.hand && !tricks.on && performance.now() - tricks.gone < 400) { this.spent.add(k); e.preventDefault(); return; } // meant for a trick, but you had just landed: it does not brake or steer
       if (tricks.on && !e.ctrlKey && !e.metaKey && !e.altKey && !this.down.has(k) && tricks.key(k)) { this.spent.add(k); e.preventDefault(); return; } // the other hand's keys do tricks in the air. One already held down before you took off goes on driving
-      if (!e.repeat) this.down.add(k); if (!tricks.on && hand && ![...this.down].some((q) => handOf(q) && handOf(q) !== hand)) tricks.hand = hand; // the hand you drive with, once the other has let go
+      if (!e.repeat) { this.down.add(k); this.since.set(k, performance.now()); } if (!tricks.on && hand && ![...this.down].some((q) => handOf(q) && handOf(q) !== hand)) tricks.hand = hand; // the hand you drive with, once the other has let go
       if (job) { this.keys.add(job); if (!e.repeat) this.taps.add(job); e.preventDefault(); }
       if (!e.repeat && PRESS[k] && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
       if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
-    addEventListener('keyup', (e) => { const k = keyOf(e), job = jobOf(k); this.down.delete(k); this.spent.delete(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); if (HOLD[k]) clearTimeout(this.long); }); // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
+    // A trick key pressed just as you leave the ground, before the stick is there, counts as well
+    this.since = new Map(); tricks.shown = () => { for (const k of [...this.down]) if (performance.now() - (this.since.get(k) || 0) < 300 && tricks.key(k)) { this.spent.add(k); this.down.delete(k); this.freed(k); } };
+    this.freed = (k) => { const job = jobOf(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); }; // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
+    addEventListener('keyup', (e) => { const k = keyOf(e); tricks.letGo(k); this.down.delete(k); this.spent.delete(k); this.freed(k); if (HOLD[k]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); this.taps.clear(); this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = 0; this.taps.clear(); this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -94,7 +97,7 @@ export class Controls {
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
-      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5, trick: this.tricks.take(gp),
+      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(3) > 0.5 || b(5) > 0.5, trick: this.tricks.take(gp), turn: this.tricks.turn,
     };
   }
 }

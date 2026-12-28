@@ -208,7 +208,7 @@ export class Fleet {
     if (c.hit > 3) { M.rollV += (Math.random() < 0.5 ? -1 : 1) * Math.min(3.2, c.hit * 0.22); M.diveV -= Math.min(1.6, c.hit * 0.1); }
     if (c.landed > 4) M.squash = Math.min(0.34, c.landed * 0.024);
     if (c.air && !M.flew) M.way = Math.abs(c.steer || 0) > 0.15 ? Math.sign(c.steer) : -M.way; M.flew = !!c.air; // which way to throw it sideways off this jump: the way you are steering, or turn about
-    const throwIt = S.whip && c.air && !c.trick && c.vy > -7 && !(c.flipT > 0) ? M.way * S.whip * 0.55 * clamp((c.airT - 0.14) * 4, 0, 1) : 0;
+    const throwIt = S.whip && c.air && !c.trick && !c.loop && c.vy > -7 && !(c.flipT > 0) ? M.way * S.whip * 0.55 * clamp((c.airT - 0.14) * 4, 0, 1) : 0;
     for (let j = 0; j < n; j++) {
       spring('whip', throwIt, 60, 11); // a motocross bike is laid over in the air and brought back straight before it lands
       spring('roll', bike ? 0 : clamp(side * 0.003, -0.2, 0.2), 190, 11); spring('dive', clamp(M.acc * 0.0018, -0.09, 0.08) * (bike ? 0.3 : 1), 170, 11);
@@ -227,8 +227,10 @@ export class Fleet {
     root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0) + M.bank + M.whip * 0.9, -c.h + (c.whirl || 0) + M.whip * 0.5, c.pitch + M.lift);
     if (bike) { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
     else if (c.roll) { const up = 0.85 * z, a = -c.h + (c.whirl || 0), s = Math.sin(c.roll); root.position.x -= up * s * Math.sin(a); root.position.z -= up * s * Math.cos(a); root.position.y += up * (1 - Math.cos(c.roll)) + 0.5 * Math.abs(s); } // rolls about its middle, clear of the ground
-    const pose = poseOf(c); fx.uRide.value.set(...pose.ride); if (pose.flip || pose.yaw || pose.roll || pose.nose) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
-      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += pose.roll; root.rotation.y += pose.yaw; root.rotation.z += pose.nose + pose.flip; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
+    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, flip: 0 }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
+    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); if (pose.flip) P.flip = pose.flip; else to('flip', 0); fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
+    if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || pose.spin || P.yaw || P.roll || P.nose) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
+      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + pose.spin; root.rotation.z += P.nose + P.flip; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
     }
     body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
     body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);

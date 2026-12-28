@@ -12,7 +12,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => M
 
 // Put back on the road between two moments: further than a car can drive in that time, or down from a fall
 const moved = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]) > 7 || Math.abs(b[1] - a[1]) > 3.5;
-const pose = (T, c) => [c.x, c.y, c.z, wrap(c.h), c.pitch, wrap(c.roll || 0), wrap(c.whirl || 0), c.steer, T.prog(c.i), (c.boost > 0 ? 1 : 0) | (c.air ? 2 : 0) | (c.trickL < 0 ? 4 : 0) | (Math.round(c.size * 20) << 3) | ((c.trick || 0) << 9)]; // flags: on a boost, in the air, a whip to the left, its size, and which trick
+const pose = (T, c) => [c.x, c.y, c.z, wrap(c.h), c.loop ? wrap(c.pitch + c.loop) : c.pitch, wrap(c.roll || 0), wrap(c.whirl || 0), c.steer, T.prog(c.i), (c.boost > 0 ? 1 : 0) | (c.air ? 2 : 0) | (c.trickL < 0 ? 4 : 0) | (Math.round(c.size * 20) << 3) | ((c.trick || 0) << 9) | (c.loop ? 4096 : 0)]; // flags: on a boost, in the air, a whip to the left, its size, which trick, and in the middle of a flip: then its pitch is how far round it is
 function between(a, b, k) {
   if (moved(a, b)) return k < 0.5 ? a : b; // put back on the road: no sliding across the map
   return a.map((v, n) => (n > 7 ? (k < 0.5 ? v : b[n]) : n > 2 && n < 7 ? v + wrap(b[n] - v) * k : v + (b[n] - v) * k));
@@ -78,7 +78,7 @@ export class Trial {
   pose(t, car) {
     const B = this.best; if (!B || t < 0 || t > B.t + 0.5) return false;
     const f = Math.min(t, B.t) * B.rate, i = Math.min(B.tape.length - 1, Math.floor(f)), a = B.tape[i], b = B.tape[Math.min(B.tape.length - 1, i + 1)], p = between(a, b, Math.min(1, f - i)), cut = moved(a, b);
-    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[4], roll: p[5], whirl: p[6], steer: p[7], yaw: cut ? 0 : (wrap(b[3] - a[3]) * B.rate) / PACE, speed: cut ? 0 : (((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * B.rate) / PACE, boost: p[9] & 1, air: !!(p[9] & 2), size: ((p[9] >> 3) & 63) / 20 || 1, trickL: p[9] & 4 ? -1 : 1, ...this.trick(f), fade: 1 - Math.max(0, t - B.t) * 2 });
+    Object.assign(car, { style: B.style, x: p[0], y: p[1], z: p[2], h: p[3], pitch: p[9] & 4096 ? 0 : p[4], loop: p[9] & 4096 ? p[4] : 0, roll: p[5], whirl: p[6], steer: p[7], yaw: cut ? 0 : (wrap(b[3] - a[3]) * B.rate) / PACE, speed: cut ? 0 : (((b[0] - a[0]) * Math.cos(p[3]) + (b[2] - a[2]) * Math.sin(p[3])) * B.rate) / PACE, boost: p[9] & 1, air: !!(p[9] & 2), size: ((p[9] >> 3) & 63) / 20 || 1, trickL: p[9] & 4 ? -1 : 1, ...this.trick(f), fade: 1 - Math.max(0, t - B.t) * 2 });
     return true;
   }
 }
