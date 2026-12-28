@@ -34,12 +34,12 @@ export const flying = (c) => c.air && BIKES.has(c.style) && !(c.fell || c.lost |
 const over = (T, i, lat) => (T.free[i] & (lat < 0 ? 1 : 2) && Math.abs(lat) > T.limit[i] ? T.beside(i, lat) : T.high(i, lat));
 // How many race seconds until it comes down, looking no further than `most` ahead
 export function airLeft(T, c, most = 2.4) {
-  const v = Math.hypot(c.vx, c.vz), STEP = 0.04; let q = c.i, gone = 0;
+  const v = Math.hypot(c.vx, c.vz), STEP = 0.04; let q = c.i, gone = 0, was = Infinity;
   for (let t = STEP; t <= most; t += STEP) {
     const x = c.x + c.vx * t, z = c.z + c.vz * t, k = Math.round((v * t) / T.step) - gone; if (k) { q = T.next(q, k, c.route ?? -1); gone += k; }
     let best = q, d = 1e9; for (let e = -4; e <= 4; e++) { const i = T.next(q, e, c.route ?? -1), w = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2; if (w < d) { d = w; best = i; } }
-    const ground = T.wild[best] > 0 ? T.lay(x, z) : T.gap[best] ? -Infinity : over(T, best, (x - T.x[best]) * T.nx[best] + (z - T.z[best]) * T.nz[best]);
-    if (c.y + c.vy * t - 12 * t * t <= ground && t > 0.08) return t;
+    const ground = T.wild[best] > 0 || (best < T.n && T.apron[best] >= 0) ? T.lay(x, z) : T.gap[best] ? -Infinity : over(T, best, (x - T.x[best]) * T.nx[best] + (z - T.z[best]) * T.nz[best]);
+    const up = c.y + c.vy * t - 12 * t * t - ground; if (up <= 0 && t > 0.08) return was < 9 && up > -9 ? t - (STEP * -up) / (was - up) : t - STEP / 2; was = Math.max(0, up); // somewhere between the last step and this one
   }
   return most;
 }
