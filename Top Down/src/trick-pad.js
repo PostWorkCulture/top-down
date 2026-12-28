@@ -2,6 +2,7 @@
 // you hold it, and push it left or right, once, twice or three times, for the others (see tricks.js). On a touch screen it takes the place of the pedals, under
 // the thumb that was on one, which goes on holding the pedal and never has to lift. On a keyboard the hand that is not driving does tricks: W A S D
 // for somebody who drives with the arrows, and the other way round. On a controller it is the right stick, or the cross.
+// To link them, push for the next while the last is still going, or go round from up or down to the side in the middle of a flip, which then finds level by itself.
 // While you flip, a dot goes round the rim as the bike does. The top of the rim is wheels down: it lights up when that is where you would stop.
 import { TRICKS, TRICK, FLIP, SIDE, ahead, airLeft, coast, flying, grows } from './tricks.js';
 import { JOBS, chosen, keyName } from './keys.js';
@@ -53,7 +54,7 @@ export class TrickPad {
   hide() { this.on = false; this.gone = performance.now(); this.thumb = this.eased = null; this.way = this.keyWay = this.flick = this.side = 0; this.look = 0; this.drawn = ''; this.late = this.risky = null; this.lit = false; document.body.classList.remove('airborne'); this.slide(0, 0); }
   slide(dx, dy) { if (this.knob) this.knob.style.transform = dx || dy ? `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px)` : ''; }
   draw(c) { // white on gold: being done. gold: done in this flight. red: hardly time for it. dim: no time at all
-    const going = !!(c.loop || c.loopV), wait = c.trick ? TRICKS[c.trick].time - c.trickT : 0, late = (this.late = TRICKS.map((q, k) => !!q && c.trick !== k && (going || (grows(c, k) ? -ahead(c, k) : wait) + q.time * (TRICK.done + 0.08) > this.left))) /* one more push starts the next one at once */, risky = (this.risky = this.late.map((q, k) => q && !going && this.left > RISK && (!c.trick || grows(c, k)))), noFlip = !going && wait + FLIP.least > this.left;
+    const going = !!(c.loop || c.loopV), wait = c.trick ? Math.max(0, TRICKS[c.trick].time * TRICK.done - c.trickT) : 0, late = (this.late = TRICKS.map((q, k) => !!q && c.trick !== k && (grows(c, k) ? -ahead(c, k) : wait) + q.time * (TRICK.done + 0.08) > this.left)) /* one more push starts the next one at once */, risky = (this.risky = this.late.map((q, k) => q && this.left > RISK && (!c.trick || grows(c, k)))), noFlip = !going && FLIP.least > this.left;
     const round = Math.abs(c.loop) + (this.turn ? coast : 0), n = c.loops + Math.floor((round + FLIP.near) / TAU), off = Math.abs(round - Math.round(round / TAU) * TAU), lit = going && round > Math.PI && off < FLIP.near; if (lit && !this.lit) this.tick = true; this.lit = lit;
     if (going && this.dot) this.dot.style.rotate = `${(-c.loop).toFixed(3)}rad`;
     const back = c.loop > 0 || c.loopV > 0, is = (k) => (c.trick === k ? ' now' : c.did & (1 << k) ? ' done' : risky[k] ? ' risky' : late[k] ? ' late' : ''), flip = (on) => (going && on ? ' now' : c.loops ? ' done' : noFlip ? ' late' : ''), times = (on) => ((on || !going) && n > 0 ? `\u00d7${n}` : 'hold');
@@ -76,6 +77,6 @@ export class TrickPad {
   // What was asked for since the last frame, once. gp: the controller, if there is one
   take(gp) {
     if (gp) { const b = (i) => (gp.buttons[i]?.pressed ? 1 : 0), x = (gp.axes[2] || 0) + b(15) - b(14), y = (gp.axes[3] || 0) + b(13) - b(12), now = pushed(x, y, this.padWay, 0.55); if (now && now !== this.padWay) { this.pad = true; this.push(now); } this.padWay = now; if (this.on && this.thumb === null) this.slide(Math.max(-1, Math.min(1, x)) * FAR * (now ? 1 : 0), Math.max(-1, Math.min(1, y)) * FAR * (now ? 1 : 0)); }
-    if (!this.flick) return 0; if (!this.on) { if (performance.now() - this.at > EARLY) this.flick = 0; return 0; } const k = this.flick; this.flick = 0; return this.late?.[k] ? 0 : k;
+    if (!this.flick) return 0; if (!this.on) { if (performance.now() - this.at > EARLY) this.flick = 0; return 0; } const k = this.flick; this.flick = 0; return this.late?.[k] && !this.risky?.[k] ? 0 : k;
   }
 }
