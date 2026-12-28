@@ -5,7 +5,7 @@
 // A hit pushes along the line of contact and turns both cars, depending on where it lands and what they weigh.
 
 import { flatten, weight } from './size.js';
-import { touch } from './shape.js';
+import { BIKES, touch } from './shape.js';
 import { further } from './jump.js';
 
 export const HIT = {
@@ -16,12 +16,13 @@ export const HIT = {
   guarded: 2.2, // and one with a shield up, this much
   you: 1.15, // you are a little harder to roll than the others
   flip: 13, // how hard a side hit has to be to roll a car over
+  bike: 0.7, down: 1.1, lie: 1.4, // a motorbike goes down this much more easily, lies on its side for this long, and this far over
   miss: 5, far: 5, wait: 0.94, // how wide of the way back onto the road blows you up (far: from anywhere else), and for how long you are gone: about a second
   over: 1.7, // this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
-// By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex
-export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8];
+// By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex, and the motorbikes Ton Up and Roost
+export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8, 0.62, 0.66];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
 export const fresh = () => ({ twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, boom: 0, back: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
@@ -39,6 +40,7 @@ export { blocked as shielded };
 
 export function rollOver(c, dir, power, by = -1) {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
+  if (BIKES.has(c.style)) { c.flipDir = dir; c.flipN = 1; c.flipT = c.flipL = HIT.down; c.firm = c.flipL + 5; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, rider and all, then is picked up
   c.vy = Math.max(c.vy, 0) + clamp(4.6 + power * 0.22, 5, 9.5); c.air = true; c.flipDir = dir; c.flipN = power > 19 ? 2 : 1;
   c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + 7; c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
 }
@@ -77,7 +79,7 @@ export function collide(cars) {
       const push = j / m, across = (-nx * Math.sin(c.h) + nz * Math.cos(c.h)) * s; // which way it was pushed, seen from the car
       if (rel >= c.hit) { c.hit = rel; c.by = o.id; } // by: who hit you, for the callouts
       c.daze = Math.max(c.daze, Math.min(0.55, push * 0.035)); if (push > HIT.push) { c.knock = 0.8; c.knockBy = o.id; }
-      if (push * (0.3 + 0.7 * Math.abs(across)) > HIT.flip * (c.id ? 1 : HIT.you)) rollOver(c, Math.sign(across) || 1, push, o.id);
+      if (push * (0.3 + 0.7 * Math.abs(across)) > HIT.flip * (c.id ? 1 : HIT.you) * (BIKES.has(c.style) ? HIT.bike : 1)) rollOver(c, Math.sign(across) || 1, push, o.id);
     }
   }
 }
@@ -89,7 +91,7 @@ export function tumble(c, dt) {
   c.flipT = Math.max(0, c.flipT - dt); c.roll = rolled(c); return true;
 }
 // How far over it is, part-way through a roll
-export function rolled(c) { const k = 1 - c.flipT / c.flipL; return c.flipT > 0 ? c.flipDir * c.flipN * TAU * (k * 0.8 + 0.2 * k * k * (3 - 2 * k)) : 0; }
+export function rolled(c) { const k = 1 - c.flipT / c.flipL; if (BIKES.has(c.style)) return c.flipT > 0 ? c.flipDir * HIT.lie * Math.min(1, k * 6, (1 - k) * 4) : 0; return c.flipT > 0 ? c.flipDir * c.flipN * TAU * (k * 0.8 + 0.2 * k * k * (3 - 2 * k)) : 0; }
 
 // Open ground ends at a gateway. You have only missed it once you cross its line, so
 // until then a car well off to one side still counts as being on the open ground.

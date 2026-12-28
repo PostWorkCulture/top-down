@@ -15,6 +15,13 @@ const fall = (i, seed = 0) => { const v = Math.sin(i * 127.1 + seed * 311.7) * 4
 const rays = (g, { x, y, W, H }, n, spin, colour) => { const R = Math.hypot(W, H); for (let k = 0; k < n; k++) { const a = spin + (k / n) * TAU, b = a + TAU / n / 2, c = colour(k); if (c) poly(g, [[x, y], [x + Math.cos(a) * R, y + Math.sin(a) * R], [x + Math.cos(b) * R, y + Math.sin(b) * R]], c); } };
 
 export const BACKDROPS = {
+  // A racing number disc as big as the wall
+  roundel(g, { U, x, y, tone }) { g.fillStyle = tone(-0.12); g.beginPath(); g.arc(x, y - U * 0.04, U * 0.44, 0, TAU); g.fill(); g.strokeStyle = tone(-0.24); g.lineWidth = U * 0.022; g.beginPath(); g.arc(x, y - U * 0.04, U * 0.5, 0, TAU); g.stroke(); },
+  // Dirt thrown up off the back wheel
+  roost(g, { W, H, U, x, floor, tone }) {
+    g.fillStyle = tone(-0.1); g.fillRect(0, floor + U * 0.02, W, H);
+    for (let k = 0; k < 9; k++) { const a = Math.PI * (1.08 + 0.05 * k), r = U * (0.55 + 0.5 * fall(k, 3)), w = 0.035 + 0.02 * fall(k, 7), o = [x - U * 0.12, floor]; poly(g, [o, [o[0] + Math.cos(a - w) * r, o[1] + Math.sin(a - w) * r], [o[0] + Math.cos(a + w) * r, o[1] + Math.sin(a + w) * r]], tone(-0.16 - 0.02 * (k % 3))); }
+  },
   // Two muddy tyre tracks
   tread(g, { W, H, U, x, y, tone }) {
     g.save(); g.translate(x, y); g.rotate(-0.42); g.fillStyle = tone(-0.2); const w = U * 0.2, s = U * 0.075, L = Math.hypot(W, H);

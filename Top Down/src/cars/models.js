@@ -1,10 +1,11 @@
 import { MOVE, TAU, ball, both, box, coil, cone, cyl, fin, lathe, lerp, loft, mirror, plate, range, ring, soften, spike, studs, sweep, tube } from './kit.js';
 import { shell, topGlass } from './body.js';
 import { CARBON, CHROME, COAT, GLASS, GOLD, LED, PLASTIC, RAW, RUBBER } from './art.js';
+import { BIKE_STYLES } from './bikes.js';
 import { apron, arch, arches, armour, blower, bumper, cabin, diffuser, foil, guard, hook, lamps, lens, lightbar, louvres, mirrors, pipes, rig, skirt, along, splitter, wing } from './parts.js';
 
 // The twelve cars, each built in code from the look chosen for it: a real rally car, a show car,
-// a monster truck. Each still has one big idea you can spot from the race camera: mandibles,
+// a monster truck. After them come the two motorbikes, which are built in bikes.js. Each still has one big idea you can spot from the race camera: mandibles,
 // a stinger, a rising chart, a light bar.
 //   body   the shape (see body.js)     art    paint and glass     build  everything bolted on
 //   tyre   wheel type (see wheels.js)  rim    wheel colour
@@ -523,4 +524,5 @@ export const STYLES = [
       K.tint(both((s) => box(0.06, 0.1, 0.22, 0.03, 0.5, 0.88, s * 0.48)), pk).dark(both((s) => tube([0.5, 0.76, s * 0.3], [0.5, 0.86, s * 0.42], 0.02))); pipes(K, [[-2.34, 0.64, 0]], 0.09, 0.22, 1.5);
     },
   }),
+  ...BIKE_STYLES, // the two motorbikes, see bikes.js
 ];

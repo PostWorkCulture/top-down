@@ -1,7 +1,7 @@
 // The prize giving, in the showroom: the first three drop onto a podium, the cup lands on the winner's
 // roof, and fireworks go up behind them. stage.js draws it. Whoever won the cup gets it, you or not.
 import * as THREE from 'three';
-import { Fleet, SIZE } from '../car.js';
+import { Fleet, SIZE, STYLES } from '../car.js';
 import { cupModel } from './cups.js';
 
 const GRAVITY = 42, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), ease = (t) => 1 - (1 - t) ** 3;
@@ -49,7 +49,7 @@ export class Podium {
       else { g.fillText(q.name, W / 2, room * 0.82); g.font = `${num}px Sansita`; g.fillText(String(S.k + 1), W / 2, room * 0.4); }
       S.map.needsUpdate = true; }
     this.cars.forEach((c, k) => { const S = SPOTS[k], q = first[k]; Object.assign(c, { style: q.style, x: S.x, z: S.z, y: S.y + 26, h: S.h, speed: 0, air: true, landed: 0, hit: 0 }); this.fleet.update(k, c, 0.001); });
-    if (this.cup) this.group.remove(this.cup); this.cup = cupModel(id, this.noise, false); this.group.add(this.cup); this.cup.rotation.set(0, 0, 0); this.roof = roofOf(this.fleet.models[0].body.geometry); this.cup.position.set(0, 60, 0);
+    if (this.cup) this.group.remove(this.cup); this.cup = cupModel(id, this.noise, false); this.group.add(this.cup); this.cup.rotation.set(0, 0, 0); this.roof = roofOf(this.fleet.models[0].body.geometry) * (STYLES[this.fleet.models[0].style]?.big || 1); this.cup.position.set(0, 60, 0);
   }
   stop() { this.on = false; if (this.cup) { this.group.remove(this.cup); this.cup.scale.setScalar(1); this.cup = null; } }
 

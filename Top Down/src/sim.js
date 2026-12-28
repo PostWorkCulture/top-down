@@ -1,6 +1,6 @@
 // Driving, AI and race rules. Pure logic so it can be tested without a browser.
 import { locate, inSpill } from './track.js';
-import { FOOT, body, faces, lean, room, sink } from './shape.js';
+import { BIKES, FOOT, body, faces, lean, room, sink } from './shape.js';
 import { follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
@@ -64,9 +64,9 @@ export const DRIVERS = [
   { name: 'Skipper', color: 0x4fc6d6 },
 ];
 // Whose car each one is, in the order of STYLES. Three drivers have two, in the same colour, and bring one of them.
-export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7];
+export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 8];
 // Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
-export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd];
+export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd, 0x1f8f5a, 0x7cc4f4];
 export const FIELD = 6; // cars in a race, yours included
 const skillOf = (k) => (k ? (1 - 0.015 * k) * AI.ease : 1); // the quickest rival is 1
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (gap) => clamp((gap - CATCH.from) / (CATCH.full - CATCH.from), 0, 1);
@@ -143,8 +143,8 @@ export function step(T, c, input, dt) {
   }
   const cs = Math.cos(c.h), sn = Math.sin(c.h);
   let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
-  const surf = SURF[c.surf], H = handling(c.style, input.manual), [quick, hold, pull, fast] = feel(c); // H: what this car is good at, see stats.js. The rest: how big it is, see size.js
-  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * big(c) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1);
+  const surf = SURF[c.surf], H = handling(c.style, input.manual), bike = BIKES.has(c.style), [quick, hold, pull, fast] = feel(c); // H: what this car is good at, see stats.js. The rest: how big it is, see size.js
+  const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), H.rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1);
   c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
   c.invuln = Math.max(0, c.invuln - dt);
 
@@ -153,8 +153,8 @@ export function step(T, c, input, dt) {
     c.run = clamp(c.run + (Math.abs(c.yaw) < 0.4 && input.throttle > 0.5 && !input.brake && vf > 24 ? 0.75 : -1.8) * dt, 0, 1);
     c.drift = clamp(c.drift + (turning ? 2.1 : -3.2) * dt, 0, 1);
     const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1);
-    c.yaw += (target - c.yaw) * Math.min(1, dt * 12);
-    const grip = (c.spin > 0 ? 0.25 : c.daze > 0 ? 0.38 : 1) * surf.grip * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift);
+    c.yaw += (target - c.yaw) * Math.min(1, dt * (bike ? 11 : 12)); // a motorbike has to lean over before it turns
+    const grip = (c.spin > 0 ? 0.25 : c.daze > 0 ? 0.38 : 1) * (surf.grip < 1 ? surf.grip + (1 - surf.grip) * H.rough : surf.grip) * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift);
     const before = Math.abs(vl);
     vl *= Math.exp(-grip * dt);
     vf += (before - Math.abs(vl)) * 0.42; // sliding keeps most of its speed
@@ -162,6 +162,7 @@ export function step(T, c, input, dt) {
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
     else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
+    if (bike && c.flipT > 0) vf -= vf * 1.2 * dt; // down on its side, it scrapes to a crawl
     if (T.lean[c.i]) { const a = TUNE.gravity * TUNE.camber * T.lean[c.i] * dt; vl -= a * (cs * T.nz[c.i] - sn * T.nx[c.i]); vf -= a * 0.4 * (cs * T.nx[c.i] + sn * T.nz[c.i]); } // pulled towards the low side
     if (!T.wild[c.i]) vf -= TUNE.gravity * TUNE.climb * T.slope[c.i] * (cs * T.tx[c.i] + sn * T.tz[c.i]) * dt; // slower uphill, faster down
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road

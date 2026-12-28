@@ -4,7 +4,10 @@ import { press } from './wild.js';
 
 // By car, in the order of STYLES: how far it reaches in front of its middle, behind it, and to each side.
 // test/shape.mjs builds every car and checks that it fits inside these.
-export const FOOT = [[2.7, 2.6, 1.3], [3.05, 2.98, 1.37], [3.12, 3.22, 1.27], [3.73, 2.82, 1.46], [3.6, 2.55, 1.65], [2.88, 2.97, 1.59], [3.1, 2.7, 1.83], [2.88, 2.84, 1.29], [2.8, 2.93, 1.3], [3.08, 3.14, 1.34], [3.05, 3.15, 1.31], [3.15, 3.08, 1.47]];
+export const FOOT = [[2.7, 2.6, 1.3], [3.05, 2.98, 1.37], [3.12, 3.22, 1.27], [3.73, 2.82, 1.46], [3.6, 2.55, 1.65], [2.88, 2.97, 1.59], [3.1, 2.7, 1.83], [2.88, 2.84, 1.29], [2.8, 2.93, 1.3], [3.08, 3.14, 1.34], [3.05, 3.15, 1.31], [3.15, 3.08, 1.47], [2.06, 2.06, 0.95], [2.27, 2.3, 1]];
+// The last two are motorbikes, not much over half as wide as a car, and that with room for them to lean: they go through gaps and sit two abreast where cars cannot. Where the rules differ for them
+// (how they turn in sim.js, how they go down in crash.js) this says which they are.
+export const BIKES = new Set([12, 13]);
 const ROUND = 0.5; // how rounded its corners are
 
 // Where the inner side of the barriers is drawn, measured from the middle of the road. Where the road is wider they move out with it.

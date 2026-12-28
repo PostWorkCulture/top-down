@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BIKES } from './shape.js';
 
 export const KIND = { //        r    g    b   alpha size grow life rise drag
   smoke: { c: [0.86, 0.87, 0.9], a: 0.34, s: 1.5, g: 4.4, l: 1.3, up: 1.5, drag: 1.8 },
@@ -137,10 +138,10 @@ export const earth = (own) => { KIND.dirt.c = own?.dust || EARTH.dust; MARK.dirt
 
 // Decides what each car kicks up this frame.
 export function carEffects(c, fx, skids, dt) {
-  const cs = Math.cos(c.h), sn = Math.sin(c.h), bx = c.x - cs * 1.4, bz = c.z - sn * 1.4;
+  const cs = Math.cos(c.h), sn = Math.sin(c.h), bx = c.x - cs * 1.4, bz = c.z - sn * 1.4, lane = BIKES.has(c.style) ? 0.08 : 1; // lane: a motorbike leaves one track down its middle, not two
   const slide = Math.max(Math.abs(c.slip), c.spin > 0 ? 12 : 0), chance = (rate) => Math.random() < rate * dt;
   if (!c.air) {
-    if (c.surf === 'tarmac') { if (slide > 5) for (const s of [-0.9, 0.9]) if (chance(18 + slide)) fx.emit('smoke', bx - sn * s, c.y + 0.3, bz + cs * s, c.vx * 0.22, 0, c.vz * 0.22, Math.min(1, slide / 14)); }
+    if (c.surf === 'tarmac') { if (slide > 5) for (const s of [-0.9 * lane, 0.9 * lane]) if (chance(18 + slide)) fx.emit('smoke', bx - sn * s, c.y + 0.3, bz + cs * s, c.vx * 0.22, 0, c.vz * 0.22, Math.min(1, slide / 14)); }
     else if (c.surf === 'milk' || c.surf === 'syrup') {
       if (c.speed > 5) for (const s of [-1, 1]) if (chance(c.surf === 'milk' ? 55 : 22)) fx.emit(c.surf, bx - sn * s, c.y + 0.25, bz + cs * s, c.vx * 0.35 - sn * s * 4, 1, c.vz * 0.35 + cs * s * 4);
       if (c.surf === 'milk' && !(c.milky > 1.9) && c.speed > 8) { for (let k = 0; k < 16; k++) fx.emit('milk', c.x, c.y + 0.3, c.z, c.vx * 0.3 + Math.cos(k * 0.39) * 9, 2.5, c.vz * 0.3 + Math.sin(k * 0.39) * 9); c.entered = c.speed * 0.6; }
@@ -168,8 +169,8 @@ export function carEffects(c, fx, skids, dt) {
     for (let k = 0; k < 46; k++) { const a = k * 0.55, w = 2 + Math.random() * 8; fx.emit('drop', c.plunge.x, (c.level || 0) + 0.2, c.plunge.z, Math.cos(a) * w, 6 + Math.random() * 6, Math.sin(a) * w, 1); if (k % 4 === 0) fx.emit('spray', c.plunge.x, (c.level || 0) + 0.5, c.plunge.z, Math.cos(a) * 5, 4, Math.sin(a) * 5); }
   }
   const M = MARK[c.surf], wet = !c.inWater && c.wetT > 0 && !c.air ? c.wetT / 2 : 0, draw = !c.air && M && (c.surf !== 'tarmac' || slide > 5);
-  for (const s of [-0.86, 0.86]) skids.mark(`${c.id}${s}`, bx - sn * s, c.y + 0.06 + s * Math.tan(c.tilt || 0) + Math.abs(c.tilt || 0) * 0.12, bz + cs * s, milk ? [0.85, 0.83, 0.78] : wet ? [0.09, 0.055, 0.03] : M ? M[0] : [0, 0, 0], c.inWater || (milk && c.surf === 'milk') ? 0 : milk ? 0.12 + milk * 0.6 : wet ? 0.35 + wet * 0.4 : draw ? M[1] * (c.surf === 'tarmac' ? Math.min(1, slide / 13) : 1) : 0);
-  if (c.boost > 0) for (const s of [-0.5, 0.5]) if (chance(70)) fx.emit('flame', c.x - cs * 2.5 - sn * s, c.y + 0.5, c.z - sn * 2.5 + cs * s, c.vx * 0.75, 0, c.vz * 0.75);
+  for (const s of [-0.86 * lane, 0.86 * lane]) skids.mark(`${c.id}${s}`, bx - sn * s, c.y + 0.06 + s * Math.tan(c.tilt || 0) + Math.abs(c.tilt || 0) * 0.12, bz + cs * s, milk ? [0.85, 0.83, 0.78] : wet ? [0.09, 0.055, 0.03] : M ? M[0] : [0, 0, 0], c.inWater || (milk && c.surf === 'milk') ? 0 : milk ? 0.12 + milk * 0.6 : wet ? 0.35 + wet * 0.4 : draw ? M[1] * (c.surf === 'tarmac' ? Math.min(1, slide / 13) : 1) : 0);
+  if (c.boost > 0) for (const s of lane < 1 ? [-0.14, 0.14] : [-0.5, 0.5]) if (chance(70)) fx.emit('flame', c.x - cs * 2.5 - sn * s, c.y + 0.5, c.z - sn * 2.5 + cs * s, c.vx * 0.75, 0, c.vz * 0.75);
   if (c.hit > 4) for (let k = 0; k < Math.min(12, c.hit); k++) fx.emit('spark', c.x, c.y + 0.7, c.z, c.vx * 0.5 + (Math.random() - 0.5) * 9, 0, c.vz * 0.5 + (Math.random() - 0.5) * 9);
   if (c.landed > 5) for (let k = 0; k < 12; k++) fx.emit(c.surf === 'tarmac' ? 'smoke' : c.surf in KIND ? c.surf : 'smoke', c.x, c.y + 0.2, c.z, Math.cos(k) * 7, 0, Math.sin(k) * 7);
 }

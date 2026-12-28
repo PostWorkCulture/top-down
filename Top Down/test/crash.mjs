@@ -1,6 +1,6 @@
 // Cars hitting cars: weight, spin, rolling over, shields and going through barriers.
 import assert from 'node:assert/strict';
-const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, place, respawn, step } = await import('../src/sim.js'), { MASS, collide } = await import('../src/crash.js');
+const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, place, respawn, step } = await import('../src/sim.js'), { HIT, MASS, collide } = await import('../src/crash.js'), { BIKES, FOOT } = await import('../src/shape.js');
 const T = buildTrack(MAPS[0].data), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
 const pair = (styles = [0, 0]) => { const r = new Race(T); r.count = 0; const [a, b] = r.cars; r.cars.forEach((c, k) => place(T, c, 1500 + k * 60, 0)); place(T, a, 100, 0); place(T, b, 100, 0); a.style = styles[0]; b.style = styles[1]; for (const c of [a, b]) { c.h = 0; c.vx = c.vz = 0; c.y = 4; } return [a, b, r]; };
 const put = (c, x, z, h, v) => { c.x = 1000 + x; c.z = 1000 + z; c.h = h; c.vx = Math.cos(h) * v; c.vz = Math.sin(h) * v; };
@@ -13,7 +13,14 @@ const put = (c, x, z, h, v) => { c.x = 1000 + x; c.z = 1000 + z; c.h = h; c.vx =
   for (let k = 0; k < 24; k++) { const [a, b] = pair(); put(a, 0, 0, k * 0.26, 0); put(b, Math.cos(k) * 1.5, Math.sin(k) * 1.5, k * 0.7, 0); for (let n = 0; n < 30; n++) collide([a, b]); assert([a.x, a.z, b.x, b.z].every(Number.isFinite)); assert(Math.hypot(a.x - b.x, a.z - b.z) > 2.2, `still overlapping at ${k}`); }
 }
 { // the heavy one wins
-  const heavy = MASS.indexOf(Math.max(...MASS)), light = MASS.indexOf(Math.min(...MASS)), [a, b] = pair([heavy, light]); put(a, 0, 0, 0, 20); put(b, 4.7, 0, Math.PI, 20); collide([a, b]); assert(Math.abs(20 - a.vx) < Math.abs(-20 - b.vx));
+  const heavy = MASS.indexOf(Math.max(...MASS)), light = MASS.indexOf(Math.min(...MASS)), [a, b] = pair([heavy, light]); put(a, 0, 0, 0, 20); put(b, FOOT[heavy][0] + FOOT[light][0] - 0.2, 0, Math.PI, 20); collide([a, b]); assert(Math.abs(20 - a.vx) < Math.abs(-20 - b.vx)); // nose to nose, however long each is
+}
+{ // a motorbike does not roll: a hard hit in the side puts it down on its side, where it stays on the ground and slows, and then it is picked up and rides on.
+  // It goes down to a hit that a car would only feel
+  const bike = [...BIKES][0], hit = (style, v) => { const [a, b, r] = pair([0, style]), i = 100; place(T, b, i, 0, 20); place(T, a, i, -FOOT[0][0] - FOOT[style][2] + 0.3); a.h = Math.atan2(T.nz[i], T.nx[i]); a.vx = T.nx[i] * v; a.vz = T.nz[i] * v; collide([a, b]); return [b, r]; };
+  const [b, r] = hit(bike, 30); assert(b.flipT > 0 && !b.air, 'should go down, and not leave the ground'); const was = Math.hypot(b.vx, b.vz); let most = 0, up = 0; for (let k = 0; k < 3 * 120; k++) { step(T, b, { ...idle, throttle: 1 }, dt); most = Math.max(most, Math.abs(b.roll)); up = Math.max(up, b.y - T.y[b.i]); if (k === 100) assert(Math.hypot(b.vx, b.vz) < was, 'it scrapes along, slowing'); }
+  assert(most > 1.2 && most <= HIT.lie + 1e-9, `lies on its side, and no further: ${most}`); assert(up < 1.5, `stays down: ${up}`); assert(b.roll === 0 && !b.flipT && b.speed > 5, 'picked up, and away again');
+  const v = [...Array(30).keys()].map((k) => 8 + k).find((q) => hit(bike, q)[0].flipT > 0); assert(v && !hit(0, v)[0].flipT, `a hit of ${v} fells the motorbike and not a car`);
 }
 { // clipping a back corner turns a car round
   const [a, b] = pair(); put(a, 0, 0, 0, 40); put(b, 5.2, 1.6, 0, 28); collide([a, b]); assert(Math.abs(b.twist) > 0.4, `twist ${b.twist}`); // its nose just reaches the other's tail, off to one side

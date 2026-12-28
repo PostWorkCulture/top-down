@@ -22,6 +22,8 @@ export const CARS = {
   'The Cops': livery('#1d3a75', ENAMEL, ENAMEL, '#162e5f', [RED, ENAMEL, '#5b93d3'], { art: 'beacon', bar: GOLD }),
   Vicious: livery('#d58f97', '#6b1024', INK, '#c07a83', ['#6b1024', ENAMEL, '#587f36'], { art: 'jaws', bar: '#9cc451' }),
   Apex: livery('#a7bcda', '#212e5e', INK, '#90a7c8', ['#c73f77', ENAMEL, '#212e5e'], { art: 'kerb', bar: '#e077a2' }),
+  'Ton Up': livery('#174a35', ENAMEL, ENAMEL, '#123b2a', [GOLD, ENAMEL, RED], { art: 'roundel', bar: GOLD }),
+  Roost: livery('#dcc59a', '#1f4f7a', INK, '#c8b083', ['#e0701c', ENAMEL, '#2f7fc0'], { art: 'roost', bar: '#4aa0d8' }),
 };
 const PLAIN = livery('#1d4789', ENAMEL, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { line: '' });
 // A car without an entry above gets colours made from its own paint, and no caption.
