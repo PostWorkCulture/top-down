@@ -73,7 +73,7 @@ export default {
   bmx: [[0.75, ['roll', 'roll'], 1], [1.8, ['table'], 1.2], [3.95, ['table'], 1], [5.91, ['double'], 1.2], [7.79, ['low', 'roll', 'roll', 'roll'], 1], [10.81, ['table'], 1.2], [12.65, ['table'], 1], [14.21, ['table', 'table', 'table'], 0.8], [18.67, ['table', 'table'], 0.95], [24.01, ['table'], 1], [26.04, ['double'], 1], [28.16, ['low', 'low'], 1], [36, ['low', 'roll', 'roll', 'roll', 'roll'], 0.9], [39.81, ['roll', 'roll'], 0.9], [41, ['table', 'double'], 1], [44.24, ['table'], 1], [45.97, ['low'], 0.9]],
   wide: [[0.4, 2.8, 4.5]],
   pickups: [{ u: 3.2, lat: 4 }, { u: 11, lat: -4 }, { u: 16.57, lat: 4 }, { u: 25.6, lat: -4 }, { u: 34, lat: -20 }, { u: 45.48, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.36 }, { route: 1, at: 0.66 }],
-  boosts: [{ u: 0.6, lat: 5 }],
+  boosts: [{ u: 0.54 }, { u: 10.22 }, { u: 39.53 }],
   mounds: [[456, 76, 0.11, 'table', 0.7]], moundLook: { c: [0xe8dfcc, 0xb9ab90], g: 'wood', r: 0.9 },
   smash: [], herds: [], crowds: [{ u: 0.5, side: 1, n: 20, spread: 12 }, { u: 42, side: -1, n: 20, spread: 9 }],
   calm: -0.7,

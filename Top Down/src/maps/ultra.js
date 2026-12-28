@@ -69,7 +69,7 @@ export default {
   bmx: [[1.06, ['table'], 1.3], [2.8, ['double', 'table'], 0.9], [5.09, ['low', 'roll', 'roll', 'roll', 'roll'], 0.9], [7.53, ['table'], 1], [10.34, ['low', 'roll'], 0.9], [12.29, ['table'], 0.9], [14.42, ['roll', 'roll', 'low'], 1], [26.68, ['roll', 'roll', 'low'], 0.9], [28.64, ['table'], 1], [30.26, ['roll', 'roll', 'roll', 'roll'], 0.9], [32.14, ['table'], 1.3], [34.31, ['low'], 1], [37.42, ['table', 'table', 'table'], 0.8], [41.91, ['table'], 0.75]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   wide: [[0.78, 2.7, 4.5], [31.3, 33.85, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 2.55, lat: -5 }, { u: 9.0, lat: 4 }, { u: 20.4, lat: -30 }, { u: 32.3, lat: 5 }, { u: 38.73, lat: -4 }, { route: 0, at: 0.4 }, { route: 0, at: 0.66 }, { route: 1, at: 0.26 }, { route: 1, at: 0.72 }],
-  boosts: [{ u: 0.55, lat: 5 }, { u: 26.3, lat: -5 }, { u: 20, lat: 9 }, { route: 0, at: 0.3, lat: -2.3 }],
+  boosts: [{ u: 0.55 }, { u: 20, lat: 9 }, { u: 36.47 }, { route: 0, at: 0.3 }],
   mounds: [[602, 98, -0.67, 'table', 0.62]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xe4e4e2, 0xa9acb2], g: 'none', r: 0.5, paint: 0x74767a, strong: 1.9 }, // what the jumps on open ground are made of (see mounds.js). paint: a grey that shows on the white road and on the black one, as the two change places
   smash: [], herds: [], crowds: [], things: [], // nothing beside the road but the steps in the ground, which are worked out from the road itself (scenes/ultra-steps.js)

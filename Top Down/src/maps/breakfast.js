@@ -105,13 +105,13 @@ export default {
       points: [[-19, -21.6, 6], [-41, -14, 7.4, { jump: true }], [-75, -2.4, 7], [-98, 3, 5], [-118, -8, 2]] },
   ],
   heights: [[0.23, 0], [2.27, 7.7], [3.02, 7.7], [3.05, 0], [15.22, 0], [17, 15], [21.25, 15], [23.28, 0], [24.95, 0], [26.03, 4.6], [28.41, 4.6], [29.59, 6.1], [32.7, 6.1], [46.45, 0.4], [47.51, 4.6], [47.7, 4.6], [49.14, 0], [51.13, 13], [51.2, 13], [52.44, 5], [54.39, 5], [55.57, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[12.75, ['triple'], 1], [16, ['roll', 'roll'], 0.9], [17.2, ['double', 'table'], 0.9], [21.29, ['roll', 'roll', 'roll', 'roll', 'roll'], 0.9], [26.19, ['table'], 1], [29.78, ['table'], 0.95], [41.46, ['roll', 'roll'], 1], [43.94, ['table'], 1], [49.88, ['roll', 'roll', 'low'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  bmx: [[12.75, ['triple'], 1], [16, ['roll', 'roll'], 0.9], [17.2, ['double', 'table'], 0.9], [21.29, ['roll', 'roll', 'roll', 'roll', 'roll'], 0.9], [26.19, ['table'], 1], [29.78, ['table'], 0.95], [43.94, ['table'], 1], [49.88, ['roll', 'roll', 'low'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[43, 192.6, 0.24, 'table', 0.68], [127, 206.4, -0.09, 'double', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0xd8a860, 0xb88444], g: 'crumb', r: 0.95 }, // what the jumps are made of (see mounds.js)
   camber: [[8.16, 10.15, 0.42], [21.45, 25.55, 0.42], [40.24, 42.76, -0.42], [47.38, 51.48, 0.42], [54.55, 56.08, 0.38]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   wide: [[17.4, 19.6, 4.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 15.28, lat: -4 }, { u: 28.6, lat: 4 }, { u: 54.8, lat: 3 }, { route: 0, at: 0.8 }, { route: 1, at: 0.74 }, { route: 0, at: 0.45 }, { route: 1, at: 0.634 }],
-  boosts: [{ u: 14.6, lat: 5 }, { u: 55.07, lat: 5 }, { route: 0, at: 0.18, lat: -2.4 }],
+  boosts: [{ u: 42.1 }, { u: 55.09 }, { route: 0, at: 0.18 }],
   spills: [
     { surf: 'milk', x: -17, z: -2, rx: 11, rz: 9, seed: 1.2 },
   ],

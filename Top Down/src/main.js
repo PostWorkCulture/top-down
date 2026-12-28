@@ -304,7 +304,7 @@ async function boot() {
       const d = Math.hypot(e.x - focus.x, e.z - focus.z); if (d > (e.type === 'horn' ? 130 : 80) && e.type !== 'lastlap') { sound.event(e, 0, (e.x - focus.x) / 40, state === 'race', true); continue; } // the last lap starts with the leader, but it changes the map for everyone
       const mine = e.car === p.id && state === 'race', k = state === 'race' ? (mine ? 1 : Math.max(0, 0.6 - d / 130)) : 0;
       if (e.type === 'pickup') { burst(e.kind, e, 22, 9, 1); if (mine) { sound.pickup(e.kind); sound.one('whoosh', 0.18, 0, 1.7); buzz(15); } }
-      if (e.type === 'pad') { burst('turbo', e, 12, 6, 1); if (mine) { sound.one('pad', 0.5); shake = Math.max(shake, 0.25); buzz(25); } }
+      if (e.type === 'pad') { if (mine) { sound.one('pad', 0.5); punch = Math.max(punch, 0.7); buzz(25); } }
       if (e.type === 'trail') { fx.emit('smoke', e.x, e.y - 0.4, e.z, 0, 0, 0, 0.5); fx.emit('flame', e.x - Math.cos(e.h || 0), e.y - 0.4, e.z - Math.sin(e.h || 0), 0, 0, 0, 0.9); }
       if (e.type === 'rocket') { burst('smoke', e, 8, 6); sound.one('rocket', 0.8 * k, (e.x - focus.x) / 40); if (mine) buzz(35); }
       if (e.type === 'bang') { playView.wave(e); burst('spark', e, 26, 15, 4); burst('smoke', e, 12, 9); sound.bang(k, (e.x - focus.x) / 40); shake = Math.max(shake, (mine ? 1.5 : 0.8) - d / 60); if (mine) buzz(90); }
@@ -353,6 +353,7 @@ async function boot() {
       fleet.update(i, c, dt);
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
       if (near) carEffects(c, fx, skids, dt);
+      if (near && c.padT > 0.5 && !c.air) for (const s of [-1, 1]) if (Math.random() < dt * 55) { const a = Math.cos(c.h), b = Math.sin(c.h), v = 4 + Math.random() * 7; fx.emit('dirt', c.x - a * 1.4, c.y + 0.3, c.z - b * 1.4, c.vx * 0.35 - b * s * v, 3 + Math.random() * 4, c.vz * 0.35 + a * s * v); } // fast ground: earth thrown up on both sides
       if (near && c.zoom > 0 && c.boost > 0) for (const s of [-0.7, 0.7]) if (Math.random() < dt * 60) fx.emit('flame', c.x - Math.cos(c.h) * 2.9 - Math.sin(c.h) * s, c.y + 0.6, c.z - Math.sin(c.h) * 2.9 + Math.cos(c.h) * s, c.vx * 0.45, 0.5, c.vz * 0.45, 1.5); // a long flame from each exhaust
       if (near && !c.air && (c.flipT > 0 || (c.daze > 0.2 && c.speed > 12)) && Math.random() < dt * 70) fx.emit('spark', c.x, c.y + 0.4, c.z, c.vx * 0.4, 2, c.vz * 0.4); // metal on the road
       if (c === p && state === 'race') {

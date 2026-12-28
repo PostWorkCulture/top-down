@@ -153,7 +153,7 @@ export default {
   wide: [[4.6, 7.6, 5], [50.4, 52.6, 4.5], [59.3, 62.1, 5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 11.17, lat: -4 }, { u: 28.4, lat: 4 }, { u: 41.22, lat: -4 }, { u: 56.8, lat: 4 }, { u: 72.69, lat: -4 }, { u: 82.35, lat: 4 }, { route: 0, at: 0.688 }, { route: 1, at: 0.74 }],
   // Boost arrows, on the opposite side from the racing line so you have to go for them
-  boosts: [{ u: 21, lat: -5 }, { u: 29.92, lat: 5 }, { u: 42.82, lat: 5 }, { u: 78.75, lat: -5 }],
+  boosts: [{ u: 0.7 }, { u: 21.31 }, { u: 29.92 }, { u: 68.57 }],
   // Things that break: lat is how far right of the middle
   smash: [
     { u: 4.07, kind: 'barndoors', lat: 0 }, { u: 13.01, kind: 'snowman', lat: 17 }, { u: 22.9, kind: 'hay', lat: 9.4, n: 2, gap: 4 }, { u: 36.63, kind: 'castle', lat: 17 }, { u: 39.7, kind: 'parasol', lat: -23.4, n: 2, gap: 7 }, { u: 41.9, kind: 'stall', lat: 8.1, n: 2, gap: 8 }, { u: 49.4, kind: 'crates', lat: 8.2, n: 2, gap: 4.5 }, { u: 56, kind: 'barrel', lat: -8.2, n: 2, gap: 2.6 }, { u: 74.7, kind: 'cone', lat: 8, n: 2, gap: 3 },
