@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { rng } from './noise.js';
 import { FIELD } from './sim.js';
 import { dirtRoad } from './dirt.js';
+import { tight } from './bmx.js';
 
 const C = (hex) => new THREE.Color(hex), V3 = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(',')})`;
 const RED = C(0xe0202a), WHITE = C(0xd9d6cf), LINE = C(0xb4b4b2), CAP = C(0x929396), DARK = C(0x4b4d53), SIDE = C(0x74767c), SEAM = C(0x111114), ORANGE = C(0xffa02e);
@@ -59,9 +60,10 @@ export function runs(T, test, sides = false) {
 }
 
 // How light each bit of road is, 0.5 being level road: slopes facing the sun and the tops of hills are lighter, slopes facing away and hollows darker.
-// Real light alone hardly shows on dark road from up here, so this is stronger than it would be, but only half as strong on jumps, which should hardly stand out. sun: which way the light comes from, x and z
+// Real light alone hardly shows on dark road from up here, so this is stronger than it would be, but only half as strong on jumps, which should hardly stand out.
+// Whoops and rolls are too short for any of that to show, so their tops are simply light and their hollows dark. sun: which way the light comes from, x and z
 export function hillLight(T, sun = [-0.77, -0.64]) {
-  return Array.from({ length: T.total }, (_, i) => { let s = 0, w = 0, jump = 0; for (let k = -6; k <= 6; k++) { const q = T.next(i, k); jump += T.lump[q] / 13; if (T.gap[q] || T.wild[q]) continue; s += T.slope[q]; w++; } s /= w || 1; const a = T.next(i, -10), b = T.next(i, 10), top = T.gap[a] || T.gap[b] || T.wild[a] || T.wild[b] ? 0 : T.slope[a] - T.slope[b];
+  return Array.from({ length: T.total }, (_, i) => { if (T.rolls?.[i]) return 0.5 + (((T.rolls[i] - 1) % 101) / 100 - 0.5) * (tight(T.rolls[i]) ? 0.7 : 0.55); let s = 0, w = 0, jump = 0; for (let k = -6; k <= 6; k++) { const q = T.next(i, k); jump += T.lump[q] ? 1 / 13 : 0; if (T.gap[q] || T.wild[q]) continue; s += T.slope[q]; w++; } s /= w || 1; const a = T.next(i, -10), b = T.next(i, 10), top = T.gap[a] || T.gap[b] || T.wild[a] || T.wild[b] ? 0 : T.slope[a] - T.slope[b];
     return Math.min(1, Math.max(0, 0.5 + (top * 0.55 - s * (T.tx[i] * sun[0] + T.tz[i] * sun[1]) * 1.5) * (1 - 0.55 * jump))); });
 }
 

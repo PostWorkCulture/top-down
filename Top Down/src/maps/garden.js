@@ -74,13 +74,13 @@ export default {
     { kind: 'last', name: 'sprinklers', skin: { tarmac: 'wet', lawn: 'wet' } }, // the last lap: the sprinklers come on
   ],
   spills: [{ surf: 'mud', x: 73, z: -68, rx: 13, rz: 34, seed: 1.7 }], // the short way: to the left of the stump
-  camber: [[5.33, 6.72, -0.38], [10.05, 11.9, -0.42], [19.98, 21.97, -0.42], [26.2, 28.5, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  camber: [[5.33, 6.72, -0.38], [10.05, 11.9, -0.42], [19.98, 21.97, -0.42], [22.13, 24.26, -0.4], [27.35, 29.49, 0.41]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[5.2, 0], [6.6, 13], [6.8, 13], [8.4, 3], [8.6, 3], [10.4, 12], [10.8, 12], [12.8, 0], [19.4, 0], [21.4, 11], [21.8, 11], [24.2, 2], [24.4, 2], [27, 13], [27.6, 13], [30, 5], [30.2, 5], [31.4, 8], [32, 8], [32.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[0.66, ['double'], 0.85], [8.3, ['double'], 1.05], [22.2, ['table'], 0.9]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  bmx: [[0.55, ['table'], 0.9], [5.92, ['roll', 'low'], 0.9], [8.3, ['double'], 1.05], [9.89, ['roll', 'roll', 'roll'], 1], [22.37, ['low', 'roll'], 0.9], [25.04, ['roll', 'roll', 'roll'], 1], [28.25, ['roll', 'roll'], 1], [37.22, ['roll', 'roll'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[29, -58, 1.06, 'double', 0.7], [34, 361, 2.87, 'table', 0.6], [98, -143, 2.8, 'table', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { each: [[0x5f7d3c, 0x3d5628], [0x7a583c, 0x553c29]], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[0.5, 2.25, 4.5], [8.7, 10.2, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 6.2, lat: -4 }, { u: 11.04, lat: 4 }, { u: 16, lat: 8 }, { u: 20.6, lat: -4 }, { u: 26.52, lat: 4 }, { u: 34.8, lat: 8 }, { route: 0, at: 0.66 }, { route: 1, at: 0.71 }, { route: 0, at: 0.36 }, { route: 1, at: 0.24 }],
+  pickups: [{ u: 6.24, lat: -4 }, { u: 10.84, lat: 4 }, { u: 16, lat: 8 }, { u: 20.6, lat: -4 }, { u: 26.52, lat: 4 }, { u: 34.8, lat: 8 }, { route: 0, at: 0.66 }, { route: 1, at: 0.71 }, { route: 0, at: 0.36 }, { route: 1, at: 0.24 }],
   boosts: [{ u: 2.05, lat: -5 }, { u: 40.6, lat: 5 }],
   smash: [
     { u: 6.7, kind: 'toadstool', lat: 8, n: 2, gap: 5 }, { u: 29.6, kind: 'plantpots', lat: 8, n: 2, gap: 5 }, { u: 41.4, kind: 'daisies', lat: 8, n: 2, gap: 5 },

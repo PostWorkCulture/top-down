@@ -7,7 +7,7 @@ import { handling } from './stats.js';
 import { HIT, apart, breach, rerun, collide, fresh, gateway, settle, strayed, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, further, landed, takeOff } from './jump.js';
-import { hop, sweet, SMOOTH, HARD } from './bmx.js';
+import { hop, sweet, tight, SMOOTH, HARD, TOLL } from './bmx.js';
 import { flying, showOff, showing, stunt, touchdown } from './tricks.js';
 import { VERGE, level } from './verge.js';
 
@@ -167,6 +167,7 @@ export function step(T, c, input, dt) {
     else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
     if (bike && c.flipT > 0) vf -= vf * 1.2 * dt; // down on its side, it scrapes to a crawl
+    if (tight(T.rolls[c.i]) && vf > 0) vf -= vf * TOLL * Math.max(0, 1 - H.soak / 3) * dt; // whoops shake the speed out of anything not sprung for them
     if (T.lean[c.i]) { const a = TUNE.gravity * TUNE.camber * T.lean[c.i] * dt; vl -= a * (cs * T.nz[c.i] - sn * T.nx[c.i]); vf -= a * 0.4 * (cs * T.nx[c.i] + sn * T.nz[c.i]); } // pulled towards the low side
     if (!T.wild[c.i]) vf -= TUNE.gravity * TUNE.climb * T.slope[c.i] * (cs * T.tx[c.i] + sn * T.tz[c.i]) * dt; // slower uphill, faster down
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); } // in the air the nose settles the way you are going, so you land facing down the road
@@ -309,7 +310,7 @@ export function step(T, c, input, dt) {
       else if (free > ground + 0.05 && along2 > 16 && !held) c.air = true;
       else if (!wild && !held && !out && along2 > 16 && along2 * along2 * T.bow[i] > TUNE.gravity * 1.1) { c.air = true; c.y = Math.max(c.y, ground); c.vy = clamp(T.slope[i] * along2, -14, 14); c.aim = Math.atan2(c.vz, c.vx); } // over a crest, the way the road was pointing
       else {
-        c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(slope * along2, -12, 12); c.y = ground;
+        c.vy = wild ? clamp((ground - c.y) / dt, -12, 12) : clamp(slope * along2, -12, 12); c.y = ground; if (tight(T.rolls[i])) c.y += (T.skim[i] + T.lean[i] * c.lat - ground) * clamp((along2 - 16) / 24, 0, 0.8); // fast over whoops, the wheels only touch the tops
         if (wild) { const gx = T.lay(c.x + 1, c.z) - T.lay(c.x - 1, c.z), gz = T.lay(c.x, c.z + 1) - T.lay(c.x, c.z - 1); if (Math.abs(gx) < 4 && Math.abs(gz) < 4) { c.vx -= gx * 7 * dt; c.vz -= gz * 7 * dt; } } // the sides of a bowl roll you back in
       }
     }
@@ -323,7 +324,7 @@ export function step(T, c, input, dt) {
     if (Math.abs(c.lat) < lim * 0.8 && (i >= T.n || T.clear[i])) c.safe = i;
     const rise = wild ? (T.lay(c.x + c2 * 1.5, c.z + s2 * 1.5) - T.lay(c.x - c2 * 1.5, c.z - s2 * 1.5)) / 3 : 0;
     if (wild) c.pitch += ((Math.abs(rise) < 2 ? Math.atan(rise) : 0) - c.pitch) * Math.min(1, dt * 16);
-    else c.pitch += (Math.atan(slope) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) + c.tip - c.pitch) * Math.min(1, dt * 16);
+    else c.pitch += (Math.atan(slope * (tight(T.rolls[i]) ? 1 - clamp((c.speed - 16) / 24, 0, 0.8) : 1)) * Math.sign(Math.cos(c.h - Math.atan2(T.tz[i], T.tx[i])) || 1) + c.tip - c.pitch) * Math.min(1, dt * 16);
   } else c.pitch += ((c.fell && !c.lost ? -1.25 : clamp(Math.atan2(c.vy, Math.max(20, Math.hypot(c.vx, c.vz))) * 0.85, -0.42, 0.6)) - c.pitch) * Math.min(1, dt * (c.fell ? 2.6 : 5)); // follows the flight, and goes nose first over an edge
 }
 

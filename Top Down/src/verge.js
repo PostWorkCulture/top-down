@@ -13,6 +13,7 @@ import { fieldAt } from './wild.js';
 export const VERGE = { wide: 14, table: 3, least: 4, run: 30, narrow: 0.3, before: 12, slow: 0.72, grip: 0.86, high: 6.5, bank: 1.9 };
 // wide, table: how far out you can ride, outdoors and on a table. least: no room for this much and there is a barrier instead. run: nor for a shorter stretch than this.
 // narrow: how fast it closes in. before: samples of nothing before a barrier. slow, grip: against the road's. high: a road raised more than this keeps its barriers
+// small: how much of T.hump is a roll or a low table top, which does not make it a high road
 // bank: how gently the ground falls away beside a raised road: this far out for every step down
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const sidesOf = (v) => ({ left: 1, right: 2 })[v] ?? (v ? 3 : 0);
@@ -30,7 +31,7 @@ export function beside(i, lat) {
 export function verges(T, { sampleOf, spot }) {
   const { n, total, map } = T, most = map.verge ?? (T.dry ? VERGE.table : VERGE.wide), least = Math.min(VERGE.least, most);
   T.free = new Uint8Array(total); T.verge = new Float32Array(total * 2); T.beside = beside;
-  T.foot = new Float32Array(total).fill(5); if (!T.dry) for (let i = 0; i < n; i++) { T.hump[i] += Math.max(0, T.lift[i]); T.foot[i] = Math.max(5, T.hump[i] * VERGE.bank); } // foot: where the bank beside a raised road, or a jump, is down on the level
+  T.foot = new Float32Array(total).fill(5); if (!T.dry) for (let i = 0; i < n; i++) { T.hump[i] += Math.max(0, T.lift[i]); T.foot[i] = Math.max(5, (T.hump[i] - T.small[i]) * VERGE.bank); } // foot: where the bank beside a raised road, or a jump, is down on the level
   if (!(most > 0)) return T;
   const shut = Uint8Array.from({ length: n }, (_, i) => T.rigid?.[i] || 0), close = (at, reach, bits = 3) => { for (let k = -reach; k <= reach; k++) shut[(at + k + 2 * n) % n] |= bits; };
   close(0, 34); // the start
@@ -63,7 +64,7 @@ export function verges(T, { sampleOf, spot }) {
     };
     for (let i = from; i < Math.min(n, from + BLOCK); i++) for (const s of [0, 1]) {
       const bit = s + 1, dir = s ? 1 : -1, base = T.y[i] - T.hump[i];
-      if (T.wild[i] || T.gap[i] || T.bridge[i] || T.closed[i] || (T.drop[i] | T.cut[i] | shut[i]) & bit || T.edge[i] === 'open' || T.surf[i] === 'water' || (T.dry ? base - CLOTH > 1.5 || base < CLOTH - 0.1 : T.hump[i] > VERGE.high)) continue;
+      if (T.wild[i] || T.gap[i] || T.bridge[i] || T.closed[i] || (T.drop[i] | T.cut[i] | shut[i]) & bit || T.edge[i] === 'open' || T.surf[i] === 'water' || (T.dry ? base - CLOTH > 1.5 || base < CLOTH - 0.1 : T.hump[i] - T.small[i] > VERGE.high)) continue;
       let v = 0; while (v < most) { const a = T.limit[i] + v + pace; if (!clear(T.x[i] + T.nx[i] * a * dir, T.z[i] + T.nz[i] * a * dir, i, a)) break; v += pace; } room[i * 2 + s] = T.dry || v > T.foot[i] ? Math.min(v, most) : 0; // room to get down the bank, or a barrier
     }
   }

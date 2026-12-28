@@ -104,7 +104,7 @@ export function dirtRoad(T, noise, { sun, foot, air, slope = 0, ribbons = [], tu
   if (!look.blocks) return group; // the scene draws its own lines (Ultra)
   // Foam blocks: along the top of the bank round the outside of the bends, and a pair beside the lip of every jump
   const [one, two] = look.blocks.map((c) => new THREE.Color(c)), items = [], block = (i, sg, c) => { const w = T.wide[i] || 0, o = (11.45 + w) * sg, E = edge(i, sg < 0 ? 1 : 2, sg); if (E.b < 0.3) return; const j = step(i, 1), slopeUp = j < 0 || T.gap[j] ? T.slope[i] : T.slope[i]; items.push({ x: T.x[i] + T.nx[i] * o, y: T.high(i, o) + E.high * 1.5 * E.b + 0.42, z: T.z[i] + T.nz[i] * o, r: -Math.atan2(T.tz[i], T.tx[i]), rz: Math.atan(slopeUp), s: 1, c }); };
-  const lips = new Set(); for (const R of T.bmx) for (const J of R.jumps) lips.add(J.lip); for (const J of T.jumps) if (J.lip < n && !T.wild[J.lip]) lips.add(J.lip);
+  const lips = new Set(); for (const R of T.bmx) for (const J of R.jumps) if (J.kind !== 'low') lips.add(J.lip); for (const J of T.jumps) if (J.lip < n && !T.wild[J.lip]) lips.add(J.lip);
   for (const [bit, sg] of [[1, -1], [2, 1]]) {
     const near_ = (i) => { for (let k = -9; k <= 7; k++) if (lips.has((i + k + n) % n)) return true; return false; };
     for (const [s, len] of runs(T, (i) => solid(i) && kind(i, bit) === 'bank' && !near_(i) && edge(i, bit, sg).out > 0.35)) { if (len < 12) continue; let k = 2, c = 0, gone = 0; for (; k < len - 2; k++) { const i = (s + k) % n, j = (i + 1) % n, o = (11.45 + T.wide[i]) * sg; if (gone <= 0) { block(i, sg, c++ % 2 ? one : two); gone = 3.55; } gone -= Math.hypot(T.x[j] + T.nx[j] * o - T.x[i] - T.nx[i] * o, T.z[j] + T.nz[j] * o - T.z[i] - T.nz[i] * o); } }

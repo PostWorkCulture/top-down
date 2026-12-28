@@ -6,20 +6,27 @@ import { buildTrack } from '../src/track.js';
 import { Race, place, step, aiInput } from '../src/sim.js';
 import { mound } from '../src/bmx.js';
 import { press } from '../src/wild.js';
+import { BIKES } from '../src/shape.js';
+import { handling } from '../src/stats.js';
 import { Skids } from '../src/fx.js';
-const dt = 1 / 120, tracks = MAPS.filter((m) => m.data), pit = tracks.find((m) => m.id === 'bath' /* its long straight, u 7.1 */), alone = (T) => { const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; return [r, c]; }, bad = [];
+const dt = 1 / 120, tracks = MAPS.filter((m) => m.data), pit = tracks.find((m) => m.id === 'bath' /* its long straight, u 7.1 */), alone = (T) => { const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; return [r, c]; }, bad = []; let lows = 0;
 
 // The shape: a long face, a landing ramp, no steps, and as high as it says
 for (const kind of ['table', 'double', 'triple']) for (const size of [0.8, 1, 1.2, 1.3]) { const M = mound(kind, size); let top = 0; for (let d = 0; d < M.len; d += 0.1) { top = Math.max(top, M.y(d)); assert(Math.abs(M.y(d + 0.1) - M.y(d)) < 0.1 * 0.45, `a step in a ${kind} at ${d.toFixed(1)}`); } assert(Math.abs(top - M.high) < 0.1 && M.up > 14 && M.len > 45, 'a BMX jump is big and smooth'); assert.equal(M.y(0), 0); assert.equal(M.y(M.len), 0); }
+// Whoops and rolls: low, with no lip, smooth, and flat at both ends
+for (const [kind, least, most, long] of [['whoops', 0.7, 1.5, 40], ['roll', 1.1, 2.1, 15]]) for (const size of [0.7, 1, 1.2]) { const M = mound(kind, size); let top = 0; for (let d = 0; d < M.len; d += 0.1) { top = Math.max(top, M.y(d)); assert(Math.abs(M.y(d + 0.1) - M.y(d)) < 0.1 * 0.35, `a step in the ${kind} at ${d.toFixed(1)}`); } assert(Math.abs(top - M.high) < 0.05 && top > least && top < most && M.len > long, `a ${kind} is low and round`); assert.equal(M.y(0), 0); assert.equal(M.y(M.len), 0); }
 
 // Every track has some, nothing else is on them, none lead into a big jump, and they are well apart. And every track goes up and down
 for (const m of tracks) {
   const T = buildTrack(m.data), n = T.n, W = (i) => ((i % n) + n) % n; if (T.bmx.length + T.mounds.length < 1) bad.push(`${m.name} has no BMX jumps`);
-  for (const R of T.bmx) { for (let k = 0; k <= R.len + 24; k++) { const i = W(R.from + k); if (T.gap[i] || T.wild[i]) { bad.push(`${m.name}: jumps at ${T.u[R.from].toFixed(1)} run into something`); break; } } R.jumps.forEach((J, q) => { if (q && W(J.start - R.jumps[q - 1].end) * T.step < 11) bad.push(`${m.name}: jumps at ${T.u[R.from].toFixed(1)} too close together`); }); }
+  for (const R of T.bmx) for (const J of R.jumps) if (J.kind === 'low') for (const lat of [-3, 3]) { // a low table top is a short hop, wherever it is: on a bend, on a hill, on road that leans
+    const [r, c] = alone(T), from = T.next(J.lip, -9), at = T.u[J.lip].toFixed(1); place(T, c, from, lat, 45); c.y = T.high(from, lat); let air = 0; for (let k = 0; k < 200 && !(air > 0.1 && !c.air); k++) { if (!c.air) air = 0; r.update(1 / 120, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: 1, brake: false, use: false, manual: true }); if (c.air) air += 1 / 120; }
+    if (!(air > 0.25 && air < 1)) bad.push(`${m.name}: ${air.toFixed(2)}s in the air off the low jump at ${at}`); if (c.landed > 10) bad.push(`${m.name}: a hard landing (${c.landed.toFixed(0)}) off the low jump at ${at}`); lows++; }
+  for (const R of T.bmx) { const last = R.jumps.at(-1), clear = Math.max(R.len + 4, last ? W(last.end - R.from) + 24 : 0); /* room to come down after a jump; after rolls none is needed */ for (let k = 0; k <= clear; k++) { const i = W(R.from + k); if (T.gap[i] || T.wild[i]) { bad.push(`${m.name}: jumps at ${T.u[R.from].toFixed(1)} run into something`); break; } } R.jumps.forEach((J, q) => { if (q && W(J.start - R.jumps[q - 1].end) * T.step < 11) bad.push(`${m.name}: jumps at ${T.u[R.from].toFixed(1)} too close together`); }); }
   const r = new Race(T, {}); for (const H of r.play.things.hazards?.list || []) if (H.D?.kind === 'belt' || H.D?.look === 'piano') for (const R of T.bmx) { const a = T.u[R.from], b = T.u[W(R.from + R.len)]; if (!(b < H.D.span[0] || a > H.D.span[1])) bad.push(`${m.name}: jumps hidden under a ${H.D.look}`); }
   for (const Q of T.mounds) for (const S of T.solids) if (!S.kick) { const d = (S.x - Q.x) * Q.c + (S.z - Q.z) * Q.s, l = Math.abs((S.z - Q.z) * Q.c - (S.x - Q.x) * Q.s); if (d > 0 && d < Q.M.len && l < 8) bad.push(`${m.name}: ${S.kind || 'something'} stands on an open-ground jump`); }
   let up = 0, hills = 0, low = 0, high = 0, rising = false; for (let i = 0; i < n; i++) { if (T.gap[i]) continue; const y = T.y[i], e = T.y[W(i + 1)] - y; if (!T.gap[W(i + 1)] && e > 0) up += e; if (!rising && y > low + 2) { rising = true; hills++; high = y; } if (rising) { high = Math.max(high, y); if (y < high - 2) { rising = false; low = y; } } else low = Math.min(low, y); if (T.lift[i] > 0.01 && T.wild[i]) bad.push(`${m.name}: open ground lifted at ${T.u[i].toFixed(1)}`); }
-  if (up < 40) bad.push(`${m.name} only climbs ${up.toFixed(0)} a lap`); if (hills < 3) bad.push(`${m.name} has only ${hills} climbs`); console.log(`${m.name.padEnd(26)} climbs ${up.toFixed(0)} a lap in ${hills}, ${T.bmx.reduce((a, R) => a + R.jumps.length, 0)} jumps on the road, ${T.mounds.length} on open ground`);
+  if (up < 40) bad.push(`${m.name} only climbs ${up.toFixed(0)} a lap`); if (hills < 3) bad.push(`${m.name} has only ${hills} climbs`); console.log(`${m.name.padEnd(26)} climbs ${up.toFixed(0)} a lap in ${hills}, ${T.bmx.reduce((a, R) => a + R.jumps.length, 0)} jumps on the road, ${T.bmx.reduce((a, R) => a + R.rolls.length, 0)} rows of whoops,${T.mounds.length} on open ground`);
   // Driven flat out, the wheels stay on the ground over the top of every hill
   const [, c] = alone(T); place(T, c, 4, 0, 30); c.skill = 1.08; let from = -1, t = 0; for (let k = 0; k < 120 * 60 && c.lap < 1; k++) { step(T, c, aiInput(T, c, [c], 0, c.lap * n + T.prog(c.i)), dt); const i = c.i; if (c.air && !c.arc && i < n && !T.gap[i] && !T.wild[i] && T.lift[i] > 0.5 && !T.lump[i] && !c.out) { if (from < 0) { from = i; t = 0; } t += dt; if (t > 0.45) { bad.push(`${m.name}: a hill throws the car at ${T.u[from].toFixed(1)}`); break; } } else if (!c.air) from = -1; }
 }
@@ -30,6 +37,15 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
   const T = buildTrack({ ...pit.data, bmx: [[7.1, kinds, size]], heights: [], routes: [] }), R = T.bmx[0];
   const time = (pace) => { let sum = 0; for (let q = 0; q < 40; q++) sum += once(pace); return sum / 40; }, once = (pace) => { const [r, c] = alone(T); place(T, c, T.next(R.from, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 14; k++) { const v = Math.hypot(c.vx, c.vz), J = R.jumps.find((j) => (j.lip - c.i + T.n) % T.n < 40), d = J ? (J.lip - c.i + T.n) % T.n : 0, slow = J && v > Math.sqrt(pace ** 2 + 2 * 26 * d); r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: slow ? 0 : 1, brake: slow, use: false, manual: true }); if (c.respawned) return 99; const p = (c.i - R.from + T.n) % T.n; if (p > R.len + 110 && p < 600) return k * dt; } return 99; };
   const best = Math.min(...[0, 1, 2, 3].map((d) => time(R.pace + d))), flat = time(200), slow = time(R.pace - 16); console.log(`${kinds.length} in a row: ${best.toFixed(2)}s at the right pace, ${flat.toFixed(2)}s flat out, ${slow.toFixed(2)}s too slow`); assert(best < flat, 'the right pace should beat flat out'); assert(best < slow, 'too slow should not win either');
+}
+
+// Whoops: nobody leaves the ground on them, a car comes out of them slower than it went in, and a motocross bike loses much less. Flat out, each is timed against the same road without them
+{
+  const at = buildTrack({ ...pit.data, bmx: [[7.1, ['whoops'], 1]], heights: [], routes: [] }).bmx[0].from;
+  const run = (style, bmx) => { const T = buildTrack({ ...pit.data, bmx, heights: [], routes: [] }), [r, c] = alone(T); r.pick = c.style = style; place(T, c, T.next(at, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 8; k++) { r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: 1, brake: false, use: false, manual: true }); const p = (c.i - at + T.n) % T.n; if (bmx.length && p < 60) { assert(!c.air, 'off the ground on the whoops'); assert(T.rolls[c.i] || p < 2, 'the whoops are where they should be'); } if (p >= 62 && p < 600) return Math.hypot(c.vx, c.vz); } return 0; };
+  const lost = (style) => run(style, []) - run(style, [[7.1, ['whoops'], 1]]), car = lost(0), bike = lost([...BIKES].find((k) => handling(k).soak >= 3));
+  const four = [[7.1, ['roll', 'roll', 'roll', 'roll'], 1]], broad = [0, [...BIKES].find((k) => handling(k).soak >= 3)].map((k) => run(k, []) - run(k, four)); assert(broad.every((q) => Math.abs(q) < 1.5), `broad rolls should cost next to nothing, not ${broad.map((q) => q.toFixed(1))}`);
+  console.log(`whoops cost a car ${car.toFixed(1)} of its speed and a motocross bike ${bike.toFixed(1)}`); assert(car > 1.5 && car < 9, 'whoops should slow a car a little'); assert(bike < car * 0.4, 'and a motocross bike much less');
 }
 
 // Flat out into something solid, and head on into a wall: it stops you, and you are still in one piece and outside it

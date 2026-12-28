@@ -159,7 +159,7 @@ export function buildTrack(map, shapeOnly = false) {
   }
   T.hump.set(T.ramp);
   // Rows of BMX jumps: [where, which ones, size] (see bmx.js)
-  T.lump = new Uint8Array(n); T.pop = new Float32Array(n); T.hops = {}; T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
+  T.lump = new Uint8Array(n); T.small = new Float32Array(n); T.rolls = new Uint8Array(n); T.skim = new Float32Array(n); T.pop = new Float32Array(n); T.hops = {}; T.bmx = (map.bmx || []).map(([u0, kinds, size]) => lay(T, sampleOf(T, u0), kinds, size));
   cambers(T, map.camber || []);
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n, b = (i + 1) % n;
@@ -178,7 +178,7 @@ export function buildTrack(map, shapeOnly = false) {
   T.wide = new Float32Array(n); for (const [u0, u1, extra = 4] of map.wide || []) { const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n; const ease = Math.min(26, len / 3); for (let k = 0; k <= len; k++) { const f = Math.min(1, k / ease, (len - k) / ease), i = (a + k) % n; T.wide[i] = extra * f * f * (3 - 2 * f); T.limit[i] += T.wide[i]; } }
 
   // How fast computer drivers dare to go: the right pace off every lip, and no further off a jump than the road runs straight
-  T.cap = new Float32Array(n).fill(56); for (const R of T.bmx) for (const J of R.jumps) for (let k = 0; k < 8; k++) { const i = (J.lip - k + n) % n; T.cap[i] = Math.min(T.cap[i], R.pace * 1.04); }
+  T.cap = new Float32Array(n).fill(56); for (const R of T.bmx) for (const J of R.jumps) for (let k = 0; k < 8; k++) { const i = (J.lip - k + n) % n; T.cap[i] = Math.min(T.cap[i], J.pace * 1.04); }
   for (const J of T.jumps) { J.most = fastest(T, J); for (let k = 0; k < 4; k++) { const i = (J.lip - k + n) % n; T.cap[i] = Math.min(T.cap[i], Math.max(38, J.most * 0.96)); } }
 
   attrs.forEach((a, i) => a.mark && T.marks.push({ kind: a.mark, at: sampleOf(T, i) }));
@@ -226,15 +226,15 @@ export function buildRacingLine(T) {
 // Cambers: stretches where the whole road leans to one side. In a map file: camber: [[from, to, how much]]. How much is the
 // height gained for every step across: 0.2 is gentle, 0.3 steep. Above 0 the right side is the high one, below 0 the left.
 // The low edge never sinks into the ground: on the flat the whole road rises with the high side, and up on a hill it leans about its middle. It eases in and out, and never leans near a jump, open ground
-// or a row of bumps, as cars leave and land by the middle of the road. T.lean: how much, for every sample. T.high: height across it.
+// or a full table top, as cars leave and land by the middle of the road. Low table tops, rolls and whoops can lie on it. T.lean: how much, for every sample. T.high: height across it.
 export const CAMBER_EASE = 40, LEAN_GRIP = 45;
 function cambers(T, list) {
   const { n } = T; T.lean = new Float32Array(n); T.high = function (i, lat) { return this.y[i] + this.lean[i] * lat; };
   for (const [u0, u1, much] of list) {
     const a = sampleOf(T, u0), len = (sampleOf(T, u1) - a + n) % n, ease = Math.min(CAMBER_EASE / T.step, len / 2);
     for (let k = 0; k <= len; k++) {
-      const i = (a + k) % n, f = Math.min(1, k / ease, (len - k) / ease), s = much * f * f * (3 - 2 * f); if (T.gap[i] || T.wild[i] || T.lump?.[i]) continue;
-      T.lean[i] = s; T.y[i] += Math.abs(s) * 12.6 * (1 - Math.min(1, Math.max(0, T.lift?.[i] || 0) / 8)); if (T.fill) T.fill[i] = 1;
+      const i = (a + k) % n, f = Math.min(1, k / ease, (len - k) / ease), s = much * f * f * (3 - 2 * f); if (T.gap[i] || T.wild[i] || T.lump?.[i] > 1) continue;
+      const up = Math.abs(s) * 12.6 * (1 - Math.min(1, Math.max(0, T.lift?.[i] || 0) / 8)); T.lean[i] = s; T.y[i] += up; if (T.rolls?.[i]) T.skim[i] += up; if (T.fill) T.fill[i] = 1;
     }
   }
 }

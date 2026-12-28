@@ -101,13 +101,13 @@ export default {
     { kind: 'glass', x: -34, z: -337, y: 7, r: 7, h: 21 }, { kind: 'money', x: 34, z: 336, y: 7, r: 8, h: 6 }, { kind: 'chalk', x: -134, z: 338, y: 7, w: 10, d: 10, h: 10, turn: 1.1 },
   ],
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: -20, z: 256, rx: 13, rz: 7, seed: 3.1 }],
-  camber: [[12.46, 15.25, 0.42], [21.49, 24.25, -0.42], [31.3, 33.1, -0.42], [34.12, 35.9, 0.42], [41.26, 43.33, 0.42], [46.47, 48.51, -0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
-  heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.6, 10], [24, 10], [26.2, 0], [26.5, 0], [28.6, 13], [28.9, 13], [30.9, 2], [31.2, 2], [33.2, 13], [33.5, 13], [35.2, 3], [35.3, 3], [36.3, 7.2], [36.99, 7.2], [37.01, 0], [46.2, 0], [47.7, 8], [47.9, 8], [49.3, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[5.22, ['double'], 0.8], [24.4, ['table', 'double'], 0.85], [29.3, ['double'], 0.85], [49.5, ['table'], 0.77]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  camber: [[12.46, 15.25, 0.42], [21.49, 24.25, -0.42], [27.52, 29.13, 0.42], [31.3, 33.1, -0.42], [34.12, 35.9, 0.42], [41.26, 43.33, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
+  heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.6, 10], [24, 10], [26.2, 0], [26.5, 0], [28.6, 13], [28.9, 13], [30.9, 2], [31.2, 2], [33.2, 13], [33.5, 13], [35.2, 3], [35.3, 3], [36.3, 7.2], [36.99, 7.2], [37.01, 0], [46.61, 4], [48.47, 4], [49.3, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
+  bmx: [[3.32, ['low', 'roll'], 0.9], [5.31, ['table'], 0.75], [8.47, ['roll', 'roll'], 1], [21.16, ['low'], 0.9], [23.2, ['roll', 'roll'], 1], [24.4, ['table', 'double'], 0.85], [28.27, ['roll', 'roll'], 0.9], [29.3, ['double'], 0.85], [30.8, ['roll', 'roll'], 1.1], [32.13, ['roll', 'roll', 'roll', 'roll'], 0.9], [34.38, ['low'], 1], [46.76, ['table'], 0.75], [49.6, ['double'], 0.75]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[-28, 466, 0.2, 'double', 0.66]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0x74503a, 0x4e3424], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[33.3, 34.9, 4.5], [50.9, 51.9, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
-  pickups: [{ u: 5.27, lat: -4 }, { u: 13.2, lat: 4 }, { u: 23, lat: -4 }, { u: 28.6, lat: 4 }, { u: 34.6, lat: -4 }, { u: 46.6, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
+  pickups: [{ u: 5.27, lat: -4 }, { u: 13.2, lat: 4 }, { u: 23, lat: -4 }, { u: 28.6, lat: 4 }, { u: 34.44, lat: -4 }, { u: 46.6, lat: 4 }, { route: 0, at: 0.88 }, { route: 1, at: 0.72 }, { route: 0, at: 0.5 }, { route: 1, at: 0.5 }],
   boosts: [{ u: 4.5, lat: 5 }, { u: 13.7, lat: -5 }, { u: 33.8, lat: -5 }, { route: 1, at: 0.33, lat: -2.4 }],
   smash: [
     { u: 6.9, kind: 'nuts', lat: 8, n: 2, gap: 3 }, { u: 20, kind: 'cubes', lat: -17, n: 2, gap: 7 }, { u: 39.3, kind: 'nuts', lat: -18, n: 2, gap: 4 }, { u: 47.6, kind: 'coins', lat: 8, n: 2, gap: 4 },
