@@ -22,13 +22,13 @@ export const CARS = {
   'The Cops': livery('#1d3a75', ENAMEL, ENAMEL, '#162e5f', [RED, ENAMEL, '#5b93d3'], { art: 'beacon', bar: GOLD }),
   Vicious: livery('#d58f97', '#6b1024', INK, '#c07a83', ['#6b1024', ENAMEL, '#587f36'], { art: 'jaws', bar: '#9cc451' }),
   Apex: livery('#a7bcda', '#212e5e', INK, '#90a7c8', ['#c73f77', ENAMEL, '#212e5e'], { art: 'kerb', bar: '#e077a2' }),
-  'Ton Up': livery('#174a35', ENAMEL, ENAMEL, '#123b2a', [GOLD, ENAMEL, RED], { art: 'roundel', bar: GOLD }),
+  Triple: livery('#1f5a36', ENAMEL, ENAMEL, '#18492b', ['#3fbf5a', ENAMEL, INK], { art: 'roundel', bar: '#5fd070' }),
   Roost: livery('#dcc59a', '#1f4f7a', INK, '#c8b083', ['#e0701c', ENAMEL, '#2f7fc0'], { art: 'roost', bar: '#4aa0d8' }),
   Holeshot: livery('#ece4d0', '#b3261e', INK, '#d8cfb8', ['#d4241a', INK, GOLD], { art: 'burst', bar: '#d4241a' }),
   Scrub: livery('#c9d6e6', NAVY, INK, '#b2c2d6', ['#1f4fc4', ENAMEL, GOLD], { art: 'table', bar: '#2f6fe8' }),
-  Kicker: livery('#43307c', '#f3d24a', ENAMEL, '#36266a', ['#e0218a', ENAMEL, '#f3d24a'], { art: 'zigzag', bar: '#f062ad' }),
+  Kicker: livery('#eadfe6', '#a8186a', INK, '#d8cbd3', ['#e0218a', INK, ENAMEL], { art: 'zigzag', bar: '#e0218a' }),
   Berm: livery('#23262c', '#f2c318', ENAMEL, '#30343c', ['#f2c318', ENAMEL, '#7d8087'], { art: 'berm', bar: '#f2c318', key: '#3a3d46', keyOn: ENAMEL }),
-  Twinshock: livery('#4f6b4f', '#f3e3bd', ENAMEL, '#425b43', ['#e8731a', ENAMEL, INK], { art: 'pines', bar: '#f09a4a' }),
+  Pinned: livery('#4f6b4f', '#f3e3bd', ENAMEL, '#425b43', ['#e8731a', ENAMEL, INK], { art: 'pines', bar: '#f09a4a' }),
   Hush: livery('#d9d4e8', '#3d2a80', INK, '#c5bfd9', ['#6b3fd0', ENAMEL, '#2bb6a8'], { art: 'whoops', bar: '#7a52e0' }),
 };
 const PLAIN = livery('#1d4789', ENAMEL, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { line: '' });
@@ -45,7 +45,7 @@ export const MAPS = {
   breakfast: livery('#e2a93c', '#a3301e', INK, '#cb922a', ['#a3301e', ENAMEL, NAVY], { line: 'Through the loaf, under the paper, off the table.' }),
   golf: livery('#d6838f', ENAMEL, INK, '#c06f7c', [GREEN, ENAMEL, GOLD], { line: 'Mind the windmill. It minds you.' }),
   sushi: livery('#8c1d27', '#ebc577', ENAMEL, '#73151e', ['#ebc577', ENAMEL, INK], { line: 'The road is moving. So is dinner.' }),
-  music: livery('#5c2769', ENAMEL, ENAMEL, '#4a1d55', [GOLD, ENAMEL, '#d0578b'], { line: 'The track is an instrument, and six cars are playing it.' }),
+  music: livery('#5c2769', ENAMEL, ENAMEL, '#4a1d55', [GOLD, ENAMEL, '#d0578b'], { line: 'The track is an instrument, and six bikes are playing it.' }),
   workbench: livery('#d0732f', ENAMEL, INK, '#b86126', [NAVY, ENAMEL, GOLD], { line: 'Everything in Dad’s garage is switched on.' }),
   pool: livery('#1c6446', ENAMEL, ENAMEL, '#165239', [GOLD, ENAMEL, RED], { line: 'Fifteen balls that never land in the same place twice.' }),
   desk: livery('#6f9fc2', ENAMEL, INK, '#5b8bb0', [NAVY, ENAMEL, GOLD], { line: 'Two desks, one gap.' }),
@@ -60,7 +60,7 @@ export const MAPS = {
   dipper: livery('#27405e', '#f3d9a4', ENAMEL, '#1f344d', ['#d8574a', ENAMEL, '#e9b44c'], { line: 'Up the lift hill. Hold on to something.' }),
   treehouse: livery('#a8641f', '#fbe3b0', ENAMEL, '#8f5319', ['#e9b44c', ENAMEL, '#3f5a34'], { line: 'All the way up the old oak. The quick way down.' }),
   volcano: livery('#2b2324', '#ff9a4a', ENAMEL, '#3a2e2e', ['#f0641e', '#efe3c8', '#8c2a16'], { line: 'Round it, up it, over the top of it.', key: '#4a3a39', keyOn: ENAMEL }),
-  moon: livery('#6d7480', ENAMEL, ENAMEL, '#5b626d', ['#f0641e', ENAMEL, INK], { line: 'One small leap for a very small car.' }),
+  moon: livery('#6d7480', ENAMEL, ENAMEL, '#5b626d', ['#f0641e', ENAMEL, INK], { line: 'One small leap for a very small bike.' }),
 };
 // The tournament's cups (see tournament.js). night: the sky at the prize giving
 export const CUPS = {

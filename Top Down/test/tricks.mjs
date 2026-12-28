@@ -49,7 +49,7 @@ for (const k of [1, 2, 3, 4]) { const r = fly((t) => (t > plain.flew - 0.2 ? k :
 }
 { // a row of jumps saves it up and pays after the last
   const R = buildTrack({ ...pit, dirt: null, bmx: [[7.1, ['table', 'table', 'table'], 1]], heights: [], routes: [] }), lips = R.bmx[0].jumps.map((q) => q.lip), c = Object.assign(makeCar(0), { style: bike }); place(R, c, R.next(lips[0], -14), 0, 40); let paid = [], did = 0, was = false;
-  for (let k = 0; k < 120 * 6; k++) { const up = c.air && !was; was = c.air; step(R, c, go(up ? (did++ % 2 ? 4 : 2) : 0), dt); if (c.styled) { paid.push([c.i, c.styled]); c.styled = 0; } if (!R.pop[c.i] && c.i > lips[2] + 60) break; }
+  for (let k = 0; k < 120 * 9; k++) { const up = c.air && !was; was = c.air; step(R, c, go(up ? (did++ % 2 ? 4 : 2) : 0), dt); if (c.styled) { paid.push([c.i, c.styled]); c.styled = 0; } if (!c.air && !R.pop[c.i] && c.i > lips[2] + 60) break; } // time to come down off the last: a motocross bike keeps its speed through the row and flies furthest off the third
   assert(did >= 2, 'it flies more than once'); assert(paid.length >= 1 && paid[0][0] > lips[1], `paid at ${paid.map((p) => p[0])}, lips at ${lips}`); assert(paid.reduce((a, p) => a + p[1], 0) > 0.29);
 }
 { // knocked about in the air, or put back: gone, and nothing owed
@@ -78,12 +78,12 @@ for (const m of MAPS.filter((q) => q.data && listed(q))) {
 { // The rider's poses: every bike has them, they move the rider and nothing else, and they are big enough to see from high above
   const { STYLES } = await import('../src/cars/models.js'), { Kit } = await import('../src/cars/kit.js');
   for (const k of BIKES) {
-    const K = new Kit(); STYLES[k].build(K, null, new Kit()); const g = K.done(), A = g.attributes, n = A.position.count; assert(A.aRide0 && A.aRide1 && A.aTurn0 && A.aTurn1, `${STYLES[k].name}: no poses for the rider`);
+    const K = new Kit(); STYLES[k].build(K, null, new Kit()); const g = K.done(), A = g.attributes, n = A.position.count; assert(A.aRide0 && A.aRide1 && A.aRide2 && A.aRide3 && A.aTurn0 && A.aTurn1 && A.aTurn2 && A.aTurn3, `${STYLES[k].name}: no poses for the rider`);
     for (const [p, least] of [[0, 1], [1, 0.4]]) { let far = 0, moved = 0; const q = A[`aRide${p}`].array; for (let i = 0; i < n; i++) { const m = Math.hypot(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]); far = Math.max(far, m); if (m > 0.001) moved++; } assert(far > least && far < 3, `${STYLES[k].name}: pose ${p} moves ${far.toFixed(2)}`); assert(moved > n * 0.05 && moved < n * 0.8, `${STYLES[k].name}: pose ${p} moves ${moved} of ${n} points`); }
   }
   // A graphics card takes 16 sets of numbers for each point. One more and the thing is not drawn at all, without a word: that is how all the wheels once went missing
   const code = readFileSync(new URL('../src/car.js', import.meta.url), 'utf8'), head = code.match(/attribute vec4 aFx[\s\S]*?varying float vHot/)[0], count = (s) => [...s.matchAll(/attribute \w+ ([^;]+);/g)].reduce((a, m) => a + m[1].split(',').length, 0), plain = head.replace(/#ifdef RIDER[\s\S]*?#endif/, '');
-  const body = 3 + count(head), wheel = 3 + count(plain) + 4 + 1; assert(body <= 16 && wheel <= 16, `too much for each point: body ${body}, wheels ${wheel}`); assert(count(head) - count(plain) === 4, 'the wheels should do without the poses'); console.log(`poses: ${BIKES.size} bikes, ${body} sets of numbers for a body, ${wheel} for a wheel`);
+  const body = 3 + count(head), wheel = 3 + count(plain) + 4 + 1; assert(body <= 16 && wheel <= 16, `too much for each point: body ${body}, wheels ${wheel}`); assert(count(head) - count(plain) === 8, 'the wheels should do without the poses'); console.log(`poses: ${BIKES.size} bikes, ${body} sets of numbers for a body, ${wheel} for a wheel`);
 }
 { // The real keys: a trick with one hand never disturbs the driving of the other, before, during or after
   const on = {}, el = () => ({ addEventListener() {}, append() {}, setAttribute() {}, style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 10, height: 10 }), get lastChild() { return el(); } });

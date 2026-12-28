@@ -22,20 +22,20 @@ const CARS = [
   [4, 4, 2, 1], // The Cops: made for the chase, not for tricks
   [4, 2, 3, 4], // Vicious: fast and bad-tempered
   [4, 5, 4, 1], // Apex: off the line like a shot, and light as a feather
-  [5, 4, 3, 2], // Ton Up: a racing motorbike, quick everywhere and easily knocked down
-  [3, 5, 4, 2], // Roost: a scrambler, first away and at home on the rough
+  [5, 4, 3, 2], // Triple: the works bike, quick everywhere and easily knocked down
+  [3, 5, 4, 2], // Roost: a rally bike, first away and at home on the rough
   // Motocross bikes: all at home on the rough and over jumps
   [4, 5, 2, 3], // Holeshot: the big four-stroke, first into the first bend and wide out of it
   [3, 4, 4, 3], // Scrub: the smaller four-stroke, good at all of it
   [4, 3, 2, 5], // Kicker: a two-stroke that does little until it comes on song, and then everything at once
   [2, 4, 5, 3], // Berm: the little two-stroke, slowest down a straight and quickest round a bend
-  [3, 3, 4, 4], // Twinshock: fifty years old, and steadier than it looks
+  [3, 3, 4, 4], // Pinned: the middle four-stroke, steadier than the big one and held flat out for longer
   [4, 4, 4, 2], // Hush: electric, with all its shove there from nothing
 ];
-// How much of what loose or slow ground costs a car it shrugs off: the scrambler is built for it, and the motocross bikes for nothing else
-const ROUGH = { 13: 0.6, 14: 0.7, 15: 0.75, 16: 0.7, 17: 0.8, 18: 0.6, 19: 0.75 };
+// How much of what loose or slow ground costs a car it shrugs off: the motorbikes are built for nothing else
+const ROUGH = { 12: 0.65, 13: 0.6, 14: 0.7, 15: 0.75, 16: 0.7, 17: 0.8, 18: 0.6, 19: 0.75 };
 // How much harder it can come down off a jump and still call it a good landing: that is what all that suspension is for
-const SOAK = { 14: 3, 15: 3, 16: 2.5, 17: 3, 18: 1.5, 19: 3 };
+const SOAK = { 12: 3, 13: 2.5, 14: 3, 15: 3, 16: 2.5, 17: 3, 18: 1.5, 19: 3 };
 // What one step up is worth
 export const STEP = { speed: 0.015, launch: 0.2, grip: 0.05, turbo: 0.12 };
 const RIVAL = 0.5; // how much of it computer drivers get, so the tournament's cups stay as hard as they were set

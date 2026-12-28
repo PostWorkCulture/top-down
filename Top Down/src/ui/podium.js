@@ -2,6 +2,7 @@
 // roof, and fireworks go up behind them. stage.js draws it. Whoever won the cup gets it, you or not.
 import * as THREE from 'three';
 import { Fleet, SIZE, STYLES } from '../car.js';
+import { GARAGE } from '../shape.js';
 import { cupModel } from './cups.js';
 
 const GRAVITY = 42, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), ease = (t) => 1 - (1 - t) ** 3;
@@ -32,7 +33,7 @@ function cloud(n, paper) {
 export class Podium {
   constructor(env, noise) {
     this.noise = noise; this.group = new THREE.Group(); this.t = 0; this.on = false;
-    this.cars = SPOTS.map((_, k) => ({ id: k + 1, style: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, hit: 0, steer: 0, surf: 'tarmac', invuln: 0, boost: 0, air: true, whirl: 0 })); // ids from 1, so none of them glows like your own car in a race
+    this.cars = SPOTS.map((_, k) => ({ id: k + 1, style: GARAGE[0], x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, hit: 0, steer: 0, surf: 'tarmac', invuln: 0, boost: 0, air: true, whirl: 0 })); // ids from 1, so none of them glows like your own car in a race
     this.fleet = new Fleet(this.cars, env); this.group.add(this.fleet.root);
     this.steps = SPOTS.map((S, k) => { const cv = document.createElement('canvas'); cv.width = 768; cv.height = Math.round((768 * S.y) / S.w); const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
       const side = new THREE.MeshStandardMaterial({ roughness: 0.42 }), top = new THREE.MeshStandardMaterial({ roughness: 0.5 }), face = new THREE.MeshStandardMaterial({ map, roughness: 0.42 }), m = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.y, 6.4), [side, side, top, side, face, side]);

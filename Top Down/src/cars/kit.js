@@ -77,6 +77,11 @@ export const MOVE = {
     const c = Math.cos(turn), s = Math.sin(turn), x = v.x - px, z = v.z - pz;
     return [x * c - z * s - x, lift * Math.hypot(x, z), x * s + z * c - z, 6.5 + turn / 4.2];
   },
+  // On a motorbike, what goes up and down with a wheel and not with the rest of it (see `sus` in car.js). front: slides along the forks, which
+  // point [ux, uy] from the axle. rear: swings about the pivot of the swinging arm. Each point is told how far it moves for one unit of travel
+  front: (ux, uy) => [ux, uy, 0, 7], rear: (px, py) => (v) => [v.y - py, px - v.x, 0, 8],
+  // A part held at both ends, such as a spring: all of `move` at a, none of it at b, and stretched in between
+  stretch: (move, a, b) => (v) => { const d = [b[0] - a[0], b[1] - a[1]], k = 1 - Math.max(0, Math.min(1, ((v.x - a[0]) * d[0] + (v.y - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]))), m = typeof move === 'function' ? move({ x: a[0], y: a[1], z: 0 }) : move; return [m[0] * k, m[1] * k, m[2] * k, m[3]]; },
 };
 
 // Collects parts with their look. Everything ends up in one mesh:

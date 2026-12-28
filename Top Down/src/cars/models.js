@@ -1,7 +1,6 @@
 import { MOVE, TAU, ball, both, box, coil, cone, cyl, fin, lathe, lerp, loft, mirror, plate, range, ring, soften, spike, studs, sweep, tube } from './kit.js';
 import { shell, topGlass } from './body.js';
 import { CARBON, CHROME, COAT, GLASS, GOLD, LED, PLASTIC, RAW, RUBBER } from './art.js';
-import { BIKE_STYLES } from './bikes.js';
 import { MX_STYLES } from './mx.js';
 import { apron, arch, arches, armour, blower, bumper, cabin, diffuser, foil, guard, hook, lamps, lens, lightbar, louvres, mirrors, pipes, rig, skirt, along, splitter, wing } from './parts.js';
 
@@ -525,6 +524,5 @@ export const STYLES = [
       K.tint(both((s) => box(0.06, 0.1, 0.22, 0.03, 0.5, 0.88, s * 0.48)), pk).dark(both((s) => tube([0.5, 0.76, s * 0.3], [0.5, 0.86, s * 0.42], 0.02))); pipes(K, [[-2.34, 0.64, 0]], 0.09, 0.22, 1.5);
     },
   }),
-  ...BIKE_STYLES, // the two motorbikes, see bikes.js
-  ...MX_STYLES, // and six for motocross, see mx.js
+  ...MX_STYLES, // the eight motorbikes, see mx.js
 ];

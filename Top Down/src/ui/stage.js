@@ -4,6 +4,7 @@
 // screen instead of the race, so the race costs nothing while it is up.
 import * as THREE from 'three';
 import { Fleet, STYLES } from '../car.js';
+import { GARAGE } from '../shape.js';
 import { cupModel } from './cups.js';
 import { backdrop } from './backdrops.js';
 
@@ -11,7 +12,7 @@ const FACE = 'Sansita';
 const ease = (t) => 1 - (1 - t) ** 3;
 const WIPE = 0.62, IN = 0.85, OUT = 0.5; // seconds
 
-const parked = () => ({ style: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, hit: 0, steer: 0, surf: 'tarmac', invuln: 0, boost: 0, air: false, whirl: 0 });
+const parked = () => ({ style: GARAGE[0], x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, hit: 0, steer: 0, surf: 'tarmac', invuln: 0, boost: 0, air: false, whirl: 0 });
 
 export class Stage {
   constructor(renderer, envMap, noise) {

@@ -15,8 +15,9 @@ const trace = (g, pts, shut) => { g.beginPath(); pts.forEach(([x, y], i) => (i ?
 
 export class Art {
   // `base` is the height the side and end pictures start from: tall trucks sit above the usual 2.25.
-  constructor(colour, finish = COAT, base = 0) {
-    this.finish = finish; this.base = base; this.flip = [1, 1]; const px = small ? 84 : 128; this.px = [px, px / 2, px];
+  // `fine`: how many times finer than usual it is drawn. A motorbike is drawn half as big again as it is (see bikes.js), and its pictures with it
+  constructor(colour, finish = COAT, base = 0, fine = 1) {
+    this.finish = finish; this.base = base; this.flip = [1, 1]; const px = small ? 84 : Math.round(128 * fine); this.px = [px, px / 2, px];
     this.cv = this.px.map((k) => Object.assign(document.createElement('canvas'), { width: 6 * k, height: HEIGHT * k })); this.all = this.cv.map((c) => c.getContext('2d')); this.g = this.all.slice(0, 2); this.h = this.all[2];
     this.all.forEach((g, i) => { g.lineJoin = g.lineCap = 'round'; g.fillStyle = [css(colour), code(finish), '#808080'][i]; g.fillRect(0, 0, 6 * px, HEIGHT * px); });
   }

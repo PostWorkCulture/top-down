@@ -1,6 +1,6 @@
 // Driving, AI and race rules. Pure logic so it can be tested without a browser.
 import { locate, inSpill } from './track.js';
-import { BIKES, FOOT, body, faces, lean, room, sink } from './shape.js';
+import { BIKES, BIKES_ONLY, FOOT, body, faces, lean, room, sink } from './shape.js';
 import { follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
@@ -465,14 +465,16 @@ export class Race {
     this.rank();
   }
   // Whoever owns the car you picked drives your old one instead, so no two cars share a colour. Each of the others brings one of their own. Ride a motorbike
-  // and most of them come on theirs (three in four); drive a car and now and then one does (one in four). The number in `turn` decides, a bit for each car past the first nine.
+  // and all of them come on theirs while the cars are put away (BIKES_ONLY in shape.js; three in four otherwise), and whoever owns yours takes one that nobody here has.
+  // Drive a car and now and then one rides (one in four). The number in `turn` decides, a bit for each car past the first nine.
   dress() {
     if (this.duel) return this.duel.dress();
-    const who = lineUp(this.turn >> 3, this.all.length), first = DRIVERS.length, riding = BIKES.has(this.pick), bit = (k) => (this.turn >> (k - first)) & 1;
+    const who = lineUp(this.turn >> 3, this.all.length), first = DRIVERS.length, riding = BIKES.has(this.pick), all = riding && BIKES_ONLY, bit = (k) => (this.turn >> (k - first)) & 1;
     for (const c of this.cars) {
-      c.who = who[c.id]; c.name = DRIVERS[c.who].name; let spare = 0; for (let k = first; k < OWNER.length; k++) if (OWNER[k] === c.who && (!BIKES.has(k) ? bit(k) : riding ? !(bit(k) && bit(k + 1)) : bit(k) && bit(k + 1))) spare = k;
+      c.who = who[c.id]; c.name = DRIVERS[c.who].name; let spare = 0; for (let k = first; k < OWNER.length; k++) if (OWNER[k] === c.who && (!BIKES.has(k) ? bit(k) && !all : riding ? all || !(bit(k) && bit(k + 1)) : bit(k) && bit(k + 1))) spare = k;
       c.style = c.id === 0 ? this.pick : c.who === OWNER[this.pick] ? 0 : spare || c.who; c.color = DOTS[c.style];
     }
+    if (all) { const free = [...BIKES].filter((k) => !this.cars.some((c) => c.style === k)); for (const c of this.cars) if (c.id && !BIKES.has(c.style) && free.length) { c.style = free.splice((this.turn >> 3) % free.length, 1)[0]; c.color = DOTS[c.style]; } }
   }
   get player() { return this.cars[0]; }
   progress(c) { return c.lap * this.T.n + this.T.prog(c.i); }

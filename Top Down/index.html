@@ -75,7 +75,7 @@
       <p id="friend-code"><span class="sr">Race code</span><b></b></p>
       <div id="friend-rows" hidden>
         <button id="friend-track" class="btn opt" data-go="tracks" type="button"><span>Track</span><output></output></button>
-        <button id="friend-car" class="btn opt" data-go="cars" type="button"><span>Your car</span><output></output></button>
+        <button id="friend-car" class="btn opt" data-go="cars" type="button"><span>Your bike</span><output></output></button>
         <button id="friend-bots" class="btn opt" data-do="bots" type="button" role="switch"><span>Four computer rivals</span><i></i></button>
       </div>
       <button id="friend-main" class="btn main" data-do="invite" type="button"></button>
@@ -120,7 +120,7 @@
   <section id="help" class="screen side page" aria-label="How to play">
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>How to play</h2></header>
     <div class="how">
-    <p class="lead">Drive through a pickup for a random power. You can only hold one, so use it before you reach the next.</p>
+    <p class="lead">Ride through a pickup for a random power. You can only hold one, so use it before you reach the next.</p>
     <table class="keys-list" id="controls-list"></table>
     <p class="thumbs">Steer with your left thumb. Go and brake are under your right. Your pickup appears above them when you have one.</p>
     <p class="thumbs">On a motorbike, a trick stick takes the place of the pedals while you fly. Hold it up or down to flip, and let go in time to land on your wheels: the more flips, the bigger the boost. Push it left or right, once or twice, for other tricks.</p>
@@ -129,14 +129,14 @@
     <dl id="kinds"></dl>
   </section>
 
-  <section id="cars" class="screen stage" aria-label="Choose your car">
-    <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Choose your car</h2></header>
-    <button class="round arrow prev" data-do="prev" type="button" tabindex="-1" aria-label="Previous car"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button>
-    <button class="round arrow next" data-do="next" type="button" tabindex="-1" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button>
+  <section id="cars" class="screen stage" aria-label="Choose your bike">
+    <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Choose your bike</h2></header>
+    <button class="round arrow prev" data-do="prev" type="button" tabindex="-1" aria-label="Previous bike"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button>
+    <button class="round arrow next" data-do="next" type="button" tabindex="-1" aria-label="Next bike"><svg viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button>
     <dl id="car-stats"></dl>
     <footer>
-      <div id="car-row" class="row" role="group" aria-label="Cars"></div>
-      <div class="go"><button class="round dice" data-do="random" type="button" aria-label="Random car" title="Random car"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM6.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM6.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z"/></svg></button><button class="btn main" data-go="tracks" type="button">Choose</button></div>
+      <div id="car-row" class="row" role="group" aria-label="Bikes"></div>
+      <div class="go"><button class="round dice" data-do="random" type="button" aria-label="Random bike" title="Random bike"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2.500h9a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5zM6.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM6.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0zM14.3 16a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0z"/></svg></button><button class="btn main" data-go="tracks" type="button">Choose</button></div>
     </footer>
     <p class="sr" id="car-name" aria-live="polite"></p>
   </section>
@@ -173,7 +173,7 @@
     <nav>
       <button id="result-main" class="btn main" data-do="again" type="button">Race again</button>
       <button id="result-other" class="btn" data-go="tracks" type="button">Change track</button>
-      <button id="result-car" class="btn" data-go="cars" type="button">Change car</button>
+      <button id="result-car" class="btn" data-go="cars" type="button">Change bike</button>
       <button id="result-home" class="round" data-do="home" type="button" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24"><path d="M4.5 11.500 12 5l7.500 6.500M7 10v8.500h10V10"/></svg></button>
     </nav>
   </section>

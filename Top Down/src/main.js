@@ -10,6 +10,7 @@ import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture, noiseData } from './noise.js';
 import { Fleet, STYLES, portraits, prepare } from './car.js';
 import { LITE } from './cars/kit.js';
+import { GARAGE } from './shape.js';
 import { Ready } from './ready.js';
 import { Awake, again, offline } from './phone.js';
 import { kept, keep, shelf } from './kept.js';
@@ -123,7 +124,7 @@ async function boot() {
   play.settle(land.height, land.stand); const dressing = land.dress(play); scene.add(...dressing);
 
   race.count = 0;
-  const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = STYLES[pick] ? pick : 0;
+  const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = GARAGE.includes(pick) ? pick : GARAGE[0]; // one that is put away, or none yet: the first on the menu
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
   const fleet = new Fleet(race.cars, scene.environment), below = new DropShadows(T, race.cars.length); scene.add(fleet.root, below.root); along(0.45); await next();
   const wake = new Wake(renderer, noise, uniforms, race.cars); scene.add(wake.spray);
@@ -211,7 +212,7 @@ async function boot() {
   // evened out over a few frames, and after a long wait it catches up. green: when the lights change, on that clock
   let green = 0, lostAt = 0;
   function shared(raw) { const due = (friend.now() - green) / 1000, is = race.count > 0.6 ? 0.6 - race.count : race.time, off = due - is - raw; return Math.abs(off) > 0.5 ? Math.max(0, Math.min(30, due - is)) : raw * (1 + Math.max(-0.1, Math.min(0.1, off * 4))); }
-  function parted() { if (!live()) return; duel.left(); friend.out(); if (paused) ui.fill('paused'); if (state === 'race') hud.note('Your friend has left. The computer is driving their car.', 3200); friend.changed(); }
+  function parted() { if (!live()) return; duel.left(); friend.out(); if (paused) ui.fill('paused'); if (state === 'race') hud.note('Your friend has left. The computer is riding their bike.', 3200); friend.changed(); }
   Object.assign(friend, { car: race.pick, laps: () => map.laps, level: () => rivals().id, busy: () => state === 'race' });
   Object.assign(friend.on, {
     go: begin, race: (m) => duel.message(m), data: (b) => duel.data(b), left: parted, lost: () => { lostAt = performance.now(); },
@@ -232,19 +233,19 @@ async function boot() {
 
   // Everything there is to draw is here now. Its shaders are built together, and meanwhile the cars nobody is driving yet are put together for the menu.
   orderly(renderer, scene); ready.scene(scene); ready.passes(world.steps.concat(bloom.steps)); ready.passes([world.lastQuad.material, final.quad.material], true);
-  for (let k = 0; k < STYLES.length; k++) { prepare(k); along(0.5 + (0.15 * k) / STYLES.length); await next(); }
+  for (const [n, k] of GARAGE.entries()) { prepare(k); along(0.5 + (0.15 * n) / GARAGE.length); await next(); } // what is put away is not built: nobody drives it
   await ready.done((share) => along(0.65 + 0.2 * share));
   { // the cars mirror the track's own room (room.js), made from a picture of the track alone
     const others = scene.children.filter((o) => !o.isLight && !land.parts.includes(o) && !dressing.includes(o) && o.visible); others.forEach((o) => { o.visible = false; }); fleet.mirror(room.make(scene, L0, base, MAP.id)); others.forEach((o) => { o.visible = true; });
   }
   along(0.88); await next();
-  let pics = (await pictures)?.map((q) => new Blob([q.data], { type: q.type })); // kept as plain bytes: some iPhones lose a picture kept as a file
-  if (!pics) { pics = await portraits(renderer, scene.environment, next); Promise.all(pics.map(async (b) => ({ type: b.type, data: await b.arrayBuffer() }))).then((q) => renderer.getContext().isContextLost() || keep(`cars${LITE ? '-lite' : ''}`, q)); /* pictures made without graphics are blank */ } along(0.93); await next();
+  let pics = (await pictures)?.map((q) => q && new Blob([q.data], { type: q.type })); // kept as plain bytes: some iPhones lose a picture kept as a file
+  if (!pics) { pics = await portraits(renderer, scene.environment, next); Promise.all(pics.map(async (b) => b && { type: b.type, data: await b.arrayBuffer() })).then((q) => renderer.getContext().isContextLost() || keep(`cars${LITE ? '-lite' : ''}`, q)); /* pictures made without graphics are blank */ } along(0.93); await next();
 
   ui = new Menus({
-    friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: pics.map((b) => URL.createObjectURL(b)), sound, begin, home,
+    friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: pics.map((b) => b && URL.createObjectURL(b)), sound, begin, home,
     resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
-    pickCar(d) { race.pick = (race.pick + d + STYLES.length) % STYLES.length; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
+    pickCar(d) { const n = GARAGE.length; race.pick = GARAGE[(((GARAGE.indexOf(race.pick) + d) % n) + n) % n]; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
     // Another map means loading the page again. It goes straight into the race. What draws it is fetched first: with no signal, and a track that is not
     // kept on this device, the game would not open again until there was one. False: it stays where it is.
     async pickMap(id) {

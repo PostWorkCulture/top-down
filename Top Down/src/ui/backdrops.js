@@ -35,7 +35,7 @@ export const BACKDROPS = {
   berm(g, { U, x, y, tone }) {
     const cx = x - U * 0.5, cy = y + U * 1.25; for (const [r, w, k] of [[1.5, 0.5, 0.07], [1.32, 0.03, 0.16], [1.44, 0.026, 0.14], [1.58, 0.026, 0.14]]) { g.strokeStyle = tone(k); g.lineWidth = U * w; g.beginPath(); g.arc(cx, cy, U * r, Math.PI * 1.05, Math.PI * 2.05); g.stroke(); }
   },
-  // The 1990s: a jagged flash across the wall
+  // A jagged flash across the wall
   zigzag(g, { W, U, x, y, tone }) {
     const s = U * 0.34; g.lineJoin = 'miter'; for (const [o, w, c] of [[0, 0.2, tone(-0.14)], [0.24, 0.07, '#e0218a'], [-0.19, 0.04, '#f3d24a']]) { g.strokeStyle = c; g.lineWidth = U * w; g.beginPath(); for (let i = -2; (i - 2) * s < W; i++) g[i === -2 ? 'moveTo' : 'lineTo'](i * s + (x % s), y + U * (o + (i & 1 ? -0.14 : 0.14))); g.stroke(); }
   },

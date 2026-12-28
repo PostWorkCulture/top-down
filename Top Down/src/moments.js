@@ -35,7 +35,7 @@ export class Spotter {
   // c was hit at speed c.hit. c.by is the other car, or -1 for the scenery
   crash(c) {
     if (c.hit < 9 || !this.near(c)) return; this.smashes = this.smashes.filter((s) => this.t - s.t < 1.3); if (!this.smashes.some((s) => s.c === c)) this.smashes.push({ c, t: this.t });
-    const heap = this.smashes.filter((s) => Math.hypot(s.c.x - c.x, s.c.z - c.z) < 20).length; if (heap > 2 && this.rest('heap', 6)) return this.say('crash', this.race.time < 6 ? 4.5 : 6 + heap * 0.8, 'Pile-up', `${heap} cars`, 0.3); // nearly every start has one
+    const heap = this.smashes.filter((s) => Math.hypot(s.c.x - c.x, s.c.z - c.z) < 20).length; if (heap > 2 && this.rest('heap', 6)) return this.say('crash', this.race.time < 6 ? 4.5 : 6 + heap * 0.8, 'Pile-up', `${heap} bikes`, 0.3); // nearly every start has one
     const p = this.race.player, other = c.by >= 0 && this.race.cars[c.by]; if (c === p && c.hit > 17 && this.t - (this.struck[c.id] ?? -9) > 0.7 && this.rest('big', 3)) this.say('crash', 4 + Math.min(3, (c.hit - 17) * 0.12) + (other ? 1 : 0), 'Big crash', other ? `with ${other.name}` : '');
   }
   // Once a frame in the race, before its events and hits are cleared

@@ -5,6 +5,7 @@ import { STYLES } from './cars/models.js';
 import { wheelGeometry } from './cars/wheels.js';
 import { sparkle } from './flake.js';
 import { poseOf } from './tricks.js';
+import { GARAGE } from './shape.js';
 
 // Draws the cars. Shapes and paintwork live in cars/models.js. All of a car's body is
 // one mesh, moving parts included, and every wheel of one type is drawn together.
@@ -13,6 +14,7 @@ const SIZE = 1.1; // of the drawn car, against the units it was designed in
 
 const shapes = [], panes = [], arts = [];
 const sides = (S) => (S.bike ? [0] : [1, -1]); // a car has a wheel each side of every axle, a motorbike one in the middle
+const tyreOf = (S, w) => w.tyre || S.tyre; // a motorbike's front wheel is not its back one: a brake disc on the other side, and no sprocket
 const styleGeometry = (k) => {
   if (!shapes[k]) {
     const K = new Kit(), G = new Kit(), S = STYLES[k], H = S.H, { skin, lips, glass } = H ? H.skin() : {}; // a motorbike has no bodyshell: all of it is bolted on in build()
@@ -23,7 +25,7 @@ const styleGeometry = (k) => {
   return shapes[k];
 };
 const styleGlass = (k) => (styleGeometry(k), panes[k]);
-const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base); STYLES[k].art?.(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
+const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base, STYLES[k].bike ? 1.5 : 1); STYLES[k].art?.(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
 
 const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
 // two: both faces are drawn, the inner ones as dark trim, so you can look in through the windows.
@@ -31,16 +33,17 @@ function material(envMap, two = false) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1, envMap, envMapIntensity: 0.5 });
   if (two) { m.defines.RIDER = ''; m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; m.forceSinglePass = true; }
   // uMix: colour shift, wear and dirt, strength of the lights, gloss. uPaint: sparkle in the paint, depth of the relief. uAnim: time, how far
-  // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z. uRide: how much of each of the rider's two poses, see cars/bikes.js.
-  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() } };
+  // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z. uRide: how much of each of the rider's two trick poses, see cars/bikes.js.
+  // uBody: how far the rider has sat down, and how far the right and the left foot are out. uSusp: how far a motorbike's forks are pushed in, and how far its back wheel has swung up.
+  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() }, uSusp: { value: new THREE.Vector2() }, uBody: { value: new THREE.Vector3() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aFx, aMove; 
       #ifdef RIDER // not for the wheels: with the place of each wheel as well it would be more than a graphics card takes (16), and none would be drawn
-        attribute vec3 aRide0, aRide1; attribute vec4 aTurn0, aTurn1; uniform vec2 uRide;
+        attribute vec3 aRide0, aRide1, aRide2, aRide3; attribute vec4 aTurn0, aTurn1, aTurn2, aTurn3; uniform vec2 uRide; uniform vec3 uBody;
       #endif
-      attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean;`)
+      attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean, uSusp;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       #ifdef USE_INSTANCING_COLOR
         if (aFx.x < .2) vColor.rgb = color;
@@ -49,16 +52,19 @@ function material(envMap, two = false) {
       vFx = aFx; vHot = aHot; vP = position; vNo = normal; vAo = 1. - aDim;
       float mk = floor(aMove.w + .01); mat3 turn = mat3(1.);
       if (mk > .5 && mk < 3.5) { float c = cos(uAnim.y), s = sin(uAnim.y); turn = mk < 1.5 ? mat3(1.,0.,0., 0.,c,s, 0.,-s,c) : mk < 2.5 ? mat3(c,0.,-s, 0.,1.,0., s,0.,c) : mat3(c,s,0., -s,c,0., 0.,0.,1.); }
-      if (mk > 5.5) { float a = (fract(aMove.w) - .5) * 4.2 * uAnim.z, c = cos(a), s = sin(a); turn = mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
+      if (mk > 5.5 && mk < 6.5) { float a = (fract(aMove.w) - .5) * 4.2 * uAnim.z, c = cos(a), s = sin(a); turn = mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
       #ifdef RIDER
-        if (uRide.x + uRide.y > 0.) objectNormal = normalize(objectNormal + (aTurn0.xyz * uRide.x + aTurn1.xyz * uRide.y) * 2.016);
+        float leg = position.z > 0. ? uBody.y : uBody.z; // only the leg on the inside of the bend comes off its footrest
+        if (uRide.x + uRide.y + uBody.x + leg > 0.) objectNormal = normalize(objectNormal + (aTurn0.xyz * uRide.x + aTurn1.xyz * uRide.y + aTurn2.xyz * uBody.x + aTurn3.xyz * leg) * 2.016);
       #endif
       objectNormal = turn * objectNormal;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef RIDER
-        if (uRide.x + uRide.y > 0.) transformed += aRide0 * uRide.x + aRide1 * uRide.y;
+        if (uRide.x + uRide.y + uBody.x + leg > 0.) transformed += aRide0 * uRide.x + aRide1 * uRide.y + aRide2 * uBody.x + aRide3 * leg;
       #endif
-      if (mk > 5.5) transformed += aMove.xyz * uAnim.z;
+      if (mk > 7.5) transformed += aMove.xyz * uSusp.y; // what goes up and down with a motorbike's back wheel, and with its front one
+      else if (mk > 6.5) transformed += aMove.xyz * uSusp.x;
+      else if (mk > 5.5) transformed += aMove.xyz * uAnim.z;
       else if (mk > 4.5) { float ph = fract(aMove.w) * 40.; transformed += aMove.xyz * uAnim.w * (.8 + .16*sin(uAnim.x*61. + ph) + .1*sin(uAnim.x*97. + ph*2.3)); }
       else if (mk > 3.5) { float w = aMove.x; transformed.xz += w * (uLean + vec2(sin(uAnim.x*2.6 + aMove.y), cos(uAnim.x*2.1 + aMove.y)) * .12); transformed.y -= w * length(uLean) * .3; }
       else if (mk > .5) transformed = turn * (transformed - aMove.xyz) + aMove.xyz;`);
@@ -174,10 +180,10 @@ export class Fleet {
     this.models = cars.map((c) => {
       const root = new THREE.Group(), body = new THREE.Mesh(styleGeometry(c.style || 0), material(envMap, true)), pane = this.clear && new THREE.Mesh(nothing, this.clear); if (pane) { pane.visible = false; body.add(pane); }
       root.rotation.order = 'YZX'; root.scale.setScalar(SIZE); body.castShadow = body.receiveShadow = true; root.add(body); this.root.add(root);
-      return { root, body, pane, style: -1, air: 0, squash: 0, roll: 0, rollV: 0, dive: 0, diveV: 0, leanX: 0, leanXV: 0, leanZ: 0, leanZV: 0, bank: 0, bankV: 0, whip: 0, whipV: 0, way: 1, lastV: 0, acc: 0, spin: 0, steer: 0, turbo: 0, pop: 0, rest: 0, lift: 0, t: Math.random() * 50, gear: 0 };
+      return { root, body, pane, style: -1, air: 0, squash: 0, roll: 0, rollV: 0, dive: 0, diveV: 0, leanX: 0, leanXV: 0, leanZ: 0, leanZV: 0, bank: 0, bankV: 0, whip: 0, whipV: 0, sf: 0, sfV: 0, sr: 0, srV: 0, way: 1, lastV: 0, acc: 0, spin: 0, steer: 0, turbo: 0, pop: 0, rest: 0, lift: 0, t: Math.random() * 50, gear: 0 };
     });
     this.glow = underglow(); this.glow.renderOrder = 1.8; this.glow.visible = false; this.root.add(this.glow); this.wheels = {}; this.embers = embers(); this.embers.renderOrder = 1.9; this.embers.position.y = 0.08; this.embers.visible = false; const own = cars.findIndex((c) => !c.id); if (own >= 0) this.models[own].root.add(this.embers);
-    for (const type of new Set(STYLES.map((S) => S.tyre))) {
+    for (const type of new Set(STYLES.flatMap((S) => S.wheels.map((w) => tyreOf(S, w))))) {
       const most = cars.length * 2 * Math.max(...STYLES.map((S) => S.wheels.length)), w = (this.wheels[type] = new THREE.InstancedMesh(warm(wheelGeometry(type), most), material(envMap), most));
       w.material.userData.uMix.value.z = 2; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.castShadow = w.receiveShadow = true; w.frustumCulled = false; w.count = 0; this.root.add(w);
       for (let i = 0; i < most; i++) w.setColorAt(i, new THREE.Color(1, 1, 1));
@@ -190,8 +196,8 @@ export class Fleet {
   sort() {
     const n = Object.fromEntries(Object.keys(this.wheels).map((k) => [k, 0]));
     for (const M of this.models) if (M.style >= 0) {
-      const S = STYLES[M.style], w = this.wheels[S.tyre]; M.slot = n[S.tyre]; n[S.tyre] += S.wheels.length * sides(S).length;
-      for (let k = M.slot; k < n[S.tyre]; k++) w.setColorAt(k, this.k.set(S.rim)); w.instanceColor.needsUpdate = true;
+      const S = STYLES[M.style]; M.slots = [];
+      for (const q of S.wheels) for (const side of sides(S)) { const type = tyreOf(S, q), w = this.wheels[type]; w.setColorAt(n[type], this.k.set(S.rim)); w.instanceColor.needsUpdate = true; M.slots.push([w, n[type]++, side]); }
     }
     for (const type in n) this.wheels[type].count = n[type];
   }
@@ -215,6 +221,22 @@ export class Fleet {
       spring('bank', bike ? clamp(-side * 0.02, -0.6, 0.6) : 0, 90, 13); // a motorbike leans into the bend, wheels and all, where a car's body rolls out of it
       spring('leanX', clamp(-M.acc * 0.016 - c.speed * 0.006, -0.9, 0.9), 70, 5); spring('leanZ', clamp(side * 0.014, -1, 1), 60, 4.5);
     }
+    // A motorbike's wheels ride on springs of their own (see MOVE.front and MOVE.rear in cars/kit.js): they hang down in the air, are pushed
+    // right up by a landing, follow the ruts on loose ground, and the forks dive under the brakes as the back squats under power
+    const sus = bike && S.axis && S.pivot;
+    if (sus) {
+      const k = SIZE * (S.big || 1), ch = Math.cos(c.h), sh = Math.sin(c.h), deep = c.surf !== 'tarmac' && !c.air ? 0.02 * Math.min(1, Math.abs(c.speed) / 20) : 0;
+      const rut = (w) => { const x = c.x + ch * w.x * k, z = c.z + sh * w.x * k; return (Math.sin(x * 2.3 + z * 1.1) + Math.sin(x * 0.9 - z * 2.7)) * deep; };
+      if (c.landed > 4 && !M.down) { const v = Math.min(3.4, c.landed * 0.26); M.sfV += v; M.srV += v * 1.1; } M.down = c.landed > 4;
+      const gf = c.air ? -0.075 : clamp(-M.acc * 0.0022, -0.03, 0.06) + rut(S.wheels[0]) - 0.07 * Math.min(1, M.lift * 5), gr = c.air ? -0.075 : clamp(M.acc * 0.0016, -0.03, 0.045) + rut(S.wheels[1]);
+      for (let j = 0; j < n; j++) { spring('sf', gf, 190, 14); spring('sr', gr, 190, 14); }
+      for (const key of ['sf', 'sr']) if (M[key] > 0.15 || M[key] < -0.085) { M[key] = clamp(M[key], -0.085, 0.15); M[`${key}V`] *= -0.2; } // on the stops
+    }
+    if (bike) { // the rider sits down and puts a foot out for a bend or to stand still, and is pressed into the seat by a landing
+      const on = !c.air && !c.trick && !c.loop && !c.roll, lean = on ? M.bank : 0, still = on && !c.posed && Math.abs(c.speed) < 1.5, R = (M.rider ||= [0, 0, 0]), ease = (j, v, rate) => { R[j] += (v - R[j]) * Math.min(1, dt * rate); if (R[j] < 0.002 && !v) R[j] = 0; };
+      ease(0, on ? Math.max(still ? 1 : 0, clamp((Math.abs(lean) - 0.1) / 0.2, 0, 1), sus ? clamp(Math.max(M.sf, M.sr) / 0.1, 0, 0.8) : 0) : 0, 9);
+      ease(1, clamp((lean - 0.16) / 0.2, 0, 1), 8); ease(2, still ? 1 : clamp((-lean - 0.16) / 0.2, 0, 1), 8); fx.uBody.value.set(R[0], R[1], R[2]);
+    }
     M.squash *= Math.exp(-7 * dt);
     // Turbo, and the odd bang from the exhaust when the driver lifts off.
     M.turbo += ((c.boost > 0 ? 1 : 0) - M.turbo) * Math.min(1, dt * (c.boost > 0 ? 16 : 7));
@@ -232,8 +254,13 @@ export class Fleet {
     if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || pose.spin || P.yaw || P.roll || P.nose) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
       const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + pose.spin; root.rotation.z += P.nose + P.flip; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
     }
-    body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
-    body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);
+    if (sus) { // sat on its springs, so that both tyres stay on the ground
+      const f = S.wheels[0], r = S.wheels[1], wb = f.x - r.x; body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, (M.sr - M.sf) / wb);
+      body.position.y = (M.sf * r.x - M.sr * f.x) / wb + Math.sin(M.t * 61) * 0.007 * idle; fx.uSusp.value.set(M.sf / S.axis[1], M.sr / (S.pivot[0] - r.x));
+    } else {
+      body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
+      body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);
+    }
     M.gear = (M.gear + dt * (5 + Math.abs(c.speed) * 0.35 + M.turbo * 16)) % TAU;
     fx.uAnim.value.set(M.t % 600, M.gear, M.turbo, Math.max(M.turbo, M.pop * (1 - M.turbo))); fx.uLean.value.set(M.leanX, M.leanZ);
     fx.uBrake.value = M.acc < -8 ? 6 : 1.9;
@@ -243,20 +270,24 @@ export class Fleet {
     }
     root.visible = !c.gone && !(c.invuln > 0 && Math.sin(c.invuln * 32) > 0.35);
     root.updateMatrix(); M.spin -= c.speed * dt; M.steer += (c.steer - M.steer) * Math.min(1, dt * 14);
-    M.hot = (M.hot || 0) + ((c.id ? 0 : heat(c, M.t)) - (M.hot || 0)) * Math.min(1, dt * 6); const hot = this.wheels[S.tyre].geometry.attributes.aHot;
+    M.hot = (M.hot || 0) + ((c.id ? 0 : heat(c, M.t)) - (M.hot || 0)) * Math.min(1, dt * 6);
     if (!c.id) { // flat on the road through wheelies, gone in the air and when rolling
       M.near = (M.near || 0) + ((c.air || c.roll ? 0 : 1) - (M.near || 0)) * Math.min(1, dt * 14); const U = this.embers.material.uniforms, k = M.hot * M.near; U.uK.value = k; U.uA.value = S.glow ? 2.2 : 0.35; this.embers.visible = k > 0.01; this.embers.rotation.z = -M.lift; this.embers.position.y = (rear * Math.sin(M.lift)) / SIZE + 0.08;
       for (let j = 0; j < 6; j++) { const w = S.wheels[j >> 1] || S.wheels[0]; U.uW.value[j].set(w.x, (w.z + 0.12) * (j & 1 ? -1 : 1), w.r * 1.75, 0.85); }
     }
-    const wheels = this.wheels[S.tyre], hide = root.visible ? 1 : 0;
-    for (let k = 0; k < S.wheels.length * (bike ? 1 : 2); k++) {
-      const w = S.wheels[bike ? k : k >> 1], z = bike ? 0 : k & 1 ? -1 : 1; // a motorbike steers by leaning: its front wheel stays in line with its forks
+    const hide = root.visible ? 1 : 0;
+    for (let k = 0; k < M.slots.length; k++) {
+      const [wheels, slot, z] = M.slots[k], w = S.wheels[bike ? k : k >> 1], hot = wheels.geometry.attributes.aHot; // a motorbike steers by leaning: its front wheel stays in line with its forks
       // The far wheels are turned round, not mirrored: a mirrored copy among these would be drawn inside out.
       this.q.setFromEuler(this.e.set(0, (k < 2 && !bike ? -M.steer * 0.46 : 0) + (z < 0 ? Math.PI : 0), (((z || 1) * M.spin) / (w.r * SIZE * (S.big || 1))) % TAU));
-      this.b.compose(this.v.set(w.x, w.r, w.z * z), this.q, this.s.set(w.r * 2, w.r * 2, w.w).multiplyScalar(hide));
-      wheels.setMatrixAt(M.slot + k, this.b.premultiply(root.matrix)); hot.array[M.slot + k] = M.hot;
+      this.v.set(w.x, w.r, w.z * z);
+      if (sus) { // where its springs have put it
+        const u = fx.uSusp.value; if (k) { this.v.x += u.y * (w.r - S.pivot[1]); this.v.y += u.y * (S.pivot[0] - w.x); } else { this.v.x += S.axis[0] * u.x; this.v.y += S.axis[1] * u.x; }
+        this.v.applyEuler(body.rotation).add(body.position);
+      }
+      this.b.compose(this.v, this.q, this.s.set(w.r * 2, w.r * 2, w.w).multiplyScalar(hide));
+      wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = M.hot; wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
     }
-    wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
   }
   dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) M.body.material.dispose(); for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
 }
@@ -275,8 +306,9 @@ export async function portraits(renderer, envMap, pause, w = 720, h = 400) {
     fragmentShader: 'uniform sampler2D t; varying vec2 v; void main(){ vec4 c = texture2D(t, v); c.a = min(c.a, 1.); vec3 x = c.rgb / max(c.a, .001) * .78; x = x*(2.51*x+.03)/(x*(2.43*x+.59)+.14); gl_FragColor = vec4(pow(clamp(x, 0., 1.), vec3(.4545)), c.a); }' }));
   const paper = new THREE.Scene(); paper.add(quad); const flatCam = new THREE.Camera();
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h);
-  const car = { style: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, steer: 0.55, surf: 'tarmac', invuln: 0, boost: 0 }, F = new Fleet([car], envMap); scene.add(F.root);
+  const car = { style: GARAGE[0], x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, steer: 0.55, surf: 'tarmac', invuln: 0, boost: 0, posed: true }, F = new Fleet([car], envMap); scene.add(F.root); // posed: a rider is up on the footrests as if at speed, not sat with a foot down
   for (const [k, S] of STYLES.entries()) {
+    if (!GARAGE.includes(k)) { out.push(null); continue; } // put away: no picture, and nothing built for one
     car.style = k; F.update(0, car, 0.5); F.models[0].gear = 0.5; F.update(0, car, 0);
     cam.position.set(8.4, 5, 9.4); cam.lookAt(0, 1.1, 0); cam.zoom = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     // Fill the frame, whatever the car's shape.
