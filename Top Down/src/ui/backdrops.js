@@ -22,6 +22,23 @@ export const BACKDROPS = {
     g.fillStyle = tone(-0.1); g.fillRect(0, floor + U * 0.02, W, H);
     for (let k = 0; k < 9; k++) { const a = Math.PI * (1.08 + 0.05 * k), r = U * (0.55 + 0.5 * fall(k, 3)), w = 0.035 + 0.02 * fall(k, 7), o = [x - U * 0.12, floor]; poly(g, [o, [o[0] + Math.cos(a - w) * r, o[1] + Math.sin(a - w) * r], [o[0] + Math.cos(a + w) * r, o[1] + Math.sin(a + w) * r]], tone(-0.16 - 0.02 * (k % 3))); }
   },
+  // A tabletop jump: up the face, flat along the top, down the far side
+  table(g, { W, H, U, x, floor, tone }) {
+    g.fillStyle = tone(-0.1); g.fillRect(0, floor + U * 0.02, W, H); poly(g, [[x - U * 1.0, floor + U * 0.03], [x - U * 0.44, floor - U * 0.3], [x + U * 0.44, floor - U * 0.3], [x + U * 0.84, floor + U * 0.03]], tone(-0.1));
+    poly(g, [[x - U * 0.44, floor - U * 0.3], [x + U * 0.44, floor - U * 0.3], [x + U * 0.5, floor - U * 0.25], [x - U * 0.52, floor - U * 0.25]], tone(-0.2));
+  },
+  // Whoops: one hump after another, two rows deep
+  whoops(g, { W, H, U, floor, tone }) {
+    for (const [k, up, high, phase] of [[-0.1, -0.15, 0.075, 0.6], [-0.2, -0.01, 0.06, 2.2]]) { g.fillStyle = tone(k); g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 160; i++) { const px = (W * i) / 160; g.lineTo(px, floor + U * (up - high * Math.abs(Math.sin((px / U) * 5 + phase)) ** 0.8)); } g.lineTo(W, H); g.closePath(); g.fill(); }
+  },
+  // A banked bend with ruts worn into it
+  berm(g, { U, x, y, tone }) {
+    const cx = x - U * 0.5, cy = y + U * 1.25; for (const [r, w, k] of [[1.5, 0.5, 0.07], [1.32, 0.03, 0.16], [1.44, 0.026, 0.14], [1.58, 0.026, 0.14]]) { g.strokeStyle = tone(k); g.lineWidth = U * w; g.beginPath(); g.arc(cx, cy, U * r, Math.PI * 1.05, Math.PI * 2.05); g.stroke(); }
+  },
+  // The 1990s: a jagged flash across the wall
+  zigzag(g, { W, U, x, y, tone }) {
+    const s = U * 0.34; g.lineJoin = 'miter'; for (const [o, w, c] of [[0, 0.2, tone(-0.14)], [0.24, 0.07, '#e0218a'], [-0.19, 0.04, '#f3d24a']]) { g.strokeStyle = c; g.lineWidth = U * w; g.beginPath(); for (let i = -2; (i - 2) * s < W; i++) g[i === -2 ? 'moveTo' : 'lineTo'](i * s + (x % s), y + U * (o + (i & 1 ? -0.14 : 0.14))); g.stroke(); }
+  },
   // Two muddy tyre tracks
   tread(g, { W, H, U, x, y, tone }) {
     g.save(); g.translate(x, y); g.rotate(-0.42); g.fillStyle = tone(-0.2); const w = U * 0.2, s = U * 0.075, L = Math.hypot(W, H);

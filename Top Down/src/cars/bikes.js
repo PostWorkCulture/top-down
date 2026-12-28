@@ -8,13 +8,13 @@ import { MOVE, TAU, ball, both, box, coil, cone, cyl, fewer, loft, range, sweep,
 //   big             how many times its model's size it is drawn. A motorbike at its true size against the cars
 //                   is a speck from the race camera, so both are drawn half as big again
 // Riders lean with MOVE.sway: a road racer hangs into the bend, a scrambler's rider stays upright over the bike.
-const BIG = 1.5;
-const CREAM = 0xf0e8d2, INK = 0x101116, ALLOY = { c: 0xdfe2e6, rough: 0.2, metal: 0.82 }, BLACK = { c: 0x0d0d10, rough: 0.35, metal: 0.3 }, SOFT = 1.3; // SOFT: shaded as one rounded surface
-const bike = (o) => ({ mix: [0.12, 0, 1.25, 0.9], bike: true, big: BIG, ...o });
+export const BIG = 1.5;
+export const CREAM = 0xf0e8d2, INK = 0x101116, ALLOY = { c: 0xdfe2e6, rough: 0.2, metal: 0.82 }, BLACK = { c: 0x0d0d10, rough: 0.35, metal: 0.3 }, SOFT = 1.3; // SOFT: shaded as one rounded surface
+export const bike = (o) => ({ mix: [0.12, 0, 1.25, 0.9], bike: true, big: BIG, ...o });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // A solid drawn as slices along its length, each [x, top, bottom, half width]. e: 2 is round, more is squarer
-const hull = (rows, e = 2.6, m = fewer(14, 8)) => loft(rows.map(([x, t, b, w]) => range(m, (j) => { const a = (j / m) * TAU, c = Math.cos(a), s = Math.sin(a), p = 2 / e; return [x, (t + b) / 2 + ((t - b) / 2) * Math.sign(s) * Math.abs(s) ** p, w * Math.sign(c) * Math.abs(c) ** p]; })));
+export const hull = (rows, e = 2.6, m = fewer(14, 8)) => loft(rows.map(([x, t, b, w]) => range(m, (j) => { const a = (j / m) * TAU, c = Math.cos(a), s = Math.sin(a), p = 2 / e; return [x, (t + b) / 2 + ((t - b) / 2) * Math.sign(s) * Math.abs(s) ** p, w * Math.sign(c) * Math.abs(c) ** p]; })));
 // A strip bent round a wheel at (x, y): from angle a to b (0 points straight ahead, a quarter turn straight up), w to each side
 const guard = (x, y, r, a, b, w, t = 0.014, n = fewer(10, 6)) => loft(range(n + 1, (i) => { const q = a + ((b - a) * i) / n, c = Math.cos(q), s = Math.sin(q); return [[r - t, -w], [r + t * 0.5, -w * 0.62], [r + t, 0], [r + t * 0.5, w * 0.62], [r - t, w], [r - t - 0.006, 0]].map(([d, z]) => [x + c * d, y + s * d, z]); }));
 // A strip that follows a line down the middle of the bike: pts are [x, y], w to each side
@@ -22,7 +22,7 @@ const strip = (pts, w, t = 0.016) => sweep(pts.map(([x, y]) => [x, y, 0]), t, 10
 
 // The rider. B: where the joints are. hip, mid, sh (shoulders) and head are [x, y] down the middle; elbow, hand, knee, foot and toe are
 // [x, y, z] for the right-hand side. face: which way the helmet looks. hang: how far the body moves into a bend (less than none: out of it).
-function rider(K, B, L) {
+export function rider(K, B, L) {
   const { hip, mid, sh, head, face: [fx, fy] } = B, top = head[1] - B.seat, loose = MOVE.sway((v) => B.hang * clamp((v.y - B.seat) / top, 0, 1) ** 1.4 * clamp((B.bar - v.x) / 0.3, 0, 1), 1.7);
   const add = (g, c, o) => K.add(g, { c, rough: 0.5, crease: SOFT, move: loose, ...o });
   add([sweep([hip, mid, sh].map(([x, y]) => [x, y, 0]), (t) => 0.125 + 0.05 * Math.sin(Math.PI * Math.min(1, t * 1.2)), 8, 10).scale(1, 1, 1.3), ball(0.15, sh[0] - 0.03, sh[1] - 0.03, 0, 1, 0.88, 1.5, 12), ball(0.135, hip[0], hip[1], 0, 1.05, 0.92, 1.16, 12)], L.suit); // body, rounded off at the shoulders and hips
@@ -39,15 +39,15 @@ function rider(K, B, L) {
   const [hx, hy] = head, tilt = Math.atan2(fy, fx);
   add(ball(0.168, hx, hy, 0, 1.1, 1, 0.96, 16), L.helmet, { rough: 0.2 }); add(ball(0.125, hx + fx * 0.1, hy + fy * 0.1 + 0.012, 0, 0.9, 0.52, 1.12, 12), L.visor ?? 0x08090c, { rough: 0.12, metal: 0.4 });
   if (L.stripe) add(new THREE.TorusGeometry(0.172, 0.011, 4, fewer(14, 8), Math.PI * 0.9).rotateZ(0.16 + tilt).scale(1.1, 1, 3.4).translate(hx, hy, 0), L.stripe, { rough: 0.25 });
-  if (L.peak) add([box(0.2, 0.022, 0.2, 0.008, hx + fx * 0.2, hy + fy * 0.2 + 0.13, 0, tilt - 0.1), box(0.11, 0.1, 0.17, 0.03, hx + fx * 0.15, hy + fy * 0.15 - 0.09, 0, tilt)], L.peak, { rough: 0.3 }); // and a chin bar
+  if (L.peak) { add(box(0.2, 0.022, 0.2, 0.008, hx + fx * 0.2, hy + fy * 0.2 + 0.13, 0, tilt - 0.1), L.peak, { rough: 0.3 }); add(box(0.12, 0.1, 0.2, 0.035, hx + fx * 0.14, hy + fy * 0.14 - 0.09, 0, tilt), L.chin ?? L.helmet, { rough: 0.2 }); } // and a chin bar, part of the helmet
 }
 
 // Tubes of the frame, mirrored: each is [from, to] as [x, y, z]
-const frame = (K, pairs, r = 0.022, look = BLACK) => K.add(both((s) => pairs.map(([a, b]) => tube([a[0], a[1], s * a[2]], [b[0], b[1], s * b[2]], r, r, 6))), look);
-// Front forks from the axle up to the yokes, a leg each side: lower legs of `low` look, upper of `high`
-function forks(K, [ax, ay], [tx, ty], z, low, high, r = 0.034, split = 0.42) {
+export const frame = (K, pairs, r = 0.022, look = BLACK) => K.add(both((s) => pairs.map(([a, b]) => tube([a[0], a[1], s * a[2]], [b[0], b[1], s * b[2]], r, r, 6))), look);
+// Front forks from the axle up to the yokes, a leg each side: lower legs of `low` look, upper of `high`. up: how thick the upper legs are against the lower: more than 1 is upside-down forks
+export function forks(K, [ax, ay], [tx, ty], z, low, high, r = 0.034, split = 0.42, up = 0.78) {
   const mx = ax + (tx - ax) * split, my = ay + (ty - ay) * split;
-  K.add(both((s) => tube([ax, ay, s * z], [mx, my, s * z], r, r, 8)), low).add(both((s) => tube([mx, my, s * z], [tx, ty, s * z], r * 0.78, r * 0.78, 8)), high);
+  K.add(both((s) => tube([ax, ay, s * z], [mx, my, s * z], r, r, 8)), low).add(both((s) => tube([mx, my, s * z], [tx, ty, s * z], r * up, r * up, 8)), high);
   K.add([box(0.1, 0.035, z * 2 + 0.09, 0.012, tx, ty, 0, Math.atan2(ty - ay, tx - ax) - Math.PI / 2), box(0.09, 0.03, z * 2 + 0.08, 0.012, ax + (tx - ax) * 0.74, ay + (ty - ay) * 0.74, 0, Math.atan2(ty - ay, tx - ax) - Math.PI / 2), cyl(0.03, z * 2 + 0.05, ax, ay, 0, 'z', 8)], BLACK);
 }
 
@@ -119,7 +119,7 @@ export const BIKE_STYLES = [
       K.add(both((s) => tube([-0.3, 0.5, s * 0.13], [-0.3, 0.5, s * 0.25], 0.018, 0.018, 5)), BLACK);
       // Standing on the pegs, elbows up
       rider(K, { hip: [-0.46, 1.36], mid: [-0.22, 1.56], sh: [0.06, 1.72], head: [0.25, 1.86], face: [0.95, -0.3], seat: 1.2, bar: 0.5, hang: 0.1, elbow: [0.2, 1.56, 0.45], hand: [0.44, 1.4, 0.38], knee: [-0.1, 1.0, 0.22], foot: [-0.3, 0.52, 0.21], toe: [-0.14, 0.5, 0.21] },
-        { suit: 0x4aa8e6, arm: 0x4aa8e6, leg: 0x3f97d4, pad: orange, glove: 0x16171a, boot: CREAM, helmet: 0x4aa8e6, stripe: orange, peak: CREAM, armour: CREAM, visor: 0x0b1c3a });
+        { suit: 0x4aa8e6, arm: 0x4aa8e6, leg: 0x3f97d4, pad: orange, glove: 0x16171a, boot: CREAM, helmet: 0x4aa8e6, stripe: orange, peak: CREAM, chin: CREAM, armour: CREAM, visor: 0x0b1c3a });
     },
   }),
 ];

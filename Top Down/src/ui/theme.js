@@ -24,6 +24,12 @@ export const CARS = {
   Apex: livery('#a7bcda', '#212e5e', INK, '#90a7c8', ['#c73f77', ENAMEL, '#212e5e'], { art: 'kerb', bar: '#e077a2' }),
   'Ton Up': livery('#174a35', ENAMEL, ENAMEL, '#123b2a', [GOLD, ENAMEL, RED], { art: 'roundel', bar: GOLD }),
   Roost: livery('#dcc59a', '#1f4f7a', INK, '#c8b083', ['#e0701c', ENAMEL, '#2f7fc0'], { art: 'roost', bar: '#4aa0d8' }),
+  Holeshot: livery('#ece4d0', '#b3261e', INK, '#d8cfb8', ['#d4241a', INK, GOLD], { art: 'burst', bar: '#d4241a' }),
+  Scrub: livery('#c9d6e6', NAVY, INK, '#b2c2d6', ['#1f4fc4', ENAMEL, GOLD], { art: 'table', bar: '#2f6fe8' }),
+  Kicker: livery('#43307c', '#f3d24a', ENAMEL, '#36266a', ['#e0218a', ENAMEL, '#f3d24a'], { art: 'zigzag', bar: '#f062ad' }),
+  Berm: livery('#23262c', '#f2c318', ENAMEL, '#30343c', ['#f2c318', ENAMEL, '#7d8087'], { art: 'berm', bar: '#f2c318', key: '#3a3d46', keyOn: ENAMEL }),
+  Twinshock: livery('#4f6b4f', '#f3e3bd', ENAMEL, '#425b43', ['#e8731a', ENAMEL, INK], { art: 'pines', bar: '#f09a4a' }),
+  Hush: livery('#d9d4e8', '#3d2a80', INK, '#c5bfd9', ['#6b3fd0', ENAMEL, '#2bb6a8'], { art: 'whoops', bar: '#7a52e0' }),
 };
 const PLAIN = livery('#1d4789', ENAMEL, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { line: '' });
 // A car without an entry above gets colours made from its own paint, and no caption.

@@ -79,6 +79,12 @@ export const ENGINES = [
   { beat: [1, 0.9, 0.96, 0.88, 0.98, 0.92, 0.95, 0.89, 0.97, 0.91], late: [0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.35, 0.44], grit: 0.18, bright: 1.2, bang: 0.32, level: 0.8, whine: [3, 0.05], pitch: 3.7, pops: 0.3, shift: 0.1 }, // Apex: Grand Prix car
   { beat: [1, 0.86], late: [0, 0.03], bank: [0, 1], pipe: [0.92, 0.98], grit: 0.5, bright: 1.05, bang: 0.8, pitch: 1.3, pops: 0.8 }, // Ton Up: racing twin on open megaphones
   { beat: [1, 0.9], late: [0, 0.02], bank: [0, 0], pipe: [0.7, 0.7], grit: 0.6, bright: 0.9, bang: 1.1, pitch: 0.82, pops: 0.6 }, // Roost: big single cylinder
+  { beat: [1, 0.92], late: [0, 0.02], bank: [0, 0], pipe: [0.84, 0.84], grit: 0.65, bright: 0.95, bang: 1.2, pitch: 0.76, pops: 0.7 }, // Holeshot: big four-stroke single
+  { beat: [1, 0.9], late: [0, 0.02], bank: [0, 0], pipe: [0.62, 0.62], grit: 0.55, bright: 1.0, bang: 0.95, pitch: 0.98, pops: 0.6 }, // Scrub: smaller four-stroke single, revving higher
+  { beat: [1, 0.7], late: [0, 0.06], bank: [0, 0], pipe: [0.5, 0.5], grit: 0.42, bright: 1.2, bang: 0.5, level: 0.85, pitch: 1.55, pops: 0.25 }, // Kicker: two-stroke, firing every turn
+  { beat: [1, 0.74], late: [0, 0.05], bank: [0, 0], pipe: [0.42, 0.42], grit: 0.4, bright: 1.25, bang: 0.42, level: 0.82, pitch: 1.95, pops: 0.2 }, // Berm: small two-stroke, higher still
+  { beat: [1, 0.6], late: [0, 0.1], bank: [0, 0], pipe: [0.66, 0.66], grit: 0.6, bright: 0.9, bang: 0.62, pitch: 1.3, pops: 0.4 }, // Twinshock: old air-cooled two-stroke, lumpy
+  { volt: 1, whine: [7.5, 0.34], pitch: 1.2, pops: 0 }, // Hush: electric
 ];
 export const REVS = [56, 100, 176]; // firings a second of the three recordings, before each car's own pitch
 export function engine(E, k, hard) {

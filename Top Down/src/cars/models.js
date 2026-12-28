@@ -2,6 +2,7 @@ import { MOVE, TAU, ball, both, box, coil, cone, cyl, fin, lathe, lerp, loft, mi
 import { shell, topGlass } from './body.js';
 import { CARBON, CHROME, COAT, GLASS, GOLD, LED, PLASTIC, RAW, RUBBER } from './art.js';
 import { BIKE_STYLES } from './bikes.js';
+import { MX_STYLES } from './mx.js';
 import { apron, arch, arches, armour, blower, bumper, cabin, diffuser, foil, guard, hook, lamps, lens, lightbar, louvres, mirrors, pipes, rig, skirt, along, splitter, wing } from './parts.js';
 
 // The twelve cars, each built in code from the look chosen for it: a real rally car, a show car,
@@ -525,4 +526,5 @@ export const STYLES = [
     },
   }),
   ...BIKE_STYLES, // the two motorbikes, see bikes.js
+  ...MX_STYLES, // and six for motocross, see mx.js
 ];

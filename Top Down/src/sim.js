@@ -63,10 +63,11 @@ export const DRIVERS = [
   { name: 'Grapes', color: 0x9468e8 },
   { name: 'Skipper', color: 0x4fc6d6 },
 ];
-// Whose car each one is, in the order of STYLES. Three drivers have two, in the same colour, and bring one of them.
-export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 8];
+// Whose car each one is, in the order of STYLES. Every driver but you has more than one, in colours near their own, and brings one of them:
+// each has a motorbike, and three have a second car.
+export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 8, 1, 2, 3, 4, 5, 7];
 // Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
-export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd, 0x1f8f5a, 0x7cc4f4];
+export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd, 0x1f8f5a, 0x7cc4f4, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xf2c81a, 0xf0922a, 0x8a50e8];
 export const FIELD = 6; // cars in a race, yours included
 const skillOf = (k) => (k ? (1 - 0.015 * k) * AI.ease : 1); // the quickest rival is 1
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (gap) => clamp((gap - CATCH.from) / (CATCH.full - CATCH.from), 0, 1);
@@ -276,7 +277,7 @@ export function step(T, c, input, dt) {
       let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : T.lump[i];
       if (clean) { hard = Math.min(hard, 6); sweet(T, c, i, input.manual, wild); }
       else if (c.airT > 0.28 && (hump || (!wild && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
-        const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD) { const k = hump ? 1 - clamp((hard - HARD + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
+        const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH + H.soak && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD + H.soak) { const k = hump ? 1 - clamp((hard - HARD - H.soak + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
       c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
@@ -423,7 +424,7 @@ export class Race {
     this.cars = Array.from({ length: field }, (_, id) => makeCar(id));
     this.routes = routes; this.all = this.cars; this.solo = false;
     this.pick = 0; // which car the player drives
-    this.turn = 0; // which of their two cars those drivers bring, one bit each, and above that who turns up
+    this.turn = 0; // which of their cars the drivers bring, a bit or two each, and above the first three who turns up
     this.duel = null; // set for a race against a friend, see duel.js
     this.play = play ? new Play(T, { crowd }) : null;
     this.reset();
@@ -448,13 +449,14 @@ export class Race {
     this.dress(); this.duel?.reset();
     this.rank();
   }
-  // Whoever owns the car you picked drives your old one instead, so no two cars share a colour.
+  // Whoever owns the car you picked drives your old one instead, so no two cars share a colour. Each of the others brings one of their own. Ride a motorbike
+  // and most of them come on theirs (three in four); drive a car and now and then one does (one in four). The number in `turn` decides, a bit for each car past the first nine.
   dress() {
     if (this.duel) return this.duel.dress();
-    const who = lineUp(this.turn >> 3, this.all.length);
+    const who = lineUp(this.turn >> 3, this.all.length), first = DRIVERS.length, riding = BIKES.has(this.pick), bit = (k) => (this.turn >> (k - first)) & 1;
     for (const c of this.cars) {
-      c.who = who[c.id]; c.name = DRIVERS[c.who].name; const spare = OWNER.indexOf(c.who, DRIVERS.length), swap = spare > 0 && (this.turn >> (spare - DRIVERS.length)) & 1;
-      c.style = c.id === 0 ? this.pick : c.who === OWNER[this.pick] ? 0 : swap ? spare : c.who; c.color = DOTS[c.style];
+      c.who = who[c.id]; c.name = DRIVERS[c.who].name; let spare = 0; for (let k = first; k < OWNER.length; k++) if (OWNER[k] === c.who && (!BIKES.has(k) ? bit(k) : riding ? !(bit(k) && bit(k + 1)) : bit(k) && bit(k + 1))) spare = k;
+      c.style = c.id === 0 ? this.pick : c.who === OWNER[this.pick] ? 0 : spare || c.who; c.color = DOTS[c.style];
     }
   }
   get player() { return this.cars[0]; }

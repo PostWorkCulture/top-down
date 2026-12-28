@@ -7,8 +7,9 @@ import { Kit, TAU, both, box, cone, cyl, fewer, plate, range, ring, shade, sweep
 //   mark: colour of the maker's lettering on the sidewall
 const TYRES = { rally: [0.3, 0.465, 'block', 0x8e8f92], drag: [0.29, 0.5, 2, 0xe6e4dc], wire: [0.39, 0.5, 4, 0x6a6b6e], petal: [0.31, 0.46, 'block', 0x8a7448], buggy: [0.25, 0.45, 'lug'], monster: [0.2, 0.445, 'lug', 0x9a9b9e], bolted: [0.2, 0.445, 'lug', 0x9a9b9e], dish: [0.35, 0.5, 3, 0xdcdad2], turbine: [0.37, 0.5, 3], mesh: [0.375, 0.5, 3, 0x77787b], slick: [0.3, 0.5] };
 // Motorbike wheels are seen from both sides, so they are the same on both: wire spokes laced from a hub in the middle to the rim.
-//   spoked: a road racer's, with a polished rim and a big drum brake      knobbly: a scrambler's, with knobs on the tyre, a small hub and a brake disc
-const BIKE = { spoked: [0.39, 0.5], knobbly: [0.36, 0.468] };
+//   spoked: a road racer's, with a polished rim and a big drum brake      knobbly: a scrambler's, with knobs on the tyre, a small gold hub and a brake disc
+//   dirt: a motocross bike's, the same but for a hub in the colour of its rim
+const BIKE = { spoked: [0.39, 0.5], knobbly: [0.36, 0.468], dirt: [0.36, 0.468] };
 function bikeWheel(kind) {
   const K = new Kit(), [bead, R] = BIKE[kind], rim = { paint: 0.3, rough: 0.2, metal: 0.9 }, alloy = { c: 0xcdd0d5, rough: 0.24, metal: 0.95 }, wire = { c: 0xb9bcc2, rough: 0.3, metal: 0.9 };
   const round = (n, fn, a = 0) => range(n, (k) => fn(k).rotateZ(((k + a) / n) * TAU)), turned = (pts, n = 36) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)).reverse(), fewer(n, 18)).rotateX(Math.PI / 2);
@@ -21,7 +22,7 @@ function bikeWheel(kind) {
     K.add(lace(0.15, fewer(10, 7), 0.13), wire).add([cyl(0.155, 0.27, 0, 0, 0, 'z', 22), range(3, (k) => ring(0.158, 0.008, 0, 0, (k - 1) * 0.07, 'z', 22, 4))], alloy).add(both((s) => [cyl(0.125, 0.03, 0, 0, s * 0.14, 'z', 20), box(0.07, 0.035, 0.03, 0.01, 0.09, 0.07, s * 0.15)]), { c: 0xe2e5ea, rough: 0.16, metal: 0.95 }).iron(cyl(0.04, 0.36, 0, 0, 0, 'z', 8));
   } else { // knobs in three rows, a gold hub, a drilled disc on one side and the sprocket on the other
     K.dark([round(20, () => new THREE.BoxGeometry(0.075, 0.05, 0.09).translate(0, R + 0.012, 0)), ...[1, -1].map((s) => round(20, () => new THREE.BoxGeometry(0.07, 0.05, 0.08).rotateX(s * -0.75).translate(0, R - 0.022, s * 0.115), 0.5))], { rough: 0.92 });
-    K.add(lace(0.07, fewer(9, 6), 0.11), wire).add([cyl(0.075, 0.26, 0, 0, 0, 'z', 14), both((s) => cyl(0.1, 0.02, 0, 0, s * 0.11, 'z', 14))], { c: 0xd6a53c, rough: 0.24, metal: 0.95 }).steel(cyl(0.21, 0.014, 0, 0, 0.13, 'z', 24)).iron([cyl(0.19, 0.014, 0, 0, -0.13, 'z', 24), cyl(0.035, 0.34, 0, 0, 0, 'z', 8)]);
+    K.add(lace(0.07, fewer(9, 6), 0.11), wire).add([cyl(0.075, 0.26, 0, 0, 0, 'z', 14), both((s) => cyl(0.1, 0.02, 0, 0, s * 0.11, 'z', 14))], kind === 'dirt' ? rim : { c: 0xd6a53c, rough: 0.24, metal: 0.95 }).steel(cyl(0.21, 0.014, 0, 0, 0.13, 'z', 24)).iron([cyl(0.19, 0.014, 0, 0, -0.13, 'z', 24), cyl(0.035, 0.34, 0, 0, 0, 'z', 8)]);
   }
   return shade(K.done(), { cell: 0.024, gain: 1.3 });
 }
