@@ -10,6 +10,15 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
   const heard = []; const stop = onChange((k, v) => heard.push([k, v])); change('shake', 44); assert.equal(settings.shake, 40); assert.deepEqual(heard, [['shake', 40]]); assert.equal(JSON.parse(saved['drift-settings']).shake, 40);
   assert.throws(() => change('nonsense', 1)); reset(); for (const o of OPTIONS) assert.equal(settings[o.key], o.start); stop();
 }
+{ // the camera: three views, one after the other, closer each time, and wide again for the countdown and the finish
+  const { VIEWS, nextView, viewName, wanted } = await import('../src/view.js'); assert.equal(settings.view, 'wide'); assert.equal(viewName(), 'Wide'); assert.equal(wanted(true, 0), 1, 'the usual view is as it always was');
+  const { choices } = OPTIONS.find((o) => o.key === 'view'); assert.deepEqual(choices.map(([id]) => id), Object.keys(VIEWS)); let was = 1; for (const [, name] of choices.slice(1)) { assert.equal(nextView(), name); const k = wanted(true, 0); assert(k < was && k > 0.35, `${name} is closer: ${k}`); was = k; assert.equal(wanted(true, 3), 1); assert.equal(wanted(false, 0), 1); }
+  assert.equal(nextView(), 'Wide'); assert.equal(JSON.parse(saved['drift-settings']).view, 'wide');
+  const { lead, tug, safe } = await import('../src/view.js'); for (const down of [true, false, null]) assert.equal(lead(1, down, 1.8), 1, 'nothing changes in the usual view'); assert(lead(0.5, null, 1.8) > 0.5 && lead(0.5, null, 0.46) === 0.5);
+  // the bike runs off to every side: the camera goes after it until it is well inside the picture, and leaves it alone there
+  for (const share of Object.values(VIEWS)) for (const aspect of [0.46, 1.78]) for (const [x, y, z] of [[60, 0, 0], [-60, 0, 0], [0, 0, 60], [0, 0, -60], [0, 25, 0], [0, -25, 0], [30, 10, -30]]) { let a = x, b = z; for (let k = 0; k < 240; k++) { const [p, q] = tug(a, y, b, 45, aspect, share, 1 / 60); a -= p; b -= q; } const half = (45 - y * 0.722 - b * 0.692) * Math.tan((17.5 * Math.PI) / 180), at = [a / (half * aspect), (y * 0.692 - b * 0.722) / half]; assert(at.every((v) => Math.abs(v) < safe(share) + 0.03 && safe(share) < 0.9), `from ${[x, y, z]}: left at ${at.map((v) => v.toFixed(2))}`); }
+  assert.deepEqual(tug(1, 0, 1, 45, 1.78, 1, 1 / 60).map(Math.abs), [0, 0]);
+}
 { // full lock is always full lock; sensitivity only changes how quickly you get there
   for (const s of [50, 100, 200]) { assert.equal(bend(1, s), 1); assert.equal(bend(-1, s), -1); assert.equal(bend(0, s), 0); }
   assert.equal(bend(0.4, 100), 0.4); assert(bend(0.4, 50) < 0.4 && bend(0.4, 200) > 0.4);

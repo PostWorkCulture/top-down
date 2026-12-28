@@ -14,6 +14,7 @@ export const OPTIONS = [
   { key: 'sensitivity', group: 'Driving', label: 'Steering sensitivity', type: 'range', min: 50, max: 200, step: 10, unit: '%', start: 100 },
   { key: 'help', group: 'Driving', label: 'Steering help', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
   { key: 'autogo', group: 'Driving', label: 'Automatic go', type: 'toggle', start: false },
+  { key: 'view', group: 'Screen', label: 'Camera view', type: 'choice', choices: [['wide', 'Wide'], ['close', 'Close'], ['rider', 'Rider']], start: 'wide' }, // how close each one is: view.js
   { key: 'shake', group: 'Screen', label: 'Camera shake', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },
   { key: 'graphics', group: 'Screen', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'auto' }, // what each one draws: detail.js
   { key: 'blur', group: 'Screen', label: 'Lens blur', type: 'range', min: 0, max: 100, step: 10, unit: '%', start: 100 },

@@ -24,6 +24,7 @@ import { Prizes } from './prizes.js';
 import { drop } from '../reel.js';
 import { Lobby } from './lobby.js';
 import { watchTaps } from './taps.js';
+import { nextView, viewName } from '../view.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -129,6 +130,7 @@ export class Menus {
     if (what === 'layout') this.show('layout'); if (what === 'keyboard') this.show('keyboard'); if (what === 'keys-reset') { resetKeys(); this.keyboard(); }
     if (what === 'hud-reset') this.layout.reset();
     if (what === 'full') toggleFull();
+    if (what === 'view') nextView();
   }
   back() {
     const S = this.screen;
@@ -180,7 +182,7 @@ export class Menus {
   // How to play: everything the keyboard and a controller can do
   controls() {
     const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
-      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ['Use pickup', key('use'), 'X, Y or right bumper'], ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A')} or ${is('D')}, once, twice or three times`, 'Right stick'], ['Pause', is('Esc'), 'Start'], ['Restart the race', `hold ${is('R')}`, ''], ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ['Use pickup', key('use'), 'X, Y or right bumper'], ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A')} or ${is('D')}, once, twice or three times`, 'Right stick'], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ['Restart the race', `hold ${is('R')}`, ''], ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
     ];
     $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }
@@ -209,6 +211,7 @@ export class Menus {
   switches() {
     const back = $('reset-options'); back.textContent = this.undo ? 'Undo reset' : 'Reset to defaults';
     back.disabled = !this.undo && !this.sound.muted && OPTIONS.every((o) => settings[o.key] === o.start);
+    $('paused-view').lastElementChild.textContent = viewName();
     for (const o of OPTIONS) {
       const el = document.querySelector(`#options [data-key=${o.key}]`), v = settings[o.key]; if (!el) continue;
       if (o.type === 'range') { el.value = v; el.style.setProperty('--at', (v - o.min) / (o.max - o.min)); el.nextElementSibling.textContent = o.key === 'volume' && (this.sound.muted || !v) ? 'Off' : `${v}${o.unit}`; }

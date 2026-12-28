@@ -27,6 +27,7 @@ export const drag = (from, to, far) => (to - from > far ? to - far : from - to >
 
 export class Controls {
   constructor({ touch, press, wake }) {
+    this.press = press; this.bumper = false;
     this.keys = new Set(); this.down = new Set(); this.spent = new Set(); /* spent: keys that did a trick, and do nothing else until they are pressed again, or holding S for a backflip would brake as you land */ this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
     this.stick = { id: null, x0: 0, y0: 0, x: 0 }; this.tricks = new TrickPad(); const tricks = this.tricks;
     addEventListener('keydown', (e) => {
@@ -36,6 +37,7 @@ export class Controls {
       const hand = handOf(k); if (!e.repeat && hand && hand !== tricks.hand && !tricks.on && performance.now() - tricks.gone < 400) { this.spent.add(k); e.preventDefault(); return; } // meant for a trick, but you had just landed: it does not brake or steer
       if (tricks.on && !e.ctrlKey && !e.metaKey && !e.altKey && !this.down.has(k) && tricks.key(k)) { this.spent.add(k); e.preventDefault(); return; } // the other hand's keys do tricks in the air. One already held down before you took off goes on driving
       if (!e.repeat) { this.down.add(k); this.since.set(k, performance.now()); } if (!tricks.on && hand && ![...this.down].some((q) => handOf(q) && handOf(q) !== hand)) tricks.hand = hand; // the hand you drive with, once the other has let go
+      if (job === 'view' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) press('view');
       if (job) { this.keys.add(job); if (!e.repeat) this.taps.add(job); e.preventDefault(); }
       if (!e.repeat && PRESS[k] && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
       if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
@@ -93,7 +95,7 @@ export class Controls {
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = gp && Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0, b = (i) => gp?.buttons[i]?.value || 0;
-    const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5;
+    const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5, bumper = b(4) > 0.5; if (bumper && !this.bumper) this.press('view'); this.bumper = bumper;
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),

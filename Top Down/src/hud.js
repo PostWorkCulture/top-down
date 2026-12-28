@@ -59,7 +59,8 @@ export class Hud {
     const { v } = this, B = document.body;
     if (camera) {
       const d = v.set(p.x, p.y, p.z).distanceTo(camera.position), unit = this.h / (2 * Math.tan((camera.fov * Math.PI) / 360) * d); v.set(p.x, p.y + 0.8, p.z).project(camera);
-      $('rig').style.transform = `translate(${((v.x + 1) / 2 * this.w).toFixed(1)}px, ${((1 - v.y) / 2 * this.h).toFixed(1)}px) scale(${Math.max(0.62, (unit * 9.6) / 120).toFixed(3)})`;
+      const full = Math.max(0.62, (unit * 9.6) / 120), size = Math.min(full, Math.max(0.62, this.h * 0.00203)); // it keeps to the size of the bike, but in the closer views it does not grow with it: it only makes room
+      $('rig').style.transform = `translate(${((v.x + 1) / 2 * this.w + (full - size) * 36).toFixed(1)}px, ${((1 - v.y) / 2 * this.h).toFixed(1)}px) scale(${size.toFixed(3)})`;
     }
     this.quiet = p.item || this.hunted ? 0 : (this.quiet || 0) + dt;
     const cls = `${this.quiet > 0.6 ? 'quiet' : ''} ${this.hunted ? 'hunted' : ''}`;

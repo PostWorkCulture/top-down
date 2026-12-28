@@ -14,6 +14,7 @@ const { loadPlaces, placed, beaten, finishOf, topOf, clearAll, anything } = awai
   // a spare key can be given to another job
   bind('brake', 'w'); assert.equal(jobOf('w'), 'brake');
   for (const k of ['p', 'r', 'm', 'f', 'Escape', 'F5', 'Control', 'Tab', 'Meta']) assert.match(bind('go', k), /Try another/); assert.equal(chosen.go, 'ArrowLeft');
+  assert.equal(jobOf('c'), 'view', 'keys saved before there was a camera key'); assert.equal(bind('use', 'c'), null); assert.equal(chosen.view, ' ', 'and it swaps like the rest'); bind('view', 'v'); assert.equal(jobOf('v'), 'view');
   resetKeys(); assert(!changed()); assert.equal(jobOf('x'), undefined); assert.equal(keyName(' '), 'Space'); assert.equal(keyName('q'), 'Q');
 }
 { // rivals and laps
