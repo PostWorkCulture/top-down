@@ -26,10 +26,10 @@ export default {
     [392, -84, 65], // across the front
     [334, -64, 70],
     [276, -72, 75],
-    [230, -104, 80],
-    [214, -154, 85],
-    [236, -198, 89], // the rim
-    [282, -206, 90, { jump: true, gap: 62 }], // across the crater
+    [229, -106, 80],
+    [211, -158, 85],
+    [232, -204, 89], // the rim
+    [282, -206, 90, { jump: true, gap: 50 }], // across the crater
     [366, -180, 82],
     [414, -164, 78, { jump: true, gap: 74 }], // over the road you came up
     [506, -134, 44],
@@ -60,12 +60,12 @@ export default {
   routes: [
     { name: 'Bone bridge', look: 'rock', tones: [0xe6dabb, 0xd3c4a1, 0xf0e6cc], top: [0xc9b993, 0xe9dec0], from: 25, to: 29.6, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[610, -38, 22], [614, 14, 16, { edge: 'drop' }], [598, 64, 11.5, { edge: 'fence' }]] },
     // It keeps clear of the crater: any closer, and from the camera the lake of lava covers the cars
-    { name: 'Goat path', look: 'path', tones: [0x6a5f5a, 0x4e4643, 0x7d706a], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [180.4, -253.2, 27, { jump: true, gap: 24 }], [249, -273, 32, { edge: 'drop' }], [306, -276.4, 37.5, { edge: 'fence' }], [358, -262.6, 43.5], [404.8, -231.6, 50]] },
+    { name: 'Goat path', look: 'path', tones: [0x6a5f5a, 0x4e4643, 0x7d706a], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [180.4, -253.2, 27, { jump: true, gap: 24 }], [249, -273, 32, { edge: 'fence' }], [306, -276.4, 37.5, { edge: 'fence' }], [358, -262.6, 43.5], [404.8, -231.6, 50]] },
   ],
   camber: [[16.1, 18.3, -0.42], [18.48, 20.4, -0.42]],
   heights: [[0.43, 0], [1.23, 5.8], [3.04, 5.8], [3.8, 0], [7.8, 0], [8.34, 3.5], [8.43, 3.5], [8.98, 0], [28.3, 0], [29.1, 6.5], [29.17, 6.5], [30.13, 0]],
   bmx: [[1.35, ['double'], 1.2], [3.24, ['table'], 0.95], [6.21, ['table'], 1.2], [8, ['whoops'], 1], [9.11, ['table', 'table', 'table'], 0.8], [14.38, ['double'], 1], [16.72, ['low', 'roll', 'roll', 'roll', 'roll'], 1], [27.28, ['table', 'table'], 0.8], [37.56, ['roll', 'roll'], 1]],
-  wide: [[6.4, 8.8, 4]],
+  wide: [[6.4, 8.8, 4], [21.85, 22.9, 5], [34.75, 35.9, 5]],
   pickups: [{ u: 4.38, lat: -4 }, { u: 14, lat: 4 }, { u: 20, lat: -4 }, { u: 32, lat: 4 }, { u: 37.44, lat: 4 }, { route: 0, at: 0.36 }, { route: 0, at: 0.66 }, { route: 1, at: 0.2 }, { route: 1, at: 0.8 }],
   boosts: [{ u: 0.5, lat: 5 }],
   mounds: [[369, 148, -3.11, 'double', 0.8]], moundLook: { c: [0x4a4340, 0x2c2826], g: 'crumb', r: 0.95 },
