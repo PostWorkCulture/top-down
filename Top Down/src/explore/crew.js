@@ -100,7 +100,10 @@ export class Crew {
   }
   // Can it start riding here: on the ground, and not on top of somebody
   free(r) { const { J } = r.pack.tour[r.leg]; if (r.mode === 'jump' && r.s > -J.len - 30) return false; const c = r.c; return !this.riders.some((q) => q !== r && q.live && hyp(q.c.x - c.x, q.c.z - c.z) < 4); }
-  wake(r) { const c = r.c; setDown(this.w, c, c.x, c.z, c.h, r.mode === 'wait' ? 0 : r.mode === 'skid' ? 14 : 24); c.gone = false; r.live = true; r.stuck = 0; r.lost = 0; r.x = c.x; r.z = c.z; }
+  // On their way they go over a bridge, never under it
+  down(r, x, z, h, v) { setDown(this.w, r.c, x, z, h, v); if (r.mode === 'ride') { const n = this.bridge(x, z); if (n) r.c.y = Math.max(r.c.y, n.y); } }
+  bridge(x, z) { const n = this.w.roads.near(x, z, this.w.q); return n && n.bridge && n.d < n.R.half + 0.7 ? n : null; }
+  wake(r) { const c = r.c; this.down(r, c.x, c.z, c.h, r.mode === 'wait' ? 0 : r.mode === 'skid' ? 14 : 24); c.gone = false; r.live = true; r.stuck = 0; r.lost = 0; r.x = c.x; r.z = c.z; }
   sleep(r) { r.live = false; r.c.gone = true; r.c.air = false; r.c.inWater = false; r.hop = 0; }
 
   /* ---------- One of them, really riding ---------- */
@@ -134,8 +137,8 @@ export class Crew {
     const deep = (c.y < RIDE.deep && c.under !== 'bridge') || (hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole && c.y < CRATER.floor + 3), held = r.mode === 'wait' || c.air || c.flipT > 0 || (r.mode === 'ride' && P.slow > 1); if (hyp(c.x - r.x, c.z - r.z) > 3 || held) { r.x = c.x; r.z = c.z; r.stuck = 0; } else r.stuck += dt;
     if (deep || r.stuck > 2.6 || (r.mode === 'ride' && this.astray(r)) || (r.mode === 'jump' && r.t > 16)) this.help(r);
   }
-  astray(r) { const [x, z] = this.point(r.pack.tour[r.leg], r.s), d = hyp(r.c.x - x, r.c.z - z); if (d < 16) r.joined = true; return d > (r.joined ? 75 : 190); }
-  help(r) { this.helped = (this.helped || 0) + 1; if (r.mode === 'jump') this.on(r); else r.s = Math.min(r.pack.tour[r.leg].long, r.s + 9); const [x, z, h] = this.point(r.pack.tour[r.leg], r.s); setDown(this.w, r.c, x, z, h, 9); r.c.invuln = 1.2; r.x = x; r.z = z; r.stuck = 0; }
+  astray(r) { const [x, z] = this.point(r.pack.tour[r.leg], r.s), d = hyp(r.c.x - x, r.c.z - z); if (d < 16) r.joined = true; if (d > (r.joined ? 75 : 190)) return true; const n = r.c.air ? null : this.bridge(x, z); return !!n && r.c.y < n.y - 8; } // or fallen off a bridge
+  help(r) { this.helped = (this.helped || 0) + 1; if (r.mode === 'jump') this.on(r); else r.s = Math.min(r.pack.tour[r.leg].long, r.s + 9); const [x, z, h] = this.point(r.pack.tour[r.leg], r.s); this.down(r, x, z, h, 9); r.c.invuln = 1.2; r.x = x; r.z = z; r.stuck = 0; }
 
   /* ---------- With a friend: whoever was here first looks after them, the other one only sees them (together.js) ---------- */
   // Where everybody is, for the maps and for taking over. Six numbers each

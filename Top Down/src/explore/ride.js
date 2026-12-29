@@ -70,7 +70,7 @@ export function step(w, sky, c, input, dt, traffic) {
   // Up and down. A weight that falls freely, held up by whatever is under it: on the ground for as long as the wheels can reach it
   const ground = w.floor(c.x, c.z, Math.max(was, c.y) + (c.air ? 0 : 0.4)), on = w.on; c.under = on; let vy = c.vy - TUNE.gravity * dt, y = c.y + vy * dt;
   if (y <= ground) {
-    const going = (ground - w.floor(c.x - c.vx * 0.012, c.z - c.vz * 0.012, ground + 0.5)) / 0.012 * (w.on === on || Math.abs(ground - was) < 0.5 ? 1 : 0), slope = v > 1 ? clamp(going / v, -3, 3) : 0; let rise = slope * v; // how fast the ground itself goes up or down the way you are going
+    const going = (ground - w.floor(c.x - c.vx * 0.012, c.z - c.vz * 0.012, ground + 0.5)) / 0.012 * (w.on === on || (on !== 'bridge' && Math.abs(ground - was) < 0.5) ? 1 : 0), slope = v > 1 ? clamp(going / v, -3, 3) : 0; let rise = slope * v; // how fast the ground itself goes up or down the way you are going. The edge of a bridge is a kerb, not a ramp: you are up on it, and not thrown into the sky
     if (c.air ? slope > 0.95 : slope > 1.4 && v > 14) { rise = Math.min(rise, 7); c.vx *= 0.35; c.vz *= 0.35; c.hit = Math.max(c.hit, v * 0.5); } // flown into the side of a hill, or ridden into the side of a ramp: that is a wall, and it does not throw you into the sky
     if (c.air) land(w, sky, c, rise, vy, v);
     vy = rise; y = ground; c.gap = 0;
