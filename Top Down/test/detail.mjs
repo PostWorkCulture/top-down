@@ -39,6 +39,9 @@ for (const [m, by] of [[{ own: HD, hz: 131, base: 3, mp: 1.9 }, 1], [{ own: HD, 
 // A low start in the menu, quick enough but off the beat, does not last: this is what made the game blurry on a busy laptop.
 { const m = { own: HD, hz: 130, base: 16, mp: 0.05 }, d = make(m); d.tier = 4; d.pixels = d.low(4); d.doubt = true; const r = run(d, m, 60); assert.equal(d.tier, 0); assert.equal(d.pixels, HD); assert.ok(r.pixels.slice(30).filter((p) => p < HD).length < 12); }
 
+// The same when frame times wander, as they do when other programs come and go: over many races it is hardly ever less than the whole picture.
+{ let seed = 7; const chance = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; let less = 0, n = 0; for (let race = 0; race < 40; race++) { let slow = 0; const m = { own: HD, hz: 125, base: 7.3, mp: 0.15 }, d = make(m), r = run(d, m, 100, { busy: () => { slow = slow * 0.75 + (chance() - 0.5) * 4; return Math.max(0, 0.8 + slow); } }); less += r.pixels.filter((p) => p < HD).length; n += r.pixels.length; assert.equal(d.tier, 0, 'gave up an effect'); } assert.ok(less < n * 0.2, `blurry ${((100 * less) / n).toFixed(0)}% of the time`); }
+
 // Ultra on a strong computer: four times the screen's pixels, on the screen's beat, and it never moves.
 { const m = { own: HD, hz: 144, base: 1.2, mp: 0.6 }, d = make(m, { mode: 'ultra' }), r = run(d, m, 60);
   assert.equal(d.pixels, 4 * HD); assert.ok(d.pixels <= MOST); assert.equal(r.changes.length, 0); assert.ok(r.end > 144 * 0.95, `${r.end} fps`);

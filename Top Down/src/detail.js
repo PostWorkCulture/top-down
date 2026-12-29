@@ -55,7 +55,7 @@ export class Detail {
   // the screen's pixels Ultra held on this track last time, if it has been here before. For a phone: where it ended, to start there.
   constructor({ touch = false, mode = 'auto', kept = 0 } = {}) {
     const [t, share, every] = touch && typeof kept === 'string' ? kept.split(' ').map(Number) : [], back = t >= 0 && t <= LAST && share > 0 && share <= 1 && (every === 1 || every === 2);
-    Object.assign(this, { touch, kept: +kept || 0, every: 1, points: 1, known: 0, mode: 'auto', tier: 0, pixels: 1, own: 1, rate: 60, fps: 0, late: 0, held: 0, failed: new Set(), settle: 2, good: 0, wait: 6, tried: 0, slowBefore: false, roof: Infinity, seen: [], from: null, trial: null, proven: false, leave: 0, patience: 240 }); // from: how fast it was before it began to draw less. leave: half seconds left in which the picture is left alone, as drawing less did not help. patience: how many of those the next time
+    Object.assign(this, { touch, kept: +kept || 0, every: 1, points: 1, known: 0, mode: 'auto', tier: 0, pixels: 1, own: 1, rate: 60, fps: 0, late: 0, held: 0, failed: new Set(), settle: 2, good: 0, wait: 6, tried: 0, slowBefore: false, roof: Infinity, seen: [], from: null, trial: null, sure: 0, again: false, proven: false, recent: [], leave: 0, patience: 240 }); // from: how fast it was before it began to draw less. leave: half seconds left in which the picture is left alone, as drawing less did not help. patience: how many of those the next time
     if (back) { this.auto = [t, share]; this.every = every; } this.resumed = back && mode === 'auto'; // resumed: no need to time anything first
     this.eager = touch && !this.resumed; // a phone climbs in big quick steps until the first one that is too much
     this.set(mode);
@@ -72,7 +72,7 @@ export class Detail {
   // Auto picks up where it left off, or at the best if it has not run yet, and finds its level from there.
   set(mode) {
     if (this.mode === 'auto' && this.own > 1) this.auto = [this.tier, this.pixels / this.own];
-    this.mode = mode === 'ultra' && this.touch ? 'high' : mode; if (this.mode === 'auto') { const [tier, share] = this.auto || [0, 1]; this.tier = tier; this.pixels = share * this.own; } this.failed.clear(); this.settle = 2; this.good = 0; this.tried = 0; this.wait = 6; this.roof = Infinity; this.held = 0; this.doubt = false; this.back = null; this.from = null; this.trial = null; this.proven = false; this.leave = 0; this.patience = 240;
+    this.mode = mode === 'ultra' && this.touch ? 'high' : mode; if (this.mode === 'auto') { const [tier, share] = this.auto || [0, 1]; this.tier = tier; this.pixels = share * this.own; } this.failed.clear(); this.settle = 2; this.good = 0; this.tried = 0; this.wait = 6; this.roof = Infinity; this.held = 0; this.doubt = false; this.back = null; this.from = null; this.trial = null; this.sure = 0; this.again = false; this.proven = false; this.recent = []; this.leave = 0; this.patience = 240;
     if (this.ultra) { this.tier = 0; this.pixels = (this.kept || 4) * this.own; } else if (this.mode !== 'auto') this.tier = typeof this.mode === 'number' ? clamp(this.mode, 0, LAST) : FIXED[this.mode];
     return this.screen(this.own);
   }
@@ -139,17 +139,22 @@ export class Detail {
       else if (++this.good > 1) { this.doubt = false; this.back = [this.tier, this.pixels]; this.tier = 0; this.pixels = this.touch ? this.low(0) : this.own; this.settle = 2; this.good = 0; this.held = 0; return true; }
       else return false;
     }
+    this.recent.push(fps); if (this.recent.length > 4) this.recent.shift(); // how fast it has been lately: one half second is too much a matter of luck to compare with
     if (!slow && !this.trial) this.from = null;
     if (this.leave > 0 && !big) { this.leave--; this.good = 0; this.tried = 0; return false; }
-    // It has begun to draw less and is still too slow. If that has made next to no difference it draws far less for a moment, once: frames wait for
-    // the screen's beat, so a small gain may not show. If even that is hardly quicker, the size of the picture is not what is slow. Then it all goes
-    // back as it was, and is left alone for a while. If it is quicker, size does matter here (proven), and it goes on giving up a little at a time.
+    // It has begun to draw less and is still too slow. Before it gives up more it draws far less for a second and a half and compares: frames wait for
+    // the screen's beat, so a small gain may not show. If that is hardly quicker, the size of the picture is not what is slow. Then it all goes back as
+    // it was, and is left alone for a while. If it is a good deal quicker it goes back all the same and must be so a second time, as other programs come
+    // and go and the first may have been luck. Then size does matter here (proven), and it goes on giving up a little at a time.
     if (this.trial) {
-      const [tier, pixels] = this.trial, was = this.from; this.trial = null; this.settle = 2; this.good = 0; this.tried = 0; this.held = 0;
-      if (fps < was.fps * 1.25) { this.tier = was.tier; this.pixels = was.pixels; this.from = null; this.failed.clear(); this.leave = this.patience; this.patience = Math.min(960, this.patience * 2); } else { this.proven = true; this.tier = tier; this.pixels = pixels; }
+      const [tier, pixels, seen] = this.trial, was = this.from; seen.push(fps); if (seen.length < 2) return false;
+      const now = (seen[0] + seen[1]) / 2; this.trial = null; this.settle = 2; this.good = 0; this.tried = 0; this.held = 0; this.recent = [];
+      if (now >= was.fps * 1.35 && ++this.sure < 2) { this.tier = was.tier; this.pixels = was.pixels; this.from = null; return true; }
+      if (now < was.fps * 1.35) { this.sure = 0; this.tier = was.tier; this.pixels = was.pixels; this.from = null; this.failed.clear(); this.leave = this.patience; this.patience = Math.min(960, this.patience * 2); } else { this.proven = true; this.tier = tier; this.pixels = pixels; }
       return true;
     }
-    if (slow && !this.touch && !this.proven && this.from && this.pixels <= this.from.pixels * 0.76 && fps < this.from.fps * 1.08) { this.trial = [this.tier, this.pixels]; this.pixels = this.from.pixels * 0.35; this.settle = 2; this.good = 0; this.tried = 0; this.held = 0; return true; }
+    if (slow && this.again && !this.proven && !this.from && !big && !ultra) this.from = { fps: this.recent.reduce((a, b) => a + b, 0) / this.recent.length, tier: this.tier, pixels: was };
+    if (slow && !this.touch && !this.proven && this.from && (this.again || this.pixels <= this.from.pixels * 0.76)) { this.trial = [this.tier, this.pixels, []]; this.pixels = this.from.pixels * 0.35; this.settle = 2; this.good = 0; this.tried = 0; this.held = 0; return true; }
     if (this.tried && (slow || (lates > 1 && late > (big ? 0.02 : 0.05)))) { // the last step up was too much: take it back
       this.eager = false; this.pixels = this.tried; if (big) this.roof = this.tried; else this.wait = Math.min(120, this.wait * 2); // bigger than the screen: that is the size for this race. Smaller: wait twice as long before the next try
       this.tried = 0; this.settle = 2; this.good = 0;
@@ -157,7 +162,7 @@ export class Detail {
     } else if (fast && slow && this.rate >= 110 && (this.tier > 1 || (this.tier === 1 && was <= lo * 1.02))) { // every beat is too much for a good picture: every second one, and the best again. (main.js can only leave beats out if it knows how fast they come)
       this.known ||= this.rate; this.every = 2; this.tier = 0; this.pixels = this.high(0); this.failed.clear(); this.good = 0; this.tried = 0; this.settle = 2;
     } else if (slow) {
-      this.eager = false; this.good = 0; this.tried = 0; this.settle = 2; if (!big && !ultra) this.from ||= { fps, tier: this.tier, pixels: was };
+      this.eager = false; this.good = 0; this.tried = 0; this.settle = 2; if (!big && !ultra) this.from ||= { fps: this.recent.reduce((a, b) => a + b, 0) / this.recent.length, tier: this.tier, pixels: was };
       if (big) { const to = was * (fps < this.rate * 0.8 ? 0.64 : 0.8); this.pixels = to < this.own * 1.2 ? this.own : to; this.roof = this.pixels; } // and never that big again this race
       else if (ultra) this.settle = 0; // Ultra gives up nothing below the screen's own size
       else if (was > lo * 1.02) this.pixels = Math.max(lo, was * 0.87);
@@ -166,6 +171,8 @@ export class Detail {
       this.tried = 0;
       if (was < hi * 0.98) { if (++this.good > (was >= this.own ? 60 : this.eager ? 1 : this.wait)) { this.tried = was; this.pixels = Math.min(hi, was < this.own ? Math.min(this.own, was * (this.eager ? 1.35 : 1.12)) : was * 1.25); this.settle = was >= this.own ? 2 : 1; this.good = 0; } }
       else if (!ultra && this.tier > 0 && !this.failed.has(this.tier - 1) && ++this.good > (this.eager ? 1 : 12)) { this.tier--; this.settle = 2; this.good = 0; }
+    } else if (!this.touch && !ultra && was < this.own * 0.98) { // quick enough but off the beat, and nobody has shown that a smaller picture helps: back to the full one, and if that is slow it is put to the test at once (again). What was shown holds for two minutes: other programs come and go
+      this.tried = 0; if (++this.good > (this.proven ? 240 : 8)) { this.pixels = this.own; this.tier = 0; this.again = true; this.proven = false; this.sure = 0; this.failed.clear(); this.settle = 2; this.good = 0; }
     } else { this.tried = 0; this.good = 0; }
     if (this.tier !== tierWas) this.pixels = clamp(this.pixels, this.low(), this.high());
     for (const edge of [lo, hi, this.own]) if (Math.abs(this.pixels - edge) < edge * 1e-3) this.pixels = edge; // exactly, not all but
