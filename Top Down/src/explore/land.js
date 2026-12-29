@@ -3,7 +3,7 @@
 // x = east, z = south, y = up, the sea is at 0 and one unit is a metre. Pure logic, no drawing.
 
 export const CELL = 2.4, SIDE = 40, SPAN = CELL * SIDE; // the ground is a net of points CELL apart, drawn in squares of SIDE by SIDE cells
-export const HALF = [1620, 1500]; // nothing but sea further out than this
+export const HALF = [1728, 1640]; // nothing but sea further out than this
 export const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -41,7 +41,7 @@ export const CRATER = { x: 1120, z: -830, r: 345, h: 150, hole: 62, floor: 104 }
 // Flat-topped rocks in the desert: [x, z, how wide, how high above the desert]
 export const MESAS = [[1130, -300, 58, 30], [1330, -250, 52, 30], [610, 90, 40, 26], [1290, 330, 66, 34], [640, -190, 40, 26]];
 // Water runs along the river; the canyon is dry. path, half its width, the height of its bed, how far out its banks reach
-export const RIVER = { path: [[-215, -760], [-240, -620], [-330, -470], [-520, -310], [-600, -90], [-565, 130], [-505, 350], [-440, 560], [-415, 700], [-390, 860], [-370, 1300]], w: 13, bed: -2.6, bank: 26 };
+export const RIVER = { path: [[-215, -760], [-240, -620], [-330, -470], [-520, -310], [-600, -90], [-565, 130], [-505, 350], [-440, 560], [-415, 700], [-390, 860], [-370, 1300], [-366, 1450]], w: 13, bed: -2.6, bank: 26 };
 // Low water you can ride through: the river all the way along, and a wide shelf round the shore before it drops away. low: how deep it is there. far: how deep it would have been where the shelf ends. Inland it never gets much deeper
 export const WADE = { low: 0.8, far: 4, back: 8 };
 const shelf = (h, s) => { const d = -h; if (d <= WADE.low) return h; const a = WADE.low + (WADE.far - WADE.low) * 0.1, sea = d < WADE.far ? WADE.low + (d - WADE.low) * 0.1 : d < WADE.back ? a + ((d - WADE.far) / (WADE.back - WADE.far)) * (WADE.back - a) : d; return -lerp(sea, Math.min(1.3, WADE.low + (d - WADE.low) * 0.1), smooth(60, 160, s)); }; // s: how far inland
@@ -54,7 +54,12 @@ export const riverAway = (x, z) => (x > -660 && x < -160 ? away(RSEG, x, z) : 99
 
 /* ---------- The lie of the land, before any road or ramp ---------- */
 // How far inland, in metres, below 0 out at sea
-export const ISLETS = [[-560, 1398, 82, 10], [1380, 1010, 60, 8]]; // small islands out at sea: [x, z, how wide, how high]
+export const ISLETS = [[-614, 1533, 82, 10], [1380, 1010, 60, 8]]; // small islands out at sea: [x, z, how wide, how high]
+// The strand: flat sand between the dunes and the sea, this wide all the way round, where the sand jumps are. It was added on the outside, so
+// everything inland of it is where it always was
+export const STRAND = 100, DUNES = 60; // DUNES: how far inland the strand ends and the dunes begin
+const shore = (s) => (s > DUNES - STRAND ? 3 - 0.9 * smooth(DUNES, DUNES - STRAND, s) : lerp(-16, 2.1, smooth(-150 - STRAND, DUNES - STRAND, s))); // the strand falls a little towards the sea, and then the beach goes down into it as it always did
+export const lifted = (s) => (s >= DUNES ? 0 : shore(s) - lerp(-16, 3, smooth(-150, 60, s))); // how much higher the ground lies there than before there was a strand: the small jumps inland are put where they were with it
 export function coast(x, z) { const dx = x / 1540, dz = z / 1360; return (1 - Math.sqrt(dx * dx + dz * dz)) * 1300 + (vn(x * 0.0034 + 5, z * 0.0034) - 0.5) * 260 + (vn(x * 0.013, z * 0.013 + 3) - 0.5) * 60; }
 
 // What the last call to raw() found out on the way: how much of each kind of country is here
@@ -63,10 +68,10 @@ export const W = { s: 0, town: 0, airport: 0, quarry: 0, desert: 0, forest: 0, f
 const islet = (x, z) => { for (const [a, b, r] of ISLETS) if ((x - a) * (x - a) + (z - b) * (z - b) < r * r * 1.4) return true; return false; };
 export function raw(x, z, plain = false) {
   const s = (W.s = coast(x, z)); W.mesa = W.canyon = W.lava = W.dune = 0;
-  if (s < -160 && !islet(x, z)) { W.town = W.airport = W.quarry = W.desert = W.forest = W.farm = W.snow = W.volcano = 0; W.beach = 1; return -16; }
+  if (s < -160 - STRAND && !islet(x, z)) { W.town = W.airport = W.quarry = W.desert = W.forest = W.farm = W.snow = W.volcano = 0; W.beach = 1; return -16; }
   const wob = (vn(x * 0.008 + 31, z * 0.008 + 7) - 0.5) * 0.22, town = (W.town = inside(P.town, x, z, 0.16)), airport = (W.airport = inside(P.airport, x, z, 0.16)), quarry = (W.quarry = inside(P.quarry, x, z, 0.2, wob)), desert = (W.desert = inside(P.desert, x, z, 0.16, wob)), forest = (W.forest = inside(P.forest, x, z, 0.2, wob)), snow = (W.snow = inside(P.snow, x, z, 0.12, wob)), volcano = (W.volcano = inside(P.volcano, x, z, 0.2, wob * 0.5)); W.farm = inside(P.farm, x, z, 0.2, wob);
   const land = smooth(70, 340, s), beach = (W.beach = 1 - smooth(50, 130, s + (z > 700 && !airport ? -70 * smooth(700, 800, z) : 0))), calm = Math.max(town, airport, quarry);
-  let h = s < 60 ? lerp(-16, 3, smooth(-150, 60, s)) : 3 + 2.4 * smooth(60, 160, s);
+  let h = s >= DUNES ? 3 + 2.4 * smooth(60, 160, s) : shore(s);
   h += land * (1 - calm) * (5 + (vf(x * 0.0043, z * 0.0043, 2) - 0.45) * 46);
   if (forest > 0) h += forest * land * (6 + (vn(x * 0.0095 + 3, z * 0.0095) - 0.4) * 34);
   if (desert > 0) { h = lerp(h, 46 + (vn(x * 0.006, z * 0.006 + 40) - 0.5) * 12, desert * smooth(40, 230, s)); }

@@ -31,7 +31,7 @@ export const skyOf = (w) => ({ n: 1, step: 1, x: [0], z: [0], y: [0], k: [0], ga
 // How a surface is called, for its grip, the dust and the tracks behind the wheels
 export function surfaceAt(w, x, z, y) {
   if (w.on === 'bridge') return 'tarmac'; const B = w.on; if (B) return B.k === 'ramp' || B.k === 'pier' ? 'loam' : 'tarmac';
-  if (y < -0.25) return 'water'; w.height(x, z); if (w.road === 'track') return 'loam'; if (w.road) return 'tarmac'; if (w.worn > 0.5) return W.snow > 0.5 ? 'snow' : 'loam';
+  if (y < -0.25) return 'water'; w.height(x, z); if (w.road === 'track') return 'loam'; if (w.road) return 'tarmac'; if (w.firm > 0.5) return 'sand'; /* a sand jump, however high it is */ if (w.worn > 0.5) return W.snow > 0.5 ? 'snow' : 'loam';
   if (W.snow > 0.5) return 'snow'; if (W.beach > 0.5 && y < 8) return 'sand'; if (W.desert > 0.5) return W.dune > 0.2 ? 'sand' : 'dirt'; if (W.volcano > 0.5 || W.quarry > 0.5) return 'dirt'; return 'lawn';
 }
 

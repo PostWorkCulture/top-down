@@ -17,7 +17,7 @@ export const ITEMS = [
 export const sideOf = (x) => (x === null ? '' : x < 0.3 ? 'left' : x > 0.7 ? 'right' : 'mid');
 // Something for each to say while you move it
 const SAY = {
-  wow(el) { ['Big air', 'That was aces', 'Rush Hour, 71 m', 'Over the motorway. Perfect landing', 'New jump: 1 of 43'].forEach((t, k) => { el.children[k].textContent = t; }); el.className = 't2'; },
+  wow(el) { ['Big air', 'That was aces', 'Rush Hour, 71 m', 'Over the motorway. Perfect landing', 'New jump: 1 of 47'].forEach((t, k) => { el.children[k].textContent = t; }); el.className = 't2'; },
   leap(el) { if (el.querySelector('b').textContent) return; const [b, s] = el.firstChild.children, [band, needle] = el.children[1].children; b.textContent = 'Rush Hour'; s.textContent = 'Easy'; el.lastChild.textContent = '48 m over the motorway'; el.style.setProperty('--grade', '#5b9a56'); band.style.left = '20%'; band.style.right = '0'; needle.style.left = '44%'; },
   shout(el) { el.firstElementChild.textContent = 'Go'; el.className = 'go'; },
   note(el, free) { el.textContent = free ? 'Rush Hour: 4 m short. So close' : document.body.classList.contains('touch') ? 'Close view' : 'Hold R to restart'; },

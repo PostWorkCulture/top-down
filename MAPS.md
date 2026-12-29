@@ -279,10 +279,10 @@ The groups are `GROUPS` in `src/maps/index.js`, six tracks at most in each. A ne
 
 ## Explore: the island
 
-Not a track: an open island of about 2.8 by 2.6 km with no road to keep to, no laps and nobody to beat. All of it is in `src/explore/`.
+Not a track: an open island of about 3.0 by 2.8 km with no road to keep to, no laps and nobody to beat. All of it is in `src/explore/`.
 
 - `land.js`: the shape of the land and what kind of country it is (town, farms, wood, snow, volcano, canyon, quarry, beach), from sums, so nothing is stored
-- `jumps.js`: the 43 named jumps, one line each: where, which way, how far, how steep, and `try`, how hard it is: 1 easy, 2 flat out, 3 the exact speed, 4 needs the boost arrows, 5 never made
+- `jumps.js`: the 47 named jumps, one line each: where, which way, how far, how steep, and `try`, how hard it is: 1 easy, 2 flat out, 3 the exact speed, 4 needs the boost arrows, 5 never made
 - `world.js`: puts roads, buildings and jumps on the land, and answers "what is under me here?"
 - `ride.js`: the riding (a cousin of `step` in `sim.js`) and `Roam`, which stands in for `Race`
 - `words.js`: what is said after a jump, and after a fall: then never praise, but one of the lines in `src/ui/sayings.js`. `board.js`: the display and both maps
@@ -308,6 +308,7 @@ The jump button (Space, X on a controller, the pickup button on a phone) is `JUM
 
 **The edge of a bridge is a kerb.** On the island the deck is up to half a metre above the ground beside it. Coming on to it from the side you are simply up on it: `step()` in `ride.js` does not count that as a slope, or it would throw you 7 to 50 m into the air.
 
+**The strand.** All the way round the island there is flat sand between the dunes and the sea, about 100 m of it (`STRAND` in `land.js`; less where the coast bends sharply, none at the airport or under the volcano). It was added on the seaward side, so the island grew and nothing inland of the dunes (`DUNES`) moved: to widen it again, change `STRAND`, then check `HALF`, the islets, the river mouth, the pier and The Channel, which all reach out to the sea. On it are about 70 sand jumps in sets, in three rows along the shore (`SAND` and `sandJumps` in `world.js`), and four named jumps marked `strand: 1` in `jumps.js`. Both are put down after everything inland, the named ones last in the list, so that no jump, mound or garage inland ever has to make room for them; `lifted` in `land.js` and `once` in `scatterMounds` are there for the same reason. Sand jumps and the run-ups of the strand's named jumps are of darker, packed sand (`firm` in `world.js`, drawn by `ground-view.js`) and ride as sand. No palms or bushes grow on the strand. `test/strand.mjs` has robots ride every set.
 **Small trees fall over.** Ride into one and it goes down at no cost; it stays down until you leave the island. Three in five are small (`SMALL` in `square.js`), in a size you can tell from the big ones, which stop you. All cacti are small and no rock is. On a race track the same is `soft: true` on a solid, as on the pines of Island circuit: they stand up again after a while.
 
 **The police** (`police.js`). Eight cars are parked at the edge of a road (`POSTS`) and five drive about with the traffic (`BEATS`). Ride into one and it comes after you, with two more on their way: a star for each car that is on you and one more for each that is close, six at most. They are quicker than you on tarmac at first, slow off it, and tire after half a minute. Out of reach for four seconds and a car has lost you; lose all three for the cash. Stand still beside one for three seconds and you are nicked, which costs nothing. All the numbers are in `FUZZ`. **After moving a road or a jump, run `node test/police.mjs`**: robots flee on and off the road, and it says how long each took.

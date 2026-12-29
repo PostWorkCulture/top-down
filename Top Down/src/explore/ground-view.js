@@ -47,6 +47,7 @@ function groundMaterial(noise, uniforms) {
       vec3 col = mix(grass, sandC, sand); col = mix(col, dirtC, dirt); col = mix(col, rockC, rock); col = mix(col, vec3(.12,.14,.01), smoothstep(.2,.42, vBio.w + j * .5) * (1. - rock) * (1. - sand) * (1. - snow) * (1. - dirt)); col = mix(col, snowC, snow);
       if (paved > .01) { vec2 q = vW.xz / 6.; vec2 e = abs(fract(q) - .5); col = mix(col, mix(vec3(.19,.19,.185), vec3(.27,.265,.255), b.r * .6 + c.g * .4) * (1. - .3 * smoothstep(.485, .495, max(e.x, e.y))), paved); }
       float wet = 1. - smoothstep(.02, .55, vW.y + (b.r - .5) * .3); col *= mix(1., .72, wet * sand * step(0., vW.y));
+      col *= mix(vec3(1.), vec3(.7,.62,.52), smoothstep(.05, .3, vTint.w) * (1. - paved) * sand); // the sand jumps: darker, packed sand
       if (vW.y < 0.) { vec2 q = vW.xz * .036; float l1 = texture2D(uNoise, q + vec2(uTime * .008, uTime * .005)).a, l2 = texture2D(uNoise, q * 1.23 - vec2(uTime * .006, -uTime * .007)).a; col += vec3(.75,.85,.7) * min(l1, l2) * .36 * smoothstep(0., -.5, vW.y) * smoothstep(-5.5, -1., vW.y); }
       col += snow * step(.985, texture2D(uNoise, vW.xz * .9 + cameraPosition.xz * .002).g) * 1.2;
       diffuseColor.rgb = col;

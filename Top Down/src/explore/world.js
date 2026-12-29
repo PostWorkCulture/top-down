@@ -1,12 +1,15 @@
 // The whole island as something to ride on: the land with its roads, the big jumps worked out, the small mounds, the buildings, and what is
 // under a car at any place and height. Pure logic, no drawing. The ground you ride on is the same net of triangles that is drawn.
-import { CELL, SIDE, SPAN, HALF, W, raw, Roads, KINDS, RIVER, CANYON, CRATER, PLACES, smooth, lerp, clamp, dice, vn, riverAway, canyonAway } from './land.js';
+import { CELL, SIDE, SPAN, HALF, W, raw, coast, lifted, STRAND, DUNES, Roads, KINDS, RIVER, CANYON, CRATER, PLACES, smooth, lerp, clamp, dice, vn, riverAway, canyonAway } from './land.js';
 import { GARAGES, JUMPS, THINGS, YARD } from './jumps.js';
 import { mound } from '../bmx.js';
 
 const RAD = Math.PI / 180, N = SIDE + 1, HASH = 48, FALL = 12; // FALL: half of gravity, for how far something drops in a time
 export const STEP = 1.15; // a car gets up on anything no higher than this
 export const RAMP = 6.5; // half as wide as a ramp
+// The sand jumps on the strand. rows: how far inland each row lies, and which way round the island it runs. sets: what stands in a row, and how big.
+// room: how many metres of bare sand between one set and the next, at least and at most
+export const SAND = { rows: [[40, 1], [6, -1], [-28, 1]], room: [90, 200], sets: [[['table'], 1.25], [['double', 'double'], 1.1], [['roll', 'roll', 'roll', 'roll'], 1.3], [['table', 'roll', 'roll', 'table'], 1], [['triple'], 1.2], [['whoops', 'table'], 1.1], [['low', 'low', 'low'], 1.3], [['double'], 1.25], [['roll', 'roll', 'table'], 1.1], [['table', 'table'], 1], [['table'], 1.6]] };
 const key = (x, z, s) => (Math.floor(x / s) + 400) * 1000 + Math.floor(z / s) + 400;
 const smax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 const file = (map, o, x, z, r, s) => { for (let a = Math.floor((x - r) / s); a <= Math.floor((x + r) / s); a++) for (let b = Math.floor((z - r) / s); b <= Math.floor((z + r) / s); b++) { const k = (a + 400) * 1000 + b + 400, l = map.get(k); if (l) l.push(o); else map.set(k, [o]); } };
@@ -20,8 +23,10 @@ export const paceFor = (J, d, y) => { const up = J.lipY + J.s * d - y; return up
 export class World {
   constructor() {
     this.roads = new Roads(); this.strips = new Map(); this.solids = new Map(); this.blocks = []; this.heaps = new Map(); this.outs = new Map(); this.down = new Map(); this.mounds = []; this.nets = new Map(); this.q = {};
-    this.jumps = JUMPS.map((J, n) => this.solve(J, n)); for (const J of this.jumps) this.furnish(J);
-    this.build(); this.garages = []; this.workshops(); this.scatterMounds(); this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
+    this.jumps = JUMPS.filter((J) => !J.strand).map((J, n) => this.solve(J, n)); for (const J of this.jumps) this.furnish(J);
+    this.build(); this.garages = []; this.workshops(); this.scatterMounds();
+    for (const o of JUMPS.filter((J) => J.strand)) { const J = this.solve(o, this.jumps.length); this.jumps.push(J); this.furnish(J); } this.sandJumps(); // the strand last of all, so that nothing inland had to make room for it: they are the last in the list
+    this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
   }
 
   /* ---------- The height of the ground ---------- */
@@ -32,19 +37,19 @@ export class World {
     const inner = n.R.half + 2.6, reach = clamp(5 + Math.abs(h - n.y) * 1.8, 7, 22); return lerp(h, n.y, 1 - smooth(inner, inner + reach, n.d));
   }
   height(x, z) {
-    let h = raw(x, z); const l = this.strips.get(key(x, z, HASH)); let on = 0;
+    let h = raw(x, z); const l = this.strips.get(key(x, z, HASH)); let on = 0, firm = 0;
     if (l) for (let k = 0; k < l.length; k++) {
       const S = l[k], dx = x - S.x, dz = z - S.z, d = dx * S.c + dz * S.sn, a = Math.abs(dz * S.c - dx * S.sn); if (d < S.d0 - S.e || d > S.d1 + S.e) continue;
       if (S.cut) { if (d > S.d0 && d < S.d1) { const top = S.y(d) + Math.max(0, a - S.w) * 0.9; if (h > top) h = top; } continue; }
       const y = S.y(clamp(d, S.d0, S.d1)), b = clamp(4 + Math.abs(h - y) * 1.6, 6, 32); if (a > S.w + b) continue;
-      const w = (1 - smooth(S.w, S.w + b, a)) * smooth(S.d0 - S.e, S.d0, d) * (1 - smooth(S.d1, S.d1 + S.e, d)); h = lerp(h, y, w); if (S.dirt && w > on) on = w * (a < S.w + 1.5 ? 1 : 0);
+      const w = (1 - smooth(S.w, S.w + b, a)) * smooth(S.d0 - S.e, S.d0, d) * (1 - smooth(S.d1, S.d1 + S.e, d)); h = lerp(h, y, w); if (S.dirt && w > on) on = w * (a < S.w + 1.5 ? 1 : 0); if (S.sand) firm = Math.max(firm, w);
     }
     const m = this.heaps.get(key(x, z, HASH));
     if (m) for (let k = 0; k < m.length; k++) {
       const Q = m[k], dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn, a = dz * Q.c - dx * Q.sn, e = Math.max(-d - 8, d - Q.M.len - 8, Math.abs(a) - 14, 0); if (e > 12) continue;
-      const w = 1 - smooth(0, 12, e), side = 1 - smooth(Q.w, Q.w + Q.fall, Math.abs(a)); h = lerp(h, Q.y + Q.gd * d + Q.gl * a + Q.M.y(d) * side, w); if (side > 0.4 && d > -14 && d < Q.M.len + 14) on = Math.max(on, 0.9);
+      const w = 1 - smooth(0, 12, e), side = 1 - smooth(Q.w, Q.w + Q.fall, Math.abs(a)); h = lerp(h, Q.y + Q.gd * d + Q.gl * a + Q.M.y(d) * side, w); if (Q.sand) firm = Math.max(firm, w * side * Math.min(1, Q.M.y(d) / (0.3 * Q.M.high))); else if (side > 0.4 && d > -14 && d < Q.M.len + 14) on = Math.max(on, 0.9);
     }
-    this.worn = on; // 1 where the ground has been levelled and ridden bare
+    this.worn = on; this.firm = firm; // worn: 1 where the ground has been levelled and ridden bare. firm: 1 on a sand jump and on the run-up and landing of a jump on the strand, which are of darker, packed sand and not of earth
     const n = this.roads.near(x, z, this.q); this.road = n && n.d < n.R.half + 0.5 && !n.bridge ? n.R.kind : ''; this.kerb = !!n && !n.bridge && n.d < n.R.half + (n.R.kind === 'street' ? 4.8 : 1.4); if (!n) return h;
     if (n.bridge) return n.d < n.R.half + 3 ? Math.min(h, n.y - 0.3) : h;
     const inner = n.R.half + 2.6, reach = clamp(5 + Math.abs(h - n.y) * 1.8, 7, 22); return lerp(h, n.y, 1 - smooth(inner, inner + reach, n.d));
@@ -66,9 +71,9 @@ export class World {
     strip(0.2, G, 13, 0, (d) => flight(J, J.least, d) - 4.5, { cut: true });
     if (solid) strip(1, G - 2, wide, 6, (d) => lerp(up(0), down(G), smooth(0, G, d)));
     if (J.pier) strip(4 - J.pier, 2, 8.5, 0, (d) => lerp(deck + 1, deck - 1.3, smooth(4 - J.pier, 20 - J.pier, d)), { cut: true }); // no dune comes up through the boards
-    if (!J.pier) strip(-J.run, 1, 9, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: 1 });
+    if (!J.pier) strip(-J.run, 1, 9, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: 1, sand: J.strand });
     if (!J.roof && J.id !== 'table') {
-      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 11, 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - 10, G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: 1 });
+      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 11, 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - 10, G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: 1, sand: J.strand });
     }
     { const e = -(J.pier ? J.pier + 6 : Math.min(J.run - 6, L + 52)), a = c >= 0 ? -15 : 15; J.board = { x: J.x + c * e - sn * a, z: J.z + sn * e + c * a }; } // where its name stands
     // The ramp itself, and a building or a boat to land on
@@ -155,13 +160,45 @@ export class World {
     // The quarry's own motocross track: rows of them, side by side
     const rows = [[-1080, 205, 0, ['table', 'double', 'table'], 1], [-1060, 238, 0, ['roll', 'roll', 'roll', 'roll', 'triple'], 1], [-880, 372, 0, ['whoops', 'table'], 1.1], [-900, 410, 0, ['double', 'triple'], 1.15], [-760, 455, 180, ['table', 'roll', 'roll', 'table'], 1]];
     for (const [x, z, deg, kinds, size] of rows) { const h = deg * RAD; let d = 0; for (const k of kinds) { this.heap(x + Math.cos(h) * d, z + Math.sin(h) * d, h, k, size); d += mound(k, size).len + (k === 'roll' ? 0 : 15 * size); } }
+    const once = (x, z) => { const d = (x + 790) * 0.5 + (z - 1000.1) * 0.866, a = Math.abs((z - 1000.1) * 0.5 - (x + 790) * 0.866); return d > -236 && d < 0 && a < 19; }; // the run-up of The Channel as it lay before the strand was added: they keep off it still, so that every one of them is where it was
     const r = dice(2025), KIND = ['table', 'table', 'double', 'double', 'triple', 'roll', 'low', 'whoops'], spots = this.mounds.map((Q) => [Q.x + Q.c * Q.M.len / 2, Q.z + Q.sn * Q.M.len / 2, Q.M.len / 2]);
     for (let k = 0; k < 5200 && this.mounds.length < 330; k++) {
       const x = (r() * 2 - 1) * 1350, z = (r() * 2 - 1) * 1200, h = Math.floor(r() * 24) * 15 * RAD, kind = KIND[Math.floor(r() * KIND.length)], size = [0.8, 1, 1, 1.3, 1.6][Math.floor(r() * 5)], more = kind === 'roll' ? 3 : r() < 0.45 ? 2 : 1, M = mound(kind, size), gap = kind === 'roll' || kind === 'whoops' ? 0 : 15 * size, long = (M.len + gap) * more, c = Math.cos(h), sn = Math.sin(h), mx = x + (c * long) / 2, mz = z + (sn * long) / 2;
       const s = raw(mx, mz); if (s < 3.4 || W.s < 70 || W.town > 0.3 || W.airport > 0.3 || W.lava || W.canyon || W.mesa || W.quarry > 0.5) continue; if (spots.some(([a, b, q]) => (a - mx) ** 2 + (b - mz) ** 2 < (q + long / 2 + 16) ** 2)) continue;
-      let ok = true, lo = 1e9, hi = -1e9; for (let d = -14; d <= long + 14 && ok; d += 9) for (const a of [-13, 0, 13]) { const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz); if (a === 0) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < 2 || W.canyon || W.mesa || !this.clear(px, pz, 6, 14)) { ok = false; break; } } if (!ok || (hi - lo) / long > 0.3 || this.blocked(x, z, c, sn, long)) continue;
+      let ok = true, lo = 1e9, hi = -1e9; for (let d = -14; d <= long + 14 && ok; d += 9) for (const a of [-13, 0, 13]) { const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz) - lifted(W.s); if (a === 0) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < 2 || W.canyon || W.mesa || !this.clear(px, pz, 6, 14) || once(px, pz)) { ok = false; break; } } if (!ok || (hi - lo) / long > 0.3 || this.blocked(x, z, c, sn, long)) continue;
       for (let i = 0; i < more; i++) this.heap(x + c * i * (M.len + gap), z + sn * i * (M.len + gap), h, kind, size); spots.push([mx, mz, long / 2]);
     }
+  }
+
+  /* ---------- Sand jumps, along the strand ---------- */
+  // Is there nothing here: no road, no run-up, flight or landing of a named jump, nothing built? r: how much room it wants
+  open(x, z, r) {
+    const n = this.roads.near(x, z, this.q); if (n && n.d < n.R.half + r + 8) return false;
+    for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d > -J.run - 50 - r && d < J.gap + J.flat + Math.max(J.out + 50, 170) + r && Math.abs(dz * J.c - dx * J.sn) < 14 + r) return false; }
+    for (const Q of this.heaps.get(key(x, z, HASH)) || NONE) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > -16 - r && d < Q.M.len + 16 + r && Math.abs(dz * Q.c - dx * Q.sn) < 12 + r) return false; }
+    for (const B of this.near48(x, z)) { const dx = x - B.x, dz = z - B.z; if (Math.abs(dx * B.c + dz * B.sn) < B.l / 2 + r + 6 && Math.abs(dz * B.c - dx * B.sn) < B.w / 2 + r + 6) return false; } return true;
+  }
+  // Rows of them, all the way round the island, made of the sand they stand on: from below the dunes to near the water. Each row is a string
+  // of sets with room between, and neighbouring rows go round opposite ways. SAND: where the rows lie, what a set can be, and how big
+  sandJumps() {
+    const r = dice(1707), from = this.mounds.length;
+    for (const [inland, way] of SAND.rows) {
+      // The line that lies so far inland, with a point every four metres or so
+      const line = []; for (let k = 0; k < 2400; k++) { const a = (k / 2400) * 6.2832 * way, cx = Math.cos(a), cz = Math.sin(a); let lo = 700, hi = 2500; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (coast(cx * m, cz * m) > inland) lo = m; else hi = m; } line.push([cx * lo, cz * lo]); }
+      const far = (i, j) => Math.hypot(line[j][0] - line[i][0], line[j][1] - line[i][1]), on = (i, d) => { let j = i; while (j < line.length - 1 && far(i, j) < d) j++; return j; };
+      for (let k = Math.floor(r() * 30), tries = 0; k < line.length - 2; ) {
+        const [kinds, size] = SAND.sets[Math.floor(r() * SAND.sets.length)], gap = (q) => (q === 'roll' || q === 'whoops' ? 0 : 15 * size), long = kinds.reduce((s, q, i) => s + mound(q, size).len + (i < kinds.length - 1 ? gap(q) : 0), 0), e = on(k, long);
+        const [x, z] = line[k], h = Math.atan2(line[e][1] - z, line[e][0] - x), c = Math.cos(h), sn = Math.sin(h); let ok = far(k, e) >= long - 6;
+        for (let d = -12; d <= long + 12 && ok; d += 6) for (const a of [-15, 0, 15]) {
+          const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz), s = W.s;
+          if (y < 1.5 || s > DUNES - (a ? 0 : 5) || s < DUNES - STRAND - (a ? 12 : 3) || W.snow > 0.4 || W.volcano > 0.25 || W.airport > 0.02 || W.canyon || riverAway(px, pz) < 50 || !this.open(px, pz, 8)) { ok = false; break; }
+        }
+        if (!ok) { k += 4; if (++tries > 14) { tries = 0; k += 12; } continue; } // try the same set a little further on, and then another
+        let d = 0; for (const q of kinds) { this.heap(x + c * d, z + sn * d, h, q, size).sand = true; d += mound(q, size).len + gap(q); }
+        k = on(e, SAND.room[0] + r() * (SAND.room[1] - SAND.room[0])); tries = 0;
+      }
+    }
+    return this.mounds.length - from;
   }
 
   /* ---------- What is under you ---------- */

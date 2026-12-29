@@ -11,6 +11,7 @@
 //   try            1 a decent run-up, 2 flat out, 3 the right speed and no other, 4 needs the arrows or a hill behind you, 5 nobody has ever made it
 //   glide          the run-up is one smooth sweep, up or down a mountain
 //   roof           the landing is a building this high
+//   strand         it stands on the flat sand by the sea. These come last in the list: world.js puts them there after everything inland
 export const JUMPS = [
   // Little Chipping
   { id: 'rush', name: 'Rush Hour', at: [170, 657], deg: 90, gap: 48, s: 0.46, len: 22, run: 95, out: 70, try: 1, over: 'the motorway' },
@@ -62,10 +63,15 @@ export const JUMPS = [
   // Mount Grumble
   { id: 'hot', name: 'Hot Stuff', at: [1120, -830], deg: -90, gap: 148, s: 0.78, len: 34, hk: 0, glide: 1, run: 250, out: 60, try: 2, boost: [60, 120, 180], over: 'the volcano' },
   // Sandy Bottom
-  { id: 'pier', name: 'Pier Pressure', at: [150, 1330], deg: 90, gap: 84, s: 0.5, len: 24, run: 170, out: 0, try: 3, pier: 190, roof: 5, flat: 30, over: 'the sea' },
+  { id: 'pier', name: 'Pier Pressure', at: [150, 1490], deg: 90, gap: 84, s: 0.5, len: 24, run: 330, out: 0, try: 3, pier: 350, roof: 5, flat: 30, over: 'the sea' },
   { id: 'cone', name: 'Ninety-Nine', at: [-90, 1090], deg: 0, gap: 46, s: 0.44, len: 20, run: 100, out: 60, try: 1, over: [['icecream', 8]] },
   { id: 'castle', name: 'Sandcastle', at: [440, 1090], deg: 180, gap: 74, s: 0.62, len: 26, run: 110, out: 60, try: 1, over: [['castle', 1]] },
-  { id: 'channel', name: 'The Channel', at: [-685, 1182], deg: 60, gap: 420, s: 0.7, len: 40, run: 190, out: 30, try: 5, boost: [70, 130], over: 'the sea' },
+  { id: 'channel', name: 'The Channel', at: [-712, 1250], deg: 72.6, gap: 523, s: 0.7, len: 40, run: 190, out: 30, try: 5, boost: [70, 130], over: 'the sea' },
+  // The strand: on the flat sand between the dunes and the water
+  { id: 'huts', strand: 1, name: 'Hut Trick', at: [480, 1245], deg: -175, gap: 44, s: 0.44, len: 20, run: 100, out: 60, try: 1, over: [['hut', 3]] },
+  { id: 'boats', strand: 1, name: 'Missed the Boat', at: [-1346, 678], deg: -133, gap: 84, s: 0.56, len: 26, run: 120, out: 60, try: 2, over: [['boat', 14]] },
+  { id: 'drift', strand: 1, name: 'Long Shore Drift', at: [-1438, -225], deg: -96, gap: 136, s: 0.52, len: 32, run: 150, out: 60, try: 4, boost: [55, 105], over: [['groyne', 6]] },
+  { id: 'fifty', strand: 1, name: 'Factor Fifty', at: [1436, 185], deg: 114, gap: 50, s: 0.45, len: 22, run: 100, out: 60, try: 1, over: [['parasol', 7]] },
 ];
 
 // Garages, where you can change your bike: [name, x, z], each put on the nearest good place to there, north of a road and with its doors to the south, where you can see them
@@ -78,4 +84,5 @@ export const THINGS = {
   logs: { l: 4.2, w: 14, h: 3, row: 6 }, bales: { l: 2.6, w: 12, h: 2.6, row: 4.2 }, bags: { l: 2, w: 9, h: 1.7, row: 4 }, icecream: { l: 2.5, w: 5.6, h: 3.1, row: 4.6 },
   market: { l: 58, w: 44, h: 6.5 }, shop: { l: 14, w: 22, h: 6, row: 16 }, church: { l: 40, w: 15, h: 11, tower: 25 }, pitch: { l: 100, w: 56, h: 8 }, hangar: { l: 60, w: 46, h: 17 }, jet: { l: 40, w: 44, h: 8, row: 46, tail: 15 },
   barn: { l: 22, w: 34, h: 11 }, windmill: { l: 11, w: 11, h: 17 }, pumps: { l: 26, w: 34, h: 6 }, copse: { l: 60, w: 34, h: 9 }, cacti: { l: 34, w: 24, h: 4 }, chalet: { l: 12, w: 13, h: 7, row: 17 }, castle: { l: 32, w: 30, h: 9 }, garage: { l: 9, w: 16, h: 5.2 },
+  hut: { l: 4.2, w: 5.2, h: 4.2, row: 7.4 }, boat: { l: 2.8, w: 8, h: 2.2, row: 5 }, groyne: { l: 1, w: 30, h: 1.7, row: 21 }, parasol: { l: 3.2, w: 11, h: 2.7, row: 5.4 },
 };
