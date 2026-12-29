@@ -6,7 +6,9 @@ import { Traffic } from '../src/explore/traffic.js';
 import { makeSquare, PLANTS, TREE, RUNOUT } from '../src/explore/square.js';
 import { Chart } from '../src/explore/chart.js';
 import { dice, CELL, SIDE, SPAN, RIVER, coast } from '../src/explore/land.js';
-import { excuse, praise, tierOf } from '../src/explore/words.js';
+import { excuse, jibe, praise, tierOf } from '../src/explore/words.js';
+import { rollOver } from '../src/crash.js';
+import { FELL } from '../src/ui/sayings.js';
 import { EXPLORE } from '../src/explore/index.js';
 import { MAPS } from '../src/maps/index.js';
 import { GARAGE } from '../src/shape.js';
@@ -61,6 +63,19 @@ for (const J of w.jumps) {
 /* ---------- What is said about them ---------- */
 for (const J of w.jumps) for (const time of [1.4, 2, 2.6, 3.4, 4.6]) { const e = { type: 'made', J, first: true, dist: J.gap + 20, time, high: 9, over: new Set(['road', 'water', 'bus', 'tower', 'church']), count: 3, perfect: true, tricked: { loops: 2, back: true }, record: true }, q = praise(e, 4, 43); assert(q && q.title && q.tier === tierOf(e)); assert(!/undefined|NaN/.test(Object.values(q).join(' ')), `odd words for ${J.name}: ${JSON.stringify(q)}`); assert(!/undefined|NaN/.test(excuse({ type: 'missed', J, by: 12, over: new Set() }) + excuse({ type: 'missed', J, by: 0, over: new Set() }))); }
 { const said = new Set(); for (let k = 0; k < 40; k++) for (const [t] of TIERS) { const q = praise({ type: 'air', dist: 60, time: t + 0.01, over: new Set(), count: 0 }, 0, 43); said.add(q.title).add(q.also); } for (const words of ['Wicked jump', 'Big air', 'That was aces', 'Ridiculous effort', 'WTF!']) assert(said.has(words), `nobody ever says "${words}"`); assert.equal(praise({ type: 'air', dist: 9, time: 0.9, over: new Set(), count: 0 }, 0, 43), null, 'a hop is nothing to shout about'); }
+
+/* ---------- And when he comes off ---------- */
+{
+  const nice = /nice air|tidy|lovely|superb|aces|textbook|wicked|big air|bonkers|so close|great/i, heard = []; for (let k = 0; k < FELL.length * 6; k++) heard.push(jibe({ type: 'bail' }).title);
+  assert.equal(new Set(heard).size, FELL.length, 'some are never heard'); for (let k = 1; k < heard.length; k++) assert.notEqual(heard[k], heard[k - 1], 'the same one twice running');
+  for (const words of ['Bailed', 'Nice try', 'Ooops', 'What was that!?', 'Lame', 'Nearly, I guess', 'Ouch!', 'Lame.. just lame.']) assert(FELL.includes(words)); assert(!FELL.some((q) => /They/.test(q)), 'there is nobody else here'); assert.equal(jibe({ type: 'bail' }).line, '');
+  for (const J of w.jumps) for (const more of [{ by: 5 }, { by: 30 }, { by: 0 }, { by: 0, much: true }, { by: 0, fell: true }]) { const q = jibe({ type: 'missed', J, ...more }); assert(!nice.test(q.title + q.line.slice(J.name.length)) && !/undefined|NaN/.test(q.line), q.line); }
+  const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player, J = w.jumps.find((q) => q.id === 'rush');
+  // One jump, coming off in the air for so many seconds: everything that is said about it
+  const fly = (fall) => { Q.toJump(J, 30); Q.news.length = 0; c.firm = 0; const said = []; for (let k = 0, n = 0; k < 60 * 9 && !said.some((q) => q === 'made' || q === 'missed'); k++) { Q.update(DT, { steer: 0, throttle: 1, response: 14 }); if (c.leap && ++n === 20 && fall) { rollOver(c, 1, 0, -1, 'hit'); c.flipT = c.flipL = fall; } said.push(...Q.news.splice(0).map((e) => e.type)); } return said.filter((q) => q !== 'pad' && q !== 'leap').join(); };
+  assert.equal(fly(0), 'made'); assert.equal(fly(9), 'bail,missed', 'off in the air: said at once, and no praise for landing without the bike'); assert.equal(fly(0.2), 'bail,missed', 'also when he is back on it before it comes down');
+  Q.put(...HOME, 20); Q.news.length = 0; c.firm = 0; rollOver(c, 1, 0, -1, 'hit'); for (let k = 0; k < 60; k++) Q.update(DT, { steer: 0, throttle: 1, response: 14 }); assert.equal(Q.news.filter((e) => e.type === 'bail').length, 1, 'one fall, one remark'); assert(!Q.news.some((e) => e.type === 'air' || e.type === 'made'));
+}
 
 /* ---------- The ground ---------- */
 const N = SIDE + 1, M = N + 2; for (const [a, b] of [[0, 4], [-2, 3], [5, -3], [9, 0], [11, -9], [-1, -9], [-11, -4], [1, 11], [8, 9], [-5, 2], [-10, 3], [15, 10]]) {

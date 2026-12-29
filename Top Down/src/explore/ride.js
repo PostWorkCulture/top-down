@@ -165,7 +165,7 @@ export class Roam {
   update(secs, input) {
     const dt = secs * PACE, c = this.player, w = this.w; this.time += secs;
     const was = c.air; step(w, this.sky, c, { ...input, manual: true }, dt, this.traffic);
-    if (c.felled) { this.news.push(...c.felled); c.felled = null; } if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c);
+    if (c.felled) { this.news.push(...c.felled); c.felled = null; } if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c); this.tumbled(c);
     // Speed arrows
     if (!c.air) for (const P of w.pads) { const dx = c.x - P.x, dz = c.z - P.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const d = dx * P.J.c + dz * P.J.sn, a = dz * P.J.c - dx * P.J.sn; if (Math.abs(d) < 5 && Math.abs(a) < 4.6 && c.vx * P.J.c + c.vz * P.J.sn > 5) { if (!(c.boost > 1.2)) this.news.push({ type: 'pad' }); c.boost = Math.max(c.boost, 1.7); c.padT = 0.6; } }
     c.padT = Math.max(0, (c.padT || 0) - dt);
@@ -196,13 +196,15 @@ export class Roam {
     if (g < -0.6) Q.over.add('water'); raw(c.x, c.z); if (W.canyon > 0.6) Q.over.add('canyon'); if (W.lava > 0.4) Q.over.add('lava');
     if (this.traffic) for (const V of this.traffic.near(c.x, c.z, 9)) if (!Q.seen.has(V) && c.y > V.y + V.D.h) { Q.seen.add(V); Q.count++; }
   }
+  // Off the bike. Said at once, also in the air, and what he comes down from after that is no jump
+  tumbled(c) { const down = c.flipT > 0; if (down && c.hop) c.hop.fell = true; if (down && !this.fallen && !this.news.some((e) => e.type === 'missed' && e.fell)) this.news.push({ type: 'bail' }); this.fallen = down; }
   // Back on it
   down(c) {
     const Q = c.hop, J = c.leap; c.hop = c.leap = null; if (!Q) return; const dist = hyp(c.x - Q.x, c.z - Q.z), time = Q.t / PACE, tricked = c.tricked; c.tricked = null; // time: real seconds
-    const base = { dist, time, high: Q.high, over: Q.over, count: Q.count, off: Q.off, perfect: c.sweet > 0, fell: c.crash || c.flipT > 0, tricked: tricked && !c.fluffed ? tricked : null };
+    const base = { dist, time, high: Q.high, over: Q.over, count: Q.count, off: Q.off, perfect: c.sweet > 0, fell: c.crash || c.flipT > 0 || !!Q.fell, tricked: tricked && !c.fluffed ? tricked : null };
     if (J && (c.x - J.x) * J.c + (c.z - J.z) * J.sn < 0) return; // a hop on the ramp itself
     if (J) {
-      this.done.tries++; const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = Math.abs((c.z - J.z) * J.c - (c.x - J.x) * J.sn), G = J.gap, on = c.under, sheer = J.try === 3, ok = a < 20 && !c.crash && !(c.flipT > 0) && (sheer ? (J.roof ? on && on !== 'bridge' && (on.k === 'store' || on.k === 'ferry') : d > G - 4 && d < G + J.flat + 6 && c.y > J.kneeY - 9) : d > G - 4) && (J.hk || J.roof || sheer || d > G - 4);
+      this.done.tries++; const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = Math.abs((c.z - J.z) * J.c - (c.x - J.x) * J.sn), G = J.gap, on = c.under, sheer = J.try === 3, ok = a < 20 && !base.fell && (sheer ? (J.roof ? on && on !== 'bridge' && (on.k === 'store' || on.k === 'ferry') : d > G - 4 && d < G + J.flat + 6 && c.y > J.kneeY - 9) : d > G - 4) && (J.hk || J.roof || sheer || d > G - 4);
       if (ok) { const first = !this.done.jumps[J.id], far = !first && dist > this.done.jumps[J.id] + 1; this.done.jumps[J.id] = Math.max(this.done.jumps[J.id] || 0, Math.round(dist)); this.best(base); this.save(); this.news.push({ type: 'made', J, first, far, ...base }); }
       else { this.best(base); this.save(); this.news.push({ type: 'missed', J, by: d < G ? Math.max(1, Math.round(G - d)) : 0, much: d >= G, ...base }); } return;
     }

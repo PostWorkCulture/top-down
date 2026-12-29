@@ -95,13 +95,22 @@ const POSES = [
   ({ hip: [x, y] }) => ({ mid: [x + 0.08, y + 0.24], sh: [x + 0.16, y + 0.5], head: [x + 0.26, y + 0.7], face: [1, 0.05], elbow: [x + 0.12, y + 0.52, 0.56], hand: [x + 0.04, y + 0.62, 0.98] }),
   (B) => B.sit || {}, (B) => ({ ...B.sit, ...B.out }),
 ];
-// And the two big tricks. He moves so far in these that he is bent at the joints (see bones.js)
+// And the big tricks. He moves so far in these that he is bent at the joints (see bones.js)
 export const BIG_TRICKS = [
   // Tailwhip: flying above the bars with his knees up and his feet out behind, so the bike can go round below
   ({ seat: y, ...B }) => ({ ...B, hip: [-0.62, y + 0.74], sh: [0.02, y + 0.78], head: [0.22, y + 0.9], elbow: [0.22, y + 0.46, 0.46], knee: [-0.56, y + 0.42, 0.26], foot: [-1.02, y + 0.62, 0.22] }),
   // Volt: stretched out behind, reaching for the seat
   ({ seat: y, ...B }) => ({ ...B, hip: [-1.72, y + 0.34], sh: [-1.06, y + 0.38], head: [-0.88, y + 0.52], elbow: [-0.82, y + 0.26, 0.27], hand: [-0.52, y + 0.1, 0.15], knee: [-2.08, y + 0.42, 0.24], foot: [-2.5, y + 0.5, 0.34] }),
+  // Heel clicker: hanging back off the bars with his legs up over them, heels together in front
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.36, y + 0.3], sh: [-0.24, y + 0.8], head: [-0.06, y + 0.96], elbow: [0.06, y + 0.5, 0.5], knee: [0.1, y + 0.6, 0.44], foot: [0.6, y + 0.72, 0.09] }),
+  // Rider flip: rolled up small, holding his shins
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.34, y + 0.34], sh: [-0.02, y + 0.72], head: [0.16, y + 0.74], elbow: [0.16, y + 0.46, 0.34], hand: [0.14, y + 0.2, 0.22], knee: [0.12, y + 0.44, 0.16], foot: [-0.18, y + 0.02, 0.14] }),
+  // Lazy boy: flat on his back, hands behind his head, feet up on the bars
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.42, y + 0.2], sh: [-0.94, y + 0.24], head: [-1.13, y + 0.36], elbow: [-1.02, y + 0.3, 0.52], hand: [-1.24, y + 0.3, 0.16], knee: [0.0, y + 0.52, 0.17], foot: [0.44, y + 0.36, 0.13] }),
+  // Bike flip: hanging in the air like a star, arms up
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.3, y + 0.42], sh: [-0.16, y + 0.92], head: [-0.06, y + 1.12], elbow: [-0.14, y + 1.08, 0.5], hand: [-0.12, y + 1.3, 0.78], knee: [-0.14, y + 0.08, 0.38], foot: [-0.32, y - 0.28, 0.58] }),
 ];
+export const HOLDS = [true, false, true, false, false, false]; // in which of them his hands stay on the bars
 // Marks what fn adds as part of the front end: it turns with the bars, so it stays with the rider when the rest of the bike goes round
 export function front(K, fn) { const n = K.list.length; fn(); for (const g of K.list.slice(n)) { const t = new Int8Array(g.attributes.position.count * 4); for (let i = 3; i < t.length; i += 4) t[i] = 64; g.setAttribute('aTurn0', new THREE.BufferAttribute(t, 4, true)); } return K; }
 // Tells every point of the rider how far each pose moves it, and turns the way it faces. car.js blends between them on the graphics card.

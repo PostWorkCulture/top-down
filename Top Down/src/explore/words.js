@@ -1,5 +1,6 @@
 // What is said about a jump. Pure logic: from what happened (ride.js) to the words that pop up (board.js).
 import { TIERS } from './ride.js';
+import { bailed } from '../ui/sayings.js';
 
 // The same five steps as TIERS: how long you were in the air. The first is said most often
 const SAY = [['Nice air', 'Tidy', 'Up you go'], ['Wicked jump', 'Lovely stuff', 'Get in'], ['Big air', 'Superb'], ['Ridiculous effort', 'Absolutely bonkers'], ['WTF!']];
@@ -20,7 +21,9 @@ export function praise(e, made, all) {
 }
 // A few plain words when it did not
 export function excuse(e) {
-  const J = e.J; if (e.type === 'lost') return e.where === 'lava' ? 'Too hot in there' : 'Out you come'; if (J.try === 5) return e.by ? `${e.by} m short. Nobody has ever made that one` : 'So close';
+  const J = e.J; if (e.type === 'lost') return e.where === 'lava' ? 'Too hot in there' : 'Out you come'; if (J.try === 5) return e.by ? `${e.by} m short. Nobody has ever made that one` : 'Nobody has ever made that one';
   if (e.fell && !e.by) return 'You got there. So did the bike. Just not together';
-  if (e.much) return 'Too fast. Ease off a little before the ramp'; if (e.by) return e.by < 9 ? `${e.by} m short. So close` : `${e.by} m short. ${J.try === 4 ? 'Ride over the raked ground for more speed' : J.try === 3 ? 'A little faster' : 'Take a longer run-up'}`; return 'Not quite. Stay straight off the ramp';
+  if (e.much) return 'Too fast. Ease off a little before the ramp'; if (e.by) return e.by < 9 ? `Only ${e.by} m short` : `${e.by} m short. ${J.try === 4 ? 'Ride over the raked ground for more speed' : J.try === 3 ? 'A little faster' : 'Take a longer run-up'}`; return 'Stay straight off the ramp';
 }
+// He came off, or ended up in the water or the lava: no praise for that. title: what was said a moment ago, if it is still the same fall
+export const jibe = (e, title = bailed()) => ({ title, line: e.type === 'bail' ? '' : e.J ? `${e.J.name}: ${excuse(e).replace(/^[A-Z]/, (l) => l.toLowerCase())}` : excuse(e) });

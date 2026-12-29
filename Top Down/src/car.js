@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BONES, Skeleton, bent, J, jointsOf } from './bones.js';
-import { BIG_TRICKS } from './cars/bikes.js';
+import { BIG_TRICKS, HOLDS } from './cars/bikes.js';
 import { Doll, GOES, LOOSE } from './ragdoll.js';
 import { SPILLS } from './crash.js';
 import { Kit, TAU, box, cyl, shade } from './cars/kit.js';
@@ -194,8 +194,9 @@ function embers() {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SEAT = -0.52; // where along a bike its rider catches hold of the seat
-// The joints of a bike's rider: as he sits, and in the two big tricks. The hands stay on the bars in the first of them
-const sat = new Map(), riderOf = (B) => { if (!sat.has(B)) { const rest = jointsOf(B); sat.set(B, { rest, bones: new Skeleton(rest), big: [bent(rest, BIG_TRICKS[0](B), [J.WL, J.WR]), bent(rest, BIG_TRICKS[1](B))] }); } return sat.get(B); };
+const BIG = BIG_TRICKS.map((_, j) => `p${j}`), about = (M, a, x, y) => { const c = Math.cos(a), s = Math.sin(a); return M.makeRotationZ(a).setPosition(x - c * x + s * y, y - s * x - c * y, 0); }; // a turn head over heels about a point
+// The joints of a bike's rider: as he sits, and in the big tricks
+const sat = new Map(), riderOf = (B) => { if (!sat.has(B)) { const rest = jointsOf(B); sat.set(B, { rest, bones: new Skeleton(rest), big: BIG_TRICKS.map((P, j) => bent(rest, P(B), HOLDS[j] ? [J.WL, J.WR] : [])) }); } return sat.get(B); };
 export class Fleet {
   // glass: false leaves the windows out, for the ghost.
   constructor(cars, envMap, { glass = true } = {}) {
@@ -211,7 +212,7 @@ export class Fleet {
       w.material.userData.uMix.value.z = 2; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.castShadow = w.receiveShadow = true; w.frustumCulled = false; w.count = 0; this.root.add(w);
       for (let i = 0; i < most; i++) w.setColorAt(i, new THREE.Color(1, 1, 1));
     }
-    this.b = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YZX'); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.k = new THREE.Color(); this.joints = Array.from({ length: 15 }, () => new THREE.Vector3()); this.u = new THREE.Matrix4(); this.thuds = []; this.floor = null;
+    this.b = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(0, 0, 0, 'YZX'); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.k = new THREE.Color(); this.joints = Array.from({ length: 15 }, () => new THREE.Vector3()); this.u = new THREE.Matrix4(); this.u2 = new THREE.Matrix4(); this.thuds = []; this.floor = null;
   }
   // floor(c, x, z): how high the ground is there, near that car, for riders who come off. thuds: where one has just hit it, [x, y, z, how hard], emptied by whoever makes the dust
   // What the paint, the glass and the chrome mirror
@@ -273,14 +274,16 @@ export class Fleet {
     root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0) + M.bank + M.whip * 0.9, -c.h + (c.whirl || 0) + M.whip * 0.5, c.pitch + M.lift);
     if (bike) { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
     else if (c.roll) { const up = 0.85 * z, a = -c.h + (c.whirl || 0), s = Math.sin(c.roll); root.position.x -= up * s * Math.sin(a); root.position.z -= up * s * Math.cos(a); root.position.y += up * (1 - Math.cos(c.roll)) + 0.5 * Math.abs(s); } // rolls about its middle, clear of the ground
-    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, c: 0, d: 0, flip: 0, spin: 0, tail: 0, orbit: 0, lift: 0, back: 0 }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
-    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); to('c', pose.ride[2]); to('d', pose.ride[3]); to('lift', pose.lift); to('back', pose.back); for (const k of ['flip', 'spin', 'tail', 'orbit']) if (pose[k]) P[k] = pose[k]; else { P[k] = Math.atan2(Math.sin(P[k]), Math.cos(P[k])); to(k, 0); } fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
-    if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || P.spin || P.yaw || P.roll || P.nose) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
-      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + P.spin; root.rotation.z += P.nose + P.flip; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
+    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, flip: 0, spin: 0, tail: 0, orbit: 0, lift: 0, back: 0, tumble: 0, under: 0, ...Object.fromEntries(BIG.map((k) => [k, 0])) }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
+    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); BIG.forEach((k, j) => to(k, pose.ride[j + 2])); to('lift', pose.lift); to('back', pose.back); for (const k of ['flip', 'spin', 'tail', 'orbit', 'tumble', 'under']) if (pose[k]) P[k] = pose[k]; else { P[k] = Math.atan2(Math.sin(P[k]), Math.cos(P[k])); to(k, 0); } fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
+    if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || P.spin || P.yaw || P.roll || P.nose || P.under) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
+      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + P.spin; root.rotation.z += P.nose + P.flip + P.under; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
     }
-    const apart = S.rider && (P.c || P.d || P.tail || P.orbit || P.lift || P.back) ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider round the seat
+    const apart = S.rider && (BIG.some((k) => P[k]) || P.tail || P.orbit || P.lift || P.back || P.tumble || P.under) ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider round the seat
       const [ux, uy] = S.axis, [hx, hy] = S.head, R = riderOf(S.rider), U = this.u.makeRotationY(P.orbit); F.makeRotationAxis(this.v.set(ux, uy, 0), P.tail); this.v.set(hx, hy, 0).applyMatrix4(F); F.setPosition(hx - this.v.x, hy - this.v.y, -this.v.z);
-      this.v.set(SEAT, 0, 0).applyMatrix4(U); U.setPosition(SEAT - this.v.x - P.back, P.lift, -this.v.z); this.joints.forEach((q, j) => q.copy(R.rest[j]).multiplyScalar(1 - P.c - P.d).addScaledVector(R.big[0][j], P.c).addScaledVector(R.big[1][j], P.d).applyMatrix4(U)); R.bones.pose(this.joints, fx.uBone.value);
+      this.v.set(SEAT, 0, 0).applyMatrix4(U); U.setPosition(SEAT - this.v.x - P.back, P.lift, -this.v.z); if (P.under) U.premultiply(about(this.u2, -P.under, 0, 0.95)); // the bike goes round and he does not
+      const Q = this.joints, still = 1 - BIG.reduce((a, k) => a + P[k], 0); Q.forEach((q, j) => { q.copy(R.rest[j]).multiplyScalar(still); BIG.forEach((k, n) => { if (P[k]) q.addScaledVector(R.big[n][j], P[k]); }); });
+      if (P.tumble) U.multiply(about(this.u2, P.tumble, (Q[J.P].x + Q[J.N].x) / 2, (Q[J.P].y + Q[J.N].y) / 2)); Q.forEach((q) => q.applyMatrix4(U)); R.bones.pose(this.joints, fx.uBone.value);
     } else if (fx.uApart.value) F.identity(); if (apart || fx.uApart.value) M.pane?.matrix.copy(F); fx.uApart.value = apart;
     const falling = S.rider && c.flipT > 0, d = falling ? 1 - c.flipT / c.flipL : 0, kind = SPILLS[c.spill] || 'bars', flung = falling && !(M.fell && d >= M.fell - 0.05); M.fell = falling ? Math.max(d, 1e-6) : 0;
     if (falling) { // the bike goes its own way, see LOOSE

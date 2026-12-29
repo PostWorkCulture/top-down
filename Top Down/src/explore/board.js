@@ -4,7 +4,7 @@ import './explore.css';
 import { GRADE } from './models.js';
 import { CLASS } from './ride.js';
 import { HALF, placeAt } from './land.js';
-import { excuse, praise } from './words.js';
+import { excuse, jibe, praise } from './words.js';
 
 const $ = (id) => document.getElementById(id), hex = (c) => `#${c.toString(16).padStart(6, '0')}`, make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const LOW = 22, TOP = 88; // the ends of the speed gauge
@@ -35,10 +35,17 @@ export class Board {
   }
   // Something happened: e comes from ride.js. Gives back how big a moment it was, for the camera and the sound
   happen(e) {
-    if (e.type === 'made' || e.type === 'air') { const q = praise(e, this.roam.made, this.w.jumps.length); if (e.type === 'made') { this.score(); this.chart(); } if (q) this.shout(q); return q ? q.tier + 1 : 0; }
-    if (e.type === 'missed' || e.type === 'lost') { this.score(); this.note(excuse(e), e.J && e.J.name); } return 0;
+    if (e.type === 'made' || e.type === 'air') { const q = praise(e, this.roam.made, this.w.jumps.length); if (e.type === 'made') { this.score(); this.chart(); } if (q) { this.shout(q); this.tally = e.first ? `New jump: ${this.roam.made} of ${this.w.jumps.length}` : ''; } return q ? q.tier + 1 : 0; }
+    if (e.type === 'bail' || e.type === 'lost' || (e.type === 'missed' && (e.fell || e.where))) { if (e.type !== 'bail') this.score(); this.mock(e); return 0; }
+    if (e.type === 'missed') { this.score(); this.note(excuse(e), e.J && e.J.name); } return 0;
   }
-  shout(q) { const [b, em, p, span, strong] = this.wow.children; b.textContent = q.title; em.textContent = q.also; p.textContent = q.line; span.textContent = q.more; strong.textContent = q.news; this.wow.className = ''; void this.wow.offsetWidth; this.wow.className = `show t${q.tier}${q.title.length > 13 ? ' long' : ''}`; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 1900 + q.tier * 260 + (q.news ? 500 : 0)); }
+  shout(q) { this.mocked = ''; const [b, em, p, span, strong] = this.wow.children; b.textContent = q.title; em.textContent = q.also; p.textContent = q.line; span.textContent = q.more; strong.textContent = q.news; this.wow.className = ''; void this.wow.offsetWidth; this.wow.className = `show t${q.tier}${q.title.length > 13 ? ' long' : ''}`; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 1900 + q.tier * 260 + (q.news ? 500 : 0)); }
+  // Came off: in place of any praise that was still up, though a jump that counted goes on counting. mocked: what is being said about this fall
+  mock(e) {
+    const up = this.wow.className !== '', same = up && this.mocked, q = jibe(e, same || undefined), n = q.title.length;
+    if (same) this.wow.children[2].textContent = q.line; else { this.shout({ title: q.title, also: '', line: q.line, more: '', news: up ? this.tally : '', tier: 0 }); this.wow.className = `show bad${n > 20 ? ' wordy' : n > 13 ? ' long' : ''}`; }
+    this.mocked = q.title; this.tally = ''; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 2000 + n * 20 + q.line.length * 12);
+  }
   note(text, name) { const el = $('note'); el.textContent = name ? `${name}: ${text[0].toLowerCase()}${text.slice(1)}` : text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), 2600); }
   // The spawn point was put down or picked up. Only the first one gets a word, after that the marker says it
   planted(e) { if (e.no) this.note('No room for a spawn point here'); else if (e.first) this.note(`Spawn point set. ${document.body.classList.contains('touch') ? 'The round arrow' : 'R'} brings you back`); }

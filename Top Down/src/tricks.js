@@ -2,7 +2,7 @@
 // trick-pad.js and controls.js have the stick.
 //   Flips: hold up and it goes over forwards, hold down and it goes over backwards, for as long as you hold. Let go and it stops. Come
 //   down on your wheels and you get a boost, a better one the closer you were to level and the more times you went round.
-//   The others: push left or right, once, twice or three times. Have it finished by the time you land and you get a short boost. Nowhere near finished, and the rider comes off (see FALLS in crash.js).
+//   The others: push left or right, once, twice or three times, or up or down, twice or three times. Have it finished by the time you land and you get a short boost. Nowhere near finished, and the rider comes off (see FALLS in crash.js).
 //   c.trick   which of the others is being done (its place in TRICKS), 0 for none. c.trickT: seconds into it. c.queued: what comes after it
 //   c.did     the ones finished in this flight, one bit each: doing the same one twice in a flight pays once
 //   c.loop    how far round it is, backwards is more than 0. c.loopV: how fast. c.loops: whole turns done in this flight. c.loopNo: there was no time for one
@@ -22,9 +22,14 @@ export const TRICKS = [null,
   // The big ones: they take most of a flight, and pay more than one flip but less than two
   { id: 'tailwhip', name: 'Triple tailwhip', short: 'Tailwhip', way: 'left', taps: 3, time: 0.9, worth: 0.7 }, // the frame and the back wheel go three times round the steering, while the rider holds the bars still and flies above
   { id: 'volt', name: 'Volt', way: 'right', taps: 3, time: 0.9, worth: 0.7 }, // the rider lets go, goes once round the seat as the bike gets away from him, catches the seat and climbs back on
+  // Up and down. Once is a flip, so these begin at twice
+  { id: 'clicker', name: 'Heel clicker', way: 'up', taps: 2, time: 0.7, worth: 0.45 }, // feet up over the bars, to click his heels in front of them
+  { id: 'riderflip', name: 'Rider flip', way: 'up', taps: 3, time: 0.9, worth: 0.7 }, // lets go and turns a somersault of his own above the bike
+  { id: 'lazyboy', name: 'Lazy boy', way: 'down', taps: 2, time: 0.7, worth: 0.45 }, // flat on his back along the seat, hands behind his head, feet up on the bars
+  { id: 'bikeflip', name: 'Bike flip', way: 'down', taps: 3, time: 0.9, worth: 0.7 }, // hangs in the air while the bike goes once round without him
 ];
 export const WAYS = { up: 1, right: 2, down: 3, left: 4 };
-export const SIDE = { 2: [2, 1, 6], 4: [4, 3, 5] }; // pushed right or left: the trick for once, for twice and for three times
+export const SIDE = { 1: [0, 7, 8], 2: [2, 1, 6], 3: [0, 9, 10], 4: [4, 3, 5] }; // pushed up, right, down or left: the trick for once, for twice and for three times. 0: none, as once up or down is a flip
 // Whether k is what one more push makes of the trick being done, soon enough after the last push
 export const grows = (c, k) => { const S = c.trick && c.trickT < TRICK.twice && SIDE[WAYS[TRICKS[k].way]], at = S ? S.indexOf(c.trick) : -1; return at >= 0 && S[at + 1] === k; };
 // Three pushes take a while, so a big one counts from the push before: how far into it you are as it starts
@@ -62,7 +67,7 @@ export function airLeft(T, c, most = 2.4) {
 // Every step in the air. want: the trick asked for, 0 for none. turn: -1 while up is held, 1 while down is
 export function stunt(T, c, want, dt, turn = 0) {
   if (!flying(c)) { if (c.trick || c.loop || c.loopV || c.loops) drop(c); return; }
-  if (want && TRICKS[want]) { if (grows(c, want)) { const t = ahead(c, want); start(T, c, want); c.trickT = t; } else if (want !== c.trick) c.queued = want; if (Math.abs(c.loop) > FLIP.meant && toLevel(c) / FLIP.rate + 0.05 < airLeft(T, c)) c.carry = true; }
+  if (want && TRICKS[want]) { if (grows(c, want)) { const t = ahead(c, want); start(T, c, want); c.trickT = t; } else if (want !== c.trick) c.queued = want; if (Math.abs(c.loop) + c.loopV ** 2 / (2 * FLIP.stop) > (SIDE[WAYS[TRICKS[want].way]][0] ? FLIP.meant : FLIP.back) /* the first of two taps up or down is a flip hardly begun: it finds its way back */ && toLevel(c) / FLIP.rate + 0.05 < airLeft(T, c)) c.carry = true; }
   goRound(T, c, turn, dt); if (!c.trick && c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); }
   if (!c.trick) return; c.trickT += dt;
   if (c.trickT >= TRICKS[c.trick].time * (c.queued ? TRICK.done : 1)) { finish(c); if (c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); } }
@@ -108,21 +113,27 @@ export function showOff(T, c, dice = Math.random) {
 export function showing(c) { if (!c.show) return 0; if (Math.abs(c.loop) >= c.show[1]) { c.show = null; return 0; } return c.show[0]; }
 
 // How the bike and its rider are held, part-way through: flip: how far round backwards. spin: how far round to the side. yaw, roll: how far the bike is
-// thrown sideways and over. ride: how much of each way of holding himself: the first two of POSES in cars/bikes.js, then the two of BIG_TRICKS there. tail: how far round the steering the frame and the
-// back wheel are. orbit: how far round the seat the rider is, and lift, back: how far above and behind it
+// thrown sideways and over. ride: how much of each way of holding himself: the first two of POSES in cars/bikes.js, then those of BIG_TRICKS there. tail: how far round the steering the frame and the
+// back wheel are. orbit: how far round the seat the rider is, and lift, back: how far above and behind it. tumble: how far the rider has gone round by himself, backwards is more than 0, and under: the bike by itself, below him
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, hold = (k) => ease(k / 0.28) * ease((1 - k) / 0.28);
 const glide = (t) => { const r = 0.22, v = 1 / (1 - r); t = Math.max(0, Math.min(1, t)); return t < r ? (v * t * t) / (2 * r) : t > 1 - r ? 1 - (v * (1 - t) ** 2) / (2 * r) : v * (t - r / 2); }; // even speed, with a soft start and end
-const NONE = { flip: 0, spin: 0, yaw: 0, roll: 0, nose: 0, ride: [0, 0, 0, 0], tail: 0, orbit: 0, lift: 0, back: 0 };
+const NONE = { flip: 0, spin: 0, yaw: 0, roll: 0, nose: 0, ride: [0, 0, 0, 0, 0, 0, 0, 0], tail: 0, orbit: 0, lift: 0, back: 0, tumble: 0, under: 0 };
+const held = (n, v) => NONE.ride.map((_, k) => (k === n ? v : 0));
 export function poseOf(c) {
   const flip = Number.isFinite(c.loop) ? c.loop % TAU : 0, P = flip ? { ...NONE, flip } : NONE;
   if (!c.trick || !TRICKS[c.trick]) return P; const k = Math.min(1, c.trickT / TRICKS[c.trick].time), h = hold(k), L = Math.sign(c.trickL) || 1, { id } = TRICKS[c.trick];
-  if (id === 'superman') return { ...P, nose: 0.1 * h, ride: [h, 0, 0, 0] };
-  if (id === 'nohands') return { ...P, nose: 0.14 * h, ride: [0, h, 0, 0] };
+  if (id === 'superman') return { ...P, nose: 0.1 * h, ride: held(0, h) };
+  if (id === 'nohands') return { ...P, nose: 0.14 * h, ride: held(1, h) };
   if (id === 'spin') return { ...P, spin: L * TAU * ease(k), roll: L * 0.4 * h };
-  if (id === 'tailwhip') { const up = ease(k / 0.16) * ease((1 - k) / 0.16); return { ...P, roll: L * 0.2 * h, nose: 0.12 * h, tail: L * 3 * TAU * glide((k - 0.07) / 0.84), ride: [0, 0, up, 0] }; }
+  if (id === 'tailwhip') { const up = ease(k / 0.16) * ease((1 - k) / 0.16); return { ...P, roll: L * 0.2 * h, nose: 0.12 * h, tail: L * 3 * TAU * glide((k - 0.07) / 0.84), ride: held(2, up) }; }
   if (id === 'volt') { // off the back, once round, a snatch at the seat, a moment hanging on behind, and back aboard. The bike drops its nose and rocks meanwhile
     const gone = ease((k - 0.1) / 0.16) * (1 - ease((k - 0.62) / 0.1)), lost = ease((k - 0.12) / 0.25) * ease((0.96 - k) / 0.24);
-    return { ...P, nose: -0.26 * lost, roll: L * 0.3 * Math.sin(k * TAU * 1.5) * h, orbit: L * TAU * glide((k - 0.1) / 0.54), lift: 0.62 * gone, back: 0.8 * gone, ride: [0, 0, 0, ease(k / 0.16) * ease((1 - k) / 0.2)] };
+    return { ...P, nose: -0.26 * lost, roll: L * 0.3 * Math.sin(k * TAU * 1.5) * h, orbit: L * TAU * glide((k - 0.1) / 0.54), lift: 0.62 * gone, back: 0.8 * gone, ride: held(3, ease(k / 0.16) * ease((1 - k) / 0.2)) };
+  }
+  if (id === 'clicker') return { ...P, nose: 0.42 * h, ride: held(4, h) };
+  if (id === 'lazyboy') return { ...P, nose: 0.12 * h, roll: 0.22 * Math.sin(k * TAU) * h, ride: held(6, h) };
+  if (id === 'riderflip' || id === 'bikeflip') { // one of the two goes once round while they are apart, and they meet again
+    const own = id === 'riderflip', gone = ease(k / 0.24) * ease((1 - k) / 0.24), a = TAU * glide((k - 0.1) / 0.78); return { ...P, lift: (own ? 1 : 1.65) * gone, tumble: own ? -a : 0, under: own ? 0 : a, ride: held(own ? 5 : 7, ease(k / 0.18) * ease((1 - k) / 0.18)) };
   }
   return { ...P, yaw: L * h, roll: L * 0.85 * h };
 }
