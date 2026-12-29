@@ -31,11 +31,13 @@ const CARS = [
   [2, 4, 5, 3], // Berm: the little two-stroke, slowest down a straight and quickest round a bend
   [3, 3, 4, 4], // Pinned: the middle four-stroke, steadier than the big one and held flat out for longer
   [4, 4, 4, 2], // Hush: electric, with all its shove there from nothing
+  [5, 3, 3, 3], // Podium: the gold 450, the fastest of the bikes down a straight and ordinary at the rest
+  [4, 2, 4, 4], // Blackout: a big two-stroke, slow away and then gone
 ];
 // How much of what loose or slow ground costs a car it shrugs off: the motorbikes are built for nothing else
-const ROUGH = { 12: 0.65, 13: 0.6, 14: 0.7, 15: 0.75, 16: 0.7, 17: 0.8, 18: 0.6, 19: 0.75 };
+const ROUGH = { 12: 0.65, 13: 0.6, 14: 0.7, 15: 0.75, 16: 0.7, 17: 0.8, 18: 0.6, 19: 0.75, 20: 0.65, 21: 0.7 };
 // How much harder it can come down off a jump and still call it a good landing: that is what all that suspension is for
-const SOAK = { 12: 3, 13: 2.5, 14: 3, 15: 3, 16: 2.5, 17: 3, 18: 1.5, 19: 3 };
+const SOAK = { 12: 3, 13: 2.5, 14: 3, 15: 3, 16: 2.5, 17: 3, 18: 1.5, 19: 3, 20: 3, 21: 2.5 };
 // What one step up is worth
 export const STEP = { speed: 0.015, launch: 0.2, grip: 0.05, turbo: 0.12 };
 const RIVAL = 0.5; // how much of it computer drivers get, so the tournament's cups stay as hard as they were set

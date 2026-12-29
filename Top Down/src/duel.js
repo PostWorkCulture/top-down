@@ -3,7 +3,7 @@
 // The host drives the computer's cars too. The rest are `far` cars: shown where they must have got to by now, never
 // steered here, and nothing that happens to them on this screen counts. What happens to a car is up to whoever drives it.
 // You are car 0 on your own screen and your friend is car 1, so on the friend's side those two swap round.
-import { PACE, SURF, DOTS } from './sim.js';
+import { PACE, SURF, DOTS, OWNER } from './sim.js';
 import { BIKES_ONLY } from './shape.js';
 import { locate } from './track.js';
 import { ORDER, GEAR } from './gear.js';
@@ -41,7 +41,7 @@ export class Duel {
   // The two of you share a row, with the computer's cars in front and behind
   get grid() { const a = this.out(this.G.first), us = [a, 1 - a]; return this.G.bots ? [2, 3, ...us, 4, 5] : us; }
   dress() {
-    const { cars } = this.race, us = this.host ? this.G.cars : [this.G.cars[1], this.G.cars[0]], free = (BIKES_ONLY ? [14, 15, 16, 17, 18, 19, 12, 13] : [2, 3, 4, 5, 6, 7, 8, 1, 0, 9, 10, 11]).filter((s) => !us.includes(s)); // what the computer's drivers bring: motorbikes while the cars are put away
+    const { cars } = this.race, us = this.host ? this.G.cars : [this.G.cars[1], this.G.cars[0]], free = (BIKES_ONLY ? [14, 15, 16, 17, 18, 19, 12, 13, 20, 21] : [2, 3, 4, 5, 6, 7, 8, 1, 0, 9, 10, 11]).filter((s) => !us.includes(s) && !(BIKES_ONLY && us.some((u) => OWNER[u] === OWNER[s]))); // what the computer's drivers bring: motorbikes while the cars are put away
     us[0] = this.race.pick; cars.forEach((c, k) => { c.style = k < 2 ? us[k] : free[k - 2]; c.color = DOTS[c.style]; }); if (us[0] === us[1]) cars[1].color = 0xefb23a; // the same car: gold on the map
     Object.assign(cars[1], { name: 'Your friend', called: 'your friend' });
   }

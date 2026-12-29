@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { LITE, MOVE, both, box, coil, cyl, fewer, fin, loft, range, ring, sweep, tube } from './kit.js';
 import { ALLOY, BIG, BLACK, CHROME, INK, SOFT, beam, bike, forks, frame, front, hub, hull, outfit, rider, shell } from './bikes.js';
 
-// The eight motorbikes, all of them of the last few years and built for dirt and nothing else: knobbly tyres, long upside-down
+// The ten motorbikes, all of them of the last few years and built for dirt and nothing else: knobbly tyres, long upside-down
 // forks, one shock absorber in the middle, disc brakes, mudguards held high over the wheels, a number board where a lamp
 // would be, and a rider up on the footrests. They share one set of parts, put together from a description:
 //   motor   'four': a four-stroke, with a pipe round the side to one fat silencer.  'two': a two-stroke, with a swollen pipe under
@@ -12,9 +12,11 @@ import { ALLOY, BIG, BLACK, CHROME, INK, SOFT, beam, bike, forks, frame, front, 
 //   plate, ink, no   the number boards, their figures, and the number
 //   trim    two colours for the stripes on the plastics       wings: mudguards of another colour than the rest       hub: the look of the middle of each wheel
 //   twin    a silencer each side      tower: a rally bike's nose, with two lamps under a tall clear screen, in place of the number board
-//   hands   the colour of a guard in front of each hand      skid: the look of a plate under the engine, for the rocks
+//   hands   the colour of a guard in front of each hand      skid: the look of a plate under the engine, for the rocks      can: the look of a silencer
+//   color, flop, finish, flake   the paint: all of it metallic, with a sparkle in it and a second colour where it turns away from you
 //   kit     what the rider wears
-const WHITE = 0xf2efe6, COAL = 0x141416, MAG = { c: 0x4a4c50, rough: 0.42, metal: 0.75 }, DULL = { ...ALLOY, rough: 0.3 }, CAST = { c: 0x2a2c30, rough: 0.5, metal: 0.6 }, GOLD = { c: 0xc9a23a, rough: 0.3, metal: 0.9 }, COVER = { c: 0x7c7f85, rough: 0.3, metal: 0.85 }, HOT = { c: 0x6a6f9c, rough: 0.28, metal: 0.92 }; // HOT: a pipe gone blue where it leaves the engine
+const WHITE = 0xf2efe6, COAL = 0x141416, SILVER = 0xc2c6cd, SLATE = 0x2b2e34, BOARD = [0.5, 0, 0], // BOARD: a number board is plain plastic, whatever the paint round it
+   MAG = { c: 0x4a4c50, rough: 0.42, metal: 0.75 }, DULL = { ...ALLOY, rough: 0.3 }, CAST = { c: 0x2a2c30, rough: 0.5, metal: 0.6 }, GOLD = { c: 0xc9a23a, rough: 0.3, metal: 0.9 }, COVER = { c: 0x7c7f85, rough: 0.3, metal: 0.85 }, HOT = { c: 0x6a6f9c, rough: 0.28, metal: 0.92 }; // HOT: a pipe gone blue where it leaves the engine
 // Where the rider's joints are (see `rider` in bikes.js): up on the footrests. sit and out: sat forward for a bend, and with a foot off its rest
 const STAND = { hip: [-0.48, 1.44], mid: [-0.23, 1.63], sh: [0.05, 1.79], head: [0.24, 1.93], face: [0.95, -0.3], seat: 1.26, bar: 0.5, hang: 0.1, elbow: [0.2, 1.63, 0.47], hand: [0.43, 1.432, 0.38], knee: [-0.1, 1.06, 0.22], foot: [-0.3, 0.52, 0.21], toe: [-0.14, 0.5, 0.21],
   sit: { hip: [-0.14, 1.37], mid: [0.03, 1.63], sh: [0.2, 1.84], head: [0.36, 1.98], elbow: [0.32, 1.68, 0.52], knee: [0.12, 0.93, 0.25] }, out: { knee: [0.2, 0.94, 0.28], foot: [0.38, 0.47, 0.4], toe: [0.54, 0.52, 0.42], shin: [-0.358, 0.934] } };
@@ -96,11 +98,11 @@ function build(K, P, G) {
     K.steel([0.1, 0.9].map((k) => tube(p(k - 0.012), p(k + 0.012), r * 1.03, r * 1.03, 14))).dark(tube(p(0.5), p(0.56), r * 1.05, r * 1.05, 14), { rough: 0.5 }); K.flame(e, [u[0], u[1], 0], r * 0.9, 0.5); };
   if (four) { // blue where it leaves the engine, from the heat
     K.add(sweep([[0.25, 0.95, 0.04], [0.42, 0.88, 0.11], [0.4, 0.72, 0.18]], 0.03, 10, 8), HOT).add(sweep([[0.4, 0.72, 0.18], [0.3, 0.64, 0.205], [0.02, 0.66, 0.215], [-0.2, 0.75, 0.232]], 0.03, 12, 8), P.pipe);
-    if (!LITE) K.carbon(box(0.24, 0.085, 0.012, 0.004, -0.02, 0.675, 0.25, 0.1)); can([-0.3, 0.8, 0.235], [-0.92, 0.985, 0.235], P.twin ? 0.066 : 0.075, DULL);
-    if (P.twin) { K.add(sweep([[0.2, 0.95, -0.04], [0.33, 0.84, -0.14], [0.12, 0.7, -0.2], [-0.2, 0.75, -0.232]], 0.028, 12, 8), P.pipe); can([-0.3, 0.8, -0.235], [-0.92, 0.985, -0.235], 0.066, DULL); } // and the same again on the left
+    if (!LITE) K.carbon(box(0.24, 0.085, 0.012, 0.004, -0.02, 0.675, 0.25, 0.1)); can([-0.3, 0.8, 0.235], [-0.92, 0.985, 0.235], P.twin ? 0.066 : 0.075, P.can ?? DULL);
+    if (P.twin) { K.add(sweep([[0.2, 0.95, -0.04], [0.33, 0.84, -0.14], [0.12, 0.7, -0.2], [-0.2, 0.75, -0.232]], 0.028, 12, 8), P.pipe); can([-0.3, 0.8, -0.235], [-0.92, 0.985, -0.235], 0.066, P.can ?? DULL); } // and the same again on the left
   } else if (!volt) {
     K.add(sweep([[0.24, 0.84, 0.03], [0.39, 0.8, 0.08], [0.42, 0.62, 0.14], [0.25, 0.47, 0.18], [-0.06, 0.52, 0.2], [-0.3, 0.74, 0.21], [-0.44, 0.9, 0.14]], (t) => (t < 0.82 ? 0.026 + 0.052 * Math.sin((Math.PI * t) / 0.82) ** 1.2 : 0.022), fewer(30, 16), fewer(16, 8)), P.pipe);
-    can([-0.46, 0.925, 0.14], [-0.93, 1.05, 0.14], 0.048, DULL);
+    can([-0.46, 0.925, 0.14], [-0.93, 1.05, 0.14], 0.048, P.can ?? DULL);
   }
   if (P.skid) K.add([box(0.62, 0.022, 0.27, 0.008, 0.05, 0.385, 0), box(0.022, 0.22, 0.27, 0.008, 0.375, 0.475, 0, -0.42)], P.skid);
   // Footrests with their brackets, the gear lever on the left and the brake pedal on the right
@@ -109,59 +111,69 @@ function build(K, P, G) {
 }
 
 const dirt = (o) => bike({
-  finish: [0.4, 0, 0], mix: [0.12, 0, 1.25, 0.5], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, whip: 1, ...o, big: BIG * (o.size || 1), pivot: [-0.3, 0.5], head: [0.5, 1.26], rider: STAND,
+  finish: [0.3, 0.45, 0], flake: 0.055, mix: [0.24, 0, 1.25, 0.9], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, whip: 1, ...o, big: BIG * (o.size || 1), pivot: [-0.3, 0.5], head: [0.5, 1.26], rider: STAND,
   wheels: [{ x: 0.95, r: 0.45, w: 0.46, z: 0, tyre: 'dirtFront' }, { x: -0.85, r: 0.42, w: 0.66, z: 0 }],
   art(A) {
     const [a, b] = o.trim, two = o.no.length > 1, fw = this.wheels[0], yc = fw.r + this.axis[1] * Math.hypot(this.head[0] - fw.x, this.head[1] - fw.r) * 0.9 - this.axis[0] * 0.085; // yc: the middle of the number board
-    if (!o.tower) A.front((g) => g.poly([[-0.2, yc + 0.2], [0.2, yc + 0.2], [0.2, yc - 0.02], [0.13, yc - 0.13], [-0.13, yc - 0.13], [-0.2, yc - 0.02]], o.plate).text(o.no, 0, yc + 0.035, two ? 0.2 : 0.27, o.ink, { wide: 1.05 }));
-    A.side((g) => g.poly([[-0.1, 1.2], [-1.02, 1.29], [-1.02, 1.18], [-0.88, 1.05], [-0.64, 0.83], [-0.4, 0.79], [-0.12, 0.95]], o.plate).text(o.no, -0.47, 1.01, two ? 0.2 : 0.25, o.ink, { wide: 1.05 })
+    if (!o.tower) A.front((g) => g.poly([[-0.2, yc + 0.2], [0.2, yc + 0.2], [0.2, yc - 0.02], [0.13, yc - 0.13], [-0.13, yc - 0.13], [-0.2, yc - 0.02]], o.plate, BOARD).text(o.no, 0, yc + 0.035, two ? 0.2 : 0.27, o.ink, { wide: 1.05 }));
+    A.side((g) => g.poly([[-0.1, 1.2], [-1.02, 1.29], [-1.02, 1.18], [-0.88, 1.05], [-0.64, 0.83], [-0.4, 0.79], [-0.12, 0.95]], o.plate, BOARD).text(o.no, -0.47, 1.01, two ? 0.2 : 0.25, o.ink, { wide: 1.05 })
       .poly([[0.66, 0.95], [0.5, 1.2], [0.36, 1.32], [0.2, 1.32], [0.42, 1.02], [0.52, 0.86]], a).poly([[0.4, 0.78], [0.52, 0.86], [0.44, 0.98], [0.3, 1.14], [0.18, 1.14], [0.32, 0.9]], b).line([[0.14, 1.2], [-0.14, 1.12]], 0.022, a));
     A.top((g) => g.line([[1.2, 0], [1.5, 0]], 0.3, a).line([[1.12, 0], [1.16, 0]], 0.3, b).line([[-1.16, 0], [-1.4, 0]], 0.3, a).line([[-1.08, 0], [-1.12, 0]], 0.3, b).line([[0.48, 0], [0.38, 0]], 0.09, b));
     outfit(A, STAND, o.kit, o.no); o.more?.(A);
   },
   build(K, H, G) { build(K, this, G); },
 });
-const kit = (o) => ({ glove: COAL, boot: WHITE, visor: 0x0b0d12, wear: true, ...o });
+const kit = (o) => ({ glove: COAL, boot: WHITE, visor: 0x0b0d12, wear: true, shell: [0.26, 0.45], gleam: 0.5, ...o });
 
 export const MX_STYLES = [
-  dirt({ // the works bike: a 450 four-stroke in green, with a silencer each side and everything else money can buy
-    name: 'Triple', color: 0x2aa84a, flop: 0x8cf09a, rim: 0x15161a, motor: 'four', size: 1.03, twin: true, seat: COAL, plate: COAL, ink: WHITE, no: '1', trim: [COAL, WHITE], guard: COAL, spring: 0x2aa84a, pad: COAL, skid: { c: 0x1c1d21, rough: 0.5, metal: 0.4 },
-    fork: { c: 0x6e5a3a, rough: 0.24, metal: 0.92 }, pipe: { c: 0x9a938a, rough: 0.28, metal: 0.92 }, hub: { c: 0x2aa84a, rough: 0.3, metal: 0.85 }, bar: { c: 0x8a8d93, rough: 0.3, metal: 0.9 },
-    kit: kit({ suit: 0x2aa84a, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0x2aa84a, boot: 0x1a1b1f, shin: 0x2aa84a, helmet: 0x1a1b1f, stripe: 0x2aa84a, peak: 0x2aa84a, band: WHITE }),
+  dirt({ // the works bike: a 450 four-stroke in deep metallic green, with a silencer each side and everything else money can buy
+    name: 'Triple', color: 0x0f8a40, flop: 0x7dffa0, rim: 0x15161a, motor: 'four', size: 1.03, twin: true, seat: COAL, plate: COAL, ink: WHITE, no: '1', trim: [COAL, WHITE], guard: COAL, spring: 0x12a04a, pad: COAL, skid: { c: 0x1c1d21, rough: 0.5, metal: 0.4 },
+    fork: { c: 0x6e5a3a, rough: 0.24, metal: 0.92 }, pipe: { c: 0x9a938a, rough: 0.28, metal: 0.92 }, hub: { c: 0x12a04a, rough: 0.3, metal: 0.85 }, bar: { c: 0x8a8d93, rough: 0.3, metal: 0.9 },
+    kit: kit({ suit: 0x0f8a40, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0x0f8a40, boot: 0x1a1b1f, shin: 0x0f8a40, helmet: 0x1a1b1f, stripe: 0x0f8a40, peak: 0x0f8a40, band: WHITE }),
   }),
-  dirt({ // a rally bike in sky blue and orange: lamps and a screen on a tower, guards for the hands and a plate under the engine. Made for days of it, not minutes
-    name: 'Roost', color: 0x4aa8e6, flop: 0x9ad8ff, rim: 0x15161a, motor: 'four', size: 1.03, tower: true, more: (A) => A.side((g) => g.poly([[0.5, 1.3], [0.84, 1.22], [0.84, 1.3], [0.5, 1.4]], 0xf07a1c).poly([[0.5, 1.26], [0.84, 1.18], [0.84, 1.2], [0.5, 1.28]], WHITE)), hands: 0x101013, skid: { ...ALLOY, rough: 0.34 }, seat: COAL, plate: WHITE, ink: INK, no: '13', trim: [0xf07a1c, WHITE], guard: 0x101013, spring: 0xf07a1c, pad: 0xf07a1c,
-    fork: { c: 0xd6a53c, rough: 0.22, metal: 0.95 }, pipe: { c: 0x8f8a84, rough: 0.3, metal: 0.9 }, hub: { c: 0xd6a53c, rough: 0.3, metal: 0.9 },
-    kit: kit({ suit: 0x4aa8e6, leg: 0x24303c, pad: 0xf07a1c, glove: 0x16171a, helmet: 0x4aa8e6, stripe: 0xf07a1c, peak: WHITE, shin: 0xf07a1c, band: 0xf07a1c }),
+  dirt({ // a rally bike in pearl white, slate and silver: lamps and a screen on a tower, guards for the hands and a plate under the engine. Made for days of it, not minutes
+    name: 'Roost', color: 0xeeece6, flop: 0xa8c8ff, finish: [0.3, 0.12, 0], flake: 0.07, rim: 0x15161a, motor: 'four', size: 1.03, tower: true, more: (A) => A.side((g) => g.poly([[0.5, 1.3], [0.84, 1.22], [0.84, 1.3], [0.5, 1.4]], SLATE).poly([[0.5, 1.26], [0.84, 1.18], [0.84, 1.2], [0.5, 1.28]], SILVER)), hands: 0x101013, skid: { ...ALLOY, rough: 0.34 }, seat: COAL, plate: SLATE, ink: WHITE, no: '13', trim: [SLATE, SILVER], guard: 0x101013, spring: SILVER, pad: COAL,
+    fork: { c: 0xd6a53c, rough: 0.22, metal: 0.95 }, pipe: { c: 0x8f8a84, rough: 0.3, metal: 0.9 }, hub: { c: 0xc8ccd2, rough: 0.3, metal: 0.9 },
+    kit: kit({ suit: 0xeeece6, leg: SLATE, pad: SILVER, glove: 0x16171a, helmet: 0xeeece6, stripe: SLATE, peak: SLATE, shin: SILVER, band: SLATE, ink: INK, shell: [0.26, 0.15] }),
   }),
-  dirt({ // the big one: a 450 four-stroke in red, all shove off the line
-    name: 'Holeshot', color: 0xd4241a, flop: 0xff6a4a, rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, plate: WHITE, ink: INK, no: '7', trim: [WHITE, COAL], guard: WHITE, spring: 0xd4241a, pad: 0xd4241a,
-    fork: { c: 0x23252a, rough: 0.25, metal: 0.9 }, pipe: { c: 0x9c6a30, rough: 0.3, metal: 0.92 }, hub: { c: 0xc8261c, rough: 0.3, metal: 0.85 },
-    kit: kit({ suit: 0xd4241a, leg: 0x1a1b1f, pad: WHITE, helmet: 0xd4241a, stripe: WHITE, peak: WHITE, shin: 0xd4241a }),
+  dirt({ // the big one: a 450 four-stroke in candy red, all shove off the line
+    name: 'Holeshot', color: 0xb5121b, flop: 0xff5a3c, rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, plate: WHITE, ink: INK, no: '7', trim: [WHITE, COAL], guard: WHITE, spring: 0xb5121b, pad: 0xb5121b,
+    fork: { c: 0x23252a, rough: 0.25, metal: 0.9 }, pipe: { c: 0x9c6a30, rough: 0.3, metal: 0.92 }, hub: { c: 0xb5121b, rough: 0.3, metal: 0.85 },
+    kit: kit({ suit: 0xb5121b, leg: 0x1a1b1f, pad: WHITE, helmet: 0xb5121b, stripe: WHITE, peak: WHITE, shin: 0xb5121b }),
   }),
-  dirt({ // a 250 four-stroke in blue with white mudguards and blue rims: the one that does everything well
-    name: 'Scrub', color: 0x1f4fc4, flop: 0x6f9bff, rim: 0x1c4fd0, motor: 'four', seat: 0x16347e, plate: WHITE, ink: INK, no: '21', trim: [WHITE, 0x0e1a3a], wings: WHITE, guard: WHITE, spring: 0xf2c318, pad: 0x1f4fc4,
+  dirt({ // a 250 four-stroke in deep metallic blue with white mudguards and blue rims: the one that does everything well
+    name: 'Scrub', color: 0x1a3fb4, flop: 0x5aa0ff, rim: 0x1c4fd0, motor: 'four', seat: 0x16347e, plate: WHITE, ink: INK, no: '21', trim: [WHITE, 0x0e1a3a], wings: WHITE, guard: WHITE, spring: SILVER, pad: 0x1a3fb4,
     fork: { c: 0xd6a53c, rough: 0.22, metal: 0.95 }, pipe: { c: 0x8f8a84, rough: 0.3, metal: 0.9 },
-    kit: kit({ suit: 0x1f4fc4, arm: WHITE, leg: WHITE, pad: 0x1f4fc4, glove: 0x1f4fc4, boot: 0x1a1b1f, shin: WHITE, helmet: WHITE, stripe: 0x1f4fc4, peak: 0x1f4fc4, strap: 0x1f4fc4 }),
+    kit: kit({ suit: 0x1a3fb4, arm: WHITE, leg: WHITE, pad: 0x1a3fb4, glove: 0x1a3fb4, boot: 0x1a1b1f, shin: WHITE, helmet: WHITE, stripe: 0x1a3fb4, peak: 0x1a3fb4, strap: 0x1a3fb4 }),
   }),
-  dirt({ // a 250 two-stroke in magenta on a black steel frame, with white mudguards: the loud one
-    name: 'Kicker', color: 0xe0218a, flop: 0xff7cc0, rim: 0x15161a, motor: 'two', seat: COAL, frame: 0x121214, wings: WHITE, plate: WHITE, ink: INK, no: '5', trim: [COAL, WHITE], guard: COAL, spring: WHITE, pad: 0xe0218a, pipe: CHROME, hub: { c: 0xe0218a, rough: 0.3, metal: 0.85 },
+  dirt({ // a 250 two-stroke in metallic magenta and black on a black steel frame: the loud one
+    name: 'Kicker', color: 0xc4157a, flop: 0xff78c0, rim: 0x15161a, motor: 'two', seat: COAL, frame: 0x121214, wings: COAL, plate: COAL, ink: WHITE, no: '5', trim: [COAL, WHITE], guard: COAL, spring: WHITE, pad: 0xc4157a, pipe: CHROME, hub: { c: 0xc4157a, rough: 0.3, metal: 0.85 },
     fork: { c: 0xc8ccd2, rough: 0.22, metal: 0.95 },
-    kit: kit({ suit: 0xf2efe6, arm: 0xe0218a, leg: 0x1a1b1f, pad: 0xe0218a, glove: 0xe0218a, boot: 0x1a1b1f, shin: 0xe0218a, helmet: 0xe0218a, stripe: COAL, peak: COAL, ink: INK, band: 0xe0218a, strap: 0xe0218a }),
+    kit: kit({ suit: 0xc4157a, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0xc4157a, glove: 0x1a1b1f, boot: 0x1a1b1f, shin: 0xc4157a, helmet: 0xc4157a, stripe: COAL, peak: COAL, band: WHITE, strap: 0xc4157a }),
   }),
-  dirt({ // a 125 two-stroke in yellow, black number boards and gold rims: small, light, and round a bend before the rest have braked
-    name: 'Berm', color: 0xf2c318, flop: 0xffe680, rim: 0xd6a53c, motor: 'two', size: 0.95, seat: COAL, plate: COAL, ink: WHITE, no: '4', trim: [COAL, WHITE], guard: COAL, spring: WHITE, hub: { c: 0x1c1d21, rough: 0.35, metal: 0.8 },
+  dirt({ // a 125 two-stroke in metallic yellow with black number boards: small, light, and round a bend before the rest have braked
+    name: 'Berm', color: 0xf0c010, flop: 0xfff0a0, rim: 0x15161a, motor: 'two', size: 0.95, seat: COAL, plate: COAL, ink: WHITE, no: '4', trim: [COAL, WHITE], guard: COAL, spring: WHITE, hub: { c: 0xf0c010, rough: 0.3, metal: 0.85 },
     fork: { c: 0xc8ccd2, rough: 0.22, metal: 0.95 }, pipe: { c: 0x8f8a84, rough: 0.34, metal: 0.9 },
-    kit: kit({ suit: 0xf2c318, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0xf2c318, boot: 0x1a1b1f, shin: 0xf2c318, helmet: 0xf2c318, stripe: COAL, peak: COAL, ink: COAL }),
+    kit: kit({ suit: 0xf0c010, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0xf0c010, boot: 0x1a1b1f, shin: 0xf0c010, helmet: 0xf0c010, stripe: COAL, peak: COAL, ink: COAL }),
   }),
-  dirt({ // a 350 four-stroke in orange with white mudguards on a black steel frame: between the 250 and the 450, and held flat out more than either
-    name: 'Pinned', color: 0xe8731a, flop: 0xffb060, rim: 0x15161a, motor: 'four', seat: COAL, frame: 0x121214, wings: 0xf0ede4, plate: COAL, ink: WHITE, no: '31', trim: [COAL, WHITE], guard: 0xf0ede4, spring: WHITE, pad: 0xe8731a, hub: { c: 0xe8731a, rough: 0.3, metal: 0.85 },
-    fork: { c: 0xf0ede4, rough: 0.3, metal: 0.5 }, pipe: { c: 0x8f8a84, rough: 0.3, metal: 0.9 },
-    kit: kit({ suit: 0xe8731a, arm: WHITE, leg: 0x1c1a18, pad: 0xe8731a, boot: 0x1c1a18, shin: 0xe8731a, helmet: 0xe8731a, stripe: COAL, peak: COAL, ink: COAL, band: WHITE }),
+  dirt({ // a 350 four-stroke in metallic silver on a black steel frame: between the 250 and the 450, and held flat out more than either
+    name: 'Pinned', color: SILVER, flop: 0xeaf2ff, finish: [0.26, 0.85, 0], flake: 0.08, mix: [0.15, 0, 1.25, 1], rim: 0x15161a, motor: 'four', seat: COAL, frame: 0x121214, plate: COAL, ink: WHITE, no: '31', trim: [COAL, SLATE], guard: SLATE, spring: SILVER, pad: COAL, hub: { c: 0x9aa0a8, rough: 0.3, metal: 0.9 },
+    fork: { c: 0x23252a, rough: 0.25, metal: 0.9 }, pipe: { c: 0x8f8a84, rough: 0.3, metal: 0.9 },
+    kit: kit({ suit: 0x8f959d, weave: [0.5, 0.55], arm: 0x1a1b1f, leg: 0x1a1b1f, pad: SILVER, boot: 0x1a1b1f, shin: SILVER, helmet: SILVER, stripe: COAL, peak: COAL, ink: COAL, band: COAL, shell: [0.22, 0.9], gleam: 0.85 }),
   }),
-  dirt({ // electric: purple, with no pipe and no noise to speak of, and all of its shove there at once
-    name: 'Hush', color: 0x6b3fd0, flop: 0xa98bff, rim: 0x15161a, motor: 'volt', seat: COAL, frame: 0x15161a, plate: WHITE, ink: INK, no: '9', trim: [0x2bc4b0, WHITE], guard: 0x6b3fd0, spring: 0x2bc4b0, pad: 0x2bc4b0, hub: { c: 0x2bc4b0, rough: 0.3, metal: 0.85 },
+  dirt({ // electric: deep metallic violet, with no pipe and no noise to speak of, and all of its shove there at once
+    name: 'Hush', color: 0x5b32c4, flop: 0xa98bff, rim: 0x15161a, motor: 'volt', seat: COAL, frame: 0x15161a, plate: WHITE, ink: INK, no: '9', trim: [0x2bc4b0, WHITE], guard: 0x5b32c4, spring: 0x2bc4b0, pad: 0x2bc4b0, hub: { c: 0x2bc4b0, rough: 0.3, metal: 0.85 },
     fork: { c: 0x23252a, rough: 0.25, metal: 0.9 },
-    kit: kit({ suit: 0x6b3fd0, leg: 0x1a1b1f, pad: 0x2bc4b0, helmet: WHITE, stripe: 0x6b3fd0, peak: 0x6b3fd0, ink: 0x2bc4b0, strap: 0x2bc4b0, shin: 0x6b3fd0 }),
+    kit: kit({ suit: 0x5b32c4, leg: 0x1a1b1f, pad: 0x2bc4b0, helmet: WHITE, stripe: 0x5b32c4, peak: 0x5b32c4, ink: 0x2bc4b0, strap: 0x2bc4b0, shin: 0x5b32c4 }),
+  }),
+  dirt({ // a 450 four-stroke in gold on a black steel frame, for the rider who has won it all already
+    name: 'Podium', color: 0xc79a2e, flop: 0xfff0b0, finish: [0.24, 0.9, 0], flake: 0.07, mix: [0.15, 0, 1.25, 1], rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, frame: 0x121214, plate: COAL, ink: 0xd9b24a, no: '3', trim: [COAL, 0xf3e3a8], guard: COAL, spring: 0xc79a2e, pad: COAL, hub: GOLD,
+    fork: { c: 0xd6a53c, rough: 0.22, metal: 0.95 }, pipe: { c: 0x9a938a, rough: 0.28, metal: 0.92 }, bar: { c: 0xb08a30, rough: 0.3, metal: 0.9 }, can: { c: 0x23252a, rough: 0.34, metal: 0.85 },
+    kit: kit({ suit: 0xb98e2a, weave: [0.5, 0.6], leg: 0x1a1b1f, pad: 0xc79a2e, boot: 0x1a1b1f, shin: 0xc79a2e, helmet: 0xc79a2e, stripe: COAL, peak: COAL, ink: COAL, band: COAL, shell: [0.2, 0.95], gleam: 0.9 }),
+  }),
+  dirt({ // a 300 two-stroke with everything on it black, the rider too: you see it when it is past you
+    name: 'Blackout', color: 0x0b0c0f, flop: 0x8a96b0, finish: [0.28, 0.5, 0], flake: 0.035, mix: [0.6, 0, 1.25, 1], rim: 0x0d0d10, motor: 'two', seat: 0x0a0a0c, frame: 0x0b0b0d, plate: 0x0b0c0f, ink: 0x5c6068, no: '99', trim: [0x1e2025, 0x34373d], guard: 0x0b0c0f, spring: 0x1a1b1f, pad: 0x0b0c0f, hub: { c: 0x17181c, rough: 0.3, metal: 0.9 },
+    fork: { c: 0x141518, rough: 0.25, metal: 0.9 }, pipe: { c: 0x1c1d21, rough: 0.26, metal: 0.92 }, can: { c: 0x17181c, rough: 0.34, metal: 0.85 }, bar: { c: 0x101114, rough: 0.35, metal: 0.6 },
+    kit: kit({ suit: 0x101114, pad: 0x1c1e22, glove: 0x0b0c0f, boot: 0x0e0f12, shin: 0x1c1e22, helmet: 0x0b0c0f, stripe: 0x24262b, peak: 0x0b0c0f, ink: 0x5c6068, band: 0x24262b, strap: 0x0b0c0f, shell: [0.18, 0.6], gleam: 0.6 }),
   }),
 ];

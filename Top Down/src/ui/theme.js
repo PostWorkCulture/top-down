@@ -23,13 +23,15 @@ export const CARS = {
   Vicious: livery('#d58f97', '#6b1024', INK, '#c07a83', ['#6b1024', ENAMEL, '#587f36'], { art: 'jaws', bar: '#9cc451' }),
   Apex: livery('#a7bcda', '#212e5e', INK, '#90a7c8', ['#c73f77', ENAMEL, '#212e5e'], { art: 'kerb', bar: '#e077a2' }),
   Triple: livery('#1f5a36', ENAMEL, ENAMEL, '#18492b', ['#3fbf5a', ENAMEL, INK], { art: 'roundel', bar: '#5fd070' }),
-  Roost: livery('#dcc59a', '#1f4f7a', INK, '#c8b083', ['#e0701c', ENAMEL, '#2f7fc0'], { art: 'roost', bar: '#4aa0d8' }),
+  Roost: livery('#26323f', ENAMEL, ENAMEL, '#1e2833', ['#c2c6cd', ENAMEL, '#7d8087'], { art: 'roost', bar: '#d8dbe0', key: '#394655', keyOn: ENAMEL }),
   Holeshot: livery('#ece4d0', '#b3261e', INK, '#d8cfb8', ['#d4241a', INK, GOLD], { art: 'burst', bar: '#d4241a' }),
   Scrub: livery('#c9d6e6', NAVY, INK, '#b2c2d6', ['#1f4fc4', ENAMEL, GOLD], { art: 'table', bar: '#2f6fe8' }),
   Kicker: livery('#eadfe6', '#a8186a', INK, '#d8cbd3', ['#e0218a', INK, ENAMEL], { art: 'zigzag', bar: '#e0218a' }),
   Berm: livery('#23262c', '#f2c318', ENAMEL, '#30343c', ['#f2c318', ENAMEL, '#7d8087'], { art: 'berm', bar: '#f2c318', key: '#3a3d46', keyOn: ENAMEL }),
-  Pinned: livery('#4f6b4f', '#f3e3bd', ENAMEL, '#425b43', ['#e8731a', ENAMEL, INK], { art: 'pines', bar: '#f09a4a' }),
+  Pinned: livery('#16424a', ENAMEL, ENAMEL, '#11353c', ['#c2c6cd', ENAMEL, INK], { art: 'pines', bar: '#c2c6cd' }),
   Hush: livery('#d9d4e8', '#3d2a80', INK, '#c5bfd9', ['#6b3fd0', ENAMEL, '#2bb6a8'], { art: 'whoops', bar: '#7a52e0' }),
+  Podium: livery('#15161a', '#d9b24a', ENAMEL, '#24262c', ['#c79a2e', ENAMEL, '#7d8087'], { art: 'burst', bar: '#d9b24a', key: '#33353d', keyOn: ENAMEL, gloss: 0.6 }),
+  Blackout: livery('#c9ccd1', INK, INK, '#b4b8be', [INK, ENAMEL, '#7d8087'], { art: 'chevrons', bar: '#d5d8dc' }),
 };
 const PLAIN = livery('#1d4789', ENAMEL, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { line: '' });
 // A car without an entry above gets colours made from its own paint, and no caption.

@@ -88,6 +88,8 @@ export const ENGINES = [
   { moto: 2, pipe: 0.62, ring: 960, rasp: 0.45, tick: 0.5, level: 0.85, pitch: 1.75, pops: 0.1 }, // Berm: small two-stroke, higher still
   { moto: 4, pipe: 1.15, ring: 540, rasp: 0.72, tick: 0.85, pitch: 0.87, pops: 0.65 }, // Pinned: a four-stroke single, between the other two
   { volt: 1, whine: [7.5, 0.34], pitch: 1.2, pops: 0 }, // Hush: electric
+  { moto: 4, pipe: 1.3, ring: 450, rasp: 0.68, tick: 0.8, pitch: 0.78, pops: 0.7 }, // Podium: big four-stroke single, deep
+  { moto: 2, pipe: 0.9, ring: 640, rasp: 0.55, tick: 0.5, level: 0.9, pitch: 1.25, pops: 0.2 }, // Blackout: a bigger two-stroke, lower than the others
 ];
 export const REVS = [56, 100, 176]; // firings a second of the three recordings, before each car's own pitch
 export function engine(E, k, hard) {

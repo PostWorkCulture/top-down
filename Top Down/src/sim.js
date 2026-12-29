@@ -68,10 +68,11 @@ export const DRIVERS = [
   { name: 'Skipper', color: 0x4fc6d6 },
 ];
 // Whose car each one is, in the order of STYLES. Every driver but you has more than one, in colours near their own, and brings one of them:
-// each has a motorbike, and three have a second car.
-export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 8, 1, 2, 3, 4, 5, 7];
+// each has a motorbike and three have a second car. Two have a second motorbike, which from above looks much like their first (white and
+// silver, yellow and gold): one owner brings one bike, so those never meet.
+export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 8, 1, 2, 3, 4, 8, 7, 4, 5];
 // Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
-export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd, 0x1f8f5a, 0x7cc4f4, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xf2c81a, 0xf0922a, 0x8a50e8];
+export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd, 0x1f8f5a, 0xf2f0ea, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xf2c81a, 0xaab0b9, 0x8a50e8, 0xc9a23a, 0x565b66];
 export const FIELD = 6; // cars in a race, yours included
 const skillOf = (k) => (k ? (1 - 0.015 * k) * AI.ease : 1); // the quickest rival is 1
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (gap) => clamp((gap - CATCH.from) / (CATCH.full - CATCH.from), 0, 1);
@@ -474,16 +475,17 @@ export class Race {
     this.rank();
   }
   // Whoever owns the car you picked drives your old one instead, so no two cars share a colour. Each of the others brings one of their own. Ride a motorbike
-  // and all of them come on theirs while the cars are put away (BIKES_ONLY in shape.js; three in four otherwise), and whoever owns yours takes one that nobody here has.
+  // and all of them come on theirs while the cars are put away (BIKES_ONLY in shape.js; three in four otherwise): whoever has two brings the first or, on a bit of `turn`,
+  // the second, and whoever owns yours takes one that nobody here has or owns.
   // Drive a car and now and then one rides (one in four). The number in `turn` decides, a bit for each car past the first nine.
   dress() {
     if (this.duel) return this.duel.dress();
-    const who = lineUp(this.turn >> 3, this.all.length), first = DRIVERS.length, riding = BIKES.has(this.pick), all = riding && BIKES_ONLY, bit = (k) => (this.turn >> (k - first)) & 1;
+    const who = lineUp(this.turn >> 3, this.all.length), first = DRIVERS.length, riding = BIKES.has(this.pick), all = riding && BIKES_ONLY, bit = (k) => (this.turn >> (k - first)) & 1, home = (w) => [...BIKES].find((k) => OWNER[k] === w);
     for (const c of this.cars) {
-      c.who = who[c.id]; c.name = DRIVERS[c.who].name; let spare = 0; for (let k = first; k < OWNER.length; k++) if (OWNER[k] === c.who && (!BIKES.has(k) ? bit(k) && !all : riding ? all || !(bit(k) && bit(k + 1)) : bit(k) && bit(k + 1))) spare = k;
+      c.who = who[c.id]; c.name = DRIVERS[c.who].name; let spare = 0; for (let k = first; k < OWNER.length; k++) if (OWNER[k] === c.who && (!BIKES.has(k) ? bit(k) && !all : riding ? (all ? k === home(c.who) || bit(k) : !(bit(k) && bit(k + 1))) : bit(k) && bit(k + 1))) spare = k;
       c.style = c.id === 0 ? this.pick : c.who === OWNER[this.pick] ? 0 : spare || c.who; c.color = DOTS[c.style];
     }
-    if (all) { const free = [...BIKES].filter((k) => !this.cars.some((c) => c.style === k)); for (const c of this.cars) if (c.id && !BIKES.has(c.style) && free.length) { c.style = free.splice((this.turn >> 3) % free.length, 1)[0]; c.color = DOTS[c.style]; } }
+    if (all) { const spare = [...BIKES].filter((k) => !this.cars.some((c) => c.style === k)), apart = spare.filter((k) => !this.cars.some((c) => c.id && c.who === OWNER[k])), free = apart.length ? apart : spare; for (const c of this.cars) if (c.id && !BIKES.has(c.style) && free.length) { c.style = free.splice((this.turn >> 3) % free.length, 1)[0]; c.color = DOTS[c.style]; } }
   }
   get player() { return this.cars[0]; }
   progress(c) { return c.lap * this.T.n + this.T.prog(c.i); }

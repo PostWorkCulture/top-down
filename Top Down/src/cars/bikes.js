@@ -36,11 +36,11 @@ export const hub = (K, w, look, move) => { const s = w.r * 2, z = 0.105 * w.w; r
 // [x, y, z] for the right-hand side. face: which way the helmet looks. hang: how far the body moves into a bend (less than none: out of it).
 // shin: which way the shins point, from the foot up. sit, out: the joints that move when the rider sits down for a bend, and when a foot comes off its rest (see POSES).
 // posed: true while it is being built again, to see where every part goes in a pose.
-// L: what the rider wears. peak: the colour of the helmet's peak. wear: true where the jersey and the helmet are painted with the bike (see `outfit`)
+// L: what the rider wears. peak: the colour of the helmet's peak. weave, shell: [roughness, metal] of the jersey and of the helmet. gleam: how much metal is in the hard parts. wear: true where the jersey and the helmet are painted with the bike (see `outfit`)
 export function rider(K, B, L, posed = false) {
   const first = K.list.length, [ux, uy] = B.shin || [0, 1], up = (F, d, back = 0) => [F[0] + ux * d - uy * back, F[1] + uy * d + ux * back, F[2]], lean = Math.atan2(-ux, uy);
   const { hip, mid, sh, head, face: [fx, fy] } = B, top = head[1] - B.seat, loose = MOVE.sway((v) => B.hang * clamp((v.y - B.seat) / top, 0, 1) ** 1.4 * clamp((B.bar - v.x) / 0.3, 0, 1), 1.7);
-  const add = (g, c, o) => K.add(g, { c, rough: 0.5, crease: SOFT, move: loose, ...o }), wear = (g) => K.add(g, { paint: 1, crease: SOFT, move: loose }), cloth = { rough: 0.82 }, P3 = ([x, y]) => [x, y, 0], along = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const add = (g, c, o) => K.add(g, { c, rough: 0.5, crease: SOFT, move: loose, ...o }), wear = (g) => K.add(g, { paint: 1, crease: SOFT, move: loose }), cloth = { rough: L.weave?.[0] ?? 0.82, metal: L.weave?.[1] ?? 0 }, hard = (rough) => ({ rough: L.gleam ? 0.3 : rough, metal: L.gleam || 0 }), P3 = ([x, y]) => [x, y, 0], along = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   // Body: a jersey from the waist to the shoulders over the seat of the trousers, and the neck
   const body = sweep([along(hip, mid, 0.3), mid, along(mid, sh, 0.94)].map(P3), (t) => 0.114 + 0.04 * Math.sin(Math.PI * Math.min(1, t * 1.15)), 10, 12).scale(1, 1, 1.42);
   if (L.wear) wear(body); else add(body, L.suit, cloth);
@@ -54,11 +54,11 @@ export function rider(K, B, L, posed = false) {
     const cuff = up(F, 0.34, 0.012), bend = [N[0] - (Q[0] + cuff[0]) / 2, N[1] - (Q[1] + cuff[1]) / 2], bl = Math.hypot(bend[0], bend[1]) || 1;
     add(sweep([Q, N, cuff], (t) => 0.124 - 0.05 * t, 10, 9), L.leg || L.suit, cloth);
     if (L.pad && !LITE) add(sweep([[Q[0], Q[1], Q[2] + s * 0.112], along([Q[0], Q[1], Q[2] + s * 0.094], [N[0], N[1], N[2] + s * 0.094], 0.5), [N[0], N[1], N[2] + s * 0.07]], 0.019, 6, 5), L.pad, cloth);
-    add(ball(0.08, 0, 0, 0, 0.86, 1.18, 0.98, 9).rotateZ(Math.atan2(cuff[1] - Q[1], cuff[0] - Q[0]) + Math.PI / 2).translate(N[0] + (bend[0] / bl) * 0.03, N[1] + (bend[1] / bl) * 0.03, N[2]), L.pad || L.leg || L.suit, { rough: 0.5 });
+    add(ball(0.08, 0, 0, 0, 0.86, 1.18, 0.98, 9).rotateZ(Math.atan2(cuff[1] - Q[1], cuff[0] - Q[0]) + Math.PI / 2).translate(N[0] + (bend[0] / bl) * 0.03, N[1] + (bend[1] / bl) * 0.03, N[2]), L.pad || L.leg || L.suit, hard(0.5));
     // A boot: tall, with a plate up the shin, three buckles down the outside, a toe cap and a thick sole
     const fd = [T[0] - F[0], T[1] - F[1]], fl = Math.hypot(fd[0], fd[1]) || 1, f = [fd[0] / fl, fd[1] / fl], heel = [F[0] - f[0] * 0.075, F[1] - f[1] * 0.075], turn = Math.atan2(f[1], f[0]);
     add([sweep([up(F, 0.37, 0.012), up(F, 0.17, 0.015), up(F, 0.02, 0.02)], (t) => 0.09 - 0.012 * t, 6, 9), sweep([[...heel, F[2]], [F[0] + fd[0] * 0.5, F[1] + fd[1] * 0.5 - 0.004, F[2]], T], (t) => 0.078 - 0.018 * t, 6, 8)], L.boot, { rough: 0.5 });
-    add([box(0.05, 0.21, 0.1, 0.02, ...up(F, 0.23, -0.062).slice(0, 2), F[2], lean), ball(0.062, T[0] + f[0] * 0.012, T[1] + f[1] * 0.012, T[2], 1.1, 0.8, 1.05, 8)], L.shin ?? 0x16171a, { rough: 0.45 });
+    add([box(0.05, 0.21, 0.1, 0.02, ...up(F, 0.23, -0.062).slice(0, 2), F[2], lean), ball(0.062, T[0] + f[0] * 0.012, T[1] + f[1] * 0.012, T[2], 1.1, 0.8, 1.05, 8)], L.shin ?? 0x16171a, hard(0.45));
     add(box(fl + 0.15, 0.034, 0.14, 0.012, (heel[0] + T[0]) / 2 + f[0] * 0.02 + f[1] * 0.07, (heel[1] + T[1]) / 2 + f[1] * 0.02 - f[0] * 0.07, F[2], turn), 0x08080a, { rough: 0.9 });
     if (!LITE) add(range(3, (k) => box(0.06, 0.024, 0.02, 0.006, ...up(F, 0.1 + k * 0.09, 0.0).slice(0, 2), F[2] + s * (0.086 - k * 0.002), lean)), 0xc8ccd2, { rough: 0.35, metal: 0.8, crease: 0.6 });
   }
@@ -69,7 +69,7 @@ export function rider(K, B, L, posed = false) {
     if (L.wear) wear(L.chin ? dome : [dome, chin]); else add(L.chin ? dome : [dome, chin], L.helmet, { rough: 0.2 }); if (L.chin) add(chin, L.chin, { rough: 0.2 });
     add(put(ring(0.17, 0.012, 0, 0, 0, 'y', 20, 4).scale(1.14, 2.3, 0.985).translate(-0.012, 0.036, 0)), L.strap ?? 0x15161a, { rough: 0.7 });
     add(put(ball(0.128, 0.078, 0.03, 0, 0.92, 0.6, 1.2, 12)), 0x101114, { rough: 0.6 }); add(put(ball(0.122, 0.094, 0.032, 0, 0.9, 0.5, 1.14, 12)), L.visor ?? 0x08090c, { rough: 0.08, metal: 0.6 });
-    add(put(hull([[0.02, 0.156, 0.128, 0.15], [0.17, 0.184, 0.164, 0.136], [0.315, 0.192, 0.178, 0.086]], 4, fewer(10, 8))), L.peak, { rough: 0.3 }); add(put(box(0.03, 0.05, 0.075, 0.01, 0.226, -0.12, 0)), 0x050506, { rough: 0.8 });
+    add(put(hull([[0.02, 0.156, 0.128, 0.15], [0.17, 0.184, 0.164, 0.136], [0.315, 0.192, 0.178, 0.086]], 4, fewer(10, 8))), L.peak, hard(0.3)); add(put(box(0.03, 0.05, 0.075, 0.01, 0.226, -0.12, 0)), 0x050506, { rough: 0.8 });
   }
   if (!posed) ride(K, first, jointsOf(B), POSES.map((P) => { const Q = new K.constructor(); rider(Q, { ...B, ...P(B) }, L, true); return Q.list; }));
 }
@@ -77,7 +77,7 @@ export function rider(K, B, L, posed = false) {
 // The jersey and the helmet of a rider with `wear` are painted along with the bike's plastics: the number across the back, to be read from above, under a band at the shoulders,
 // and the helmet in two colours with a stripe over the top. no: the number. All of it is drawn where none of the bike's own paint is
 export function outfit(A, B, L, no) {
-  const { hip, sh, head: [hx, hy], face: [fx, fy] } = B, CLOTH = [0.85, 0, 0], GLOSS = [0.3, 0, 0], ink = L.ink ?? 0xf2efe6, band = L.band ?? ink, two = no.length > 1, size = two ? 0.2 : 0.25;
+  const { hip, sh, head: [hx, hy], face: [fx, fy] } = B, CLOTH = [L.weave?.[0] ?? 0.85, L.weave?.[1] ?? 0, 0], GLOSS = [L.shell?.[0] ?? 0.3, L.shell?.[1] ?? 0, 0], ink = L.ink ?? 0xf2efe6, band = L.band ?? ink, two = no.length > 1, size = two ? 0.2 : 0.25;
   const x0 = hip[0] - 0.3, x1 = sh[0] + 0.02, cx = hip[0] + (sh[0] - hip[0]) * 0.52, at = (a, b) => [hx + fx * a - fy * b, hy + fy * a + fx * b];
   A.top((g) => g.rect(x0, -0.34, x1, 0.34, L.suit, CLOTH).rect(sh[0] - 0.17, -0.34, sh[0] - 0.12, 0.34, band, CLOTH).text(no, cx, 0, size, ink, { rot: Math.PI / 2, wide: 1.05 }).disc(hx, 0, 0.215, L.helmet, GLOSS).line([[hx - 0.22, 0], [hx + 0.2, 0]], 0.08, L.stripe ?? L.helmet, GLOSS));
   A.rear((g) => g.rect(-0.2, hy - 0.2, 0.2, hy + 0.22, L.helmet, GLOSS).rect(-0.03, hy - 0.2, 0.03, hy + 0.22, L.stripe ?? L.helmet, GLOSS).rect(-0.34, hip[1] - 0.14, 0.34, sh[1] + 0.06, L.suit, CLOTH));
