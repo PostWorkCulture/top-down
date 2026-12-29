@@ -5,11 +5,12 @@ import { STEP as GAP, KINDS, lerp, dice, clamp } from './land.js';
 // l, w, h: how long, wide and high. The first is most of what is on the road
 export const VEHICLES = { car: { l: 4.7, w: 2.1, h: 1.6 }, van: { l: 5.8, w: 2.3, h: 2.6 }, lorry: { l: 13.5, w: 2.8, h: 4.1 }, bus: { l: 11.5, w: 2.8, h: 4.4 } };
 export const KIND = Object.keys(VEHICLES);
+export const BUSY = 0.5; // how full the roads are: half of what they would hold
 const FAR = 380, MOUTH = 26; // only what is this close to you is worked out in full
 
 export class Traffic {
   constructor(roads, density = 1) {
-    this.lanes = []; this.all = []; this.live = []; this.t = 0; this.found = []; const r = dice(77);
+    this.lanes = []; this.all = []; this.live = []; this.t = 0; this.found = []; const r = dice(77); density *= BUSY;
     for (const R of roads.all) {
       const [, lanes, pace] = KINDS[R.kind]; if (!lanes || R.kind === 'street') continue;
       if (R.loop) for (const way of [1, -1]) for (let k = 0; k < lanes; k++) this.lane({ long: R.len, pace: pace * (k ? 1 : 0.86) * (way > 0 ? 1 : 0.97), gap: 58, big: k ? 0.06 : 0.3, at: this.along(R, way * (k ? -3.6 : -8), way) }, r, density); // the slow lane is the outer one

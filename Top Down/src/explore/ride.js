@@ -8,6 +8,7 @@ import { rollOver, settle, tumble } from '../crash.js';
 import { drop, stunt, touchdown } from '../tricks.js';
 import { CRATER, W, raw, clamp } from './land.js';
 import { RAMP, STEP } from './world.js';
+import { TREE } from './square.js';
 
 export const RIDE = {
   climb: 0.6, // how much of gravity you feel on a hill: more than on a track, so a mountain is worth riding down
@@ -100,7 +101,7 @@ function land(w, sky, c, rise, vy, v) {
   c.hardness = hard; c.wasLong = long; if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) { c.tricked = { loops: c.loops + Math.round(Math.abs(c.loop) / 6.283), did: c.did, back: c.loop > 0 || c.loopV > 0 }; touchdown(sky, c, 0, true, true); } c.airT = 0; c.arc = null;
 }
 
-const T2 = { r: 0, x: 0, z: 0 }; // a trunk
+const T2 = { r: 0, x: 0, z: 0 }, spot = (l, k) => l[k] * 4096 + l[k + 1]; // a trunk, and where it stands as one number
 function bump(w, c, traffic, dt) {
   const l = w.near48(c.x, c.z);
   for (let k = 0; k < l.length; k++) {
@@ -109,7 +110,7 @@ function bump(w, c, traffic, dt) {
     if (Q.k === 'ramp') { if (d < 0.5 - Q.l / 2 && Math.abs(a) < RAMP + 0.6) continue; /* its foot is where the ground ends, however steep the hill */ const nose = c.x + Math.cos(c.h) * 2.4, tail = c.z + Math.sin(c.h) * 2.4, d2 = (nose - Q.x) * Q.c + (tail - Q.z) * Q.sn; if (Q.top(clamp(d2, -Q.l / 2, Q.l / 2), 0) < c.y + STEP && Math.abs(a) < RAMP) continue; }
     const p = sink(Q.S, c); if (p) push(c, p, dt, 0, 0);
   }
-  const trees = w.trunks?.(c.x, c.z); if (trees) for (let k = 0; k < trees.length; k += 4) { const dx = trees[k] - c.x, dz = trees[k + 1] - c.z; if (dx * dx + dz * dz > 20 || c.y > trees[k + 2] + 4.4 || c.y < trees[k + 2] - 4) continue; T2.x = trees[k]; T2.z = trees[k + 1]; T2.r = trees[k + 3]; const p = sink(T2, c); if (p) push(c, p, dt, 0, 0); }
+  const trees = w.trunks?.(c.x, c.z); if (trees) for (let k = 0; k < trees.length; k += TREE) { const dx = trees[k] - c.x, dz = trees[k + 1] - c.z; if (dx * dx + dz * dz > 20 || c.y > trees[k + 2] + 4.4 || c.y < trees[k + 2] - 4) continue; T2.x = trees[k]; T2.z = trees[k + 1]; T2.r = trees[k + 3]; const p = sink(T2, c); if (!p || w.down.has(spot(trees, k))) continue; if (trees[k + 4]) { const v = hyp(c.vx, c.vz) || 1, e = v > 3 ? [c.vx / v, c.vz / v] : [-p[0], -p[1]]; w.down.set(spot(trees, k), e); (c.felled ||= []).push({ type: 'felled', x: trees[k], z: trees[k + 1], y: trees[k + 2], id: trees[k + 5], nx: e[0], nz: e[1], v }); continue; } /* a small tree goes over and costs you nothing */ push(c, p, dt, 0, 0); }
   if (traffic) for (const V of traffic.near(c.x, c.z, 16)) { if (c.y > V.y + V.D.h - 0.3 || c.y < V.y - 2.5) continue; V.S.x = V.x; V.S.z = V.z; V.S.c = Math.cos(V.h); V.S.s = -Math.sin(V.h); const p = sink(V.S, c); if (p && c.air && c.vy < -3 && c.y > V.y + V.D.h - 1.7) { c.y = V.y + V.D.h; c.vy = Math.max(8, -c.vy * 0.35); c.landed = Math.max(c.landed, 12); if (c.hop) c.hop.off = V.k; traffic.struck(V, c); } else if (p) { push(c, p, dt, V.vx, V.vz); traffic.struck(V, c); } }
   // The side of a bridge
   const n = w.roads.near(c.x, c.z, w.q); if (n && n.bridge && Math.abs(c.y - n.y) < 1.4 && !c.air) { const over = n.d - (n.R.half - 0.7); if (over > 0 && over < 2.5) { const s = Math.sign(n.lat), nx = -n.R.tz[n.i] * s, nz = n.R.tx[n.i] * s; push(c, [-nx, -nz, over], dt, 0, 0); } }
@@ -151,7 +152,7 @@ export class Roam {
   // A spawn point of your own: put down where you are, or picked up if you are on top of it. Down in the air it goes to whatever is below. Gives back whether there was room for one
   plant() {
     const c = this.player, y = this.w.floor(c.x, c.z, c.y + 0.5), S = this.spot; if (S && hyp(c.x - S.x, c.z - S.z) < SPOT.near) { this.spot = null; this.news.push({ type: 'spot' }); return true; }
-    const hot = hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole && y < CRATER.floor + 4; if (y < -0.2 || hot) { this.news.push({ type: 'spot', no: true }); return false; }
+    const hot = hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole && y < CRATER.floor + 4; if (y < RIDE.deep || hot) { this.news.push({ type: 'spot', no: true }); return false; }
     this.spot = { x: c.x, z: c.z, y, h: c.h, v: c.air || c.flipT > 0 ? 0 : Math.max(0, c.speed) }; this.news.push({ type: 'spot', first: !this.told }); this.told = true; return true;
   }
   // Back to it, facing the same way and as fast as you were going
@@ -164,7 +165,7 @@ export class Roam {
   update(secs, input) {
     const dt = secs * PACE, c = this.player, w = this.w; this.time += secs;
     const was = c.air; step(w, this.sky, c, { ...input, manual: true }, dt, this.traffic);
-    if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c);
+    if (c.felled) { this.news.push(...c.felled); c.felled = null; } if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c);
     // Speed arrows
     if (!c.air) for (const P of w.pads) { const dx = c.x - P.x, dz = c.z - P.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const d = dx * P.J.c + dz * P.J.sn, a = dz * P.J.c - dx * P.J.sn; if (Math.abs(d) < 5 && Math.abs(a) < 4.6 && c.vx * P.J.c + c.vz * P.J.sn > 5) { if (!(c.boost > 1.2)) this.news.push({ type: 'pad' }); c.boost = Math.max(c.boost, 1.7); c.padT = 0.6; } }
     c.padT = Math.max(0, (c.padT || 0) - dt);

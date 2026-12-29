@@ -5,6 +5,11 @@ import { CELL, SIDE, SPAN, STEP as GAP, KINDS, W, dice, smooth, clamp, vn } from
 const N = SIDE + 1, M = N + 2;
 export const PLANTS = ['greenA', 'greenB', 'tealA', 'pineA', 'pineB', 'firA', 'firB', 'cactusA', 'cactusB', 'cactusC', 'bush', 'bushT', 'rock', 'redrock', 'palmA'];
 const K = Object.fromEntries(PLANTS.map((k, i) => [k, i])), TRUNK = { greenA: 0.55, greenB: 0.55, tealA: 0.55, pineA: 0.5, pineB: 0.5, firA: 0.5, firB: 0.5, cactusA: 0.7, cactusB: 0.6, rock: 1.15, redrock: 1.15, palmA: 0.45 };
+// What is in one entry of a square's list of trunks: x, z, y, how thick, 1 for a tree small enough to knock down, and which one it is (its kind * 8192 + its number)
+export const TREE = 6;
+export const RUNOUT = { big: 170, small: 60 }; // nothing grows this far past where you come down, straight on: after the named jumps, and after the small ones
+export const KEEP = { tree: 0.75, snow: 0.5 }; // how many of the trees there would be room for are there: fewer, so that you can see where you are going, and fewest in the snow
+const SMALL = 1.2, grown = (s) => { const t = Math.max(0, Math.min(1, (s - 0.85) / 0.5)); return t < 0.62 ? 0.52 + t * 0.62 : 1.26 + (t - 0.62) * 0.95; }; // two sizes of tree, so that you can tell which is which: three in five are small
 export const LOOKS = { motorway: 0, road: 1, street: 2, runway: 3 }; // how the road shader tells them apart; a dirt track is part of the ground
 
 // Lower Mudford is a patchwork: which field a place is in, how far it is from the hedge, and what grows there: 0 grass, 1 wheat, 2 ploughed, 3 rape in flower.
@@ -17,8 +22,9 @@ export function field(x, z) {
 
 // Is this place in the way of a jump: on its run-up, below the flight, or where you come down?
 function lane(w, x, z, m, jumps) {
-  for (const J of jumps) { if (Math.abs(x - J.board.x) < 9 && z > J.board.z - 4 && z < J.board.z + 15) return true; const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d < -J.run - 45 || d > J.gap + J.flat + J.out + 45) continue; if (Math.abs(dz * J.c - dx * J.sn) < 13 + m) return true; }
-  const l = w.heaps.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (l) for (const Q of l) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > -26 && d < Q.M.len + 26 && Math.abs(dz * Q.c - dx * Q.sn) < 9 + m) return true; } return false;
+  for (const J of jumps) { if (Math.abs(x - J.board.x) < 9 && z > J.board.z - 4 && z < J.board.z + 15) return true; const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d < -J.run - 45 || d > J.gap + J.flat + Math.max(J.out + 45, RUNOUT.big)) continue; if (Math.abs(dz * J.c - dx * J.sn) < 13 + m) return true; }
+  const l = w.heaps.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (l) for (const Q of l) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > -26 && d < Q.M.len + 26 && Math.abs(dz * Q.c - dx * Q.sn) < 9 + m) return true; }
+  const o = w.outs.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (o) for (const Q of o) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > 0 && d < Q.M.len + RUNOUT.small && Math.abs(dz * Q.c - dx * Q.sn) < 7 + m) return true; } return false;
 }
 const built = (w, x, z, m) => { for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z; if (Math.abs(dx * B.c + dz * B.sn) < B.l / 2 + m && Math.abs(dz * B.c - dx * B.sn) < B.w / 2 + m) return true; } return false; };
 
@@ -45,9 +51,9 @@ export function makeSquare(w, a, b) {
     if (i < SIDE && j < SIDE) { const s = (j * SIDE + i) * 4, F = plough > 0.5 ? field(x, z) : null, grow = dry * (1 - snow) * (1 - smooth(0.1, 0.5, worn)) * (1 - rock) * (sand > 0.35 ? 0 : 1) * smooth(0.8, 1.8, h) * (W.road ? 0 : 1) * (tint[o * 4 + 3] ? 0 : 1); seed[s] = grow * (F && F.crop === 2 ? 0 : 1) * 255; seed[s + 1] = F && F.crop === 1 ? 255 : 0; seed[s + 2] = F && F.crop === 3 ? 255 : 0; seed[s + 3] = W.town * 255; }
   }
   const plants = PLANTS.map(() => []), trunks = [], r = dice((a + 500) * 7919 + (b + 500) * 104729);
-  const y0 = (x, z) => w.ground(x, z), add = (k, x, z, s, sink = 0, turn = r() * 6.283) => { const y = y0(x, z); plants[K[k]].push(x, y - sink, z, s, turn); if (TRUNK[k]) trunks.push(x, z, y, TRUNK[k] * s); };
+  const y0 = (x, z) => w.ground(x, z), add = (k, x, z, s, sink = 0, turn = r() * 6.283) => { const y = y0(x, z), l = plants[K[k]]; if (TRUNK[k]) trunks.push(x, z, y, TRUNK[k] * s, k.includes('rock') || (s > SMALL && !k.includes('cactus')) ? 0 : 1, K[k] * 8192 + l.length / 5); l.push(x, y - sink, z, s, turn); };
   if (high > 0.5) {
-    const near = w.jumps.filter((J) => { const mid = (J.gap + J.flat + J.out - J.run) / 2, far = (J.gap + J.flat + J.out + J.run) / 2 + 45 + 14 + 68; return Math.hypot(J.x + J.c * mid - x0 - SPAN / 2, J.z + J.sn * mid - z0 - SPAN / 2) < far; });
+    const near = w.jumps.filter((J) => { const end = J.gap + J.flat + Math.max(J.out + 45, RUNOUT.big), mid = (end - J.run - 45) / 2, far = (end + J.run + 45) / 2 + 14 + 68; return Math.hypot(J.x + J.c * mid - x0 - SPAN / 2, J.z + J.sn * mid - z0 - SPAN / 2) < far; });
     const S = 5.4, C = Math.round(SPAN / S);
     for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
       const x = x0 + ((i + 0.12 + r() * 0.76) * SPAN) / C, z = z0 + ((j + 0.12 + r() * 0.76) * SPAN) / C, p = r(), size = 0.85 + r() * 0.5, n = w.roads.near(x, z, w.q), room = n ? n.d - n.R.half : 99; if (room < 3.4) continue;
@@ -64,7 +70,7 @@ export function makeSquare(w, a, b) {
       else if (town > 0.4) { if (p < 0.05) kind = p < 0.025 ? 'greenA' : 'greenB'; else if (p < 0.075) { kind = 'bush'; low2 = true; } }
       else if (farm > 0.55) { const F = field(x, z); if (F.edge < 5 && p < 0.1) kind = p < 0.05 ? 'greenB' : 'tealA'; }
       else if (p < 0.34 * smooth(0.5, 0.68, thick)) kind = p < 0.12 ? 'greenA' : p < 0.24 ? 'greenB' : 'tealA'; else if (p > 0.965) { kind = p > 0.99 ? 'rock' : 'bush'; low2 = kind === 'bush'; s = size * 0.9; }
-      if (!kind || built(w, x, z, 2.6) || lane(w, x, z, 1, near)) continue; if (!low2 && room < 5) continue; add(kind, x, z, s, kind.includes('rock') ? 0.3 : 0);
+      if (!kind || (/green|teal|pine|fir|palm/.test(kind) && (p * 7919) % 1 >= (kind.startsWith('fir') ? KEEP.snow : KEEP.tree)) || built(w, x, z, 2.6) || lane(w, x, z, 1, near)) continue; if (!low2 && room < 5) continue; if (TRUNK[kind] && !/rock|cactus/.test(kind)) s *= grown(size) / size; add(kind, x, z, s, kind.includes('rock') ? 0.3 : 0);
     }
     // Hedges round the fields, with gaps to ride through
     for (let j = 0; j < 44; j++) for (let i = 0; i < 44; i++) {
@@ -74,8 +80,8 @@ export function makeSquare(w, a, b) {
       const q = dice(Math.round(Q.x * 3 + Q.z)), c = Math.cos(Q.h), s = Math.sin(Q.h), g = Q.k === 'copse' ? 4.4 : 5.2; for (let d = -Q.l / 2 + 2; d < Q.l / 2 - 1; d += g) for (let l = -Q.w / 2 + 2; l < Q.w / 2; l += g) { const x = Q.x + c * (d + q() * 2) - s * (l + q() * 2), z = Q.z + s * (d + q() * 2) + c * (l + q() * 2), t = q(), v = q(); if (x < x0 || x >= x0 + SPAN || z < z0 || z >= z0 + SPAN) continue; add(Q.k === 'copse' ? (t < 0.4 ? 'pineA' : t < 0.7 ? 'greenA' : 'tealA') : t < 0.6 ? 'cactusA' : 'cactusB', x, z, 0.8 + v * 0.25, 0, v * 6.28); }
     }
   }
-  // Trunks sorted into small boxes, each a list of [x, z, y, how thick] to bump into
-  const boxes = Array.from({ length: 16 }, () => []), Q = SPAN / 4; for (let k = 0; k < trunks.length; k += 4) { const x = trunks[k] - x0, z = trunks[k + 1] - z0, seen = new Set(); for (const e of [-3.6, 3.6]) for (const f of [-3.6, 3.6]) seen.add(clamp(Math.floor((z + f) / Q), 0, 3) * 4 + clamp(Math.floor((x + e) / Q), 0, 3)); for (const c of seen) boxes[c].push(trunks[k], trunks[k + 1], trunks[k + 2], trunks[k + 3]); }
+  // Trunks sorted into small boxes, each a list to bump into, see TREE
+  const boxes = Array.from({ length: 16 }, () => []), Q = SPAN / 4; for (let k = 0; k < trunks.length; k += TREE) { const x = trunks[k] - x0, z = trunks[k + 1] - z0, seen = new Set(); for (const e of [-3.6, 3.6]) for (const f of [-3.6, 3.6]) seen.add(clamp(Math.floor((z + f) / Q), 0, 3) * 4 + clamp(Math.floor((x + e) / Q), 0, 3)); for (const c of seen) for (let q = 0; q < TREE; q++) boxes[c].push(trunks[k + q]); }
   return { a, b, net, low, high, pos, nor, bio, tint, seed, plants: plants.map((l) => matrices(l)), trunks: boxes.map((l) => Float32Array.from(l)), roads: high > 0 ? roadCells(w, a, b, net) : null };
 }
 function matrices(l) { const n = l.length / 5, m = new Float32Array(n * 16); for (let i = 0; i < n; i++) { const [x, y, z, s, t] = l.slice(i * 5, i * 5 + 5), c = Math.cos(t) * s, d = Math.sin(t) * s; m.set([c, 0, -d, 0, 0, s, 0, 0, d, 0, c, 0, x, y, z, 1], i * 16); } return m; }

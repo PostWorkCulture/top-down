@@ -42,6 +42,9 @@ export const CRATER = { x: 1120, z: -830, r: 345, h: 150, hole: 62, floor: 104 }
 export const MESAS = [[1130, -300, 58, 30], [1330, -250, 52, 30], [610, 90, 40, 26], [1290, 330, 66, 34], [640, -190, 40, 26]];
 // Water runs along the river; the canyon is dry. path, half its width, the height of its bed, how far out its banks reach
 export const RIVER = { path: [[-215, -760], [-240, -620], [-330, -470], [-520, -310], [-600, -90], [-565, 130], [-505, 350], [-440, 560], [-415, 700], [-390, 860], [-370, 1300]], w: 13, bed: -2.6, bank: 26 };
+// Low water you can ride through: the river all the way along, and a wide shelf round the shore before it drops away. low: how deep it is there. far: how deep it would have been where the shelf ends. Inland it never gets much deeper
+export const WADE = { low: 0.8, far: 4, back: 8 };
+const shelf = (h, s) => { const d = -h; if (d <= WADE.low) return h; const a = WADE.low + (WADE.far - WADE.low) * 0.1, sea = d < WADE.far ? WADE.low + (d - WADE.low) * 0.1 : d < WADE.back ? a + ((d - WADE.far) / (WADE.back - WADE.far)) * (WADE.back - a) : d; return -lerp(sea, Math.min(1.3, WADE.low + (d - WADE.low) * 0.1), smooth(60, 160, s)); }; // s: how far inland
 export const CANYON = { path: [[840, -560], [905, -420], [930, -250], [860, -60], [905, 130], [960, 280], [1120, 400], [1300, 520], [1500, 640], [1640, 720]], w: 36, bed: 3, bank: 13 };
 
 function seg(path) { return path.slice(1).map((b, k) => { const a = path[k], dx = b[0] - a[0], dz = b[1] - a[1]; return [a[0], a[1], dx, dz, 1 / (dx * dx + dz * dz)]; }); }
@@ -81,7 +84,7 @@ export function raw(x, z, plain = false) {
   if (quarry > 0.02) { const d = Math.hypot((x + 1110) / 1.15, z - 400) + (vn(x * 0.03, z * 0.03) - 0.5) * 12; if (d < 128) { const t = clamp((128 - d) / 58, 0, 1) * 3, step = Math.floor(t) + smooth(0.55, 1, t - Math.floor(t)); h -= step * 4.2 * quarry; } }
   if (x > 770 && z > -640) { const d = away(CSEG, x, z) + (vn(x * 0.028, z * 0.028 + 90) - 0.5) * 17, wide = CANYON.w; if (d < wide + CANYON.bank) { const f = 1 - smooth(wide, wide + CANYON.bank, d); if (h > CANYON.bed) h = lerp(h, CANYON.bed + (vn(x * 0.03, z * 0.03) - 0.5) * 5, f); W.canyon = f; } }
   if (x > -660 && x < -160 && z > -820) { const d = away(RSEG, x, z) + (vn(x * 0.03 + 4, z * 0.03) - 0.5) * 9; if (d < RIVER.w + RIVER.bank) h = Math.min(h, lerp(h, RIVER.bed, 1 - smooth(RIVER.w, RIVER.w + RIVER.bank, d))); }
-  return h;
+  return shelf(h, s);
 }
 
 /* ---------- Roads ---------- */

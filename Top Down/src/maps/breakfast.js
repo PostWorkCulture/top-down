@@ -117,7 +117,7 @@ export default {
   ],
   smash: [
     { u: 6.95, kind: 'blocks', lat: 17, n: 2, gap: 5 }, { u: 32.4, kind: 'biscuits', lat: 9, n: 2, gap: 6 }, { u: 41.7, kind: 'hoops', lat: 8, n: 2, gap: 3 }, { u: 56.3, kind: 'berries', lat: 8, n: 2, gap: 4 },
-    { route: 0, at: 0.42, kind: 'sugar', lat: -3.2 }, { route: 0, at: 0.62, kind: 'hoops', lat: 2.4, n: 3, gap: 4 }, { route: 1, at: 0.9, kind: 'sugar', lat: 3 },
+    { route: 0, at: 0.55, kind: 'sugar', lat: -3.2 }, { route: 0, at: 0.62, kind: 'hoops', lat: 2.4, n: 3, gap: 4 }, { route: 1, at: 0.9, kind: 'sugar', lat: 3 },
   ],
   herds: [{ u: 41.0, kind: 'ant', n: 5, spread: 7 }],
   hazards: [{ kind: 'tilt', push: 14, period: 17, lean: 3.4, floor: -3 }], // somebody leans on the table

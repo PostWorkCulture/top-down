@@ -155,14 +155,14 @@ export class Things {
     this.train = M.train ? new Train(T, M.train) : null; this.boulder = M.boulder ? new Boulder(T, M.boulder, play) : null; this.tree = M.tree ? new Tree(T, M.tree) : null; this.toaster = M.toaster ? new Toaster(T, M.toaster) : null;
     this.sticky = T.spills.filter((S) => S.surf === 'syrup').map((S) => { let i = 0, d = 1e9; for (let k = 0; k < T.n; k++) { const q = Math.hypot(T.x[k] - S.x, T.z[k] - S.z); if (q < d) { d = q; i = k; } } return { i, lat: (S.x - T.x[i]) * T.nx[i] + (S.z - T.z[i]) * T.nz[i], w: Math.min(S.rx, S.rz) * 0.9 }; });
     this.toys = (M.toys || []).map((S) => { const i = spot(T, S); return { kind: S.kind, r: S.r || (S.kind === 'ball' ? 2 : 2.1), hi: i, hx: T.x[i] + T.nx[i] * S.lat, hz: T.z[i] + T.nz[i] * S.lat }; });
-    this.balls = M.balls ? new Balls(T, M.balls, play) : null; this.hazards = M.hazards ? new Hazards(T, M.hazards, play) : null;
+    this.soft = T.solids.filter((S) => S.soft); this.balls = M.balls ? new Balls(T, M.balls, play) : null; this.hazards = M.hazards ? new Hazards(T, M.hazards, play) : null;
     for (const H of M.herds || []) play.herd(H);
     this.reset();
   }
   reset() {
     for (const p of this.props) p.t = 0;
     for (const b of this.toys) Object.assign(b, { x: b.hx, z: b.hz, y: this.T.y[b.hi], vx: 0, vy: 0, vz: 0, i: b.hi, idle: 0, spin: 0, by: -1 });
-    this.train?.reset(); this.boulder?.reset(); this.tree?.reset(); this.toaster?.reset(); this.balls?.reset(); this.hazards?.reset(); if (this.cow) { this.cow.t = 0; this.cow.moo = 0; }
+    for (const S of this.soft) S.flatT = 0; this.train?.reset(); this.boulder?.reset(); this.tree?.reset(); this.toaster?.reset(); this.balls?.reset(); this.hazards?.reset(); if (this.cow) { this.cow.t = 0; this.cow.moo = 0; }
   }
   update(dt, race) {
     const { T, play } = this, cars = race.cars;
@@ -191,7 +191,7 @@ export class Things {
         c.vx += -uz * 5 * dt * (c.lat < C.lat ? 1 : -1); c.vz += ux * 5 * dt * (c.lat < C.lat ? 1 : -1);
       }
     }
-    this.train?.update(dt, cars, play); this.boulder?.update(dt, cars); this.tree?.update(dt, race, play); this.toaster?.update(dt, cars, race, play); this.balls?.update(dt, race); this.hazards?.update(dt, race);
+    for (const S of this.soft) if (S.flatT > 0) S.flatT = Math.max(0, S.flatT - dt); this.train?.update(dt, cars, play); this.boulder?.update(dt, cars); this.tree?.update(dt, race, play); this.toaster?.update(dt, cars, race, play); this.balls?.update(dt, race); this.hazards?.update(dt, race);
     for (const b of this.toys) this.toy(b, cars, dt);
     // What computer drivers should steer round
     this.solid.length = 0; const S = this.solid;

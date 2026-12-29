@@ -8,7 +8,7 @@ import { cacti, palms } from '../plants.js';
 import { shape as S, ball, join } from '../shapes.js';
 import { lava } from '../lava.js';
 import { CELL, SIDE, SPAN, HALF, CRATER } from './land.js';
-import { PLANTS, makeSquare } from './square.js';
+import { PLANTS, TREE, makeSquare } from './square.js';
 
 const N = SIDE + 1, WRAP = 12, TEX = SIDE * WRAP, FULL = TEX * CELL; // the height picture covers 12 squares each way and then starts again
 const key = (a, b) => (a + 400) * 1000 + b + 400;
@@ -47,7 +47,7 @@ function groundMaterial(noise, uniforms) {
       vec3 col = mix(grass, sandC, sand); col = mix(col, dirtC, dirt); col = mix(col, rockC, rock); col = mix(col, vec3(.12,.14,.01), smoothstep(.2,.42, vBio.w + j * .5) * (1. - rock) * (1. - sand) * (1. - snow) * (1. - dirt)); col = mix(col, snowC, snow);
       if (paved > .01) { vec2 q = vW.xz / 6.; vec2 e = abs(fract(q) - .5); col = mix(col, mix(vec3(.19,.19,.185), vec3(.27,.265,.255), b.r * .6 + c.g * .4) * (1. - .3 * smoothstep(.485, .495, max(e.x, e.y))), paved); }
       float wet = 1. - smoothstep(.02, .55, vW.y + (b.r - .5) * .3); col *= mix(1., .72, wet * sand * step(0., vW.y));
-      if (vW.y < 0.) { vec2 q = vW.xz * .036; float l1 = texture2D(uNoise, q + vec2(uTime * .008, uTime * .005)).a, l2 = texture2D(uNoise, q * 1.23 - vec2(uTime * .006, -uTime * .007)).a; col += vec3(.75,.85,.7) * min(l1, l2) * .85 * smoothstep(0., -.5, vW.y) * smoothstep(-5.5, -1., vW.y); }
+      if (vW.y < 0.) { vec2 q = vW.xz * .036; float l1 = texture2D(uNoise, q + vec2(uTime * .008, uTime * .005)).a, l2 = texture2D(uNoise, q * 1.23 - vec2(uTime * .006, -uTime * .007)).a; col += vec3(.75,.85,.7) * min(l1, l2) * .36 * smoothstep(0., -.5, vW.y) * smoothstep(-5.5, -1., vW.y); }
       col += snow * step(.985, texture2D(uNoise, vW.xz * .9 + cameraPosition.xz * .002).g) * 1.2;
       diffuseColor.rgb = col;
       vec3 tw = pow(abs(wn), vec3(4.)); tw /= tw.x + tw.y + tw.z;
@@ -95,7 +95,7 @@ function water(noise, uniforms, tex) {
       void main(){
         vec2 p = vW.xz; float depth = -bed(p); if (depth < -.25) discard;
         vec4 n1 = texture2D(uNoise, p*.02 + uTime*vec2(.006,.004)), n2 = texture2D(uNoise, p*.055 - uTime*vec2(.009,.005)), n3 = texture2D(uNoise, p*.16 + uTime*vec2(.02,-.012)), n4 = texture2D(uNoise, p*vec2(.21,.5) + uTime*vec2(-.03,.04));
-        float d = depth + (n1.r-.5)*1.2; vec3 col = mix(vec3(.3,.78,.62), vec3(.075,.52,.47), smoothstep(.2,2.6,d)); col = mix(col, vec3(.02,.3,.37), smoothstep(2.4,7.5,d)); float a = mix(.16, 1., smoothstep(0.,4.9,depth));
+        float d = depth + (n1.r-.5)*1.2; vec3 col = mix(vec3(.3,.78,.62), vec3(.075,.52,.47), smoothstep(.2,2.6,d)); col = mix(col, vec3(.02,.3,.37), smoothstep(2.4,7.5,d)); float a = mix(.2, 1., smoothstep(0.,2.1,depth));
         vec3 n = normalize(vec3((n2.r-.5)*.4+(n4.r-.5)*.6, 1., (n1.r-.5)*.3+(n4.g-.5)*.4+(n3.r-.5)*.3)); vec4 wk = vec4(0.); vec2 wg = vec2(0.);
         if (uWakeBox.w > .5) { vec2 ru = (p - uWakeBox.xy) * uWakeBox.z + .5; if (ru.x > 0. && ru.x < 1. && ru.y > 0. && ru.y < 1.) { const float e = 1. / 256.; wk = texture2D(uWake, ru); wg = vec2(texture2D(uWake, ru + vec2(e,0.)).r - texture2D(uWake, ru - vec2(e,0.)).r, texture2D(uWake, ru + vec2(0.,e)).r - texture2D(uWake, ru - vec2(0.,e)).r); n = normalize(n + vec3(-wg.x, 0., -wg.y) * 5.); float lit = dot(wg, vec2(.77, .64)); col *= 1. + clamp(lit * 4., -.55, .8); col += vec3(.5,.85,.85) * smoothstep(.06, .3, lit) * .22; } }
         vec3 v = normalize(cameraPosition - vW); float spec = pow(max(dot(n, normalize(v + uSun)), 0.), 420.), fres = pow(1. - max(dot(n, v), 0.), 4.); col += vec3(.4,.62,.7) * fres * .5 + (n3.r-.5)*.05 + vec3(1.,.96,.85) * spec * 1.5;
@@ -137,9 +137,10 @@ function plantKinds(uniforms, kit, rider) {
   return { ...T, ...C, ...P, firA: { ...T.pineA, mat: frost }, firB: { ...T.pineB, mat: frost }, rock: lump(0x8b8780, 0x625e59), redrock: lump(0xb9602f, 0x8a3c1c) };
 }
 
+const LAID = 1.44, R0 = new THREE.Matrix4(), R1 = new THREE.Matrix4(), AX = new THREE.Vector3(); // how far over a tree lies once it is down
 export class Ground {
   constructor(w, { noise, uniforms, quality, kit, touch }) {
-    this.w = w; this.root = new THREE.Group(); this.squares = new Map(); this.asked = new Set(); this.want = []; this.came = []; this.owner = new Map(); this.most = touch ? 72 : 130; // owner: which square is in each place of the two pictures, as those start again after 12. most: how many squares are kept
+    this.w = w; this.root = new THREE.Group(); this.falling = []; this.squares = new Map(); this.asked = new Set(); this.want = []; this.came = []; this.owner = new Map(); this.most = touch ? 72 : 130; // owner: which square is in each place of the two pictures, as those start again after 12. most: how many squares are kept
     const pic = (type, format, data, filter) => { const t = new THREE.DataTexture(data, TEX, TEX, format, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = filter; t.needsUpdate = true; return t; };
     this.heights = pic(THREE.HalfFloatType, THREE.RedFormat, new Uint16Array(TEX * TEX).fill(THREE.DataUtils.toHalfFloat(-16)), THREE.LinearFilter); this.seeds = pic(THREE.UnsignedByteType, THREE.RGBAFormat, new Uint8Array(TEX * TEX * 4), THREE.NearestFilter);
     this.mat = groundMaterial(noise, uniforms); this.road = roadMaterial(noise); this.rider = { value: new THREE.Vector3() }; this.kinds = plantKinds(uniforms, kit, this.rider); const idx = new Uint16Array(SIDE * SIDE * 6); let k = 0;
@@ -166,9 +167,16 @@ export class Ground {
       G.boundingBox = new THREE.Box3(new THREE.Vector3(x, q.low, z), new THREE.Vector3(x + SPAN, q.high, z + SPAN)); G.boundingSphere = G.boundingBox.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(G, this.mat); m.receiveShadow = true; m.castShadow = q.high - q.low > 2; g.add(m);
     }
     if (q.roads) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.roads.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.roads.nor, 4, true)); G.setAttribute('aRoad', new THREE.BufferAttribute(q.roads.info, 4)); const m = new THREE.Mesh(G, this.road); m.receiveShadow = true; m.renderOrder = 0.5; g.add(m); }
-    q.plants.forEach((M, i) => { const P = this.kinds[PLANTS[i]]; if (!M.length || !P) return; const buf = new THREE.InstancedBufferAttribute(M, 16); let ball0 = null; for (const [geo, mat] of [[P.leaves, P.mat], [P.wood, P.bark]]) if (geo) { const m = new THREE.InstancedMesh(geo, mat, 0); m.instanceMatrix = buf; m.count = M.length / 16; if (ball0) m.boundingSphere = ball0; else { m.computeBoundingSphere(); ball0 = m.boundingSphere; } m.castShadow = m.receiveShadow = true; g.add(m); } });
-    g.traverse((o) => { o.matrixAutoUpdate = false; }); this.root.add(g); this.squares.set(k, { a: q.a, b: q.b, g, trunks: q.trunks, net: q.net, seed: q.seed }); this.paint(q);
+    const bufs = {}; q.plants.forEach((M, i) => { const P = this.kinds[PLANTS[i]]; if (!M.length || !P) return; const buf = (bufs[i] = new THREE.InstancedBufferAttribute(M, 16)); let ball0 = null; for (const [geo, mat] of [[P.leaves, P.mat], [P.wood, P.bark]]) if (geo) { const m = new THREE.InstancedMesh(geo, mat, 0); m.instanceMatrix = buf; m.count = M.length / 16; if (ball0) m.boundingSphere = ball0; else { m.computeBoundingSphere(); ball0 = m.boundingSphere; } m.castShadow = m.receiveShadow = true; g.add(m); } });
+    g.traverse((o) => { o.matrixAutoUpdate = false; }); this.root.add(g); this.squares.set(k, { a: q.a, b: q.b, g, trunks: q.trunks, net: q.net, seed: q.seed, bufs }); this.paint(q);
+    if (this.w.down.size) for (const l of q.trunks) for (let t = 0; t < l.length; t += TREE) { const e = this.w.down.get(l[t] * 4096 + l[t + 1]); if (e) this.lay({ id: l[t + 5], bufs, nx: e[0], nz: e[1] }, LAID); } // knocked down before you went away
   }
+  // Tips a tree over by this much, about the foot of its trunk
+  lay(F, a) {
+    const buf = F.bufs[Math.floor(F.id / 8192)], o = (F.id % 8192) * 16; if (!buf) return; F.was ||= buf.array.slice(o, o + 16); const [x, y, z] = [F.was[12], F.was[13], F.was[14]];
+    R0.makeRotationAxis(AX.set(F.nz, 0, -F.nx), a).multiply(R1.fromArray(F.was).setPosition(0, 0, 0)).setPosition(x, y + 0.25 * Math.sin(a), z).toArray(buf.array, o); buf.addUpdateRange(o, 16); buf.needsUpdate = true;
+  }
+  fell(e) { const q = this.squares.get(key(Math.floor(e.x / SPAN), Math.floor(e.z / SPAN))); if (q) this.falling.push({ ...e, bufs: q.bufs, a: 0, spin: 1.2 + Math.min(4, e.v * 0.09) }); }
   // Its heights and what grows there, for the water and the grass
   paint(q) {
     this.owner.set(((q.b % WRAP) + WRAP) % WRAP * WRAP + ((q.a % WRAP) + WRAP) % WRAP, key(q.a, q.b)); const M = N + 2, h = new Uint16Array(SIDE * SIDE); for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) h[j * SIDE + i] = THREE.DataUtils.toHalfFloat(q.net[(j + 1) * M + i + 1]);
@@ -191,6 +199,6 @@ export class Ground {
   // No grass where a spawn point is painted
   clear(at) { if (at) this.grass.U.uMark.value.set(at.x, at.z, 3.5); else this.grass.U.uMark.value.z = 0; }
   trunks(x, z) { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), q = this.squares.get(key(a, b)); return q ? q.trunks[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))] : null; }
-  update(focus, camera, high) { if (this.far) this.far.visible = this.missing > 0; this.sea.position.set(focus.x, 0, focus.z); this.grass.U.uMid.value.set(focus.x, focus.z - 8); this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 120) / 60)); this.grass.visible = high < 180; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < 520; }
+  update(focus, camera, high, dt = 0) { for (const F of this.falling) { F.spin += (2 + 9 * Math.sin(F.a)) * dt; F.a += F.spin * dt; if (F.a > LAID) { F.a = LAID; F.spin = F.spin > 2.4 ? -F.spin * 0.22 : 0; F.done = !F.spin; } this.lay(F, F.a); } if (this.falling.some((F) => F.done)) this.falling = this.falling.filter((F) => !F.done); if (this.far) this.far.visible = this.missing > 0; this.sea.position.set(focus.x, 0, focus.z); this.grass.U.uMid.value.set(focus.x, focus.z - 8); this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 120) / 60)); this.grass.visible = high < 180; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < 520; }
 }
 export { FULL };

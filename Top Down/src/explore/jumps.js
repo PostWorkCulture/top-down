@@ -22,7 +22,7 @@ export const JUMPS = [
   { id: 'boot', name: 'Car Boot Sale', at: [596, 500], deg: 90, gap: 54, s: 0.45, len: 22, run: 100, out: 60, try: 1, over: [['cars', 9]] },
   { id: 'multi', name: 'Multi Storey', at: [452, 430], deg: 0, gap: 94, s: 0.6, len: 26, run: 100, out: 0, try: 3, roof: 9, flat: 26, over: [['cars', 11]] },
   // Roads
-  { id: 'nine', name: 'Junction 9', at: [690, 420], deg: 180, gap: 50, s: 0.46, len: 22, run: 100, out: 70, try: 1, over: 'the motorway' },
+  { id: 'nine', name: 'Junction 9', at: [686, 392], deg: 180, gap: 50, s: 0.46, len: 22, run: 100, out: 70, try: 1, over: 'the motorway' },
   { id: 'contra', name: 'Contraflow', at: [-935, 87], deg: 90, gap: 50, s: 0.46, len: 22, run: 100, out: 60, try: 1, over: 'the motorway' },
   { id: 'lorry', name: 'Long Vehicle', at: [420, 728], deg: 0, gap: 136, s: 0.52, len: 32, run: 150, out: 60, try: 4, boost: [55, 105], over: [['lorry', 14]] },
   { id: 'joke', name: 'Snow Joke', at: [-560, -626], deg: 90, gap: 56, s: 0.42, len: 20, run: 130, out: 60, try: 1, over: 'the motorway' },

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { World } from '../src/explore/world.js';
 import { Roam, CLASS, HOME, JUMP, SPOT, TIERS } from '../src/explore/ride.js';
 import { Traffic } from '../src/explore/traffic.js';
-import { makeSquare, PLANTS } from '../src/explore/square.js';
+import { makeSquare, PLANTS, TREE, RUNOUT } from '../src/explore/square.js';
 import { Chart } from '../src/explore/chart.js';
-import { dice, CELL, SIDE, SPAN } from '../src/explore/land.js';
+import { dice, CELL, SIDE, SPAN, RIVER, coast } from '../src/explore/land.js';
 import { excuse, praise, tierOf } from '../src/explore/words.js';
 import { EXPLORE } from '../src/explore/index.js';
 import { MAPS } from '../src/maps/index.js';
@@ -76,6 +76,29 @@ assert(!MAPS.some((m) => m.id === EXPLORE.id), 'the island is not a track'); { c
 
 /* ---------- Robot riders, let loose ---------- */
 const trunks = new Map(); w.trunks = (x, z) => { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), k = a * 1000 + b; let q = trunks.get(k); if (!q) trunks.set(k, (q = makeSquare(w, a, b).trunks)); return q[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))]; };
+/* ---------- Water you can ride through ---------- */
+{ const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player; let over = 0, tried = 0; const turn = (h) => Math.max(-1, Math.min(1, Math.atan2(Math.sin(h - c.h), Math.cos(h - c.h)) * 2));
+  for (let k = 1; k < RIVER.path.length; k++) for (const f of [0.3, 0.7]) for (const s of [-1, 1]) for (const v of [14, 40]) {
+    const [ax, az] = RIVER.path[k - 1], [bx, bz] = RIVER.path[k], l = Math.hypot(bx - ax, bz - az), nx = (-(bz - az) / l) * s, nz = ((bx - ax) / l) * s, x = ax + (bx - ax) * f, z = az + (bz - az) * f, h = Math.atan2(nz, nx); if (coast(x, z) < 40) continue;
+    Q.pick = GARAGE[tried % GARAGE.length]; Q.dress(); Q.put(x - nx * 34, z - nz * 34, h, v); Q.news.length = 0; tried++; for (let t = 0; t < 14 && (c.x - x) * nx + (c.z - z) * nz < 38; t += DT) Q.update(DT, { steer: turn(h), throttle: 1, response: 14 });
+    assert(!Q.news.some((e) => e.type === 'lost'), `put back in the river at ${x.toFixed(0)}, ${z.toFixed(0)}`); if ((c.x - x) * nx + (c.z - z) * nz >= 38) over++; }
+  assert(tried > 60 && over >= tried - 3, `across the river ${over} times out of ${tried}`);
+  let wide = 0; for (let a = 0; a < 40; a++) { const X = Math.cos(a * 0.157), Z = Math.sin(a * 0.157); let run = 0; for (let d = 700; d < 2200; d++) { const g = w.ground(X * d, Z * d); if (g > 0) run = 0; else if (g > -1.5) run++; else break; } if (run >= 15) wide++; } assert(wide >= 28, `only ${wide} places in 40 along the shore with water to ride in`); // and it still gets deep further out
+  let deep = false; for (let x = 0; x < 2200 && !deep; x += 10) deep = w.ground(x, 0) < -5; assert(deep, 'the sea never gets deep'); }
+
+/* ---------- Nothing in the way after a jump ---------- */
+for (const J of w.jumps) { const end = J.gap + J.flat + 165; for (const B of w.blocks) { if (B.J || J.roof) continue; const dx = B.x - J.x, dz = B.z - J.z, d = dx * J.c + dz * J.sn, a = dz * J.c - dx * J.sn, ca = Math.abs(Math.cos(B.h - J.h)), sa = Math.abs(Math.sin(B.h - J.h)); assert(!(d - (B.l * ca + B.w * sa) / 2 < end && d > J.gap + 2 && Math.abs(a) - (B.l * sa + B.w * ca) / 2 < 12), `a ${B.k} in the way after ${J.name}, ${(d - J.gap).toFixed(0)} m on`); }
+  for (let d = J.gap; d < end; d += 5) for (const a of [-10, -5, 0, 5, 10]) { const l = w.trunks(J.x + J.c * d - J.sn * a, J.z + J.sn * d + J.c * a); for (let k = 0; k < l.length; k += TREE) { const dx = l[k] - J.x, dz = l[k + 1] - J.z, e = dx * J.c + dz * J.sn; assert(!(e > J.gap && e < end && Math.abs(dz * J.c - dx * J.sn) < 12), `a tree in the way after ${J.name}`); } } }
+for (const M of w.mounds) for (let d = M.M.len; d < M.M.len + RUNOUT.small - 5; d += 5) { const x = M.x + M.c * d, z = M.z + M.sn * d, l = w.trunks(x, z); for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z; assert(!(Math.abs(dx * B.c + dz * B.sn) < B.l / 2 && Math.abs(dz * B.c - dx * B.sn) < B.w / 2), `a ${B.k} in the way after a small jump at ${M.x.toFixed(0)}, ${M.z.toFixed(0)}`); } for (let k = 0; k < l.length; k += TREE) assert(Math.hypot(l[k] - x, l[k + 1] - z) > 5, `a tree in the way after a small jump at ${M.x.toFixed(0)}, ${M.z.toFixed(0)}`); }
+
+/* ---------- Small trees fall over, big ones stop you ---------- */
+{ const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player, all = [[], []]; for (let a = -10; a < 8; a++) for (let b = -7; b < 6; b++) { const l = w.trunks((a + 0.5) * SPAN, (b + 0.5) * SPAN); for (let k = 0; k < l.length; k += TREE) all[l[k + 4]].push(l.slice(k, k + TREE)); }
+  assert(all[1].length > 60 && all[0].length > 30 && all[1].length > all[0].length, `${all[1].length} small and ${all[0].length} big`); let fell = 0, held = 0, tried = 0;
+  const alone = (e) => [...all[0], ...all[1]].filter((q) => Math.hypot(q[0] - e[0], q[1] - e[1]) < 13).every((q) => q[0] === e[0] && q[1] === e[1]);
+  for (const small of [1, 0]) for (const e of all[small].filter(alone).slice(0, 60)) { const flat = [-9, -6, -3, 0, 3].map((d) => w.ground(e[0] + d, e[1])); if (Math.max(...flat) - Math.min(...flat) > 1.6 || w.near48(e[0], e[1]).length) continue; Q.put(e[0] - 8, e[1], 0, 24); w.down.clear(); Q.news.length = c.hit = 0; let least = 99; tried++;
+    for (let t = 0; t < 0.45; t += DT / 2) { Q.update(DT / 2, { steer: 0, throttle: 1, response: 14 }); least = Math.min(least, Math.hypot(c.vx, c.vz)); } const hit = Q.news.some((q) => q.type === 'felled' && q.x === e[0] && q.z === e[1]); if (small) { if (hit) { fell++; assert(c.hit < 3 && !(c.flipT > 0), 'a small tree hurt somebody'); assert(least > 20, `a small tree slowed him to ${least.toFixed(0)}`); } } else { assert(!hit, 'a big tree fell over'); if (least < 18 || c.hit > 3) held++; } }
+  assert(fell > 8 && held > 3, `${fell} small ones fell and ${held} big ones held, of ${tried}`); w.down.clear(); console.log(`trees: ${fell} small ones knocked down at no cost, ${held} big ones stood`); }
+
 let stuck = 0, metres = 0, flown = 0; const MINS = 2.5; for (let s = 1; s <= 8; s++) {
   const r = dice(s * 991), T = new Traffic(w.roads, 1), Q = new Roam({ n: 1 }, w, T, { store: null }), c = Q.player; Q.pick = GARAGE[s % GARAGE.length]; Q.dress(); Q.put(...(s === 1 ? HOME : [(r() - 0.5) * 1800, (r() - 0.5) * 1500, r() * 6.28]), 15); let steer = 0, hold = 0, use = false, x = c.x, z = c.z; Q.moved = false;
   for (let t = 0; t < MINS * 60; t += DT) {

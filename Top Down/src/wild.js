@@ -12,6 +12,7 @@
 //                                                 wall: true sends cars on along the course, not round its nearest end.
 //                                                 kick: speed a bumper throws you away with
 //                                                 round: true stands to one side of the middle, and one computer driver in three goes the other side of it
+//                                                 soft: true is a small tree. It falls over when ridden into, costs nothing, and stands up again later
 // The road ends wherever it runs into a dish or a field, and between points marked { wild: true }.
 import { CLOTH } from './track.js';
 import { moundsOf, moundAt, FLAT, FALL } from './bmx.js';

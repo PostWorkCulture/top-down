@@ -115,8 +115,8 @@ export default {
   // Each open stretch has a way through the middle and a way round either side.
   solids: [
     // Snowfield: an igloo you can drive through, and pines
-    { kind: 'igloo', x: 89, z: -415.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -390.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
-    { kind: 'pine', x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
+    { kind: 'igloo', x: 89, z: -415.4, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.73558853926551 }, { kind: 'igloo', x: 89, z: -390.6, w: 21, d: 3.4, h: 12, turn: 0.02, y: 17.868827580550043 }, { kind: 'pine', soft: true, x: 116, z: -431, r: 1.5, h: 13, y: 18.232223647311837 }, { kind: 'pine', soft: true, x: 118, z: -379, r: 1.5, h: 14, y: 17.92767288326478 },
+    { kind: 'pine', soft: true, x: 74, z: -430, r: 1.5, h: 15, y: 17.905076954618117 }, { kind: 'pine', soft: true, x: 130, z: -413, r: 1.5, h: 12, y: 17.8802558519454 }, { kind: 'pine', soft: true, x: 42, z: -380, r: 1.5, h: 12, y: 16.481113030684202 },
     // What stops a car where the igloo is drawn outside those two walls: the blocks round each doorway, and its sides, which bulge. And the treasure chest in the wreck.
     // Nothing is drawn from these (see igloo and wreck in scenes/island-course.js), and pad is explained at press in wild.js
     { kind: 'snow', x: 88.75, z: -415.5, w: 25, d: 3.6, h: 12, turn: 0.02 }, { kind: 'snow', x: 89.25, z: -390.5, w: 25, d: 3.6, h: 12, turn: 0.02 }, { kind: 'snow', x: 88.7, z: -417.9, w: 17, d: 1.2, h: 6, turn: 0.02 }, { kind: 'snow', x: 89.3, z: -388.1, w: 17, d: 1.2, h: 6, turn: 0.02 },

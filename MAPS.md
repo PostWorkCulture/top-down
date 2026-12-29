@@ -294,6 +294,14 @@ Customise HUD has two pages, both in `ui/layout.js`: what is always there, and t
 
 The jump button (Space, X on a controller, the pickup button on a phone) is `JUMP` and `leap` in `ride.js`. What `try` says of a jump holds without it: with it the hard ones get easier, but the gaps of kind 5 must stay out of reach, and the test checks that.
 
+**Low water is for riding through.** The river, the ponds and a wide shelf round the coast are about 1 deep (`WADE` and `shelf` in `land.js`). Past `RIDE.deep`, 1.5, it is too deep and you are put back: only the open sea, and the water under bridges and piers on the race tracks.
+
+**Small trees fall over.** Ride into one and it goes down at no cost; it stays down until you leave the island. Three in five are small (`SMALL` in `square.js`), in a size you can tell from the big ones, which stop you. All cacti are small and no rock is. On a race track the same is `soft: true` on a solid, as on the pines of Island circuit: they stand up again after a while.
+
+**There is room to see.** `KEEP` in `square.js` is how many of the trees that would fit are there (three in four, and half in the snow), and `BUSY` in `traffic.js` how full the roads are (half).
+
+**Nothing stands after a landing:** no tree or building for 165 m after a named jump and 55 m after a small one (`RUNOUT` in `square.js`, `ahead` in `world.js`). A building that would be in the way moves to the nearest free place, or is left out. The test checks every jump.
+
 A new jump is one line in `jumps.js`. `node test/explore.mjs` then rides it: it must do what its `try` says, on the fastest and the slowest bike. The same test lets robot riders loose on the island, and nobody may get stuck, end up inside anything or under the ground.
 
 ## A map is finished when

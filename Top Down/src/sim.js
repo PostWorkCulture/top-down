@@ -131,7 +131,7 @@ export function spinOut(c, secs, turns) {
 // Returns whether it moved the car.
 function pen(T, c) {
   if (c.out > 0 || c.over || c.fell || c.far || c.waiting) return false; const i = c.i; if (!T.face) faces(T); let moved = false;
-  const S = T.hold[i], E = T.ends[i]; if (S || E) for (const Q of S && E ? S.concat(E) : S || E) { if (Q.crush || Q.kick || c.y > Q.y + Q.h || c.y < Q.y - 3) continue; const p = sink(Q, c); if (p && p[2] < 1.5) { c.x += p[0] * p[2]; c.z += p[1] * p[2]; moved = true; } }
+  const S = T.hold[i], E = T.ends[i]; if (S || E) for (const Q of S && E ? S.concat(E) : S || E) { if (Q.crush || Q.soft || Q.kick || c.y > Q.y + Q.h || c.y < Q.y - 3) continue; const p = sink(Q, c); if (p && p[2] < 1.5) { c.x += p[0] * p[2]; c.z += p[1] * p[2]; moved = true; } }
   if (T.wild[i] > 0 || (i < T.n && T.apron[i] >= 0) || T.gap[i] || T.edge[i] === 'open' || T.edge[i] === 'verge') return moved;
   const lat = (c.x - T.x[i]) * T.nx[i] + (c.z - T.z[i]) * T.nz[i], side = lat < 0 ? -1 : 1, bit = side < 0 ? 1 : 2; if ((T.cut[i] | T.drop[i] | T.free[i]) & bit || (c.air && c.y > T.high(i, lat) + HIT.over)) return moved;
   const over = Math.abs(lat) - room(T, i, c, side, T.limit[i] - (c.size > 1 ? (c.size - 1) * 1.1 : 0)); if (over > 0 && over < 1.5) { c.x -= T.nx[i] * side * over; c.z -= T.nz[i] * side * over; moved = true; }
@@ -263,7 +263,7 @@ export function step(T, c, input, dt) {
   // Solid things on open ground
   const held = T.hold[i], ends = T.ends[i]; // ends: where a wall or fence stops, see shape.js
   if (held || ends) for (const S of held && ends ? held.concat(ends) : held || ends) {
-    if (c.y > S.y + S.h || c.y < S.y - 3) continue; const p = sink(S, c); if (!p) continue; if (S.crush && (S.flatT > 0 || c.size > 1.35)) { if (!(S.flatT > 0)) c.crushed = S; S.flatT = 9; continue; } // squashed flat, and anybody can drive over it for a while
+    if (c.y > S.y + S.h || c.y < S.y - 3) continue; const p = sink(S, c); if (!p) continue; if (S.soft) { if (!(S.flatT > 0)) { S.flatT = 8; S.way = Math.atan2(c.vz, c.vx); } continue; } /* a small tree: over it goes, and nothing happens to you */ if (S.crush && (S.flatT > 0 || c.size > 1.35)) { if (!(S.flatT > 0)) c.crushed = S; S.flatT = 9; continue; } // squashed flat, and anybody can drive over it for a while
     c.x += p[0] * p[2]; c.z += p[1] * p[2]; const vn = c.vx * p[0] + c.vz * p[1]; if (vn >= 0) continue;
     if (S.kick) { const k = Math.max(S.kick, -vn * 1.1); c.vx += p[0] * (k - vn); c.vz += p[1] * (k - vn); c.bumped = S; continue; }
     const tx = -p[1], tz = p[0];

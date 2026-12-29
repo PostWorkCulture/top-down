@@ -19,7 +19,7 @@ export const paceFor = (J, d, y) => { const up = J.lipY + J.s * d - y; return up
 
 export class World {
   constructor() {
-    this.roads = new Roads(); this.strips = new Map(); this.solids = new Map(); this.blocks = []; this.heaps = new Map(); this.mounds = []; this.nets = new Map(); this.q = {};
+    this.roads = new Roads(); this.strips = new Map(); this.solids = new Map(); this.blocks = []; this.heaps = new Map(); this.outs = new Map(); this.down = new Map(); this.mounds = []; this.nets = new Map(); this.q = {};
     this.jumps = JUMPS.map((J, n) => this.solve(J, n)); for (const J of this.jumps) this.furnish(J);
     this.build(); this.scatterMounds(); this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
   }
@@ -104,6 +104,10 @@ export class World {
     if (k === 'copse' || k === 'cacti') { (this.spots ||= []).push({ k, x, z, h, y, l: D.l, w: D.w }); return null; }
     return this.block(o);
   }
+  // Is it in the way after a named jump: straight on from where you come down? r: how big it is
+  ahead(x, z, r, far = 300) { for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d > J.gap && d < J.gap + J.flat + far + r && Math.abs(dz * J.c - dx * J.sn) < 15 + r) return true; } return false; }
+  // And after a small one, which starts here and is this long
+  blocked(x, z, c, sn, long) { for (const B of this.blocks) { const dx = B.x - x, dz = B.z - z, d = dx * c + dz * sn, r = Math.hypot(B.l, B.w) / 2; if (d > -r && d < long + 80 + r && Math.abs(dz * c - dx * sn) < 8 + r) return true; } return false; }
   // Is there room here for something this big, clear of jumps, roads and other buildings?
   clear(x, z, r, road = 6) {
     const n = this.roads.near(x, z, this.q); if (n && n.d < n.R.half + r + road) return false;
@@ -118,12 +122,12 @@ export class World {
     }
     // Houses round the edge of the town and here and there in the country, each facing the nearest road
     const house = (x, z, kind = 'house') => { const n = this.roads.near(x, z, {}), h = n ? Math.atan2(n.R.z[n.i] - z, n.R.x[n.i] - x) : r() * 6.28; const y = this.height(x, z); return this.block({ k: kind, x, z, h, l: 11, w: 14, y0: y - 1, v: r(), top: (d) => y + 4.4 + 3.4 * (1 - Math.abs(d) / 5.5), y1: y + 7.8 }); };
-    for (let k = 0, n = 0; k < 900 && n < 46; k++) { const p = PLACES[0], a = r() * 6.283, d = 0.72 + r() * 0.5, x = p.x + Math.cos(a) * p.a * d, z = p.z + Math.sin(a) * p.b * d; if (this.slope(x, z) < 0.12 && raw(x, z) > 3 && this.clear(x, z, 13, 4)) { house(x, z); n++; } }
-    for (const [x, z] of [[165, -60], [-150, -250], [480, -420], [470, 150], [-480, 480], [-780, -90], [-560, -480], [120, 780], [-60, 800], [400, 840], [-820, 700]]) { let done = false; for (let k = 0; k < 60 && !done; k++) { const px = x + (r() - 0.5) * k * 3, pz = z + (r() - 0.5) * k * 3; if (raw(px, pz) > 2.5 && this.slope(px, pz) < 0.2 && this.clear(px, pz, 15, 4)) { house(px, pz); done = true; } } }
-    for (const [x, z] of [[-120, -560], [240, -560], [470, -700], [-380, -700], [560, -760], [-640, -760], [60, -700]]) { let done = false; for (let k = 0; k < 90 && !done; k++) { const px = x + (r() - 0.5) * k * 3, pz = z + (r() - 0.5) * k * 3; if (this.slope(px, pz) < 0.3 && this.clear(px, pz, 14, 4)) { this.thing('chalet', px, pz, r() * 6.28, this.height(px, pz), { v: r() }); done = true; } } }
+    for (let k = 0, n = 0; k < 900 && n < 46; k++) { const p = PLACES[0], a = r() * 6.283, d = 0.72 + r() * 0.5, x = p.x + Math.cos(a) * p.a * d, z = p.z + Math.sin(a) * p.b * d; if (this.slope(x, z) < 0.12 && raw(x, z) > 3 && this.clear(x, z, 13, 4) && !this.ahead(x, z, 9)) { house(x, z); n++; } }
+    for (const [x, z] of [[165, -60], [-150, -250], [480, -420], [470, 150], [-480, 480], [-780, -90], [-560, -480], [120, 780], [-60, 800], [400, 840], [-820, 700]]) { let done = false; for (let k = 0; k < 60 && !done; k++) { const px = x + (r() - 0.5) * k * 3, pz = z + (r() - 0.5) * k * 3; if (raw(px, pz) > 2.5 && this.slope(px, pz) < 0.2 && this.clear(px, pz, 15, 4) && !this.ahead(px, pz, 9)) { house(px, pz); done = true; } } }
+    for (const [x, z] of [[-120, -560], [240, -560], [470, -700], [-380, -700], [560, -760], [-640, -760], [60, -700]]) { let done = false; for (let k = 0; k < 90 && !done; k++) { const px = x + (r() - 0.5) * k * 3, pz = z + (r() - 0.5) * k * 3; if (this.slope(px, pz) < 0.3 && this.clear(px, pz, 14, 4) && !this.ahead(px, pz, 9)) { this.thing('chalet', px, pz, r() * 6.28, this.height(px, pz), { v: r() }); done = true; } } }
     // The airport: a terminal, a tower, and planes at their stands
     put('terminal', 860, 790, 0, 120, 18, 9); put('control', 975, 792, 0, 9, 9, 24); for (const x of [780, 840, 900]) this.thing('jet', x, 836, Math.PI / 2 + Math.PI, this.height(x, 836), { v: r() });
-    for (const [k, x, z, h] of [['windmill', 520, -230, 0.4], ['windmill', -340, -330, 1.1], ['barn', 130, -330, 0.5], ['barn', -90, 90, 1.9], ['barn', 420, -70, 2.4], ['digger', -1090, 380, 0.7], ['digger', -1150, 430, 2.2], ['digger', -800, 400, 1.2]]) if (this.free(x, z, THINGS[k].l / 2, THINGS[k].w / 2)) this.thing(k, x, z, h, this.height(x, z), { v: r() });
+    for (const [k, x, z, h] of [['windmill', 455, -330, 0.4], ['windmill', -340, -330, 1.1], ['barn', 130, -330, 0.5], ['barn', -90, 90, 1.9], ['barn', 420, -70, 2.4], ['digger', -1090, 380, 0.7], ['digger', -1150, 430, 2.2], ['digger', -800, 400, 1.2]]) { const v = r(), big = Math.hypot(THINGS[k].l, THINGS[k].w) / 2; for (let q = 0; q < 40; q++) { const a = q * 2.4, d = q * 5, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!this.free(X, Z, THINGS[k].l / 2, THINGS[k].w / 2) || this.ahead(X, Z, big) || (q && !this.clear(X, Z, big, 4))) continue; this.thing(k, X, Z, h, this.height(X, Z), { v }); break; } } // the nearest place that is not in the way after a jump
   }
   // The same as clear(), for a box that may stand close to a street
   free(x, z, a, b) { for (const J of this.jumps) for (const [i, k] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const dx = x + a * i - J.x, dz = z + b * k - J.z, d = dx * J.c + dz * J.sn, l = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 10 && d < J.gap + J.flat + J.out + 20 && l < 14) return false; } return true; }
@@ -133,7 +137,7 @@ export class World {
   // x, z: the middle of its foot. Each lies on a patch of its own, level or on a gentle hill
   heap(x, z, h, kind, size) {
     const M = mound(kind, size), c = Math.cos(h), sn = Math.sin(h), mid = M.len / 2, X = x + c * mid, Z = z + sn * mid, e = mid * 0.8, gd = clamp((this.base(X + c * e, Z + sn * e) - this.base(X - c * e, Z - sn * e)) / (2 * e), -0.3, 0.3), gl = clamp((this.base(X - sn * 10, Z + c * 10) - this.base(X + sn * 10, Z - c * 10)) / 20, -0.25, 0.25), y = (this.base(X, Z) + this.base(x, z) + this.base(X + c * mid, Z + sn * mid)) / 3 - gd * mid;
-    const Q = { x, z, h, c, sn, kind, size, M, w: 5.5, fall: 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 26), HASH); return Q;
+    const Q = { x, z, h, c, sn, kind, size, M, w: 5.5, fall: 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 26), HASH); file(this.outs, Q, x + c * (M.len + 30), z + sn * (M.len + 30), 34, HASH); return Q;
   }
   scatterMounds() {
     // The quarry's own motocross track: rows of them, side by side
@@ -143,7 +147,7 @@ export class World {
     for (let k = 0; k < 5200 && this.mounds.length < 330; k++) {
       const x = (r() * 2 - 1) * 1350, z = (r() * 2 - 1) * 1200, h = Math.floor(r() * 24) * 15 * RAD, kind = KIND[Math.floor(r() * KIND.length)], size = [0.8, 1, 1, 1.3, 1.6][Math.floor(r() * 5)], more = kind === 'roll' ? 3 : r() < 0.45 ? 2 : 1, M = mound(kind, size), gap = kind === 'roll' || kind === 'whoops' ? 0 : 15 * size, long = (M.len + gap) * more, c = Math.cos(h), sn = Math.sin(h), mx = x + (c * long) / 2, mz = z + (sn * long) / 2;
       const s = raw(mx, mz); if (s < 3.4 || W.s < 70 || W.town > 0.3 || W.airport > 0.3 || W.lava || W.canyon || W.mesa || W.quarry > 0.5) continue; if (spots.some(([a, b, q]) => (a - mx) ** 2 + (b - mz) ** 2 < (q + long / 2 + 16) ** 2)) continue;
-      let ok = true, lo = 1e9, hi = -1e9; for (let d = -14; d <= long + 14 && ok; d += 9) for (const a of [-13, 0, 13]) { const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz); if (a === 0) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < 2 || W.canyon || W.mesa || !this.clear(px, pz, 6, 14)) { ok = false; break; } } if (!ok || (hi - lo) / long > 0.3) continue;
+      let ok = true, lo = 1e9, hi = -1e9; for (let d = -14; d <= long + 14 && ok; d += 9) for (const a of [-13, 0, 13]) { const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz); if (a === 0) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < 2 || W.canyon || W.mesa || !this.clear(px, pz, 6, 14)) { ok = false; break; } } if (!ok || (hi - lo) / long > 0.3 || this.blocked(x, z, c, sn, long)) continue;
       for (let i = 0; i < more; i++) this.heap(x + c * i * (M.len + gap), z + sn * i * (M.len + gap), h, kind, size); spots.push([mx, mz, long / 2]);
     }
   }

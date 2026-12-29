@@ -65,7 +65,7 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
   for (const m of tracks) {
     const T = buildTrack({ ...m.data, mounds: [] }), ram = (c, what, inside) => { let most = 0; for (let k = 0; k < 90; k++) { step(T, c, go, dt); if (c.respawned || c.out) return most; /* it bounced off, and then missed the road or fell off the edge */ most = Math.max(most, c.hit); if (inside(c)) assert.fail(`${m.name}: went into ${what}`); } return most; };
     for (const S of T.solids) {
-      if (S.kick || S.crush) continue; const R = S.r || Math.hypot(S.w, S.d) / 2;
+      if (S.kick || S.crush || S.soft) continue; const R = S.r || Math.hypot(S.w, S.d) / 2;
       for (const h of [0, 1.57, 3.14, 4.71]) {
         const at = (d) => [S.x + Math.cos(h) * d, S.z + Math.sin(h) * d], [x, z] = at(R + 14), y = T.lay(x, z), i = T.wild.reduce((b, w, k) => { if (!w) return b; const d = Math.hypot(T.x[k] - x, T.z[k] - z); return d < b[1] ? [k, d] : b; }, [-1, 30])[0];
         if (i < 0 || !(Math.abs(y - T.lay(S.x, S.z)) < 0.5) || Math.abs((x - T.x[i]) * T.nx[i] + (z - T.z[i]) * T.nz[i]) > T.limit[i] - 4 || T.solids.some((q) => q !== S && [4, 8, 14].some((d) => Math.hypot(q.x - at(R + d)[0], q.z - at(R + d)[1]) < (q.r || Math.hypot(q.w, q.d) / 2) + 5))) continue;
