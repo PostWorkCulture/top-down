@@ -18,9 +18,9 @@ const CLOUDS = `float cl = texture2D(uNoise, w.xz * .0021 + uTime * vec2(.0024, 
 // Draws the scene, then adds contact shading and the room's light (drifting cloud shade, if the map brings none) using
 // the depth buffer. Light falls on surfaces only: what glows by itself is kept apart, see light.js.
 export class WorldPass extends Pass {
-  constructor(scene, camera, { samples, noise, uTime, sun, shade = CLOUDS, dry = false, head = '', extra = {}, dust = null }) {
+  constructor(scene, camera, { samples, noise, uTime, sun, shade = CLOUDS, dry = false, head = '', extra = {}, dust = null, sky = null }) {
     super();
-    this.scene = scene; this.camera = camera; this.ao = true; this.mirror = true; this.needsSwap = true; this.dust = dust?.has ? dust : null; // dust in window light (dust.js), on the tracks that have it
+    this.scene = scene; this.camera = camera; this.ao = true; this.mirror = true; this.needsSwap = true; this.sky = sky?.haze ? sky : null; this.dust = dust?.has ? dust : null; // dust in window light (dust.js), on the tracks that have it
     const depth = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, depthTexture: depth, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); // the small copies are for calm.js
     this.rtAO = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
@@ -54,18 +54,18 @@ export class WorldPass extends Pass {
     // last: this is the last step as well, and finishes the picture itself (final.js). It is, on the lower detail levels.
     const mix = (last) => new FullScreenQuad(new THREE.ShaderMaterial({ toneMapped: false,
       depthTest: false, depthWrite: false, vertexShader: vs,
-      uniforms: this.mixUniforms ||= { toneMappingExposure: { value: 1 }, tColor: { value: this.rt.texture }, tAO: { value: this.rtAO.texture }, tDepth: { value: depth }, uInv: this.uInv, uView: { value: camera.matrixWorld }, uCam: { value: camera.position }, tMirror: { value: this.rtMirror.texture }, uMirror: { value: 1 }, uRes: this.uRes, uNoise: { value: noise }, uTime, uAO: { value: 1 }, uSunDir: { value: sun }, ...extra },
+      uniforms: this.mixUniforms ||= { toneMappingExposure: { value: 1 }, tColor: { value: this.rt.texture }, tAO: { value: this.rtAO.texture }, tDepth: { value: depth }, uInv: this.uInv, uView: { value: camera.matrixWorld }, uCam: { value: camera.position }, tMirror: { value: this.rtMirror.texture }, uMirror: { value: 1 }, uRes: this.uRes, uNoise: { value: noise }, uTime, uAO: { value: 1 }, uSunDir: { value: sun }, uHaze: { value: new THREE.Vector3(1, 2, 0) }, uFar: { value: this.sky?.haze.color || new THREE.Color() }, ...extra },
       defines: { ...(dry && { DRY: 1 }), ...(last && { LAST: 1 }) },
-      fragmentShader: `${common} ${last ? FILM_HEAD : ''} uniform vec3 uSunDir; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${MIRROR_HEAD} ${head}
+      fragmentShader: `${common} ${last ? FILM_HEAD : ''} uniform vec3 uSunDir, uHaze, uFar; uniform sampler2D tColor, tAO, uNoise; uniform mat4 uView; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uAO; ${CALM_HEAD} ${MIRROR_HEAD} ${head}
         void main(){
           vec4 px = texture2D(tColor, vUv); vec3 c = px.rgb, p = vp(vUv); float ao = 1.;
           if (!(c.r + c.g + c.b < 1e6)) c = vec3(0.); // not a number: it would spread through the lens and the glow
           ${MIRROR} // polished and wet ground shows what stands on it (mirror.js)
-          if (uAO > .5) { ao = 0.; float ws = 0.;
+          vec3 open = c; if (uAO > .5) { ao = 0.; float ws = 0.;
             for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec2 q = vUv + (vec2(x, y) - 1.5) / uRes; float w = 1. / (.04 + abs(vp(q).z - p.z)); ao += texture2D(tAO, q).r * w; ws += w; }
             ao /= ws; }
           vec3 w = (uView * vec4(p, 1.)).xyz;
-          vec3 ray = w - uCam;
+          vec3 ray = w - uCam; float away = length(ray), air = step(.99999, texture2D(tDepth, vUv).x) * smoothstep(-.34, -.2, ray.y / away); // air: looking past everything into the sky (sky.js), where no shade falls
           #ifndef DRY
           if (w.y < 0.) { ao = mix(ao, 1., smoothstep(0., -.8, w.y)); w = uCam - ray * uCam.y / ray.y; }
           #endif
@@ -77,7 +77,7 @@ export class WorldPass extends Pass {
           // room can cast shade but adds no light. The share of own light goes on to the glow pass.
           float ownShare = clamp(px.a - 1., 0., 1.); vec3 ownGlow = c * ownShare, unlit = c - ownGlow; c = unlit;
           { ${shade} }
-          c = mix(c, min(c, unlit), ownShare) + ownGlow;
+          c = mix(mix(c, min(c, unlit), ownShare) + ownGlow, open, air); c = mix(c, uFar, uHaze.z * smoothstep(uHaze.x, uHaze.y, away) * (1. - air)); // and far country fades into it
           #ifdef LAST
           gl_FragColor = vec4(grade(film(c), vUv), 1.);
           #else
@@ -100,6 +100,7 @@ export class WorldPass extends Pass {
       renderer.setRenderTarget(this.rtAO); this.aoQuad.render(renderer);
     }
     if (this.mirror) { renderer.setRenderTarget(this.rtMirror); this.mirrorQuad.render(renderer); }
+    if (this.sky) { const { from, to, most } = this.sky.haze; this.mixUniforms.uHaze.value.set(from, to, most * this.sky.amount); }
     const dusty = this.dust?.bake(renderer, this.camera);
     this.mixUniforms.uAO.value = this.ao ? 1 : 0; this.mixUniforms.uMirror.value = this.mirror ? 1 : 0; this.mixUniforms.toneMappingExposure.value = renderer.toneMappingExposure;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); (this.renderToScreen ? this.lastQuad : this.mixQuad).render(renderer);

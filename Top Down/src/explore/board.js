@@ -56,7 +56,7 @@ export class Board {
   note(text, name) { const el = $('note'); el.textContent = name ? `${name}: ${text[0].toLowerCase()}${text.slice(1)}` : text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), 2600); }
   // The spawn point was put down or picked up. Only the first one gets a word, after that the marker says it
   planted(e) { if (e.no) this.note('No room for a spawn point here'); else if (e.first) this.note(`Spawn point set. ${document.body.classList.contains('touch') ? 'The round arrow' : 'R'} brings you back`); }
-  crew() { this.note('Ride along. They wait for you at every jump'); }
+  crew() { this.note('Ride along. They wait for you at the jumps'); }
   // Your friend came, went, or made one of the big jumps
   friend(e) { this.note(e.made ? `Your friend made ${e.made.name}, ${e.dist} m` : e.here ? (e.back ? 'Your friend is back' : 'Your friend is here') : e.left ? 'Your friend has left' : e.lost ? 'Lost touch with your friend. Looking for them' : 'Your friend is away for a moment'); }
   moved() { clearTimeout(this.end); this.wow.className = ''; $('note').classList.remove('show'); } // somewhere else now: nothing more to say about the last jump

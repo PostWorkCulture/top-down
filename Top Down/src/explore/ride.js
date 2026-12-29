@@ -133,6 +133,7 @@ export function setDown(w, c, x, z, h, speed) {
 export const TIERS = [[1.35, 'Nice air'], [1.85, 'Wicked jump'], [2.45, 'Big air', 'That was aces'], [3.15, 'Ridiculous effort'], [4.1, 'WTF!']];
 export const CLASS = ['', 'Easy', 'Flat out', 'Exact speed', 'Needs a boost', 'Never made'];
 
+const UP = -Math.PI / 2; // you always start facing up the screen
 export const SPOT = { near: 6, far: 450 }; // a spawn point: this close to it the button picks it up again, and lost in the water no further away than that, you come back to it
 
 export class Roam {
@@ -145,7 +146,7 @@ export class Roam {
   get player() { return this.cars[0]; } get order() { return this.cars; }
   human(c) { return c.id === 0; } rules() {} alone() {} crew() {} rank() {} progress() { return 0; }
   dress() { const c = this.cars[0]; c.style = this.pick; c.who = 0; c.name = DRIVERS[0].name; c.color = DOTS[c.style]; }
-  reset() { const c = this.cars[0], keep = c.x || c.z ? { x: c.x, z: c.z, h: c.h } : null; this.time = 0; this.count = 0; this.over = false; Object.assign(c, makeCar(0)); this.dress(); this.news.length = 0; this.trail.length = 0; this.put(...(keep ? [keep.x, keep.z, keep.h, 0] : [...HOME, 0])); }
+  reset() { const c = this.cars[0], keep = c.x || c.z ? { x: c.x, z: c.z } : null; this.time = 0; this.count = 0; this.over = false; Object.assign(c, makeCar(0)); this.dress(); this.news.length = 0; this.trail.length = 0; this.put(...(keep ? [keep.x, keep.z] : HOME.slice(0, 2)), UP, 0); }
 
   load() { try { const s = JSON.parse(this.store?.getItem('drift-explore')) || {}; return { jumps: s.jumps && typeof s.jumps === 'object' ? s.jumps : {}, far: +s.far || 0, air: +s.air || 0, tries: +s.tries || 0 }; } catch { return { jumps: {}, far: 0, air: 0, tries: 0 }; } }
   save() { try { this.store?.setItem('drift-explore', JSON.stringify(this.done)); } catch { /* private browsing: lasts until the page closes */ } }
@@ -241,4 +242,4 @@ export class Roam {
     const c = this.player, J = c.leap, S = this.spot, home = S && hyp(c.x - S.x, c.z - S.z) < SPOT.far; if (J) { this.done.tries++; this.save(); const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn; this.news.push({ type: 'missed', J, by: d < J.gap ? Math.max(1, Math.round(J.gap - d)) : 0, much: d >= J.gap, where, dist: d, time: 0, over: new Set() }); const p = c.plunge; if (home) this.toSpot(); else this.toJump(J); c.plunge = p; } else { this.news.push({ type: 'lost', where }); const p = c.plunge; if (home) this.toSpot(); else this.back(); c.plunge = p; }
   }
 }
-export const HOME = [170, 534, Math.PI / 2]; // where you start: on the south side of the town, with the ramp of Rush Hour straight ahead
+export const HOME = [70, 505, -Math.PI / 2]; // where you start: on a street that runs straight up the screen through the town, facing up it, with nobody about

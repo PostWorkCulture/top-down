@@ -26,7 +26,8 @@ Then open http://localhost:5189.
 
 The two browsers talk to each other directly, so there is no server to run. Two free public message services introduce them, with everything encrypted, and are hung up once they are connected. On a few strict networks no direct line is possible, and the game says so.
 
-- `src/gaze.js`: looking around while you ride: swipe the picture, slide the Go thumb up off the button, or drag with the mouse
+- `src/gaze.js`: looking around while you ride, to the side and from the horizon to straight above: swipe the picture, slide the Go thumb up off the button, or drag with the mouse
+- `src/sky.js`: the sky and the haze far away, which are only there when you look low enough to see them
 - `src/tricks.js`: the tricks in the air: flips you hold and let go of, the others, how long each takes and what it pays. `src/trick-pad.js` is the stick they are done with. `src/ragdoll.js`: the ways a rider comes off, and the ragdoll itself, on the skeleton in `src/bones.js`; when he does is in `src/crash.js`
 - `src/verge.js`: where you can ride off the side of the road
 - `src/explore/`: the open island, with its jumps. See Explore in `MAPS.md`

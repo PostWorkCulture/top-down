@@ -45,7 +45,8 @@ import { Menus } from './ui/menus.js';
 import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
 import { lead, nextView, tug, wanted } from './view.js';
-import { BASE, over } from './gaze.js';
+import { BASE, past } from './gaze.js';
+import { Sky } from './sky.js';
 import { loadRecords, playOut } from './records.js';
 import { rivals, lapsOn, RIVALS } from './rules.js';
 import { Friend } from './friend.js';
@@ -125,6 +126,7 @@ async function boot() {
   let dots = await grain; if (!dots) { dots = noiseData(QUALITY.noise); keep(`noise${QUALITY.noise}`, dots); } const noise = makeNoiseTexture(QUALITY.noise, dots);
   along(0.25); await next();
   shelf.ground = await ground; const land = await build({ T: base, map, noise, uniforms, quality: QUALITY, touch, renderer, along }), free = !!land.free; // free: no track but a whole island to ride about on (explore/)
+  const sky = new Sky(MAP.id, L0, { noise, uTime: uniforms.uTime, sun: sunDir }); if (sky.mesh) scene.add(sky.mesh);
   scene.add(...land.parts); const ready = new Ready(renderer, camera); ready.scene(scene); // the graphics driver starts on the shaders while the rest is put together
   along(0.4); await next();
   const race = land.race || new Race(T, { autopilot: true, field: CUP ? DRIVERS.length : FIELD, crowd: QUALITY.crowd, laps: CUP?.laps, level: CUP?.level }), { play } = race;
@@ -150,7 +152,7 @@ async function boot() {
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
   const dust = new Dust(renderer, L0, T, MAP.id, { noise, uTime: uniforms.uTime, sun: sunDir }); // dust in window light (dust.js): only where a room has windows
-  const world = new WorldPass(scene, camera, { samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry, dust });
+  const world = new WorldPass(scene, camera, { sky, samples: 4, noise, uTime: uniforms.uTime, sun: sunDir, shade: L0.shade, head: L0.head, extra: { ...L0.uniforms, ...calm(T) }, dry: T.dry, dust });
   composer.addPass(world);
   const lens = new Lens(camera, world.rt.depthTexture), bloom = new Halo(new THREE.Vector2(256, 256), 0.24, 0.45, 1.35); halo(bloom); composer.addPass(bloom); // the halo is a picture of its own
   const final = new FinalPass(lens, bloom); composer.addPass(final); // which the last step adds, with the lens, the film look and the colour. Without a lens or a halo, world finishes the picture itself
@@ -299,12 +301,12 @@ async function boot() {
   }
   let share = 1, grip = 0, zoom = 1, flying = 0, back = 1, punch = 0; // grip: how firmly the bike is kept in the picture. Not while it falls, and gently again after that and after the countdown. punch: a little closer for a moment after a perfect landing. back: some maps step back during the countdown, to fit in more than the lights
   // How steeply it looks down while you look around on a track: what you asked for, but never so low that a hill hides you
-  const PLAIN = [0.72, 0.69, 1], under = (c) => (x, z) => (land.under ? land.under(c, x, z) : floorAt(T, c, x, z)); let hill = 0;
-  function plain(c, dt) { if (!gaze.away) { hill = 0; return PLAIN; } hill += (over(under(c), c.x, c.y, c.z, gaze.yaw) - hill) * (1 - Math.exp(-6 * dt)); const a = gaze.steep(BASE, hill), far = Math.hypot(PLAIN[0], PLAIN[1]); return [far * Math.sin(a), far * Math.cos(a), 1]; }
+  const PLAIN = [0.72, 0.69, 1], under = (c) => (x, z) => Math.max(land.height(x, z), land.under ? land.under(c, x, z) : floorAt(T, c, x, z)); let hill = 0, lift = 0; // lift: how far the camera is raised to stay out of the ground where it stands itself
+  function plain(c, dt) { if (!gaze.away) { hill = 0; return PLAIN; } hill += (past(under(c), c.x, c.y, c.z, gaze.yaw) - hill) * (1 - Math.exp(-6 * dt)); const a = gaze.steep(BASE, hill), far = Math.hypot(PLAIN[0], PLAIN[1]); return [far * Math.sin(a), far * Math.cos(a), gaze.far(a)]; }
   function moveCamera(dt) {
     share += (wanted(state === 'race', race.count) - share) * (1 - Math.exp(-3.2 * dt)); const closer = share < 0.999; // how close: see view.js. All that the camera does is to that scale
     const c = subject(); aim(look, c); if (closer) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share);
-    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); const V = land.view?.(c, dt, share, gaze) || plain(c, dt), east = Math.sin(gaze.yaw), south = Math.cos(gaze.yaw), { mid } = gaze; // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
+    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); const V = land.view?.(c, dt, share, gaze) || plain(c, dt), east = Math.sin(gaze.yaw), south = Math.cos(gaze.yaw), { mid } = gaze; sky.see(gaze.away ? Math.atan2(V[0], V[1]) : 9); // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
     if (mid) { look.x += (c.x + (c.vx * share) / 3.6 - look.x) * mid; look.z += (c.z + (c.vz * share) / 3.6 - look.z) * mid; } // it is always 1/3.6 of a second behind
     const ease = 1 - Math.exp((-3.6 / share) * dt), climb = look.y - focus.y; focus.x += (look.x - focus.x) * ease; focus.z += (look.z - focus.z) * ease;
     focus.y += climb * (1 - Math.exp((-(1.1 + Math.max(0, Math.abs(climb) - 5 * share) * 0.4) / share) * dt)); // slower up and down than along: on a hill the car comes up towards you, and sinks away over the top
@@ -317,7 +319,8 @@ async function boot() {
     shake = Math.max(0, shake - dt * 2.6);
     if (free || state !== 'race' || race.count > 0.6 || c.fell || c.sunk || c.out > 0 || mid) grip = 0; else { grip += (1 - grip) * (1 - Math.exp(-2.5 * dt)); const [x, z] = tug(c.x - focus.x, c.y - focus.y, c.z - focus.z, D, camera.aspect, share, dt * grip); focus.x += x; focus.z += z; }
     const jolt = shake * share * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
-    camera.position.set(focus.x + sx + D * V[1] * east, focus.y + D * V[0] + sy, focus.z + D * V[1] * south);
+    const ex = focus.x + D * V[1] * east, ey = focus.y + D * V[0], ez = focus.z + D * V[1] * south, low = gaze.away ? Math.max(0, (free ? race.w.top(ex, ez) : under(c)(ex, ez)) + 4 - ey) : 0; lift += (low - lift) * (1 - Math.exp((low > lift ? -16 : -3) * dt)); if (!gaze.away && lift < 0.05) lift = 0;
+    camera.position.set(ex + sx, ey + lift + sy, ez);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
     if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ((L.x * south - L.z * east) * tipped * 0.085); camera.rotateX((L.z * south + L.x * east) * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
     const S = Math.ceil((D * 0.98) / 8) * 8; // shadow box: it grows in steps and moves in whole dots, so shadow edges do not crawl
@@ -494,7 +497,7 @@ async function boot() {
   setState('menu'); snapCamera();
   window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, dust, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
   advance(0.016);
-  const split = window.__game.split = new Split(); for (const o of [...scene.children]) split.take(o, (q) => (free && q === land.parts[0]) || q === fleet.root || q === below.root || q === fx.mesh || q === skids.mesh || q === ghost.root || q.isLight); // big things are cut up, so that only what is in view is drawn
+  const split = window.__game.split = new Split(); for (const o of [...scene.children]) split.take(o, (q) => (free && q === land.parts[0]) || q === sky.mesh || q === fleet.root || q === below.root || q === fx.mesh || q === skids.mesh || q === ghost.root || q.isLight); // big things are cut up, so that only what is in view is drawn
 
   // Send everything to the graphics card now, so nothing hitches when it first comes into view.
   const tiny = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: 4 }), was = [];
