@@ -23,7 +23,7 @@ export const HIT = {
   over: 1.7, // this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
-// By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex, and the motorbikes Triple, Roost, Holeshot, Scrub, Kicker, Berm, Pinned, Hush, Podium and Blackout
+// By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex, and the motorbikes Trixy, Roosta, Xero, Scrub, Klix, Bermo, Pinned, Helix, Goldie and Blackout
 export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8, 0.62, 0.66, 0.7, 0.66, 0.64, 0.58, 0.68, 0.7, 0.7, 0.66];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 

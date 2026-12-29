@@ -80,15 +80,15 @@ export const ENGINES = [
   { beat: [1, 0.74, 0.92, 0.98, 0.52, 0.94, 0.72, 0.86], late: [0, 0.06, -0.04, 0, 0.1, 0.01, -0.05, 0.04], bank: [0, 1, 0, 0, 1, 0, 1, 1], pipe: [1.3, 1.46], grit: 0.6, bright: 0.7, bang: 1.1, diesel: 0.16, pitch: 0.92, pops: 0.45 }, // The Cops: tired V8 with side pipes and ticking tappets
   { beat: [1, 0.8, 0.95, 0.76, 0.98, 0.84, 0.92, 0.78, 0.97, 0.82], late: [0, 0.05, 0, 0.04, 0, 0.05, 0, 0.04, 0, 0.05], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.65, 0.73], grit: 0.36, bright: 1.0, bang: 0.62, level: 0.9, pitch: 1.8, pops: 0.7, shift: 0.15 }, // Vicious: V10 with open trumpets
   { beat: [1, 0.9, 0.96, 0.88, 0.98, 0.92, 0.95, 0.89, 0.97, 0.91], late: [0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.35, 0.44], grit: 0.18, bright: 1.2, bang: 0.32, level: 0.8, whine: [3, 0.05], pitch: 3.7, pops: 0.3, shift: 0.1 }, // Apex: Grand Prix car
-  { moto: 4, pipe: 1.35, ring: 430, rasp: 0.6, tick: 0.8, pitch: 0.8, pops: 0.75 }, // Triple: big four-stroke single through two silencers
-  { moto: 4, pipe: 1.5, ring: 390, rasp: 0.5, tick: 1.2, pitch: 0.8, pops: 0.6 }, // Roost: big single cylinder, soft and loose
-  { moto: 4, pipe: 1.25, ring: 470, rasp: 0.75, tick: 0.8, pitch: 0.76, pops: 0.7 }, // Holeshot: big four-stroke single, all bark
+  { moto: 4, pipe: 1.35, ring: 430, rasp: 0.6, tick: 0.8, pitch: 0.8, pops: 0.75 }, // Trixy: big four-stroke single through two silencers
+  { moto: 4, pipe: 1.5, ring: 390, rasp: 0.5, tick: 1.2, pitch: 0.8, pops: 0.6 }, // Roosta: big single cylinder, soft and loose
+  { moto: 4, pipe: 1.25, ring: 470, rasp: 0.75, tick: 0.8, pitch: 0.76, pops: 0.7 }, // Xero: big four-stroke single, all bark
   { moto: 4, pipe: 1.05, ring: 610, rasp: 0.7, tick: 0.9, pitch: 0.98, pops: 0.6 }, // Scrub: smaller four-stroke single, revving higher
-  { moto: 2, pipe: 0.8, ring: 720, rasp: 0.5, tick: 0.5, level: 0.9, pitch: 1.4, pops: 0.15 }, // Kicker: two-stroke, firing every turn
-  { moto: 2, pipe: 0.62, ring: 960, rasp: 0.45, tick: 0.5, level: 0.85, pitch: 1.75, pops: 0.1 }, // Berm: small two-stroke, higher still
+  { moto: 2, pipe: 0.8, ring: 720, rasp: 0.5, tick: 0.5, level: 0.9, pitch: 1.4, pops: 0.15 }, // Klix: two-stroke, firing every turn
+  { moto: 2, pipe: 0.62, ring: 960, rasp: 0.45, tick: 0.5, level: 0.85, pitch: 1.75, pops: 0.1 }, // Bermo: small two-stroke, higher still
   { moto: 4, pipe: 1.15, ring: 540, rasp: 0.72, tick: 0.85, pitch: 0.87, pops: 0.65 }, // Pinned: a four-stroke single, between the other two
-  { volt: 1, whine: [7.5, 0.34], pitch: 1.2, pops: 0 }, // Hush: electric
-  { moto: 4, pipe: 1.3, ring: 450, rasp: 0.68, tick: 0.8, pitch: 0.78, pops: 0.7 }, // Podium: big four-stroke single, deep
+  { volt: 1, whine: [7.5, 0.34], pitch: 1.2, pops: 0 }, // Helix: electric
+  { moto: 4, pipe: 1.3, ring: 450, rasp: 0.68, tick: 0.8, pitch: 0.78, pops: 0.7 }, // Goldie: big four-stroke single, deep
   { moto: 2, pipe: 0.9, ring: 640, rasp: 0.55, tick: 0.5, level: 0.9, pitch: 1.25, pops: 0.2 }, // Blackout: a bigger two-stroke, lower than the others
 ];
 export const REVS = [56, 100, 176]; // firings a second of the three recordings, before each car's own pitch

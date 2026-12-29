@@ -22,16 +22,16 @@ const CARS = [
   [4, 4, 2, 1], // The Cops: made for the chase, not for tricks
   [4, 2, 3, 4], // Vicious: fast and bad-tempered
   [4, 5, 4, 1], // Apex: off the line like a shot, and light as a feather
-  [5, 4, 3, 2], // Triple: the works bike, quick everywhere and easily knocked down
-  [3, 5, 4, 2], // Roost: a rally bike, first away and at home on the rough
+  [5, 4, 3, 2], // Trixy: the works bike, quick everywhere and easily knocked down
+  [3, 5, 4, 2], // Roosta: a rally bike, first away and at home on the rough
   // Motocross bikes: all at home on the rough and over jumps
-  [4, 5, 2, 3], // Holeshot: the big four-stroke, first into the first bend and wide out of it
+  [4, 5, 2, 3], // Xero: the big four-stroke, first into the first bend and wide out of it
   [3, 4, 4, 3], // Scrub: the smaller four-stroke, good at all of it
-  [4, 3, 2, 5], // Kicker: a two-stroke that does little until it comes on song, and then everything at once
-  [2, 4, 5, 3], // Berm: the little two-stroke, slowest down a straight and quickest round a bend
+  [4, 3, 2, 5], // Klix: a two-stroke that does little until it comes on song, and then everything at once
+  [2, 4, 5, 3], // Bermo: the little two-stroke, slowest down a straight and quickest round a bend
   [3, 3, 4, 4], // Pinned: the middle four-stroke, steadier than the big one and held flat out for longer
-  [4, 4, 4, 2], // Hush: electric, with all its shove there from nothing
-  [5, 3, 3, 3], // Podium: the gold 450, the fastest of the bikes down a straight and ordinary at the rest
+  [4, 4, 4, 2], // Helix: electric, with all its shove there from nothing
+  [5, 3, 3, 3], // Goldie: the gold 450, the fastest of the bikes down a straight and ordinary at the rest
   [4, 2, 4, 4], // Blackout: a big two-stroke, slow away and then gone
 ];
 // How much of what loose or slow ground costs a car it shrugs off: the motorbikes are built for nothing else

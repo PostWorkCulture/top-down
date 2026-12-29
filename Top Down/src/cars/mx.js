@@ -127,17 +127,17 @@ const kit = (o) => ({ glove: COAL, boot: WHITE, visor: 0x0b0d12, wear: true, she
 
 export const MX_STYLES = [
   dirt({ // the works bike: a 450 four-stroke in deep metallic green, with a silencer each side and everything else money can buy
-    name: 'Triple', color: 0x0f8a40, flop: 0x7dffa0, rim: 0x15161a, motor: 'four', size: 1.03, twin: true, seat: COAL, plate: COAL, ink: WHITE, no: '1', trim: [COAL, WHITE], guard: COAL, spring: 0x12a04a, pad: COAL, skid: { c: 0x1c1d21, rough: 0.5, metal: 0.4 },
+    name: 'Trixy', color: 0x0f8a40, flop: 0x7dffa0, rim: 0x15161a, motor: 'four', size: 1.03, twin: true, seat: COAL, plate: COAL, ink: WHITE, no: '1', trim: [COAL, WHITE], guard: COAL, spring: 0x12a04a, pad: COAL, skid: { c: 0x1c1d21, rough: 0.5, metal: 0.4 },
     fork: { c: 0x6e5a3a, rough: 0.24, metal: 0.92 }, pipe: { c: 0x9a938a, rough: 0.28, metal: 0.92 }, hub: { c: 0x12a04a, rough: 0.3, metal: 0.85 }, bar: { c: 0x8a8d93, rough: 0.3, metal: 0.9 },
     kit: kit({ suit: 0x0f8a40, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0x0f8a40, boot: 0x1a1b1f, shin: 0x0f8a40, helmet: 0x1a1b1f, stripe: 0x0f8a40, peak: 0x0f8a40, band: WHITE }),
   }),
   dirt({ // a rally bike in pearl white, slate and silver: lamps and a screen on a tower, guards for the hands and a plate under the engine. Made for days of it, not minutes
-    name: 'Roost', color: 0xeeece6, flop: 0xa8c8ff, finish: [0.3, 0.12, 0], flake: 0.07, rim: 0x15161a, motor: 'four', size: 1.03, tower: true, more: (A) => A.side((g) => g.poly([[0.5, 1.3], [0.84, 1.22], [0.84, 1.3], [0.5, 1.4]], SLATE).poly([[0.5, 1.26], [0.84, 1.18], [0.84, 1.2], [0.5, 1.28]], SILVER)), hands: 0x101013, skid: { ...ALLOY, rough: 0.34 }, seat: COAL, plate: SLATE, ink: WHITE, no: '13', trim: [SLATE, SILVER], guard: 0x101013, spring: SILVER, pad: COAL,
+    name: 'Roosta', color: 0xeeece6, flop: 0xa8c8ff, finish: [0.3, 0.12, 0], flake: 0.07, rim: 0x15161a, motor: 'four', size: 1.03, tower: true, more: (A) => A.side((g) => g.poly([[0.5, 1.3], [0.84, 1.22], [0.84, 1.3], [0.5, 1.4]], SLATE).poly([[0.5, 1.26], [0.84, 1.18], [0.84, 1.2], [0.5, 1.28]], SILVER)), hands: 0x101013, skid: { ...ALLOY, rough: 0.34 }, seat: COAL, plate: SLATE, ink: WHITE, no: '13', trim: [SLATE, SILVER], guard: 0x101013, spring: SILVER, pad: COAL,
     fork: { c: 0xd6a53c, rough: 0.22, metal: 0.95 }, pipe: { c: 0x8f8a84, rough: 0.3, metal: 0.9 }, hub: { c: 0xc8ccd2, rough: 0.3, metal: 0.9 },
     kit: kit({ suit: 0xeeece6, leg: SLATE, pad: SILVER, glove: 0x16171a, helmet: 0xeeece6, stripe: SLATE, peak: SLATE, shin: SILVER, band: SLATE, ink: INK, shell: [0.26, 0.15] }),
   }),
   dirt({ // the big one: a 450 four-stroke in candy red, all shove off the line
-    name: 'Holeshot', color: 0xb5121b, flop: 0xff5a3c, rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, plate: WHITE, ink: INK, no: '7', trim: [WHITE, COAL], guard: WHITE, spring: 0xb5121b, pad: 0xb5121b,
+    name: 'Xero', color: 0xb5121b, flop: 0xff5a3c, rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, plate: WHITE, ink: INK, no: '7', trim: [WHITE, COAL], guard: WHITE, spring: 0xb5121b, pad: 0xb5121b,
     fork: { c: 0x23252a, rough: 0.25, metal: 0.9 }, pipe: { c: 0x9c6a30, rough: 0.3, metal: 0.92 }, hub: { c: 0xb5121b, rough: 0.3, metal: 0.85 },
     kit: kit({ suit: 0xb5121b, leg: 0x1a1b1f, pad: WHITE, helmet: 0xb5121b, stripe: WHITE, peak: WHITE, shin: 0xb5121b }),
   }),
@@ -147,12 +147,12 @@ export const MX_STYLES = [
     kit: kit({ suit: 0x1a3fb4, arm: WHITE, leg: WHITE, pad: 0x1a3fb4, glove: 0x1a3fb4, boot: 0x1a1b1f, shin: WHITE, helmet: WHITE, stripe: 0x1a3fb4, peak: 0x1a3fb4, strap: 0x1a3fb4 }),
   }),
   dirt({ // a 250 two-stroke in metallic magenta and black on a black steel frame: the loud one
-    name: 'Kicker', color: 0xc4157a, flop: 0xff78c0, rim: 0x15161a, motor: 'two', seat: COAL, frame: 0x121214, wings: COAL, plate: COAL, ink: WHITE, no: '5', trim: [COAL, WHITE], guard: COAL, spring: WHITE, pad: 0xc4157a, pipe: CHROME, hub: { c: 0xc4157a, rough: 0.3, metal: 0.85 },
+    name: 'Klix', color: 0xc4157a, flop: 0xff78c0, rim: 0x15161a, motor: 'two', seat: COAL, frame: 0x121214, wings: COAL, plate: COAL, ink: WHITE, no: '5', trim: [COAL, WHITE], guard: COAL, spring: WHITE, pad: 0xc4157a, pipe: CHROME, hub: { c: 0xc4157a, rough: 0.3, metal: 0.85 },
     fork: { c: 0xc8ccd2, rough: 0.22, metal: 0.95 },
     kit: kit({ suit: 0xc4157a, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0xc4157a, glove: 0x1a1b1f, boot: 0x1a1b1f, shin: 0xc4157a, helmet: 0xc4157a, stripe: COAL, peak: COAL, band: WHITE, strap: 0xc4157a }),
   }),
   dirt({ // a 125 two-stroke in metallic yellow with black number boards: small, light, and round a bend before the rest have braked
-    name: 'Berm', color: 0xf0c010, flop: 0xfff0a0, rim: 0x15161a, motor: 'two', size: 0.95, seat: COAL, plate: COAL, ink: WHITE, no: '4', trim: [COAL, WHITE], guard: COAL, spring: WHITE, hub: { c: 0xf0c010, rough: 0.3, metal: 0.85 },
+    name: 'Bermo', color: 0xf0c010, flop: 0xfff0a0, rim: 0x15161a, motor: 'two', size: 0.95, seat: COAL, plate: COAL, ink: WHITE, no: '4', trim: [COAL, WHITE], guard: COAL, spring: WHITE, hub: { c: 0xf0c010, rough: 0.3, metal: 0.85 },
     fork: { c: 0xc8ccd2, rough: 0.22, metal: 0.95 }, pipe: { c: 0x8f8a84, rough: 0.34, metal: 0.9 },
     kit: kit({ suit: 0xf0c010, arm: 0x1a1b1f, leg: 0x1a1b1f, pad: 0xf0c010, boot: 0x1a1b1f, shin: 0xf0c010, helmet: 0xf0c010, stripe: COAL, peak: COAL, ink: COAL }),
   }),
@@ -162,12 +162,12 @@ export const MX_STYLES = [
     kit: kit({ suit: 0x8f959d, weave: [0.5, 0.55], arm: 0x1a1b1f, leg: 0x1a1b1f, pad: SILVER, boot: 0x1a1b1f, shin: SILVER, helmet: SILVER, stripe: COAL, peak: COAL, ink: COAL, band: COAL, shell: [0.22, 0.9], gleam: 0.85 }),
   }),
   dirt({ // electric: deep metallic violet, with no pipe and no noise to speak of, and all of its shove there at once
-    name: 'Hush', color: 0x5b32c4, flop: 0xa98bff, rim: 0x15161a, motor: 'volt', seat: COAL, frame: 0x15161a, plate: WHITE, ink: INK, no: '9', trim: [0x2bc4b0, WHITE], guard: 0x5b32c4, spring: 0x2bc4b0, pad: 0x2bc4b0, hub: { c: 0x2bc4b0, rough: 0.3, metal: 0.85 },
+    name: 'Helix', color: 0x5b32c4, flop: 0xa98bff, rim: 0x15161a, motor: 'volt', seat: COAL, frame: 0x15161a, plate: WHITE, ink: INK, no: '9', trim: [0x2bc4b0, WHITE], guard: 0x5b32c4, spring: 0x2bc4b0, pad: 0x2bc4b0, hub: { c: 0x2bc4b0, rough: 0.3, metal: 0.85 },
     fork: { c: 0x23252a, rough: 0.25, metal: 0.9 },
     kit: kit({ suit: 0x5b32c4, leg: 0x1a1b1f, pad: 0x2bc4b0, helmet: WHITE, stripe: 0x5b32c4, peak: 0x5b32c4, ink: 0x2bc4b0, strap: 0x2bc4b0, shin: 0x5b32c4 }),
   }),
   dirt({ // a 450 four-stroke in gold on a black steel frame, for the rider who has won it all already
-    name: 'Podium', color: 0xc79a2e, flop: 0xfff0b0, finish: [0.24, 0.9, 0], flake: 0.07, mix: [0.15, 0, 1.25, 1], rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, frame: 0x121214, plate: COAL, ink: 0xd9b24a, no: '3', trim: [COAL, 0xf3e3a8], guard: COAL, spring: 0xc79a2e, pad: COAL, hub: GOLD,
+    name: 'Goldie', color: 0xc79a2e, flop: 0xfff0b0, finish: [0.24, 0.9, 0], flake: 0.07, mix: [0.15, 0, 1.25, 1], rim: 0x15161a, motor: 'four', size: 1.03, seat: COAL, frame: 0x121214, plate: COAL, ink: 0xd9b24a, no: '3', trim: [COAL, 0xf3e3a8], guard: COAL, spring: 0xc79a2e, pad: COAL, hub: GOLD,
     fork: { c: 0xd6a53c, rough: 0.22, metal: 0.95 }, pipe: { c: 0x9a938a, rough: 0.28, metal: 0.92 }, bar: { c: 0xb08a30, rough: 0.3, metal: 0.9 }, can: { c: 0x23252a, rough: 0.34, metal: 0.85 },
     kit: kit({ suit: 0xb98e2a, weave: [0.5, 0.6], leg: 0x1a1b1f, pad: 0xc79a2e, boot: 0x1a1b1f, shin: 0xc79a2e, helmet: 0xc79a2e, stripe: COAL, peak: COAL, ink: COAL, band: COAL, shell: [0.2, 0.95], gleam: 0.9 }),
   }),
