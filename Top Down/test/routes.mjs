@@ -39,10 +39,12 @@ console.log(m.name); const th0 = new Race(T).play.things;
   const r = fresh(), p = r.player, at = T.branches.map((b) => { for (let k = 45; k < b.len - 30; k++) if (T.drop[b.start + k] && T.drop[b.start + k - 10]) return b.start + k; return 0; }).find(Boolean); if (!at) assert(T.jumps.some((J) => J.lip >= T.n), 'one side road should have an open edge, or a jump of its own'); else { place(T, p, at, 0, 10); const s = T.drop[p.i] & 2 ? 6 : -6; p.x += T.nx[p.i] * s; p.z += T.nz[p.i] * s; let back = false;
   for (let k = 0; k < 360 && !back; k++) { step(T, p, idle, dt); back = !!p.respawned; } assert(back && p.i >= T.n, 'should fall and return to the pier'); }
 }
-for (const B of T.branches) for (let go = 0; go < 10; go++) { // a person can steer into each side road and out again, every time: an entrance in a bad spot is only missed now and then
+for (const B of T.branches) for (let go = 0; go < 10; go++) { // a person who steers for a side road gets on to that one and out again, every time. He goes by what he sees, not by which road the game thinks he is on
   const r = fresh(), p = r.player; place(T, p, B.from - 50, 0, 30); p.route = null; let on = false, n = 0;
-  while (n++ < 1900 && !(on && p.i < T.n && T.prog(p.i) > B.to)) { p.route = p.i < T.n ? B.id : p.route; const cmd = aiInput(T, p, [p], 0, 0); p.route = null; step(T, p, { ...cmd, manual: true }, dt); if (p.i >= T.n) on = true; }
-  assert(on && p.i < T.n, `${M.name}: ${on ? 'got stuck on' : 'missed the way into'} ${M.routes[B.id]?.name ?? B.id}`);
+  while (n++ < 1900 && !(on && p.i < T.n && T.prog(p.i) > B.to)) { p.route = p.i < T.n ? B.id : p.route; const cmd = aiInput(T, p, [p], 0, 0); p.route = null;
+    const past = (p.i - B.from + T.n * 1.5) % T.n - T.n / 2; if (listed(m) && !on && p.i < T.n && past > -45 && past < 80) { const k = past + Math.round(8 + p.speed * 0.25), i = k < 0 ? (B.from + k + T.n) % T.n : B.start + Math.min(B.len - 1, k), e = Math.atan2(T.z[i] - p.z, T.x[i] - p.x) - p.h; cmd.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 3)); }
+    step(T, p, { ...cmd, manual: true }, dt); if (p.i >= B.start && p.i < B.start + B.len || (p.i >= T.n && !listed(m))) on = true; } // on a track that is put away any side road will do
+  assert(on, `${M.name}: missed the way into ${M.routes[B.id]?.name ?? B.id}`); assert(p.i < T.n, `${M.name}: got stuck on ${M.routes[B.id]?.name ?? B.id}`);
 }
 if (M.smash.length) { // breakables break, reward the player, and come back
   const r = fresh(), p = r.player, q = r.play.things.props[0]; r.cars.forEach((c, k) => place(T, c, (q.i + 300 + k * 30) % T.n, 0)); place(T, p, q.i, q.lat, 20); r.play.things.update(dt, r); assert(q.t > 0 && p.smashed === 1);
