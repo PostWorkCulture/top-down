@@ -156,7 +156,7 @@ export const barnDoors = () => join(...[-1, 1].flatMap((s) => [S(box(0.34, 6.7, 
 // Painted boards over the ways in
 export function signs(T, covers) {
   const text = { bridge: ['HONK FIRST', '#8d2f26'], tunnel: null, barn: ['MIND THE HENS', '#8d2f26'] }, g = new THREE.Group(), mats = [];
-  for (const C of covers) { const K = text[C.kind]; if (!K) continue; const tex = picture(1024, 160, (c, w, h) => { c.fillStyle = '#f4efe2'; c.fillRect(0, 0, w, h); c.strokeStyle = K[1]; c.lineWidth = 10; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = K[1]; c.font = 'italic 700 118px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(K[0], w / 2, h / 2 + 8); }), mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, envMapIntensity: 0.3 }); mats.push(mat);
+  for (const C of covers) { const K = text[C.kind]; if (!K) continue; const tex = picture(1024, 160, (c, w, h) => { c.fillStyle = '#f4efe2'; c.fillRect(0, 0, w, h); c.strokeStyle = K[1]; c.lineWidth = 10; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = K[1]; c.font = 'italic 700 118px "Roboto Condensed", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(K[0], w / 2, h / 2 + 8); }), mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, envMapIntensity: 0.3 }); mats.push(mat);
     for (const [s, turn] of [[C.from - 1.35, -HALF], [C.to + 1.35, HALF]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.8), mat); m.position.set(...along(T, s, 0, C.kind === 'barn' ? 7.15 : 8.3)); m.rotation.y = yaw(T, s) + turn; m.castShadow = false; g.add(m); } }
   return { group: g, mats };
 }

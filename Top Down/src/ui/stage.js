@@ -8,7 +8,7 @@ import { GARAGE } from '../shape.js';
 import { cupModel } from './cups.js';
 import { backdrop } from './backdrops.js';
 
-const FACE = 'Sansita';
+const FACE = '"Rubik Dirt", "Rubik Solid", sans-serif', SOLID = '"Rubik Solid", sans-serif'; // capitals only, see style.css. Your place in the race is solid, like everywhere else
 const ease = (t) => 1 - (1 - t) ** 3;
 const WIPE = 0.62, IN = 0.85, OUT = 0.5; // seconds
 
@@ -59,7 +59,7 @@ export class Stage {
   set({ theme, text, style = null, cup = null, show = null, view, instant = false, party = false, stay = false, art = false }) {
     if (view) this.view = view;
     const u = this.u, now = this.cur || { theme, text: '' }, col = (v, c) => { const k = new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace); v.set(k.r, k.g, k.b); };
-    this.words.reverse(); Object.assign(this.words[1], { text, theme, art: style !== null && art ? theme.art : null }); this.write(this.words[1]);
+    this.words.reverse(); Object.assign(this.words[1], { text: text && text.toUpperCase(), theme, art: style !== null && art ? theme.art : null }); this.write(this.words[1]);
     u.tOld.value = this.words[0].t; u.tNew.value = this.words[1].t;
     col(u.uFlood.value[0], now.theme.flood); col(u.uFlood.value[1], theme.flood); [theme.s1, theme.s2, theme.s3].forEach((c, i) => col(u.uStripe.value[i], c));
     this.floor.material.color.setStyle(theme.shade).multiplyScalar(0.12);
@@ -90,10 +90,10 @@ export class Stage {
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); q.t.needsUpdate = true; if (!q.text) return;
     if (q.art) { g.fillStyle = q.theme.flood; g.fillRect(0, 0, W, H); backdrop(g, q.art, W, H, this.view, q.theme.flood); }
     const v = this.view, tall = this.w < this.h * 0.9, lines = (v.split ?? tall) && / |-/.test(q.text) ? q.text.split(/[ ]|(?<=-)/) : [q.text], room = W * (v.words || 0.88), max = H * (v.high || (lines.length > 1 ? 0.17 : 0.34));
-    g.font = `100px ${FACE}`; const wide = Math.max(...lines.map((s) => g.measureText(s).width)), size = Math.min((room / wide) * 100, max);
-    g.font = `${size}px ${FACE}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = q.theme.type;
+    const face = /^\d/.test(q.text) ? SOLID : FACE; g.font = `100px ${face}`; const wide = Math.max(...lines.map((s) => g.measureText(s).width)), size = Math.min((room / wide) * 100, max);
+    g.font = `${size}px ${face}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = q.theme.type;
     const pair = v.gap && q.text.split(' '); if (pair?.length === 2) { // one word each side of what is on show
-      const side = (W * (v.words - v.gap)) / 2, s = Math.min((side / Math.max(...pair.map((p) => g.measureText(p).width))) * size, max); g.font = `${s}px ${FACE}`; pair.forEach((p, i) => { g.textAlign = i ? 'left' : 'right'; g.fillText(p, W * (v.x + (i ? 0.5 : -0.5) * v.gap), H * v.base); }); return;
+      const side = (W * (v.words - v.gap)) / 2, s = Math.min((side / Math.max(...pair.map((p) => g.measureText(p).width))) * size, max); g.font = `${s}px ${face}`; pair.forEach((p, i) => { g.textAlign = i ? 'left' : 'right'; g.fillText(p, W * (v.x + (i ? 0.5 : -0.5) * v.gap), H * v.base); }); return;
     }
     // A long name comes out smaller, so it moves up out of the car's way
     g.translate(W * (v.tx ?? v.x), H * (v.base || v.y - (tall ? 0.13 : 0.1)) - (q.art ? (max - size) * 0.5 : 0)); lines.forEach((s, i) => g.fillText(s, 0, (i - lines.length + 1) * size * 0.86));

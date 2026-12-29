@@ -115,7 +115,7 @@ export function eggPeople() {
 export const crowdColors = { skin: [0xf6e6cf, 0xe8c39a, 0xd9a678, 0xfaf3e6, 0xc98f62], dark: [0x2a1a14] };
 
 /* ---------- Printed things ---------- */
-const font = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Barlow Condensed", sans-serif`; };
+const font = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Roboto Condensed", sans-serif`; };
 function burst(g, x, y, r1, r2, n, fill) { g.fillStyle = fill; g.beginPath(); for (let k = 0; k < n * 2; k++) { const a = (k / n) * Math.PI, r = k % 2 ? r1 : r2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }
 const hoopArt = (g, x, y, r, c = '#e2a24a') => { g.lineWidth = r * 0.72; g.strokeStyle = '#8a4a1c'; g.beginPath(); g.arc(x, y + r * 0.1, r, 0, 7); g.stroke(); g.lineWidth = r * 0.6; g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.lineWidth = r * 0.12; g.strokeStyle = 'rgba(255,240,205,.75)'; g.beginPath(); g.arc(x - r * 0.08, y - r * 0.1, r * 1.05, 3.4, 4.9); g.stroke(); };
 

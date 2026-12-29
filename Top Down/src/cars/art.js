@@ -49,7 +49,7 @@ export class Art {
   // Panel gap: a dark groove with a thin catch-light beside it.
   seam(...pts) { return this.line(pts, 0.02, 0x030304, [0.9, 0, 0]).groove(pts); }
   text(s, x, y, size, c, { rot = 0, wide = 1 } = {}) {
-    return this.paint((g) => { g.save(); g.translate(x, y); g.scale((this.flip[0] * size * wide) / 72, (this.flip[1] * size) / 72); g.rotate(rot); g.font = "italic 700 100px 'Barlow Condensed', Impact, sans-serif"; g.textAlign = 'center'; g.fillText(s, 0, 36); g.restore(); }, c);
+    return this.paint((g) => { g.save(); g.translate(x, y); g.scale((this.flip[0] * size * wide) / 72, (this.flip[1] * size) / 72); g.rotate(rot); g.font = "italic 700 100px 'Roboto Condensed', Impact, sans-serif"; g.textAlign = 'center'; g.fillText(s, 0, 36); g.restore(); }, c);
   }
   mesh(x0, y0, x1, y1, step, w, c) { // grille: crossed bars standing in a hollow
     const h = y1 - y0, hole = (g) => g.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), h);

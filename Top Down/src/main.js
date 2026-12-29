@@ -1,5 +1,4 @@
 import { LASTS } from './store.js'; // first of all: nothing after this has to worry about where things are kept
-import '@fontsource/barlow-condensed/700-italic.css';
 import './style.css';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -92,7 +91,7 @@ let far = 0; const along = (share) => { if (share > far) $('loading-bar').style.
 
 async function boot() {
   const pictures = kept(`cars${LITE ? '-lite' : ''}`), grain = kept(`noise${QUALITY.noise}`), ground = kept(`ground-${MAP.id}-${tier}`); along(0.04);
-  await Promise.all(['italic 700 40px "Barlow Condensed"', '40px Sansita', '500 20px "Barlow Menu"'].map((f) => document.fonts.load(f))).catch(() => {});
+  await Promise.all(['italic 700 40px "Roboto Condensed"', '40px "Rubik Dirt"', '40px "Rubik Solid"', '500 20px "Roboto Condensed"'].map((f) => document.fonts.load(f))).catch(() => {});
   // base: the track the scenery is built from. T: the way round it in this race, nearly always the same thing.
   const map = MAP.data, base = buildTrack(map), T = CUP ? layout(base, CUP.spec) : base, { look: L0, build } = await MAP.scene();
   if (T.spec?.reverse) base.marks = base.marks.filter((m) => m.kind !== 'arrow'); // these would point the wrong way

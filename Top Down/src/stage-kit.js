@@ -13,7 +13,7 @@ import { GLOW } from './light.js';
 import { SMOOTH } from './mirror.js';
 
 export const rand = (a, b) => a + Math.random() * (b - a), any = (l) => l[(Math.random() * l.length) | 0];
-export const text = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Barlow Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; };
+export const text = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Roboto Condensed", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; };
 const V3 = (a) => new THREE.Vector3(...a), BUMP = '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a2 = cross(dy, normal), b2 = cross(normal, dx); float det = dot(dx, a2); normal = normalize(abs(det) * normal - sign(det) * (dFdx(gH) * a2 + dFdy(gH) * b2)); }';
 
 // A lit material painted by a few lines of GLSL. They are given p (the ground position), show (1 close up,

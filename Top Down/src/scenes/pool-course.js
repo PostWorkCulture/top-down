@@ -11,7 +11,7 @@ import { MAHOGANY, BRASS, LEATHER, PEARL, outward } from './pool-table.js';
 import { chalk, cueRest } from './pool-things.js';
 import { GLOW } from '../light.js';
 
-const font = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Barlow Condensed", sans-serif`; };
+const font = (g, size, style = 'italic 700') => { g.font = `${style} ${size}px "Roboto Condensed", sans-serif`; };
 
 /* ---------- Balls ---------- */
 const COLOURS = ['#f6f1e2', '#f2b90f', '#1746b8', '#d8202a', '#5a2a8c', '#f2701a', '#0f7a44', '#8a1a24', '#121214'];

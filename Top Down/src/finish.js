@@ -128,7 +128,7 @@ export class Finish {
     const board = this.words = twoFaced(2048, 224, 'START', (x, w, h, words) => {
       x.fillStyle = '#1b1c20'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9e6de';
       for (let a = 0; a < 37; a++) for (let b = 0; b < 4; b++) if ((a + b) % 2 && (a < 2 || a > 34)) x.fillRect(a * 56, b * 56, 56, 56);
-      x.font = 'italic 700 176px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(words, 380, h / 2 + 9); x.fillText(words, 1668, h / 2 + 9);
+      x.font = 'italic 700 176px "Roboto Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(words, 380, h / 2 + 9); x.fillText(words, 1668, h / 2 + 9);
     });
     // The sign and lights lean back so they read from above
     const face = new THREE.MeshStandardMaterial({ map: board, roughness: 0.6, envMapIntensity: 0.3 }), dark = new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.5 }), head = new THREE.Group(); head.position.set(0, 9.6, 0.7); head.rotation.x = -0.6; g.add(head);
@@ -159,7 +159,7 @@ export class Finish {
     this.poppers = PODIUM.map((F, n) => {
       const q = at(T, F.k, beside(T, F.k)), y = q.y + F.up, yaw = yawOf({ lat: SIDE }, q.i), turn = Math.atan2(-T.nz[q.i], T.nx[q.i]) + Math.PI / 2;
       fixed.push(shape(rbox(2.9, F.up + 6, 2.8, 0.12), { c: WHITE, r: 0.6 }, q.x, q.y + (F.up - 6) / 2, q.z, 0, turn), shape(rbox(3, 0.18, 2.9, 0.08), glossy(SLATE), q.x, q.y + F.up - 0.07, q.z, 0, turn));
-      const num = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshStandardMaterial({ map: picture(128, 128, (x) => { x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#33363d'; x.font = 'italic 700 124px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(F.txt, 60, 72); }), roughness: 0.6 }));
+      const num = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshStandardMaterial({ map: picture(128, 128, (x) => { x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#33363d'; x.font = 'italic 700 124px "Roboto Condensed", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(F.txt, 60, 72); }), roughness: 0.6 }));
       num.position.set(q.x + T.nx[q.i] * 1.43, q.y + F.up - 0.62, q.z + T.nz[q.i] * 1.43); num.rotation.y = turn; this.root.add(num);
       const suit = [0xd8d4ca, 0x6f7885, 0x8a7f70][n]; place(racer({ suit, skin: [0xf2c6a0, 0x8a5433, 0xe0a578][n], hair: [0x2b2018, 0x15131a, 0x7a4a22][n], long: n === 1 }), q.x, y, q.z, yaw);
       const glass = { c: 0x0f6b35, r: 0.15 }, arm = hold(q, y, yaw, [armUp(suit, SLATE), shape(rod(0.17, 0.62), glass, 0, 1.12, 0), shape(rod(0.17, 0.3, 0.07), glass, 0, 1.57, 0), shape(rod(0.085, 0.3), { c: GOLD, r: 0.3, m: 0.5 }, 0, 1.8, 0), shape(rod(0.178, 0.26), { c: 0xf4e6b8, r: 0.6 }, 0, 1.1, 0)]);
