@@ -77,6 +77,7 @@ export class Jobs {
   load() { try { const s = JSON.parse(this.store?.getItem('drift-jobs')) || {}; return { cash: Math.max(0, +s.cash || 0), done: s.done && typeof s.done === 'object' ? s.done : {}, best: s.best && typeof s.best === 'object' ? s.best : {} }; } catch { return { cash: 0, done: {}, best: {} }; } }
   save() { try { this.store?.setItem('drift-jobs', JSON.stringify(this.kept)); } catch { /* private browsing: lasts until the page closes */ } }
   get cash() { return this.kept.cash; }
+  earn(n) { this.kept.cash += n; this.save(); } // from something other than a hexagon, see police.js
   tell(what, more = {}) { this.roam.news.push({ type: 'job', what, ...more }); }
   // What it would pay now
   pay(J) { return this.kept.done[J.id] ? Math.max(5, Math.round((J.pay * HEX.again) / 5) * 5) : J.pay; }

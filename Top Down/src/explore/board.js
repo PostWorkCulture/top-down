@@ -6,6 +6,7 @@ import { CLASS } from './ride.js';
 import { HALF, placeAt } from './land.js';
 import { excuse, jibe, praise } from './words.js';
 import { marks } from './job-board.js';
+import { patrols } from './police-board.js';
 
 const $ = (id) => document.getElementById(id), hex = (c) => `#${c.toString(16).padStart(6, '0')}`, make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const LOW = 22, TOP = 88; // the ends of the speed gauge
@@ -83,7 +84,7 @@ export class Board {
     g.save(); g.translate(x, y); g.scale(z, z); g.translate(-px, -pz); if (this.pic) { g.imageSmoothingEnabled = true; g.drawImage(this.pic, -HALF[0], -HALF[1], HALF[0] * 2, HALF[1] * 2); }
     g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#17181d'; g.lineWidth = 34 * pin * 0.55; g.stroke(this.strip); g.lineWidth = 4.6 / z; g.stroke(this.lines); g.strokeStyle = '#f6f0e2'; g.lineWidth = 2.2 / z; g.stroke(this.lines); g.restore();
     const r = 4.6 * pin * (g.canvas.width / Math.max(180, g.canvas.clientWidth || 180)); for (const J of this.w.jumps) { if (reach && (Math.abs(J.x - px) > reach || Math.abs(J.z - pz) > reach)) continue; const a = x + (J.x - px) * z, b = y + (J.z - pz) * z, made = this.roam.done.jumps[J.id], on = J === this.chosen && !reach; g.beginPath(); g.arc(a, b, on ? r * 1.7 : r, 0, 6.3); g.lineWidth = r * 0.62; g.strokeStyle = on ? '#f6f0e2' : '#17181d'; g.stroke(); g.fillStyle = hex(GRADE[J.try]); g.fill(); if (made) { g.beginPath(); g.moveTo(a - r * 0.5, b); g.lineTo(a - r * 0.1, b + r * 0.42); g.lineTo(a + r * 0.55, b - r * 0.42); g.lineWidth = r * 0.36; g.strokeStyle = '#17181d'; g.stroke(); } }
-    if (this.roam.jobs) marks(g, this.roam.jobs, x, y, px, pz, z, r, reach);
+    if (this.roam.jobs) marks(g, this.roam.jobs, x, y, px, pz, z, r, reach); if (this.roam.police) patrols(g, this.roam.police, x, y, px, pz, z, r, reach);
     const S = this.roam.spot; if (S) { const f = r * 1.35, W = g.canvas.width, H = g.canvas.height, a = Math.max(f, Math.min(W - f * 3, x + (S.x - px) * z)), b = Math.max(f * 4, Math.min(H - f, y + (S.z - pz) * z)); g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - f * 3); g.lineTo(a + f * 2, b - f * 2.2); g.lineTo(a, b - f * 1.4); g.strokeStyle = '#17181d'; g.lineWidth = f * 1.1; g.stroke(); g.strokeStyle = '#f6f0e2'; g.lineWidth = f * 0.45; g.stroke(); g.fillStyle = '#efb23a'; g.fill(); } // the spawn point, at the edge if it is further away than the map goes
     for (const G of this.w.garages) { if (reach && (Math.abs(G.x - px) > reach || Math.abs(G.z - pz) > reach)) continue; spanner(g, x + (G.px - px) * z, y + (G.pz - pz) * z, r * (G === this.chosen && !reach ? 2.1 : 1.45), G === this.chosen && !reach); }
     for (const R of this.roam.gang?.cars || []) { if (reach && (Math.abs(R.x - px) > reach || Math.abs(R.z - pz) > reach)) continue; const s = r * 1.05; g.save(); g.translate(x + (R.x - px) * z, y + (R.z - pz) * z); g.rotate(R.h); g.beginPath(); g.moveTo(s * 1.25, 0); g.lineTo(-s, s * 0.85); g.lineTo(-s * 0.5, 0); g.lineTo(-s, -s * 0.85); g.closePath(); g.lineJoin = 'round'; g.lineWidth = s * 0.7; g.strokeStyle = '#17181d'; g.stroke(); g.fillStyle = hex(R.color); g.fill(); g.restore(); } // the riders you can follow

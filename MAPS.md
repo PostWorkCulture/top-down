@@ -307,6 +307,8 @@ The jump button (Space, X on a controller, the pickup button on a phone) is `JUM
 
 **Small trees fall over.** Ride into one and it goes down at no cost; it stays down until you leave the island. Three in five are small (`SMALL` in `square.js`), in a size you can tell from the big ones, which stop you. All cacti are small and no rock is. On a race track the same is `soft: true` on a solid, as on the pines of Island circuit: they stand up again after a while.
 
+**The police** (`police.js`). Eight cars are parked at the edge of a road (`POSTS`) and five drive about with the traffic (`BEATS`). Ride into one and it comes after you, with two more on their way: a star for each car that is on you and one more for each that is close, six at most. They are quicker than you on tarmac at first, slow off it, and tire after half a minute. Out of reach for four seconds and a car has lost you; lose all three for the cash. Stand still beside one for three seconds and you are nicked, which costs nothing. All the numbers are in `FUZZ`. **After moving a road or a jump, run `node test/police.mjs`**: robots flee on and off the road, and it says how long each took.
+
 **There is room to see.** `KEEP` in `square.js` is how many of the trees that would fit are there (three in four, and half in the snow), and `BUSY` in `traffic.js` how full the roads are (a fifth: about 110 cars on the whole island, 70 on a phone).
 
 **Nothing stands after a landing:** no tree or building for 165 m after a named jump and 55 m after a small one (`RUNOUT` in `square.js`, `ahead` in `world.js`). A building that would be in the way moves to the nearest free place, or is left out. The test checks every jump.

@@ -22,7 +22,7 @@ export const EVENTS = {
 // Breakables with a sound of their own: [sound, volume, pitch]
 export const BREAKS = { baubles: ['glass', 0.75, 1], beakers: ['glass', 0.75, 0.82], dishes: ['glass', 0.5, 1.3], papers: ['sheets', 0.5, 1], cupcakes: ['squish', 0.7, 1], dolly: ['sweetie', 0.6, 0.9], partycups: ['cups', 0.6, 1], dominoes: ['tiles', 0.55, 1.12], dice: ['tiles', 0.6, 0.78], pegpeople: ['skittle', 0.55, 1], cherries: ['squelch', 0.4, 1.7], crisps: ['crack', 0.4, 1.9], draughts: ['tiles', 0.6, 0.95], socks: ['poof', 0.35, 1.6], slippers: ['poof', 0.45, 1.25], pies: ['thump', 0.4, 1.35], shells: ['clack', 0.28, 1.6], flags: ['rustle', 0.4, 1.3] };
 // Things you hear as you get near them: how loud
-export const NEAR = { roller: 0.3, bubbling: 0.3, whirr: 0.35, hum: 0.25, mower: 0.3, rollers: 0.2, sails: 0.4, crackle: 0.22 };
+export const NEAR = { roller: 0.3, bubbling: 0.3, whirr: 0.35, hum: 0.25, mower: 0.3, rollers: 0.2, sails: 0.4, crackle: 0.22, siren: 0.075 };
 
 // How loud each callout is, and whether the engines make room for it
 export const STING = { count: [0.42, 1], go: [0.56, 1], win: [0.55, 1], finish: [0.52, 1], got: [0.54, 0], ouch: [0.75, 0], lead: [0.46, 0], lost: [0.42, 0], final: [0.48, 0], lap: [0.36, 0], best: [0.42, 0] };

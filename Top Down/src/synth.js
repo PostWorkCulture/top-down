@@ -384,6 +384,7 @@ const MOMENTS = {
 };
 const hurrah = () => people(1.5, 44, () => { const f = person(); return [voice(rnd(0.5, 1), f, f * rnd(1.15, 1.5), 'ey', HALF, 0.12, 'ah'), R() ** 1.6 * 0.35, rnd(0.4, 1)]; }); // you take the lead
 const awww = () => people(1.3, 40, () => { const f = person() * 1.1; return [voice(rnd(0.7, 1.1), f * 1.1, f * rnd(0.62, 0.8), 'oo', HALF, 0.14, 'oh'), R() ** 1.4 * 0.2, rnd(0.5, 1)]; }); // you lose it
+export const siren = () => { const len = secs(4.8), d = new Float32Array(len), f = (i) => 760 + 300 * Math.sin((TAU * 2 * i) / len - 1.2), all = Array.from({ length: len }, (_, i) => f(i)).reduce((a, b) => a + b, 0) / RATE, k = Math.round(all) / all; let p = 0; for (let i = 0; i < len; i++) { d[i] = Math.sin(p) + 0.34 * Math.sin(2 * p) + 0.2 * Math.sin(3 * p); p += (TAU * f(i) * k) / RATE; } return level(low(d, 1500, true)); }; // a police car, rising and falling. A whole number of waves, so that it joins up
 export const chase = () => level(two(() => { const n = noise(RATE * 2), a = band(n, 520, 0.8, true), b = low(n, 160, true); return a.map((v, i) => (v + 1.4 * b[i]) * (0.75 + 0.25 * Math.sin((TAU * 30 * i) / (RATE * 2)))); })); // a rocket closing in on you
 
 // Echo of the place you are in: open air has a few late slaps, a kitchen is close and bright.
@@ -405,7 +406,7 @@ export const SOUNDS = {
   squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
   clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
   ...Object.fromEntries(Object.entries(TUNES).map(([k, f]) => [k, one(f)])),
-  ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase),
+  ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase), siren: loop(siren, { only: 'explore' }),
   cheer: one(cheer, 2, half), gasp: one(gasp, 2, half), yell: one(yell, 6, half), moo: one(moo, 1, half), baa: one(baa, 3, half), cluck: one(cluck, 2, half), chirp: one(chirp, 3), boing: one(boing), horn: one(horn), ding: one(ding), rustle: one(rustle), creak: one(creak), firework: one(firework, 3), cork: one(cork),
   ...Object.fromEntries(Object.entries({ rip: [rip, 3], popout: [popout, 1], bounce: [bounce, 3], crank: [crank, 1], sproing: [sproing, 1], clockwork: [clockwork, 1], tin: [tin, 2], candy: [candy, 1], snap: [snap, 1] }).map(([k, [f, n]]) => [k, one(f, n, { only: 'gift' })])), sweetie: one(sweetie, 3, { only: ['gift', 'cake'] }), glass: one(glass, 3, { only: ['baubles', 'lab'] }),
   ...mapSounds(), ...jumpSounds(),

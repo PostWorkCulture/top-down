@@ -16,7 +16,7 @@ let turn = 0; const vary = (l) => (l.length ? l[turn % l.length] : '');
 // { title, also, line, more, tier } for a jump that came off, or null if it is not worth a word
 export function praise(e, made, all) {
   const tier = tierOf(e); if (tier < 0) return null; turn++; const flips = e.tricked?.loops ? `${TIMES[Math.min(4, e.tricked.loops)] ?? ''}${e.tricked.back ? 'backflip' : 'front flip'}` : e.tricked?.did ? 'With a trick' : '';
-  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', flips ? flips[0].toUpperCase() + flips.slice(1) : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
+  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus', 'a police car'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', flips ? flips[0].toUpperCase() + flips.slice(1) : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
   return { title: vary(SAY[tier]), also: vary(ALSO[tier]), line, more: bits.join('. '), news: e.first ? (made === all ? 'Every jump on the island. Take a bow.' : `New jump: ${made} of ${all}`) : '', tier };
 }
 // A few plain words when it did not
