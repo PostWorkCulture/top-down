@@ -29,8 +29,8 @@ export default {
     [229, -106, 80],
     [211, -158, 85],
     [232, -204, 89], // the rim
-    [282, -206, 90, { jump: true, gap: 50 }], // across the crater
-    [366, -180, 82],
+    [282, -206, 90, { jump: true, gap: 40 }], // across the crater. Any longer, and a boost takes you over the next edge as well
+    [366, -180, 80],
     [414, -164, 78, { jump: true, gap: 44 }], // over the road you came up. Beyond it the road runs straight and falls away as fast as you do, so that flat out is a soft landing
     [508, -133, 64],
     [564, -115, 60],

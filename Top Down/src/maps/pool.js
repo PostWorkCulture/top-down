@@ -57,20 +57,20 @@ export default {
     [28, 263, 0],
     [-38, 266, 0],
     [-92, 278, 1],
-    [-104, 314, 6],
-    [-100, 353, 10, { jump: true }], // off the end of the table
-    [-95, 403, SEAT, { wild: 56 }], // the armchair
-    [-62, 452, SEAT],
-    [-2, 474, SEAT],
+    [-112, 312, 6],
+    [-99, 353, 10, { jump: true }], // off the end of the table, turned a little towards the long side of the armchair
+    [-83, 399, SEAT, { wild: 56 }], // the armchair
+    [-52, 450, SEAT],
+    [4, 473, SEAT],
     [60, 474, SEAT + 0.4, { wild: false }], // the way back up is straight ahead of the last jump
-    [106, 464, -13],
-    [128, 430, -3],
-    [130, 404, 6, { jump: true }], // a hop back to the table
-    [130, 326, 9],
-    [128, 290, 4],
-    [104, 250, 0], // left and right
-    [102, 214, 0],
-    [126, 176, 0],
+    [106, 464, -7],
+    [128, 430, 4],
+    [130, 404, 7, { jump: true, gap: 24 }], // a hop back to the table
+    [130, 326, 5],
+    [130, 284, 4],
+    [116, 244, 0], // left and right
+    [112, 208, 0],
+    [126, 168, 0],
     [130, 130, 0],
     [130, 72, 0],
   ],
@@ -103,7 +103,7 @@ export default {
   spills: [{ surf: 'chalk', x: 104, z: -258, rx: 10, rz: 15, seed: 1.4 }, { surf: 'chalk', x: -20, z: 256, rx: 13, rz: 7, seed: 3.1 }],
   camber: [[12.46, 14.9, 0.42], [21.49, 24.25, -0.42], [27.52, 29.13, 0.42], [31.3, 33.1, -0.42], [34.12, 35.9, 0.42], [41.26, 43.33, 0.42]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[3.12, 0], [4.18, 10.4], [4.64, 10.4], [6.13, 0], [7.18, 0], [8.23, 3.2], [8.34, 3.2], [9.52, 0], [14.66, 0], [16.23, 7.2], [16.98, 7.2], [17, 0], [21.24, 0], [23.6, 10], [24, 10], [26.2, 0], [26.5, 0], [28.6, 13], [28.9, 13], [30.9, 2], [31.2, 2], [33.2, 13], [33.5, 13], [35.2, 3], [35.3, 3], [36.3, 7.2], [36.99, 7.2], [37.01, 0], [46.61, 4], [48.47, 4], [49.3, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[3.32, ['low', 'roll'], 0.9], [5.31, ['table'], 0.75], [8.47, ['roll', 'roll'], 1], [21.16, ['low'], 0.9], [23.2, ['roll', 'roll'], 1], [24.4, ['table', 'double'], 0.85], [28.27, ['roll', 'roll'], 0.9], [29.3, ['double'], 0.85], [30.8, ['roll', 'roll'], 1.1], [32.13, ['roll', 'roll', 'roll', 'roll'], 0.9], [34.38, ['low'], 1], [46.76, ['table'], 0.75], [49.6, ['double'], 0.75]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  bmx: [[3.32, ['low', 'roll'], 0.9], [5.31, ['table'], 0.75], [8.47, ['roll', 'roll'], 1], [21.16, ['low'], 0.9], [23.2, ['roll', 'roll'], 1], [24.4, ['table', 'double'], 0.85], [28.27, ['roll', 'roll'], 0.9], [29.3, ['double'], 0.85], [30.8, ['roll', 'roll'], 1.1], [32.13, ['roll', 'roll', 'roll', 'roll'], 0.9], [34.38, ['low'], 1], [49.6, ['double'], 0.75], [50.4, ['table'], 0.75]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[-28, 466, 0.2, 'double', 0.66]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { c: [0x74503a, 0x4e3424], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
   wide: [[33.3, 34.9, 4.5], [50.9, 51.9, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side

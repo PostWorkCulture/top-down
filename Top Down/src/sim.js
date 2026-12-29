@@ -290,7 +290,7 @@ export function step(T, c, input, dt) {
     else if (c.y <= ground) {
       if (c.y < ground - 2.2) return smack(c) || respawn(T, c);
       const clean = c.leap && !c.leap.help && !(c.flipT > 0) && landed(T, c.leap, c); c.leap = null; // a big jump, down in its landing strip
-      if (wild && !clean && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(8, -c.vy * 0.4); return; } // sofa springs
+      if (wild && !clean && c.vy < -8 && T.springy(c.x, c.z)) { c.landed = Math.max(c.landed, -c.vy * 0.4); c.y = ground + 0.02; c.vy = Math.min(3.5, -c.vy * 0.2); return; } // sofa springs: a small bounce, as nobody can steer in the air
       let hard = -c.vy; const hump = wild ? T.moundAt(c.x, c.z) > 0.1 : !flat && T.lump[i];
       if (clean) { hard = Math.min(hard, 6); sweet(T, c, i, input.manual, wild); }
       else if (c.airT > 0.28 && (hump || (!wild && !flat && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you

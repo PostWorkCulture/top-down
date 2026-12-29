@@ -41,10 +41,10 @@ export default {
     [500, -8, 7],
     [448, 10, 10],
     [396, 30, 12],
-    [344, 54, 13, { jump: true, gap: 46 }], // over the dry stream
+    [344, 54, 13, { jump: true, gap: 38 }], // over the dry stream
     [276, 86, 9],
-    [230, 106, 8],
-    [214, 152, 8],
+    [210, 117, 8],
+    [194, 162, 8],
     [218, 218, 8],
     [184, 300, 7, { rigid: 'left' }],
     [122, 306, 6],
@@ -66,7 +66,7 @@ export default {
   ],
   routes: [
     { name: 'High ledge', veil: { kind: 'dust' }, look: 'rock', from: 14.37, to: 18.65, width: 4.6, surf: 'tarmac', edge: 'fence', land: 'sand', bridge: true, ai: 0.25, points: [[506.7, -216.7, 18.6], [486.5, -160.1, 15.8, { edge: 'drop' }], [429.1, -145.3, 12.8, { edge: 'fence' }]] },
-    { name: 'Goat track', tones: [0xb98d5c, 0xa87b4c, 0xc79c6b], veil: { kind: 'brush', long: 22 }, look: 'path', from: 36.21, to: 41.34, width: 4.6, surf: 'dirt', edge: 'fence', land: 'sand', ai: 0.25, points: [[214.1, 138.8, 9], [172.7, 219.7, 11, { jump: true, gap: 22 }], [133.6, 235.5, 9]] },
+    { name: 'Goat track', tones: [0xb98d5c, 0xa87b4c, 0xc79c6b], veil: { kind: 'brush', long: 22 }, look: 'path', from: 36.21, to: 41.34, width: 4.6, surf: 'dirt', edge: 'fence', land: 'sand', ai: 0.25, points: [[194.1, 149.3, 9], [180, 230, 11, { jump: true, gap: 22 }], [134, 238, 9]] },
   ],
   camber: [[7.85, 9.8, -0.42], [15.27, 17.14, -0.42], [18.84, 20.52, -0.34]],
   heights: [[0.32, 0], [1.12, 5.7], [3.11, 5.7], [3.89, 0], [15.47, 0], [16.32, 9.9], [16.38, 9.9], [17.14, 0], [18.33, 0], [19.66, 10], [19.77, 10], [21.14, 0], [22.92, 0], [23.82, 8.3], [23.91, 8.3], [24.82, 0], [40.32, 0], [40.78, 4.1], [40.85, 4.1], [41.36, 0]],

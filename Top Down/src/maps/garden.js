@@ -14,12 +14,12 @@ export default {
   points: [
     [-96, 118, 0, { surf: 'tarmac', edge: 'wall', land: 'lawn', bridge: false, drop: false }],
     [-98, 56, 0],
-    [-104, -10, 0],
-    [-104, -80, 0],
-    [-100, -148, 0, { jump: true }], // over the pond
-    [-90, -202, 0],
-    [-58, -256, 0],
-    [-4, -276, 0, { mark: 'arrow' }],
+    [-104, 14, 0],
+    [-104, -38, 0],
+    [-103, -90, 0, { jump: true, gap: 26 }], // over the pond, with a long straight to come down on
+    [-101, -200, 0],
+    [-82, -254, 0],
+    [-10, -282, 0, { mark: 'arrow' }],
     [56, -284, 0],
     [124, -287, 0],
     [190, -276, 0], // the far corner
@@ -64,7 +64,7 @@ export default {
     { kind: 'stump', x: 49, z: -68, r: 7.5, pad: 1.6, h: 8, round: true }, { kind: 'rock', x: -4, z: -118, r: 6, h: 6 }, { kind: 'rock', x: -8, z: -34, r: 5, h: 5 },
     { kind: 'pumpkin', x: 58, z: 312, r: 9, h: 10 }, { kind: 'cabbage', x: 116, z: 316, r: 10, h: 9 }, { kind: 'cabbage', x: 52, z: 398, r: 9, h: 8 }, { kind: 'cabbage', x: -34, z: 402, r: 9, h: 8 },
   ],
-  covers: [{ kind: 'log', u: [2.45, 3.3] }, { kind: 'greenhouse', u: [18.95, 19.75], open: 4, hoops: 4 }],
+  covers: [{ kind: 'log', u: [2.8, 3.5] }, { kind: 'greenhouse', u: [18.95, 19.75], open: 4, hoops: 4 }],
   routes: [
     { name: 'Hosepipe', veil: { kind: 'grass' }, from: 7.29, to: 13.27, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', ai: 0.25, points: [[76.8, -270.4, 0], [114.6, -263.4, 0], [137.7, -246.4, 0, { jump: true, gap: 17 }], [149.6, -232.9, 0], [157.4, -184.6, 0]] },
     { name: 'Flowerpot jump', veil: { kind: 'grass' }, from: 23.99, to: 30.54, width: 4.6, surf: 'tarmac', edge: 'wall', land: 'lawn', look: 'pot', bridge: true, ai: 0.25, points: [[98.8, 86.8, 3, { drop: 'right' }], [69.7, 115.6, 5.4, { jump: true }], [63.7, 140.2, 5.6, { drop: false }]] },
@@ -76,12 +76,12 @@ export default {
   spills: [{ surf: 'mud', x: 73, z: -68, rx: 13, rz: 34, seed: 1.7 }], // the short way: to the left of the stump
   camber: [[5.33, 6.72, -0.38], [10.05, 11.9, -0.42], [19.98, 21.97, -0.42], [22.13, 24.05, -0.4], [27.35, 29.49, 0.41]], // road that leans to one side: from, to, how much (above 0 the right side is high, below 0 the left)
   heights: [[5.2, 0], [6.6, 13], [6.8, 13], [8.4, 3], [8.6, 3], [10.4, 12], [10.8, 12], [12.8, 0], [19.4, 0], [21.4, 11], [21.8, 11], [24.2, 2], [24.4, 2], [27, 13], [27.6, 13], [30, 5], [30.2, 5], [31.4, 8], [32, 8], [32.02, 0]], // how the road rises and falls round the lap: where, how high (see lift in track.js)
-  bmx: [[0.55, ['table'], 0.9], [5.92, ['roll', 'low'], 0.9], [8.3, ['double'], 1.05], [9.89, ['roll', 'roll', 'roll'], 1], [22.37, ['low', 'roll'], 0.9], [25.04, ['roll', 'roll', 'roll'], 1], [28.25, ['roll', 'roll'], 1], [37.22, ['roll', 'roll'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
+  bmx: [[0.4, ['table'], 0.8], [8.3, ['double'], 1.05], [9.89, ['roll', 'roll', 'roll'], 1], [22.37, ['low', 'roll'], 0.9], [25.04, ['roll', 'roll', 'roll'], 1], [28.25, ['roll', 'roll'], 1], [37.22, ['roll', 'roll'], 1]], // rows of BMX jumps: where, which ones, how big (see bmx.js)
   mounds: [[29, -58, 1.06, 'double', 0.7], [34, 361, 2.87, 'table', 0.6], [98, -143, 2.8, 'table', 0.68]], // the same on open ground: x, z, which way they face, kind, how big
   moundLook: { each: [[0x5f7d3c, 0x3d5628], [0x7a583c, 0x553c29]], g: 'fur', r: 0.95 }, // what the jumps are made of (see mounds.js)
-  wide: [[0.5, 2.25, 4.5], [8.7, 10.2, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
+  wide: [[0.5, 2.25, 4.5], [4.8, 6.8, 5], [8.7, 10.2, 3.5]], // where the road opens out for overtaking: from, to, how much wider each side
   pickups: [{ u: 6.24, lat: -4 }, { u: 10.84, lat: 4 }, { u: 16, lat: 8 }, { u: 20.6, lat: -4 }, { u: 26.52, lat: 4 }, { u: 34.8, lat: 8 }, { route: 0, at: 0.78 }, { route: 0, at: 0.46 }, { route: 1, at: 0.44 }],
-  boosts: [{ u: 2.11 }, { u: 12.56 }, { u: 40.59 }],
+  boosts: [{ u: 2.33 }, { u: 12.56 }, { u: 40.59 }],
   smash: [
     { u: 6.7, kind: 'toadstool', lat: 8, n: 2, gap: 5 }, { u: 29.6, kind: 'plantpots', lat: 8, n: 2, gap: 5 }, { u: 41.4, kind: 'daisies', lat: 8, n: 2, gap: 5 },
     { route: 0, at: 0.52, kind: 'toadstool', lat: 2.6 }, { route: 1, at: 0.62, kind: 'plantpots', lat: -2.6 },
