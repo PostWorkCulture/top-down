@@ -471,7 +471,7 @@ async function boot() {
       if (state === 'menu' && race.cars.every((c) => c.finished)) { race.reset(); race.count = 0; }
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
-      land.update(dt, { focus, fx, wake, race, play, camera, sound, live: state === 'race' && !paused, snap: snapCamera, moment });
+      land.update(dt, { focus, fx, fleet, wake, race, play, camera, sound, live: state === 'race' && !paused, snap: snapCamera, moment });
       below.update(race.cars, dt); fx.update(dt); breaks.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); if (!free) calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); veils.update(dt, race.cars); if (state === 'race' && race.human(race.player)) scout(race.player); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
     }

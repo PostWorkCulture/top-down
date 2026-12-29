@@ -187,7 +187,7 @@ export class Roam {
   back() { const n = this.trail, p = n.length ? n[Math.max(0, n.length - 5)] : null; if (p) this.put(p[0], p[1], p[2], 12); else this.put(...HOME, 0); }
 
   update(secs, input) {
-    const dt = secs * PACE, c = this.player, w = this.w; this.time += secs; this.pal?.drive(dt);
+    const dt = secs * PACE, c = this.player, w = this.w; this.time += secs; this.jobs?.update(secs, c); this.pal?.drive(dt);
     const was = c.air; step(w, this.sky, c, { ...input, manual: true }, dt, this.traffic); this.pal?.meet(c);
     if (c.felled) { this.news.push(...c.felled); c.felled = null; } if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c); this.tumbled(c);
     this.yard(c);
@@ -228,9 +228,10 @@ export class Roam {
     const Q = c.hop, J = c.leap; c.hop = c.leap = null; if (!Q) return; const dist = hyp(c.x - Q.x, c.z - Q.z), time = Q.t / PACE, tricked = c.tricked; c.tricked = null; // time: real seconds
     const base = { dist, time, high: Q.high, over: Q.over, count: Q.count, off: Q.off, perfect: c.sweet > 0, fell: c.crash || c.flipT > 0 || !!Q.fell, tricked: tricked && !c.fluffed ? tricked : null };
     if (J && (c.x - J.x) * J.c + (c.z - J.z) * J.sn < 0) return; // a hop on the ramp itself
+    this.jobs?.landed(c, base);
     if (J) {
       this.done.tries++; const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = Math.abs((c.z - J.z) * J.c - (c.x - J.x) * J.sn), G = J.gap, on = c.under, sheer = J.try === 3, ok = a < 20 && !base.fell && (sheer ? (J.roof ? on && on !== 'bridge' && (on.k === 'store' || on.k === 'ferry') : d > G - 4 && d < G + J.flat + 6 && c.y > J.kneeY - 9) : d > G - 4) && (J.hk || J.roof || sheer || d > G - 4);
-      if (ok) { const first = !this.done.jumps[J.id], far = !first && dist > this.done.jumps[J.id] + 1; this.done.jumps[J.id] = Math.max(this.done.jumps[J.id] || 0, Math.round(dist)); this.best(base); this.save(); this.news.push({ type: 'made', J, first, far, ...base }); }
+      if (ok) { const first = !this.done.jumps[J.id], far = !first && dist > this.done.jumps[J.id] + 1; this.done.jumps[J.id] = Math.max(this.done.jumps[J.id] || 0, Math.round(dist)); this.best(base); this.save(); this.news.push({ type: 'made', J, first, far, ...base }); this.jobs?.made(J); }
       else { this.best(base); this.save(); this.news.push({ type: 'missed', J, by: d < G ? Math.max(1, Math.round(G - d)) : 0, much: d >= G, ...base }); } return;
     }
     if (time > (Q.sprung ? TIERS[1][0] : TIERS[0][0]) && !base.fell) { this.best(base); this.news.push({ type: 'air', ...base }); } else if (c.sweet > 0 && time > 0.8) this.news.push({ type: 'sweet', ...base });
