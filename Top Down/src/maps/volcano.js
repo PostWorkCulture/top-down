@@ -31,11 +31,11 @@ export default {
     [232, -204, 89], // the rim
     [282, -206, 90, { jump: true, gap: 50 }], // across the crater
     [366, -180, 82],
-    [414, -164, 78, { jump: true, gap: 74 }], // over the road you came up
-    [506, -134, 44],
-    [554, -114, 34],
-    [590, -78, 25],
-    [646, -48, 17],
+    [414, -164, 78, { jump: true, gap: 44 }], // over the road you came up. Beyond it the road runs straight and falls away as fast as you do, so that flat out is a soft landing
+    [508, -133, 64],
+    [564, -115, 60],
+    [620, -94, 46],
+    [656, -44, 26],
     [664, 16, 11],
     [630, 86, 7],
     [554, 132, 5.6],
@@ -58,7 +58,7 @@ export default {
   solids: [{ kind: 'skull', x: 404, z: 134, r: 8, h: 12, round: true }],
   hills: [],
   routes: [
-    { name: 'Bone bridge', veil: { kind: 'dust' }, look: 'rock', tones: [0xe6dabb, 0xd3c4a1, 0xf0e6cc], top: [0xc9b993, 0xe9dec0], from: 25.07, to: 29.74, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[592.2, -34.4, 22], [601.1, -1.3, 17.9, { jump: true, gap: 16 }], [603.9, 15.4, 15.9, { edge: 'drop' }], [607.4, 75.3, 11.5, { edge: 'fence' }]] },
+    { name: 'Bone bridge', veil: { kind: 'dust' }, look: 'rock', tones: [0xe6dabb, 0xd3c4a1, 0xf0e6cc], top: [0xc9b993, 0xe9dec0], from: 25.8, to: 29.74, width: 4.4, surf: 'tarmac', edge: 'fence', land: 'grass', bridge: true, ai: 0.25, points: [[634, -56, 40], [628, -18, 27, { jump: true, gap: 16 }], [623, 0, 24, { edge: 'drop' }], [606, 76, 13, { edge: 'fence' }]] },
     // It keeps clear of the crater: any closer, and from the camera the lake of lava covers the cars
     { name: 'Goat path', veil: { kind: 'dust', long: 30 }, look: 'path', tones: [0x5a4a44, 0x6b5850, 0x4a3d39], from: 5, to: 13.3, width: 4.4, surf: 'dirt', edge: 'fence', land: 'grass', ai: 0.25, points: [[112, -216, 20], [180.4, -253.2, 27, { jump: true, gap: 24 }], [249, -273, 32, { edge: 'fence' }], [306, -276.4, 37.5, { edge: 'fence' }], [358, -262.6, 43.5], [404.8, -231.6, 50]] },
   ],
