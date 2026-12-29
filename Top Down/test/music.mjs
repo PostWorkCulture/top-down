@@ -9,6 +9,7 @@ import { MAPS } from '../src/maps/index.js';
 assert.deepEqual(Object.keys(SONGS).sort(), Object.keys(TITLES).sort(), 'the playlist and the songs differ');
 const heard = new Set(); for (const [style] of STYLES) { assert(SONGS[menuSong(style)], `no menu song for ${style}`); heard.add(menuSong(style)); for (const m of MAPS) { const s = raceSong(style, m.id); assert(SONGS[s], `no ${style} song for ${m.id}`); heard.add(s); } }
 assert.equal(heard.size, Object.keys(SONGS).length, 'a song is never played');
+assert.equal(raceSong('mix', 'explore'), 'saltair', 'the open island has the wrong song'); // it is not in MAPS
 
 /* ---------- In tune ---------- */
 // How many hundredths of a semitone a sound is out, from how far it has to be moved to match itself
