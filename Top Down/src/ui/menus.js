@@ -155,7 +155,7 @@ export class Menus {
     if (name === 'records') this.trophies();
     if (name === 'settings') { this.undo = null; this.switches(); }
     if (name === 'keyboard') this.keyboard(); if (name === 'help') this.controls();
-    if (name === 'cars') this.car(); if (name === 'atlas') this.free.board.open((J) => { this.race.toJump(J); this.resume(); });
+    if (name === 'cars') this.car(); if (name === 'atlas') this.free.board.open((J) => { this.race.travel(J); this.resume(); });
     if (name === 'layout') this.layout.begin();
     if (name === 'tracks') this.map_();
     if (name === 'cups') this.cup_();
@@ -186,7 +186,7 @@ export class Menus {
   // How to play: everything the keyboard and a controller can do
   controls() {
     const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
-      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Try a ramp again', is('R'), 'Y']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A')} or ${is('D')}, once, twice or three times`, 'Right stick'], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or the last ramp', is('R'), 'Y']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A')} or ${is('D')}, once, twice or three times`, 'Right stick'], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
     ];
     $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }

@@ -125,10 +125,12 @@ function push(c, [nx, nz, deep], dt, mx, mz) {
 export const TIERS = [[1.35, 'Nice air'], [1.85, 'Wicked jump'], [2.45, 'Big air', 'That was aces'], [3.15, 'Ridiculous effort'], [4.1, 'WTF!']];
 export const CLASS = ['', 'Easy', 'Flat out', 'Exact speed', 'Needs a boost', 'Never made'];
 
+export const SPOT = { near: 6, far: 450 }; // a spawn point: this close to it the button picks it up again, and lost in the water no further away than that, you come back to it
+
 export class Roam {
   constructor(T, w, traffic, { store = globalThis.localStorage } = {}) {
     Object.assign(this, { T, w, traffic, sky: skyOf(w), store, laps: 1, solo: true, level: {}, routes: false, turn: 0, duel: null, trial: null, play: null, over: false, time: 0, count: 0, autopilot: false, pick: 0 });
-    this.cars = this.all = [makeCar(0)]; this.news = []; this.trail = []; this.want = null; this.near = null; this.done = this.load(); this.dress(); this.reset();
+    this.cars = this.all = [makeCar(0)]; this.news = []; this.trail = []; this.want = null; this.near = null; this.spot = null; this.done = this.load(); this.dress(); this.reset();
   }
   /* What the rest of the game asks of a race */
   get player() { return this.cars[0]; } get order() { return this.cars; }
@@ -146,7 +148,17 @@ export class Roam {
   }
   // The start of the run-up to a jump, already rolling
   toJump(J, speed = 26) { const run = J.pier ? J.pier - 12 : J.run - 4, x = J.x - J.c * run, z = J.z - J.sn * run; this.put(x, z, J.h, speed); if (J.pier) this.player.y = this.w.floor(x, z, 99); this.want = J; }
-  again() { const J = this.want || this.near; if (J) this.toJump(J); else this.back(); return J; }
+  // A spawn point of your own: put down where you are, or picked up if you are on top of it. Down in the air it goes to whatever is below. Gives back whether there was room for one
+  plant() {
+    const c = this.player, y = this.w.floor(c.x, c.z, c.y + 0.5), S = this.spot; if (S && hyp(c.x - S.x, c.z - S.z) < SPOT.near) { this.spot = null; this.news.push({ type: 'spot' }); return true; }
+    const hot = hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole && y < CRATER.floor + 4; if (y < -0.2 || hot) { this.news.push({ type: 'spot', no: true }); return false; }
+    this.spot = { x: c.x, z: c.z, y, h: c.h, v: c.air || c.flipT > 0 ? 0 : Math.max(0, c.speed) }; this.news.push({ type: 'spot', first: !this.told }); this.told = true; return true;
+  }
+  // Back to it, facing the same way and as fast as you were going
+  toSpot() { const S = this.spot; this.put(S.x, S.z, S.h, S.v); this.player.y = S.y; }
+  // By the map to another jump. That takes the spawn point up, or the next try would bring you all the way back
+  travel(J) { this.spot = null; this.toJump(J); }
+  again() { if (this.spot) { this.toSpot(); return null; } const J = this.want || this.near; if (J) this.toJump(J); else this.back(); return J; }
   back() { const n = this.trail, p = n.length ? n[Math.max(0, n.length - 5)] : null; if (p) this.put(p[0], p[1], p[2], 12); else this.put(...HOME, 0); }
 
   update(secs, input) {
@@ -197,7 +209,7 @@ export class Roam {
   }
   best(b) { const D = this.done; if (b.dist > D.far + 0.5) { b.record = D.far > 60; D.far = Math.round(b.dist * 10) / 10; } if (b.time > D.air) D.air = Math.round(b.time * 100) / 100; this.save(); }
   lost(where) {
-    const c = this.player, J = c.leap; if (J) { this.done.tries++; this.save(); const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn; this.news.push({ type: 'missed', J, by: d < J.gap ? Math.max(1, Math.round(J.gap - d)) : 0, much: d >= J.gap, where, dist: d, time: 0, over: new Set() }); const p = c.plunge; this.toJump(J); c.plunge = p; } else { this.news.push({ type: 'lost', where }); const p = c.plunge; this.back(); c.plunge = p; }
+    const c = this.player, J = c.leap, S = this.spot, home = S && hyp(c.x - S.x, c.z - S.z) < SPOT.far; if (J) { this.done.tries++; this.save(); const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn; this.news.push({ type: 'missed', J, by: d < J.gap ? Math.max(1, Math.round(J.gap - d)) : 0, much: d >= J.gap, where, dist: d, time: 0, over: new Set() }); const p = c.plunge; if (home) this.toSpot(); else this.toJump(J); c.plunge = p; } else { this.news.push({ type: 'lost', where }); const p = c.plunge; if (home) this.toSpot(); else this.back(); c.plunge = p; }
   }
 }
 export const HOME = [170, 534, Math.PI / 2]; // where you start: on the south side of the town, with the ramp of Rush Hour straight ahead

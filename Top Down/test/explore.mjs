@@ -1,7 +1,7 @@
 // Explore: every big jump does what its board says, the ground joins up, and robot riders let loose on the island never get into trouble.
 import assert from 'node:assert/strict';
 import { World } from '../src/explore/world.js';
-import { Roam, CLASS, HOME, JUMP, TIERS } from '../src/explore/ride.js';
+import { Roam, CLASS, HOME, JUMP, SPOT, TIERS } from '../src/explore/ride.js';
 import { Traffic } from '../src/explore/traffic.js';
 import { makeSquare, PLANTS } from '../src/explore/square.js';
 import { Chart } from '../src/explore/chart.js';
@@ -44,6 +44,18 @@ for (const J of w.jumps) {
   R.put(...HOME, 0); for (let k = 0; k < 60; k++) R.update(DT, { steer: 0, throttle: 0, use: true, response: 14 }); assert(!c.air, 'still held from before: nothing'); c.flipT = 1; c.pressed = false; R.update(DT, { steer: 0, throttle: 0, use: true, response: 14 }); assert(!c.air && c.vy < 5, 'not while he is off his bike');
   const easy = w.jumps.filter((J) => J.try <= 2).slice(0, 8), far = (J, press) => ride(J, { press }).long; let better = 0; for (const J of easy) { const plain = far(J, 99); if (Math.max(far(J, -4), far(J, -1)) > plain + 3) better++; } assert(better >= easy.length - 1, 'at the top of a ramp it takes you further');
   for (const J of w.jumps.filter((q) => q.try === 5)) for (const style of [quick, 17]) for (const press of [-10, -6, -3, -1.5, -0.5, 1]) assert.notEqual(ride(J, { style, press }).is, 'made', `${J.name} can be made with the jump button`);
+}
+
+/* ---------- The spawn point ---------- */
+{
+  const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player, go = (secs, more = {}) => { for (let k = 0; k < secs * 60; k++) Q.update(DT, { steer: 0, throttle: 1, response: 14, ...more }); }, at = () => [c.x, c.z, c.h, c.speed].map((v) => +v.toFixed(3));
+  const J = w.jumps.find((q) => q.id === 'rush'); Q.toJump(J, 0); assert.equal(Q.again(), J, 'without one: back to the last ramp'); go(1.2); const was = at(); assert(c.speed > 15); assert(Q.plant()); assert(Q.spot); go(4); assert(Math.hypot(c.x - was[0], c.z - was[1]) > 60); Q.again(); assert.deepEqual(at(), was, 'the same place, way and speed'); assert(Math.abs(c.y - w.ground(c.x, c.z)) < 0.3); assert(!c.air && Q.moved);
+  const tries = [0, 1].map(() => { Q.again(); Q.news.length = 0; go(7); return Q.news.find((e) => e.type === 'made')?.dist; }); assert(tries[0] > J.gap - 4); assert.equal(tries[0], tries[1], 'every try is the same run-up');
+  Q.again(); assert(Q.plant()); assert.equal(Q.spot, null, 'the button on top of it picks it up'); Q.toJump(J, 30); go(0.5); Q.plant(); const one = Q.spot; go(1.5); Q.plant(); assert(Q.spot && Q.spot !== one, 'and further on it moves'); Q.travel(J); assert.equal(Q.spot, null, 'the map takes it up'); assert.equal(Q.want, J);
+  Q.toJump(J, 40); while (!c.leap) go(DT); go(0.4); assert(c.air && Q.plant()); assert.equal(Q.spot.v, 0); assert(Math.abs(Q.spot.y - w.ground(Q.spot.x, Q.spot.z)) < 6, 'in the air it goes to the ground'); Q.spot = null;
+  let wet = null; for (let x = -1600; x < 1600 && !wet; x += 20) for (let z = -1400; z < 1400; z += 20) if (w.ground(x, z) < -3) { wet = [x, z]; break; } Q.put(...wet, 0, 0); Q.news.length = 0; assert(!Q.plant() && !Q.spot, 'not in the sea'); assert(Q.news.pop().no);
+  Q.put(...HOME, 0); Q.plant(); const S = Q.spot; Q.put(HOME[0] + SPOT.far / 2, HOME[1], 0, 0); Q.lost('water'); assert.equal(c.x, S.x, 'out of the water near by: back to it'); Q.put(-900, -300, 0, 0); Q.trail.push([-950, -300, 0]); Q.lost('water'); assert.equal(c.x, -950, 'a long way off: back where you were');
+  for (const J2 of w.jumps) if (J2.pier) { Q.toJump(J2, 10); Q.spot = null; Q.plant(); const y = c.y; go(1); Q.again(); assert(Math.abs(c.y - y) < 0.6, 'on the pier, not under it'); }
 }
 
 /* ---------- What is said about them ---------- */

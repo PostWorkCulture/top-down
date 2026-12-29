@@ -6,6 +6,7 @@ export const JOBS = [ // usual: the first is the one to change
   { id: 'left', name: 'Steer left', usual: ['ArrowLeft', 'a'] }, { id: 'right', name: 'Steer right', usual: ['ArrowRight', 'd'] },
   { id: 'go', name: 'Go', usual: ['ArrowUp', 'w'] }, { id: 'brake', name: 'Brake and reverse', usual: ['ArrowDown', 's'] },
   { id: 'use', name: 'Use pickup, or jump', usual: [' ', 'e'] }, { id: 'view', name: 'Camera view', usual: ['c'] },
+  { id: 'spawn', name: 'Set a spawn point', usual: ['q'] }, // while you explore
 ];
 // Keys with a job of their own, and keys that belong to the browser or to Windows
 const TAKEN = { Escape: 'pauses the race', p: 'pauses the race', r: 'restarts the race', m: 'turns the sound on and off', f: 'is for full screen', i: 'shows the frame rate' };
@@ -19,7 +20,7 @@ const why = (k) => (TAKEN[k] ? `${keyName(k)} ${TAKEN[k]}. Try another key.` : !
 function load() {
   let s = {}; try { s = JSON.parse(store?.getItem(KEY)) || {}; } catch { /* unreadable: use the usual keys */ }
   const out = usual(); for (const j of JOBS) if (typeof s[j.id] === 'string' && !why(s[j.id])) out[j.id] = s[j.id];
-  if (typeof s.view !== 'string') out.view = ['c', 'v', 'b', 'n'].find((k) => !JOBS.some((j) => j.id !== 'view' && out[j.id] === k)); // keys chosen before there was a camera key: it takes one that is free
+  for (const [id, spare] of [['view', ['c', 'v', 'b', 'n', 'x', 'z']], ['spawn', ['q', 't', 'g', 'h', 'y', 'u', 'j']]]) if (typeof s[id] !== 'string') out[id] = spare.find((k) => !JOBS.some((j) => j.id !== id && out[j.id] === k)); // keys chosen before there was a camera key, or this one: it takes one that is free
   return new Set(Object.values(out)).size === JOBS.length ? out : usual(); // two jobs on one key: start again
 }
 export const chosen = load();

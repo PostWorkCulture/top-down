@@ -179,6 +179,7 @@ async function boot() {
     touch: touch || params.has('touch'), wake: () => sound.start(),
     press(k) {
       if (free && k.startsWith('restart')) { if (k === 'restart?' && state === 'race' && !paused) race.again(); return; }
+      if (k === 'spawn') { if (free && state === 'race' && !paused) race.plant(); return; }
       if (k === 'restart?' && state === 'race' && !paused && !live()) hud.note('Hold R to restart');
       if (k === 'restart' && state === 'race' && !paused && !live()) begin();
       if (k === 'pause' && state === 'race') setPaused(!paused);

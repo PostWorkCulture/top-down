@@ -17,7 +17,8 @@ export class Board {
     this.plate = make('<div id="leap" class="hud" aria-hidden="true"><p><b></b><span></span></p><div class="gauge"><i class="band"></i><i class="needle"></i></div><small></small></div>');
     this.wow = make('<div id="wow" role="status"><b></b><em></em><p></p><span></span><strong></strong></div>');
     this.again = make('<button id="again" class="round hud" type="button" aria-label="Try that jump again"><svg viewBox="0 0 24 24"><path d="M6 12a6.500 6.500 0 1 0 2.200-4.900M8.500 3.500v4h4"/></svg></button>'); this.again.onclick = () => { roam.again(); this.again.blur(); };
-    this.veil = make('<div id="veil" aria-hidden="true"></div>'); document.body.append(this.plate, this.wow, this.again, this.veil);
+    this.spawn = make('<button id="spawn" class="round hud" type="button" aria-label="Set a spawn point here"><svg viewBox="0 0 24 24"><path d="M7 21V3.500l11 4.500-11 4.500"/></svg></button>'); this.spawn.onclick = () => { roam.plant(); this.spawn.blur(); };
+    this.veil = make('<div id="veil" aria-hidden="true"></div>'); document.body.append(this.plate, this.wow, this.again, this.spawn, this.veil);
     this.lines = new Path2D(); for (const R of w.roads.all) { if (R.kind === 'runway') continue; for (let i = 0; i < R.n; i += 3) this.lines[i ? 'lineTo' : 'moveTo'](R.x[i], R.z[i]); if (R.loop) this.lines.closePath(); else this.lines.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
     this.strip = new Path2D(); for (const R of w.roads.all) if (R.kind === 'runway') { this.strip.moveTo(R.x[0], R.z[0]); this.strip.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
     this.score(); this.atlas(); const jump = $('pad-use'); jump.firstElementChild.textContent = 'Jump'; jump.setAttribute('aria-label', 'Jump'); // nothing to pick up here, so its button is free
@@ -35,6 +36,8 @@ export class Board {
   }
   shout(q) { const [b, em, p, span, strong] = this.wow.children; b.textContent = q.title; em.textContent = q.also; p.textContent = q.line; span.textContent = q.more; strong.textContent = q.news; this.wow.className = ''; void this.wow.offsetWidth; this.wow.className = `show t${q.tier}${q.title.length > 13 ? ' long' : ''}`; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 1900 + q.tier * 260 + (q.news ? 500 : 0)); }
   note(text, name) { const el = $('note'); el.textContent = name ? `${name}: ${text[0].toLowerCase()}${text.slice(1)}` : text; el.classList.add('show'); clearTimeout(this.noted); this.noted = setTimeout(() => el.classList.remove('show'), 2600); }
+  // The spawn point was put down or picked up. Only the first one gets a word, after that the marker says it
+  planted(e) { if (e.no) this.note('No room for a spawn point here'); else if (e.first) this.note(`Spawn point set. ${document.body.classList.contains('touch') ? 'The round arrow' : 'R'} brings you back`); }
   moved() { clearTimeout(this.end); this.wow.className = ''; $('note').classList.remove('show'); } // somewhere else now: nothing more to say about the last jump
   hide(on) { this.veil.classList.toggle('on', on); }
 
@@ -43,7 +46,7 @@ export class Board {
     const { roam } = this, c = roam.player, J = c.leap ? null : roam.near; this.t += dt;
     if (J !== this.jump) { this.jump = J; this.plate.classList.toggle('on', !!J); if (J) { const [p, g, s] = this.plate.children; this.plate.style.setProperty('--grade', hex(GRADE[J.try])); p.firstChild.textContent = J.name; p.lastChild.textContent = CLASS[J.try]; g.firstChild.style.left = at(J.least); g.firstChild.style.right = `calc(100% - ${at(J.try === 3 ? J.most : TOP)})`; s.textContent = `${Math.round(J.gap)} m over ${typeof J.over === 'string' ? J.over : { market: 'the supermarket', shop: 'the shops', bus: 'a dozen buses', church: 'the church', pitch: 'the football', cars: 'a car park', lorry: 'the lorries', pumps: 'the petrol station', jet: 'three planes', hangar: 'the hangar', bags: 'the luggage', barn: 'the barn', bales: 'the bales', combine: 'six combines', windmill: 'the windmill', logs: 'the logs', copse: 'the trees', digger: 'six diggers', cacti: 'the cacti', chalet: 'three chalets', icecream: 'the ice cream vans', castle: 'the sandcastle' }[J.over[0][0]]}`; } }
     if (J) { const g = this.plate.children[1], v = Math.max(0, c.speed); g.lastChild.style.left = at(v); this.plate.classList.toggle('right', v >= J.least && (J.try !== 3 || v <= J.most)); }
-    this.again.classList.toggle('on', !!roam.want); if (this.t < 0.08) return; this.t = 0; this.little(c);
+    const S = roam.spot; this.again.classList.toggle('on', !!(roam.want || S)); if (S !== this.spot) { this.spot = S; this.spawn.classList.toggle('set', !!S); this.again.setAttribute('aria-label', S ? 'Back to your spawn point' : 'Try that jump again'); this.t = 1; } if (this.t < 0.08) return; this.t = 0; this.little(c);
     this.where = (this.where || 0) - 1; if (this.where <= 0) { this.where = 6; const p = placeAt(c.x, c.z)?.name || (c.y < 1 ? 'The coast' : 'Open country'); if (p !== this.place) { this.place = p; $('lap').textContent = p; } }
   }
   // The map in the corner: north is up, like the picture itself
@@ -56,6 +59,7 @@ export class Board {
     g.save(); g.translate(x, y); g.scale(z, z); g.translate(-px, -pz); if (this.pic) { g.imageSmoothingEnabled = true; g.drawImage(this.pic, -HALF[0], -HALF[1], HALF[0] * 2, HALF[1] * 2); }
     g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#17181d'; g.lineWidth = 34 * pin * 0.55; g.stroke(this.strip); g.lineWidth = 4.6 / z; g.stroke(this.lines); g.strokeStyle = '#f6f0e2'; g.lineWidth = 2.2 / z; g.stroke(this.lines); g.restore();
     const r = 4.6 * pin * (g.canvas.width / Math.max(180, g.canvas.clientWidth || 180)); for (const J of this.w.jumps) { if (reach && (Math.abs(J.x - px) > reach || Math.abs(J.z - pz) > reach)) continue; const a = x + (J.x - px) * z, b = y + (J.z - pz) * z, made = this.roam.done.jumps[J.id], on = J === this.chosen && !reach; g.beginPath(); g.arc(a, b, on ? r * 1.7 : r, 0, 6.3); g.lineWidth = r * 0.62; g.strokeStyle = on ? '#f6f0e2' : '#17181d'; g.stroke(); g.fillStyle = hex(GRADE[J.try]); g.fill(); if (made) { g.beginPath(); g.moveTo(a - r * 0.5, b); g.lineTo(a - r * 0.1, b + r * 0.42); g.lineTo(a + r * 0.55, b - r * 0.42); g.lineWidth = r * 0.36; g.strokeStyle = '#17181d'; g.stroke(); } }
+    const S = this.roam.spot; if (S) { const f = r * 1.35, W = g.canvas.width, H = g.canvas.height, a = Math.max(f, Math.min(W - f * 3, x + (S.x - px) * z)), b = Math.max(f * 4, Math.min(H - f, y + (S.z - pz) * z)); g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - f * 3); g.lineTo(a + f * 2, b - f * 2.2); g.lineTo(a, b - f * 1.4); g.strokeStyle = '#17181d'; g.lineWidth = f * 1.1; g.stroke(); g.strokeStyle = '#f6f0e2'; g.lineWidth = f * 0.45; g.stroke(); g.fillStyle = '#efb23a'; g.fill(); } // the spawn point, at the edge if it is further away than the map goes
   }
 
   /* ---------- The big map ---------- */

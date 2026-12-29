@@ -11,6 +11,7 @@ import { Traffic, KIND } from './traffic.js';
 import { Ground, roadMaterial } from './ground-view.js';
 import { boards, buildings, decks, shopSigns, vehicle, COLOURS } from './models.js';
 import { Board } from './board.js';
+import { Spot } from './spot.js';
 
 export const look = { room: 'sky', background: 0x2b7f92, exposure: 1.02, env: 0.22, sunDir: [-0.56, 0.86, -0.42], hemi: [0xc4e0fb, 0x8a8052, 0.82], sun: [0xffeccb, 2.9] };
 const next = () => new Promise((r) => setTimeout(r)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), BASE = Math.atan2(0.72, 0.69);
@@ -34,6 +35,7 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
     fleets.forEach((F, k) => { F.m.count = n[k]; F.m.visible = n[k] > 0; F.m.instanceMatrix.needsUpdate = F.m.instanceColor.needsUpdate = true; });
   }
 
+  const spot = new Spot(w, kit); root.add(spot.root);
   const board = new Board(w, race), out = { parts: [root], free: true, race, world: w, ground, traffic, board, far: 1100, sky: race.sky, models: { mat: kit, kinds: ground.kinds }, height: (x, z) => w.ground(x, z), stand: () => false, sea: (x, z) => w.ground(x, z) < -0.3, dress: () => [new THREE.Group()] };
   ground.charted = (q) => board.picture(q); if (ground.chart) board.picture(ground.chart); // the picture for the maps, made last of all
   out.under = (q, x, z) => w.floor(x, z, q.y + 1); // for a rider who has come off
@@ -63,7 +65,8 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
     if (away > 0) { away -= dt; ground.take(6); ground.see(q.x, q.z, ground.box); if (!ground.missing || away <= 0) { away = 0; board.hide(false); } }
     else { looked -= dt; if (looked <= 0) { looked = 0.12; const B = sight(camera, q), J = q.leap || race.near, soon = [[B[0] - 60, B[1] + 60, B[2] - 60, B[3] + 60]]; if (J) { const d = J.gap + 20, x = J.x + J.c * d, z = J.z + J.sn * d, m = J.gap / 2, a = J.x + J.c * m, b = J.z + J.sn * m, r = 90 + J.gap * 0.3; soon.unshift([a - r, a + r, b - r, b + r], [x - 130, x + 130, z - 130, z + 110]); } ground.see(q.x, q.z, B, soon); } ground.take(2); }
     high = camera.position.y - w.ground(focus.x, focus.z); ground.rider.value.set(q.x, q.y + 1, q.z); ground.update(focus, camera, high); drive();
-    for (const e of race.news.splice(0)) { if (e.type === 'leapt') { sound.one('whoosh', 0.07, 0, 1.35); for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283; at.fx.emit('dirt', q.x, q.y + 0.2, q.z, q.vx * 0.3 + Math.cos(a) * 5, 1.4, q.vz * 0.3 + Math.sin(a) * 5, 0.7); } continue; } const big = board.happen(e); if (big) at.moment(big, e); if (e.type === 'pad') { at.moment(0, e); const p = pads.map((o) => [o, Math.hypot(o.P.x - q.x, o.P.z - q.z)]).sort((a, b) => a[1] - b[1])[0][0]; p.u.uFront.value = 0; } if (e.type === 'missed' && !e.where) at.moment(-1, e); }
+    if (spot.on !== race.spot) { spot.set(race.spot); ground.clear(race.spot); if (race.spot) for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.283; at.fx.emit('dirt', race.spot.x + Math.cos(a) * 2.4, race.spot.y + 0.2, race.spot.z + Math.sin(a) * 2.4, Math.cos(a) * 4, 1.8, Math.sin(a) * 4, 0.7); } } spot.update(dt);
+    for (const e of race.news.splice(0)) { if (e.type === 'spot') { board.planted(e); if (!e.no) sound.one('thump', race.spot ? 0.4 : 0.22, 0, race.spot ? 1.15 : 1.5); continue; } if (e.type === 'leapt') { sound.one('whoosh', 0.07, 0, 1.35); for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283; at.fx.emit('dirt', q.x, q.y + 0.2, q.z, q.vx * 0.3 + Math.cos(a) * 5, 1.4, q.vz * 0.3 + Math.sin(a) * 5, 0.7); } continue; } const big = board.happen(e); if (big) at.moment(big, e); if (e.type === 'pad') { at.moment(0, e); const p = pads.map((o) => [o, Math.hypot(o.P.x - q.x, o.P.z - q.z)]).sort((a, b) => a[1] - b[1])[0][0]; p.u.uFront.value = 0; } if (e.type === 'missed' && !e.where) at.moment(-1, e); }
     for (const p of pads) { p.u.uFront.value = Math.min(999, p.u.uFront.value + dt * 62); p.glow.visible = p.u.uFront.value < 60; const near = Math.abs(p.P.x - q.x) < 420 && Math.abs(p.P.z - q.z) < 420; p.group.visible = near; }
     if (Math.hypot(q.x - CRATER.x, q.z - CRATER.z) < 260 && Math.random() < dt * 14) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * CRATER.hole * 0.8; at.fx.emit('smoke', CRATER.x + Math.cos(a) * r, CRATER.floor + 3, CRATER.z + Math.sin(a) * r, 2, 5, 1, 2.2); }
   };
