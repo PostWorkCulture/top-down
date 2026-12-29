@@ -6,6 +6,9 @@
 @media (prefers-reduced-motion: no-preference) { #fuzz svg.lit:not(.fading) { animation: star .3s var(--spring); } } @keyframes star { from { scale: 1.6; } }
 .hunted #leap:not([data-put]) { top: calc(var(--t) + 3.5rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 2.9rem); } .hunted #job { top: calc(var(--t) + 9rem); }
 @media (min-aspect-ratio: 9 / 10) { #wow.under:not([data-put]) { top: calc(var(--t) + 5.2rem); } } /* below the cash, which goes up at the same moment */
+/* How nearly you are busted: it hangs below the stars and fills up while they have you penned in */
+#fuzz .pen { position: absolute; left: 0; right: 0; top: calc(100% + .3rem); padding: .18rem .8rem .5rem; border-radius: var(--rad); background: #c4281c; color: var(--white); font: 700 1.15rem/1.2 'Roboto Condensed', 'Barlow Menu', sans-serif; text-align: center; opacity: 0; transition: opacity .15s; } #fuzz.shut .pen { opacity: 1; } #fuzz .pen b { font-weight: 700; } #fuzz .pen i { position: absolute; left: .4rem; right: .4rem; bottom: .22rem; height: .26rem; background: var(--white); transform-origin: 0 50%; scale: 0 1; }
+#wow.busted b { color: #ff5a48; } #wow.busted strong { background: #c4281c; color: var(--white); } body:has(#fuzz.shut) #leap:not([data-put]) { opacity: 0 !important; }
 #atlas-legend .key .police::before { width: 1em; height: .62em; background: #2f7bf0; }
 @media (max-aspect-ratio: 9 / 10) { #fuzz { top: calc(var(--t) + 5.5rem); } .hunted #leap:not([data-put]) { display: none; } .hunted #wow:not([data-put]) { top: calc(var(--t) + 8.7rem); } .hunted #job { top: calc(var(--t) + 19.6rem); } }
 @media (max-height: 480px) and (min-aspect-ratio: 9 / 10) { #fuzz { padding: .22rem .6rem .28rem; } #fuzz svg { width: 1.55rem; height: 1.55rem; } .hunted #leap:not([data-put]) { top: calc(var(--t) + 2.6rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 2rem); } .hunted #job { top: calc(var(--t) + 6.4rem); } }
