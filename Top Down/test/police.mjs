@@ -1,5 +1,5 @@
 // The police on the island: they stand and drive about without being in the way, only you can set them off, three of them come and no more, the
-// stars are what they should be, robots riding away on and off the road lose them in good time, and one that stands still is caught.
+// stars are what they should be, robots riding away on and off the road lose them in good time, and one that is penned in is busted and pays for it.
 import assert from 'node:assert/strict';
 import { World } from '../src/explore/world.js';
 import { Roam, HOME } from '../src/explore/ride.js';
@@ -30,9 +30,16 @@ const ram = (G, V) => { const { R } = G, a = 14; R.put(V.x - Math.cos(V.h) * a, 
   const G = make(), { T, P, c } = G, V = P.cars.find((q) => q.mode === 'beat'), all = T.all.length; T.struck(V, c); assert.equal(V.mode, 'chase'); assert(!T.all.includes(V) && T.all.length === all - 1 && T.loose.includes(V)); assert.deepEqual(P.stars, { lit: 1, fading: 0 });
   P.stop(); P.cool = 0; G.R.put(V.x + 400, V.z, 0, 0); G.R.put(HOME[0], HOME[1], 0, 0); if (hyp(V.x - c.x, V.z - c.z) > 180) { for (let k = 0; k < 60 * 5; k++) frame(G); assert.equal(V.mode, 'beat', 'and goes back to work when it is over'); assert.equal(T.all.length, all); }
 }
-{ // standing still: nicked, no cash, and then left alone
-  const G = make(), { P, c } = G; ram(G, P.cars[0]); let most = 0, t = 0; for (; t < 40 && P.hunt; t += DT) { frame(G, { ...still, brake: c.speed > 1 }); most = Math.max(most, P.stars.lit); } assert.equal(G.said.at(-1).what, 'nicked'); assert(t > FUZZ.grace, `caught after ${t.toFixed(1)} s`); assert(most >= 5, `only ${most} stars with everybody round you`); assert.equal(G.R.jobs.cash, 0); assert(!(c.flipT > 0));
-  G.T.struck(P.cars[0], c); assert(!P.hunt, 'and you can get away from there'); console.log(`standing still: ${most} stars, nicked after ${t.toFixed(1)} s`);
+{ // standing still: busted, and it costs what losing them would have paid, but never more than you have
+ for (const had of [200, 30, 0]) {
+  const G = make(), { P, c } = G; G.R.jobs.earn(had); ram(G, P.cars[0]); let most = 0, t = 0; for (; t < 40 && P.hunt; t += DT) { frame(G, { ...still, brake: c.speed > 1 }); most = Math.max(most, P.stars.lit); } const lost = Math.min(had, FUZZ.pay); assert.equal(G.said.at(-1).what, 'busted'); assert.equal(G.said.at(-1).paid, lost); assert(t > FUZZ.grace, `caught after ${t.toFixed(1)} s`); assert(most >= 5, `only ${most} stars with everybody round you`); assert.equal(G.R.jobs.cash, had - lost); if (had) assert.equal(JSON.parse(G.store.getItem('drift-jobs')).cash, had - lost, 'the fine is kept as well'); assert(!(c.flipT > 0));
+  G.T.struck(P.cars[0], c); assert(!P.hunt, 'and you can get away from there'); console.log(`standing still with £${had}: ${most} stars, busted after ${t.toFixed(1)} s, £${G.R.jobs.cash} left`);
+ } }
+{ // on the move: it takes two of them, both near, for three seconds, and it does not count in the air or off the bike
+  const G = make(), { P, c } = G; ram(G, P.cars[0]); P.hunt.t = FUZZ.grace + 1; for (const V of P.cars.filter((q) => q.mode === 'gone')) P.take(V); const l = P.on; assert.equal(l.length, 3); G.R.jobs.earn(500);
+  const hold = (secs, at, more = {}) => { P.hunt.held = 0; for (let t = 0; t < secs && P.hunt; t += DT) { Object.assign(c, { vx: 20, vz: 0, speed: 20, air: false, flipT: 0, ...more }); l.forEach((V, k) => { V.x = c.x + at[k]; V.z = c.z; V.y = c.y; }); P.follow(c, DT); } return P.held; };
+  assert.equal(hold(4, [6, 60, 60]), 0, 'one of them cannot pen you in'); assert.equal(hold(4, [FUZZ.near + 2, 60, FUZZ.near + 2]), 0, 'too far away'); assert.equal(hold(4, [6, -6, 60], { air: true }), 0, 'in the air'); assert.equal(hold(4, [6, -6, 60], { flipT: 1 }), 0, 'off the bike');
+  const most = hold(FUZZ.nick - 0.3, [6, -6, 60]); assert(P.hunt && most > 0.8 && most < 1, 'nearly'); for (let t = 0; t < 2; t += DT) { Object.assign(c, { vx: 20, speed: 20, air: false, flipT: 0 }); l.forEach((V) => { V.x = c.x + 40; }); P.follow(c, DT); } assert.equal(P.held, 0, 'break out and it starts again'); hold(FUZZ.nick + 0.2, [6, -6, 60]); assert(!P.hunt && G.R.news.some((e) => e.what === 'busted' && e.paid === FUZZ.pay) && G.R.jobs.cash === 500 - FUZZ.pay, 'busted on the move');
 }
 { // by the map it does not count
   const G = make(), { P, R } = G; ram(G, P.cars[0]); for (let k = 0; k < 300; k++) frame(G, { ...still, throttle: 1 }); assert.equal(P.on.length, 3); assert(P.cars.every((V) => V.mode !== 'gone')); R.put(-600, -300, 0, 0); frame(G); assert.equal(G.said.at(-1).what, 'lift'); assert(!P.hunt && !R.jobs.cash); for (let k = 0; k < 60 * 8; k++) frame(G); assert(!P.on.length && count(P, 'gone') === 2, 'they go back to work'); R.reset(); frame(G); assert(!P.hunt);

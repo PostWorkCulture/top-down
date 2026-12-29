@@ -6,14 +6,14 @@ export const BASE = Math.atan2(0.72, 0.69); // how steeply it looks down when yo
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
 export class Gaze {
-  constructor() { this.clear(); }
+  constructor() { this.usual = BASE; this.clear(); } // usual: how steeply it looks down when left alone, which may be different in another place
   clear() { this.id = null; this.yaw = this.tip = this.toYaw = this.toTip = 0; this.wait = this.back = 0; }
   // slip: how far this finger has to go before it counts. More for a thumb that was on a pedal
   down(id, x, y, slip = LOOK.slip) { if (this.id !== null) return false; this.id = id; this.x = x; this.y = y; this.slip = slip; return true; }
   move(id, x, y) {
     if (id !== this.id) return; let dx = x - this.x, dy = y - this.y;
     if (this.slip) { const l = Math.hypot(dx, dy); if (l < this.slip) return; dx *= 1 - this.slip / l; dy *= 1 - this.slip / l; this.slip = 0; this.toYaw = this.yaw; this.toTip = this.tip; }
-    this.x = x; this.y = y; this.toYaw -= dx * LOOK.turn; this.toTip = clamp(this.toTip + dy * LOOK.tip, LOOK.low - BASE, LOOK.high - BASE); this.wait = LOOK.wait; this.back = 0;
+    this.x = x; this.y = y; this.toYaw -= dx * LOOK.turn; this.toTip = clamp(this.toTip + dy * LOOK.tip, LOOK.low - this.usual, LOOK.high - this.usual); this.wait = LOOK.wait; this.back = 0;
   }
   up(id) { if (id === this.id) this.id = null; }
   get held() { return this.id !== null && !this.slip; } // a finger is turning it now
@@ -32,7 +32,7 @@ export class Gaze {
   // How steeply it looks down. usual: what it would be if left alone. hill: how steep it must be for the ground not to hide you: above the usual only as far as you have turned, so that nothing jumps as it comes back
   steep(usual, hill = 0) { const least = hill > usual ? usual + (hill - usual) * this.mid : hill; return clamp(Math.max(usual + this.tip, least), LOOK.low, Math.max(usual, LOOK.high)); }
   // How far away it stands, as a share of the usual, looking down this steeply: lower down it comes closer, or you would be a dot in front of the horizon
-  far(steep) { const a = clamp((BASE - steep) / (BASE - LOOK.low), 0, 1); return 1 - LOOK.near * a * a * (3 - 2 * a); }
+  far(steep) { const a = clamp((this.usual - steep) / (this.usual - LOOK.low), 0, 1); return 1 - LOOK.near * a * a * (3 - 2 * a); }
 }
 // How steeply the camera must look down to see somebody at x, y, z over the ground between, standing off to that side. top(x, z): the height of the ground there
 const STEPS = [3, 6, 9, 13, 18, 25, 34, 46, 62];

@@ -134,7 +134,7 @@ export class Sound {
       this.tune(V, o.style); const away = dt > 0 ? (d - V.d) / dt : 0; V.d = d; V.v += (clamp(away, -40, 40) - V.v) * Math.min(1, dt * 5); V.idle += dt;
       const rr = grid ? 46 + Math.max(0, Math.sin(V.idle * (1.7 + V.id * 0.21))) ** 3 * 84 : this.revs(Math.max(0, o.speed), o.boost > 0)[1];
       this.run(V, rr, grid ? 0.4 : o.brake ? 0.2 : 0.75, (1 - V.v * 0.0042) * (o.size || 1) ** -0.62, 0.06);
-      set(V.lp.frequency, 450 + 5200 / (1 + (d / 13) ** 1.6)); set(V.g.gain, (on * (o.boost > 0 ? 0.24 : 0.17)) / (1 + (d / 15) ** 2), 0.09); set(V.pan.pan, clamp((o.x - focus.x) / 34, -0.9, 0.9), 0.08);
+      set(V.lp.frequency, 450 + 5200 / (1 + (d / 13) ** 1.6)); set(V.g.gain, (on * (o.boost > 0 ? 0.24 : 0.17)) / (1 + (d / 15) ** 2), 0.09); set(V.pan.pan, clamp(((o.x - focus.x) * Math.cos(this.ear || 0) - (o.z - focus.z) * Math.sin(this.ear || 0)) / 34, -0.9, 0.9), 0.08);
     }
     // Tyres: a scrubbing hiss as the car starts to slide, a howl when it really goes
     const slide = c.air ? 0 : clamp((Math.abs(c.slip) - 3) / 12, 0, 1), spin = c.spin > 0 ? 1 : 0, T = race.T, dirt = (this.dirt = !!T.map.dirt), earth = (c.surf === 'loam' || (dirt && c.surf === 'tarmac')) && !c.inWater, /* the short cuts of a dirt track still say tarmac */ tar = c.surf === 'tarmac' && !earth, go = Math.min(1, v / 26), launch = !grid && tar && !c.air && throttle > 0.8 && v < 9 && race.time < 3 ? 1 : 0, soil = !c.air && !c.inWater && (earth || /^(dirt|mud|sand|lawn|crushed)$/.test(c.surf));

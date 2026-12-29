@@ -300,12 +300,12 @@ async function boot() {
   }
   let share = 1, grip = 0, zoom = 1, flying = 0, back = 1, punch = 0; // grip: how firmly the bike is kept in the picture. Not while it falls, and gently again after that and after the countdown. punch: a little closer for a moment after a perfect landing. back: some maps step back during the countdown, to fit in more than the lights
   // How steeply it looks down while you look around on a track: what you asked for, but never so low that a hill hides you
-  const PLAIN = [0.72, 0.69, 1], under = (c) => (x, z) => Math.max(land.height(x, z), land.under ? land.under(c, x, z) : floorAt(T, c, x, z)); let hill = 0, lift = 0; // lift: how far the camera is raised to stay out of the ground where it stands itself
+  const PLAIN = [0.72, 0.69, 1], under = (c) => (x, z) => Math.max(land.height(x, z), land.under ? land.under(c, x, z) : floorAt(T, c, x, z)); let hill = 0, lift = 0, yaw = 0; /* yaw: which side it stands on, 0 is the south */ // lift: how far the camera is raised to stay out of the ground where it stands itself
   function plain(c, dt) { if (!gaze.away) { hill = 0; return PLAIN; } hill += (past(under(c), c.x, c.y, c.z, gaze.yaw) - hill) * (1 - Math.exp(-6 * dt)); const a = gaze.steep(BASE, hill), far = Math.hypot(PLAIN[0], PLAIN[1]); return [far * Math.sin(a), far * Math.cos(a), gaze.far(a)]; }
   function moveCamera(dt) {
     share += (wanted(state === 'race', race.count) - share) * (1 - Math.exp(-3.2 * dt)); const closer = share < 0.999; // how close: see view.js. All that the camera does is to that scale
-    const c = subject(); aim(look, c); if (closer) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share);
-    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); const V = land.view?.(c, dt, share, gaze) || plain(c, dt), east = Math.sin(gaze.yaw), south = Math.cos(gaze.yaw), { mid } = gaze; sky.see(gaze.away ? Math.atan2(V[0], V[1]) : 9); // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
+    const c = subject(), behind = land.turn?.(c, dt) || 0; aim(look, c); if (closer && !free) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share);
+    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); yaw = sound.ear = behind + gaze.yaw; const V = land.view?.(c, dt, share, gaze, yaw) || plain(c, dt), east = Math.sin(yaw), south = Math.cos(yaw), { mid } = gaze; sky.see(gaze.away ? Math.atan2(V[0], V[1]) : 9); // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
     if (mid) { look.x += (c.x + (c.vx * share) / 3.6 - look.x) * mid; look.z += (c.z + (c.vz * share) / 3.6 - look.z) * mid; } // it is always 1/3.6 of a second behind
     const ease = 1 - Math.exp((-3.6 / share) * dt), climb = look.y - focus.y; focus.x += (look.x - focus.x) * ease; focus.z += (look.z - focus.z) * ease;
     focus.y += climb * (1 - Math.exp((-(1.1 + Math.max(0, Math.abs(climb) - 5 * share) * 0.4) / share) * dt)); // slower up and down than along: on a hill the car comes up towards you, and sinks away over the top
@@ -318,7 +318,7 @@ async function boot() {
     shake = Math.max(0, shake - dt * 2.6);
     if (free || state !== 'race' || race.count > 0.6 || c.fell || c.sunk || c.out > 0 || mid) grip = 0; else { grip += (1 - grip) * (1 - Math.exp(-2.5 * dt)); const [x, z] = tug(c.x - focus.x, c.y - focus.y, c.z - focus.z, D, camera.aspect, share, dt * grip); focus.x += x; focus.z += z; }
     const jolt = shake * share * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
-    const ex = focus.x + D * V[1] * east, ey = focus.y + D * V[0], ez = focus.z + D * V[1] * south, low = gaze.away ? Math.max(0, (free ? race.w.top(ex, ez) : under(c)(ex, ez)) + 4 - ey) : 0; lift += (low - lift) * (1 - Math.exp((low > lift ? -16 : -3) * dt)); if (!gaze.away && lift < 0.05) lift = 0;
+    const ex = focus.x + D * V[1] * east, ey = focus.y + D * V[0], ez = focus.z + D * V[1] * south, low = gaze.away || free ? Math.max(0, (free ? race.w.top(ex, ez) : under(c)(ex, ez)) + 4 - ey) : 0; lift += (low - lift) * (1 - Math.exp((low > lift ? -16 : -3) * dt)); if (!gaze.away && !free && lift < 0.05) lift = 0;
     camera.position.set(ex + sx, ey + lift + sy, ez);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
     if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ((L.x * south - L.z * east) * tipped * 0.085); camera.rotateX((L.z * south + L.x * east) * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
@@ -343,7 +343,7 @@ async function boot() {
       if (e.type === 'bang') { playView.wave(e); burst('spark', e, 26, 15, 4); burst('smoke', e, 12, 9); sound.bang(k, (e.x - focus.x) / 40); shake = Math.max(shake, (mine ? 1.5 : 0.8) - d / 60); if (mine) buzz(90); }
       if (e.type === 'shield') { burst('shield', e, 16, 6, 1); sound.one('shield', 0.5 * k, (e.x - focus.x) / 40); }
       if (e.type === 'pop-shield') { burst('shield', e, 30, 13, 2); sound.one('block', 0.6 * k, (e.x - focus.x) / 40); if (mine) buzz(30); }
-      const pan = (e.x - focus.x) / 40;
+      const pan = ((e.x - focus.x) * Math.cos(yaw) - (e.z - focus.z) * Math.sin(yaw)) / 40;
       if (e.type === 'oil') { sound.oil(k, pan); burst('oil', e, 18, 8, 2); }
       if (e.type === 'zoom') { burst('flame', e, 26, 12, 2); burst('turbo', e, 20, 10, 2); if (mine) { shake = Math.max(shake, 0.5); buzz(40); } }
       if (e.type === 'spin') if (mine) { shake = Math.max(shake, 0.6); buzz(60); }

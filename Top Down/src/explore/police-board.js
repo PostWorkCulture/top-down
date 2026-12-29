@@ -8,7 +8,7 @@ export class PoliceBoard {
   constructor(police, board, jobBoard) {
     this.police = police; this.board = board; this.jobs = jobBoard; this.shown = ''; document.getElementById('fuzz')?.remove(); document.body.classList.remove('hunted');
     this.el = document.createElement('div'); this.el.id = 'fuzz'; this.el.setAttribute('role', 'img'); this.el.innerHTML = STAR.repeat(STARS); document.body.append(this.el);
-    document.getElementById('atlas-legend')?.insertAdjacentHTML('beforeend', '<li class="police">Police</li>');
+    document.querySelector('#atlas-legend [data-show=places] .key')?.insertAdjacentHTML('beforeend', '<span class="police">Police</span>');
   }
   happen(e, at) {
     const B = this.board;
@@ -25,9 +25,9 @@ export class PoliceBoard {
   }
 }
 
-// On the maps, as Board.draw() draws: a blue arrow for each, blinking while it is after you
-export function patrols(g, police, x, y, px, pz, z, r, reach) {
+// On the maps, as Board.draw() draws: a blue arrow for each, blinking while it is after you. all: false when only those are to be seen
+export function patrols(g, police, x, y, px, pz, z, r, reach, all = true) {
   const blink = performance.now() % 500 < 250; for (const V of police.cars) {
-    if (V.gone || (reach && (Math.abs(V.x - px) > reach || Math.abs(V.z - pz) > reach))) continue; const on = V.mode === 'chase', s = r * (on ? 1.45 : 1); g.save(); g.translate(x + (V.x - px) * z, y + (V.z - pz) * z); g.rotate(V.h); g.beginPath(); g.rect(-s * 1.15, -s * 0.72, s * 2.3, s * 1.44); g.lineJoin = 'round'; g.lineWidth = s * 0.7; g.strokeStyle = on ? '#f6f0e2' : '#17181d'; g.stroke(); g.fillStyle = on && blink ? '#e8402c' : '#2f7bf0'; g.fill(); g.restore();
+    if (V.gone || (!all && V.mode !== 'chase') || (reach && (Math.abs(V.x - px) > reach || Math.abs(V.z - pz) > reach))) continue; const on = V.mode === 'chase', s = r * (on ? 1.45 : 1); g.save(); g.translate(x + (V.x - px) * z, y + (V.z - pz) * z); g.rotate(V.h); g.beginPath(); g.rect(-s * 1.15, -s * 0.72, s * 2.3, s * 1.44); g.lineJoin = 'round'; g.lineWidth = s * 0.7; g.strokeStyle = on ? '#f6f0e2' : '#17181d'; g.stroke(); g.fillStyle = on && blink ? '#e8402c' : '#2f7bf0'; g.fill(); g.restore();
   }
 }

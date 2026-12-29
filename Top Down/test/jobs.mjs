@@ -1,5 +1,5 @@
 // Challenges on the island: every hexagon lies on clear, dry, level ground and out of the way of the jumps, a robot gets every pizza there in
-// time, jumps and tricks are counted as the card says, and the cash is paid and kept.
+// time, jumps and tricks are counted as the card says, the cash is paid and kept, and failing costs a quarter of it.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { World } from '../src/explore/world.js';
@@ -73,6 +73,9 @@ for (const P of jobs.pads.filter((p) => p.to)) {
 {
   const J = pad('five').J, had = jobs.cash; assert.equal(jobs.pay(J), Math.max(5, Math.round((J.pay * HEX.again) / 5) * 5)); assert(jobs.pay(J) < J.pay && jobs.pay(J) >= 5 && jobs.pay(J) % 5 === 0); take('five'); for (let k = 0; k < 5; k++) land(); const won = news().find((e) => e.what === 'won');
   assert(won && !won.first && won.pay === jobs.pay(J) && jobs.cash === had + won.pay, 'the second time pays wrongly'); assert.equal(jobs.kept.done.five, 2); assert.equal(jobs.pay(pad('dunes').J), pad('dunes').J.pay, 'one not done yet pays less');
+  // Failing, or giving up, costs a quarter of what it would have paid, and never more than there is
+  for (const [id, how] of [['dunes', 'late'], ['five', 'quit'], ['barn', 'lift']]) { const P = pad(id), was = jobs.cash, risk = Math.round(jobs.pay(P.J) * 0.25); assert(was > risk && risk > 0); take(id); if (how === 'quit') jobs.quit(); else if (how === 'lift') { R.put(P.to.x + 12, P.to.z, 0, 0); R.update(DT, still); } else { jobs.job.left = 0.01; R.update(DT, still); } const n = news().find((e) => e.what === 'lost'); assert(n && n.why === how && n.paid === risk && jobs.cash === was - risk, `${id}, ${how}: lost ${n?.paid} and not ${risk}`); }
+  { const was = jobs.cash; assert.equal(jobs.fine(was + 50), was, 'more was taken than there is'); assert.equal(jobs.cash, 0); assert.equal(jobs.fine(10), 0); jobs.earn(was); }
   const later = new Jobs(R, { store }); assert.equal(later.cash, jobs.cash, 'the cash was not kept'); assert.deepEqual(later.kept.done, jobs.kept.done); assert.deepEqual(later.pads.map((P) => [P.x, P.z]), jobs.pads.map((P) => [P.x, P.z]), 'the hexagons move about');
   assert.equal(new Jobs(R, { store: { getItem: () => '{"cash":"lots","done":7}', setItem() {} } }).cash, 0, 'rubbish in the store breaks it'); assert.equal(new Jobs(R, { store: null }).cash, 0); assert.equal(money(1234.4), '£1234');
 }

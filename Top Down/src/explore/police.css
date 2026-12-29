@@ -6,7 +6,7 @@
 @media (prefers-reduced-motion: no-preference) { #fuzz svg.lit:not(.fading) { animation: star .3s var(--spring); } } @keyframes star { from { scale: 1.6; } }
 .hunted #leap:not([data-put]) { top: calc(var(--t) + 3.5rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 2.9rem); } .hunted #job { top: calc(var(--t) + 9rem); }
 @media (min-aspect-ratio: 9 / 10) { #wow.under:not([data-put]) { top: calc(var(--t) + 5.2rem); } } /* below the cash, which goes up at the same moment */
-#atlas-legend .police::before { width: 1em; height: .62em; background: #2f7bf0; }
+#atlas-legend .key .police::before { width: 1em; height: .62em; background: #2f7bf0; }
 @media (max-aspect-ratio: 9 / 10) { #fuzz { top: calc(var(--t) + 5.5rem); } .hunted #leap:not([data-put]) { display: none; } .hunted #wow:not([data-put]) { top: calc(var(--t) + 8.7rem); } .hunted #job { top: calc(var(--t) + 19.6rem); } }
 @media (max-height: 480px) and (min-aspect-ratio: 9 / 10) { #fuzz { padding: .22rem .6rem .28rem; } #fuzz svg { width: 1.55rem; height: 1.55rem; } .hunted #leap:not([data-put]) { top: calc(var(--t) + 2.6rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 2rem); } .hunted #job { top: calc(var(--t) + 6.4rem); } }
 @media (max-height: 480px) and (min-aspect-ratio: 9 / 10) { #wow.under:not([data-put]) { top: calc(var(--t) + 3.7rem); } }

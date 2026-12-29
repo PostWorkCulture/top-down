@@ -22,7 +22,7 @@ export function field(x, z) {
 
 // Is this place in the way of a jump: on its run-up, below the flight, or where you come down?
 function lane(w, x, z, m, jumps) {
-  for (const J of jumps) { if (Math.abs(x - J.board.x) < 9 && z > J.board.z - 4 && z < J.board.z + 15) return true; const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d < -J.run - 45 || d > J.gap + J.flat + Math.max(J.out + 45, RUNOUT.big)) continue; if (Math.abs(dz * J.c - dx * J.sn) < 13 + m) return true; }
+  for (const J of jumps) { { const X = x - J.board.x, Z = z - J.board.z, e = X * J.c + Z * J.sn; if (Math.abs(Z * J.c - X * J.sn) < 9 && e < 4 && e > -30) return true; } /* nothing in front of its name */ const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d < -J.run - 45 || d > J.gap + J.flat + Math.max(J.out + 45, RUNOUT.big)) continue; if (Math.abs(dz * J.c - dx * J.sn) < 13 + m) return true; }
   const l = w.heaps.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (l) for (const Q of l) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > -26 && d < Q.M.len + 26 && Math.abs(dz * Q.c - dx * Q.sn) < 9 + m) return true; }
   const o = w.outs.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (o) for (const Q of o) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > 0 && d < Q.M.len + RUNOUT.small && Math.abs(dz * Q.c - dx * Q.sn) < 7 + m) return true; } return false;
 }

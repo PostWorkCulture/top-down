@@ -1,5 +1,5 @@
 // Challenges on the island. A small lit hexagon on the ground offers one when you ride through it: a pizza to deliver against the clock,
-// so many jumps, so many tricks. Each pays cash. Pure logic, no drawing: job-view.js draws the hexagons, job-board.js has the words on screen.
+// so many jumps, so many tricks. Each pays cash, and costs some if you fail. Pure logic, no drawing: job-view.js draws the hexagons, job-board.js has the words on screen.
 import { TRICKS } from '../tricks.js';
 
 export const KINDS = {
@@ -8,11 +8,11 @@ export const KINDS = {
   tricks: { name: 'Trick challenge', colour: 0xa85cf0 },
 };
 // r: how big a hexagon is, corner to middle. reach: how near its middle you must come. there: the same for where a pizza goes.
-// offer: seconds the card stays up, and far: or until you are this far away. again: what one pays the second time and after.
+// offer: seconds the card stays up, and far: or until you are this far away. again: what one pays the second time and after. fine: how much of what it would have paid you lose if you fail or give up.
 // lift: put down further away than this in one go (by the map, or back to a spawn point) and the pizza no longer counts.
 // apart: how far hexagons keep from each other, and yard: from the box in front of a garage. mark: how big the one is where a pizza goes,
 // and the customer stands just outside it
-export const HEX = { r: 2.6, reach: 3.2, there: 6, mark: 4.3, offer: 8, far: 70, again: 0.25, lift: 80, apart: 30, yard: 22 };
+export const HEX = { r: 2.6, reach: 3.2, there: 6, mark: 4.3, offer: 8, far: 70, again: 0.25, fine: 0.25, lift: 80, apart: 30, yard: 22 };
 
 // at: about where the hexagon goes, the nearest clear and level ground is found. time: seconds. pay: cash, the first time.
 // A pizza goes to: [a kind of building or '', about where]. A jump counts from `least` metres; named: only the big ones with a name, each once
@@ -78,9 +78,13 @@ export class Jobs {
   save() { try { this.store?.setItem('drift-jobs', JSON.stringify(this.kept)); } catch { /* private browsing: lasts until the page closes */ } }
   get cash() { return this.kept.cash; }
   earn(n) { this.kept.cash += n; this.save(); } // from something other than a hexagon, see police.js
+  fine(n) { const paid = Math.min(this.kept.cash, Math.round(n)); if (paid) { this.kept.cash -= paid; this.save(); } return paid; } // never more than you have. Gives back what it came to
   tell(what, more = {}) { this.roam.news.push({ type: 'job', what, ...more }); }
   // What it would pay now
   pay(J) { return this.kept.done[J.id] ? Math.max(5, Math.round((J.pay * HEX.again) / 5) * 5) : J.pay; }
+
+  // And what it costs to fail
+  risk(J) { return Math.round(this.pay(J) * HEX.fine); }
 
   // Every step of the ride. secs: real seconds
   update(secs, c) {
@@ -116,5 +120,5 @@ export class Jobs {
     const Q = this.job, J = Q.J, first = !this.kept.done[J.id], pay = this.pay(J), took = Math.round((J.time - Q.left) * 10) / 10, best = this.kept.best[J.id], quicker = !first && took < best;
     this.kept.cash += pay; this.kept.done[J.id] = (this.kept.done[J.id] || 0) + 1; if (first || quicker) this.kept.best[J.id] = took; this.save(); this.job = null; this.tell('won', { P: Q.P, J, pay, first, quicker, took, spare: Math.max(0, Q.left) });
   }
-  lose(why) { const Q = this.job; this.job = null; this.tell('lost', { P: Q.P, J: Q.J, why, n: Q.n }); }
+  lose(why) { const Q = this.job, paid = this.fine(this.risk(Q.J)); this.job = null; this.tell('lost', { P: Q.P, J: Q.J, why, n: Q.n, paid }); }
 }

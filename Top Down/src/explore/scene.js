@@ -21,7 +21,9 @@ import { Police } from './police.js';
 import { PoliceView } from './police-view.js';
 import { PoliceBoard } from './police-board.js';
 import { garages } from './garage-view.js';
-import { BASE, over, past } from '../gaze.js';
+import { over, past } from '../gaze.js';
+import { lead } from '../view.js';
+import { Trail, TRAIL } from './trail.js';
 
 export const look = { room: 'sky', background: 0x2b7f92, exposure: 1.02, env: 0.22, sunDir: [-0.56, 0.86, -0.42], hemi: [0xc4e0fb, 0x8a8052, 0.82], sun: [0xffeccb, 2.9] };
 const next = () => new Promise((r) => setTimeout(r)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -53,26 +55,29 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
   out.below = (q) => { const y = w.floor(q.x, q.z, q.y); return [y, 0]; }; // for the shadow straight under you
 
   /* ---------- The camera ---------- */
-  let k = 1, tilt = BASE, hill = 0, high = 0, low = 0; /* low: how nearly it looks along the ground, 0 to 1 */ const ray = new THREE.Vector3(), eye = new THREE.Vector3();
+  const trail = new Trail(), LEAN = TRAIL.lean; out.turn = (q, dt) => trail.turn(q, dt); // it rides along behind you, whichever way you go
+  let k = 1, tilt = LEAN, hill = 0, high = 0, low = 0; /* low: how nearly it looks along the ground, 0 to 1 */ const ray = new THREE.Vector3(), eye = new THREE.Vector3();
   // Looks on towards where you are going to come down
-  out.lead = (l, q, focus, dt, share = 1) => { if (focus && Math.abs(q.y - focus.y) > 2.5) focus.y += (q.y - focus.y) * (1 - Math.exp(-2.6 * dt)); const J = q.leap || (race.near && race.dist < 80 ? race.near : null); if (J) { const s = q.leap ? 0.5 : (0.5 * (80 - race.dist)) / 80, d = J.gap + 6, x = J.x + J.c * d - q.x, z = J.z + J.sn * d - q.z + (q.leap ? Math.max(0, q.y - J.kneeY) * 0.5 : 0); l.x += x * s; l.z += z * s; }
-    const wide = Math.min(1.2, innerWidth / innerHeight / 1.78) * k * share, flat = (0.72 / Math.sin(tilt)) * k * share, lag = share / 3.6; l.x = q.x + clamp(l.x - q.x, -24 * wide + Math.min(0, q.vx * lag), 24 * wide + Math.max(0, q.vx * lag)); l.z = q.z + clamp(l.z - q.z, -11 * flat + Math.min(0, q.vz * lag), 13 * flat + Math.max(0, q.vz * lag)); }; // never so far that you ride off the screen yourself. The camera is always 1/3.6 of a second behind. share: how close it is, see view.js
+  out.lead = (l, q, focus, dt, share = 1) => { if (focus && Math.abs(q.y - focus.y) > 2.5) focus.y += (q.y - focus.y) * (1 - Math.exp(-2.6 * dt)); const J = q.leap || (race.near && race.dist < 80 ? race.near : null), [von, vside] = trail.split(q.vx, q.vz); let on = (6 + von * 0.6) * lead(share, false), side = vside * 0.42 * lead(share, null, innerWidth / innerHeight); // on: ahead of you, side: to the right
+    if (J) { const s = q.leap ? 0.5 : (0.5 * (80 - race.dist)) / 80, d = J.gap + 6, [a, b] = trail.split(J.x + J.c * d - q.x, J.z + J.sn * d - q.z); on += (a - (q.leap ? Math.max(0, q.y - J.kneeY) * 0.5 : 0)) * s; side += b * s; }
+    const wide = Math.min(1.2, innerWidth / innerHeight / 1.78) * k * share, flat = (0.72 / Math.sin(tilt)) * k * share, lag = share / 3.6; side = clamp(side, -24 * wide + Math.min(0, vside * lag), 24 * wide + Math.max(0, vside * lag)); on = clamp(on, -11 * flat + Math.min(0, von * lag), 14 * flat + Math.max(0, von * lag)); const [x, z] = trail.join(on, side); l.x = q.x + x; l.z = q.z + z; }; // never so far that you ride off the screen yourself. The camera is always 1/3.6 of a second behind. share: how close it is, see view.js
   // How far back it stands, and how steeply it looks down: more so when a hill or a house would hide you. High up it is as wide as ever, however close you like it: you need to see where you will land
-  out.view = (q, dt, share = 1, gaze = null) => {
-    const g = w.top(q.x, q.z), up = Math.max(0, q.y - g), want = (1.16 + Math.min(0.2, Math.max(0, q.speed - 26) * 0.0055) + Math.min(0.85, up / 62)) * (1 + (1 / share - 1) * Math.min(1, Math.max(0, up - 4) / 22)); k += (want - k) * (1 - Math.exp(-(want > k ? 2.6 : 1.3) * dt)); const need = over(w.top.bind(w), q.x, q.y, q.z, gaze?.yaw || 0), to = Math.min(1.36, Math.max(BASE, need)); tilt += (to - tilt) * (1 - Math.exp(-(to > tilt ? 5 : 1.6) * dt)); const a = gaze?.away ? gaze.steep(tilt, Math.min(hill, tilt)) : tilt; hill += ((gaze?.away ? past(w.top.bind(w), q.x, q.y, q.z, gaze.yaw) : 0) - hill) * (1 - Math.exp(-6 * dt)); low = gaze?.away ? clamp((0.7 - a) / 0.3, 0, 1) : 0; return [Math.sin(a) * 0.9973, Math.cos(a) * 0.9973, gaze?.away ? k * gaze.far(a) : k];
+  out.view = (q, dt, share = 1, gaze = null, from = trail.yaw) => {
+    board.yaw = from; if (gaze) gaze.usual = LEAN;
+    const g = w.top(q.x, q.z), up = Math.max(0, q.y - g), want = (1.16 + Math.min(0.2, Math.max(0, q.speed - 26) * 0.0055) + Math.min(0.85, up / 62)) * (1 + (1 / share - 1) * Math.min(1, Math.max(0, up - 4) / 22)); k += (want - k) * (1 - Math.exp(-(want > k ? 2.6 : 1.3) * dt)); const need = over(w.top.bind(w), q.x, q.y, q.z, from), to = Math.min(1.36, Math.max(LEAN, need)); tilt += (to - tilt) * (1 - Math.exp(-(to > tilt ? 5 : 1.6) * dt)); const a = gaze?.away ? gaze.steep(tilt, Math.min(hill, tilt)) : tilt; hill += ((gaze?.away ? past(w.top.bind(w), q.x, q.y, q.z, from) : 0) - hill) * (1 - Math.exp(-6 * dt)); low = gaze?.away ? clamp((LEAN - 0.04 - a) / 0.25, 0, 1) : 0; return [Math.sin(a) * 0.9973, Math.cos(a) * 0.9973, gaze?.away ? k * gaze.far(a) : k];
   };
-  out.snap = () => { k = 1.16; tilt = BASE; };
+  out.snap = () => { k = 1.16; tilt = LEAN; trail.snap(); };
   // What of the ground can be seen: [x0, x1, z0, z1]
   function sight(camera, q) {
     const deep = Math.min(w.ground(q.x, q.z), q.y) - 30, B = [1e9, -1e9, 1e9, -1e9]; const far = 460 - low * (touch ? 230 : 150); /* looking along the ground it would be half the island: past this the rough picture will do, in the haze */ camera.getWorldPosition(eye); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ray.set(a, b, 0.5).unproject(camera).sub(eye).normalize(); const t = ray.y < -0.12 ? Math.min(far, (eye.y - deep) / -ray.y) : far, x = eye.x + ray.x * t, z = eye.z + ray.z * t; B[0] = Math.min(B[0], x); B[1] = Math.max(B[1], x); B[2] = Math.min(B[2], z); B[3] = Math.max(B[3], z); }
-    B[0] = Math.min(B[0], q.x - 70) - 14; B[1] = Math.max(B[1], q.x + 70) + 14; B[2] = Math.min(B[2], q.z - 70) - 14; B[3] = Math.max(B[3], q.z + 70) + 26; const a = q.vx * 1.5, b = q.vz * 1.5; if (a < 0) B[0] += a; else B[1] += a; if (b < 0) B[2] += b; else B[3] += b; return B;
+    B[0] = Math.min(B[0], q.x - 70) - 14; B[1] = Math.max(B[1], q.x + 70) + 14; B[2] = Math.min(B[2], q.z - 70) - 14; B[3] = Math.max(B[3], q.z + 70) + 14; { const [x, z] = trail.join(-12, 0); B[x < 0 ? 0 : 1] += x; B[z < 0 ? 2 : 3] += z; } /* more on the side of the camera, where something tall reaches up into the picture */ const a = q.vx * 1.5, b = q.vz * 1.5; if (a < 0) B[0] += a; else B[1] += a; if (b < 0) B[2] += b; else B[3] += b; return B;
   }
 
   let away = 0, looked = 0, wasY = false, rustled = 0;
   out.update = (dt, at) => {
-    const q = race.player, { camera, sound, focus } = at; traffic.horn = (V) => { const d = Math.hypot(V.x - q.x, V.z - q.z); if (at.live) sound.one('screech', 0.3 * Math.max(0.2, 1 - d / 60), clamp((V.x - focus.x) / 40, -1, 1)); }; traffic.update(dt, q, [...race.gang.cars, ...police.cars.filter((V) => V.mode === 'chase' || V.mode === 'lost' || V.mode === 'home')]); police.update(dt); policeView.update(dt); policeBoard.update(sound, focus, at.live); race.others(dt);
+    const q = race.player, { camera, sound, focus } = at; traffic.horn = (V) => { const d = Math.hypot(V.x - q.x, V.z - q.z); if (at.live) sound.one('screech', 0.3 * Math.max(0.2, 1 - d / 60), clamp(trail.split(V.x - focus.x, V.z - focus.z)[1] / 40, -1, 1)); }; traffic.update(dt, q, [...race.gang.cars, ...police.cars.filter((V) => V.mode === 'chase' || V.mode === 'lost' || V.mode === 'home')]); police.update(dt); policeView.update(dt); policeBoard.update(sound, focus, at.live); race.others(dt);
     const Y = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[3]?.pressed); if (Y && !wasY && at.live) race.again(); wasY = Y;
-    if (race.moved) { race.moved = false; board.moved(); const far = Math.hypot(q.x - focus.x, q.z - focus.z); if (far > 45) { out.snap(); at.snap(); ground.see(q.x, q.z, [q.x - 130, q.x + 130, q.z - 150, q.z + 90]); if (ground.missing) { away = 4; board.hide(true); } } }
+    if (race.moved) { race.moved = false; board.moved(); const far = Math.hypot(q.x - focus.x, q.z - focus.z); if (far > 45) { out.snap(); at.snap(); ground.see(q.x, q.z, [q.x - 150, q.x + 150, q.z - 150, q.z + 150]); if (ground.missing) { away = 4; board.hide(true); } } }
     if (away > 0) { away -= dt; ground.take(6); ground.see(q.x, q.z, ground.box); if (!ground.missing || away <= 0) { away = 0; board.hide(false); } }
     else { looked -= dt; if (looked <= 0) { looked = 0.12; const B = sight(camera, q), J = q.leap || race.near, soon = [[B[0] - 60, B[1] + 60, B[2] - 60, B[3] + 60]]; if (J) { const d = J.gap + 20, x = J.x + J.c * d, z = J.z + J.sn * d, m = J.gap / 2, a = J.x + J.c * m, b = J.z + J.sn * m, r = 90 + J.gap * 0.3; soon.unshift([a - r, a + r, b - r, b + r], [x - 130, x + 130, z - 130, z + 110]); } ground.see(q.x, q.z, B, soon); } ground.take(2); }
     high = camera.position.y - w.ground(focus.x, focus.z); ground.rider.value.set(q.x, q.y + 1, q.z); ground.update(focus, camera, high, dt, low); drive(); rustled -= dt;

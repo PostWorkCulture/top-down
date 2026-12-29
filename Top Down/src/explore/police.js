@@ -1,6 +1,6 @@
 // The police on the island. A few of their cars drive about with the traffic and a few are parked beside the road. Ride into one and it comes after
 // you, with two more on their way. One star for each car that is on you and one more for each that is close, six at most. Lose them all and
-// there is cash in it. They are quick on tarmac and slow off it, so a hill, a wood or a big jump is the way out. Pure logic, no drawing:
+// there is cash in it. Let them pen you in and you are busted, and pay the same. They are quick on tarmac and slow off it, so a hill, a wood or a big jump is the way out. Pure logic, no drawing:
 // police-view.js has the lights and police-board.js the stars.
 import { VEHICLES, KIND } from './traffic.js';
 import { STEP as GAP, CRATER, clamp } from './land.js';
@@ -13,9 +13,9 @@ import { SURF } from '../sim.js';
 // blind: or this far with something in between, which takes twice as long. lose: for how many seconds. again: one that lost you picks you up again this near.
 // top: as fast as they go on tarmac, and rough: how much of that is left off it. tired: from and until when they slow down a little, and by how much in the end.
 // keen: until when they are quicker the further they are behind, and by how much at most, so that it does not end before it has begun.
-// dazed: seconds the one you hit needs to get going. come: when the other two turn up, and from how far. nick: stood still for this long with one of them this near and it is over,
-// but never in the first `grace` seconds. rest: afterwards they leave you alone for a moment. lift: put down further away than this in one go (the map, a spawn point) and it does not count
-export const FUZZ = { cars: 3, close: 26, loose: 33, far: 120, blind: 60, lose: 4, again: 45, top: 50, rough: 0.84, tired: [30, 80, 0.2], keen: [30, 0.2], dazed: 0.6, come: [1.2, 2.6], from: [70, 140], nick: 3, near: 13, slow: 4.5, grace: 8, rest: 4, lift: 80, pay: 80 };
+// dazed: seconds the one you hit needs to get going. come: when the other two turn up, and from how far. nick: penned in for this many seconds and you are busted, which costs
+// what losing them would have paid. pen: how many of them it takes, all this near to you, or only one if you go slower than `slow`. Never in the first `grace` seconds. rest: afterwards they leave you alone for a moment. lift: put down further away than this in one go (the map, a spawn point) and it does not count
+export const FUZZ = { cars: 3, close: 26, loose: 33, far: 120, blind: 60, lose: 4, again: 45, top: 50, rough: 0.84, tired: [30, 80, 0.2], keen: [30, 0.2], dazed: 0.6, come: [1.2, 2.6], from: [70, 140], nick: 3, pen: 2, near: 15, slow: 4.5, grace: 8, rest: 4, lift: 80, pay: 80 };
 // Parked: [which road, how far along it, which way it faces]. And driving about: which lane of the traffic
 const POSTS = [['ns70', 0.72, 1], ['ew290', 0.2, -1], ['east', 0.55, 1], ['air', 0.5, -1], ['shore', 0.45, 1], ['desert', 0.3, -1], ['north', 0.4, 1], ['west', 0.5, -1]], BEATS = ['ring0', 'ring2', 'north', 'desert', 'block11'];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, D = VEHICLES.police, CRUMB = 5, KEEP = 160;
@@ -46,12 +46,14 @@ export class Police {
   get on() { return this.cars.filter((V) => V.mode === 'chase'); }
   // { lit, fading }: how many stars, and how many of them are about to go out
   get stars() { let lit = 0, fading = 0; for (const V of this.on) { if (V.away > 0.5) fading++; else lit++; if (V.close) lit++; } return { lit, fading }; }
+  // How nearly you are busted, 0 to 1
+  get held() { return this.hunt ? Math.min(1, this.hunt.held / FUZZ.nick) : 0; }
   tell(what, more = {}) { this.roam.news.push({ type: 'fuzz', what, ...more }); }
 
   // Somebody rode into one of them, or came down on top of it (traffic.js)
   hit(V, c) {
     if (c !== this.roam.player || V.mode === 'chase' || V.gone || (!this.hunt && this.cool > 0)) return;
-    if (!this.hunt) { this.hunt = { t: 0, due: 0, most: 0, still: 0 }; this.path.length = 0; this.first = 0; this.crumb(c); this.tell('start'); } if (this.on.length < FUZZ.cars) this.take(V, FUZZ.dazed);
+    if (!this.hunt) { this.hunt = { t: 0, due: 0, most: 0, held: 0 }; this.path.length = 0; this.first = 0; this.crumb(c); this.tell('start'); } if (this.on.length < FUZZ.cars) this.take(V, FUZZ.dazed);
   }
   take(V, dazed = 0) {
     if (V.mode === 'beat') { this.traffic.leave(V); V.m = V.h; } this.loose(V); const slot = [0, 1, -1].find((s) => !this.on.some((q) => q.slot === s)) ?? 0; Object.assign(V, { mode: 'chase', gone: false, slot, away: 0, close: false, sees: true, eye: 0, at: 0, dazed, back: 0, jam: 0, look: 0, quick: 1, vy: 0, air: false }); V.v = Math.min(V.v, 6);
@@ -79,7 +81,8 @@ export class Police {
       V.close = d < (V.close ? FUZZ.loose : FUZZ.close); V.away = d > FUZZ.far ? V.away + dt : d > FUZZ.blind && !V.sees ? V.away + dt / 2 : Math.max(0, V.away - 3 * dt); if (V.away > FUZZ.lose) { V.mode = 'lost'; V.close = false; }
     }
     const S = this.stars; Q.most = Math.max(Q.most, S.lit + S.fading); if (Q.due >= FUZZ.come.length && !this.on.length) { const pay = FUZZ.pay; this.stop(); roamPay(this.roam, pay); this.tell('won', { pay, most: Q.most, took: Q.t }); return; }
-    const held = Q.t > FUZZ.grace && !(c.flipT > 0) && !c.air && hyp(c.vx, c.vz) < FUZZ.slow && this.on.some((V) => hyp(V.x - c.x, V.z - c.z) < FUZZ.near); Q.still = held ? Q.still + dt : Math.max(0, Q.still - 2 * dt); if (Q.still > FUZZ.nick) { this.stop(); this.tell('nicked'); }
+    const near = this.on.filter((V) => hyp(V.x - c.x, V.z - c.z) < FUZZ.near && Math.abs(V.y - c.y) < 5).length, shut = Q.t > FUZZ.grace && !(c.flipT > 0) && !c.air && near >= (hyp(c.vx, c.vz) < FUZZ.slow ? 1 : FUZZ.pen); // not while you are in the air or off the bike
+    Q.held = shut ? Q.held + dt : Math.max(0, Q.held - 2 * dt); if (Q.held > FUZZ.nick) { const paid = this.roam.jobs?.fine(FUZZ.pay) || 0; this.stop(); this.tell('busted', { paid }); }
   }
   // It is over: they pull up where they are, and go back to work once you are gone
   stop() { this.hunt = null; this.cool = FUZZ.rest; for (const V of this.cars) if (V.mode === 'chase' || V.mode === 'lost') { V.mode = 'home'; V.idle = 0; V.close = false; } }

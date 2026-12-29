@@ -17,7 +17,7 @@ export class JobBoard {
     this.purse = make('<span id="cash" aria-label="Cash"></span>'); document.getElementById('standing').append(this.purse); document.body.append(this.card, this.strip);
     this.card.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.do === 'start') jobs.start(); else jobs.pass(); b.blur(); });
     this.strip.querySelector('button').onclick = (e) => { jobs.quit(); e.currentTarget.blur(); };
-    document.getElementById('atlas-legend')?.insertAdjacentHTML('beforeend', Object.values(KINDS).map((k) => `<li class="hex" style="--grade:${css(k.colour)}">${k.name}</li>`).join(''));
+    document.querySelector('#atlas-legend [data-show=jobs] .key')?.insertAdjacentHTML('beforeend', Object.values(KINDS).map((k) => `<span class="hex" style="--grade:${css(k.colour)}">${k.name.replace(/ (challenge|run)$/, '')}s</span>`).join(''));
     this.cash();
   }
   cash(bump) { const n = this.jobs.cash; this.purse.textContent = money(n); if (bump) { this.purse.className = ''; void this.purse.offsetWidth; this.purse.className = 'up'; } }
@@ -45,9 +45,9 @@ export class JobBoard {
   }
 }
 
-// On the maps: every hexagon in the colour of its kind, ticked once it has been done, and where the pizza is going. As Board.draw() draws
-export function marks(g, jobs, x, y, px, pz, z, r, reach) {
+// On the maps: every hexagon in the colour of its kind, ticked once it has been done, and where the pizza is going. As Board.draw() draws. all: false when the hexagons are hidden
+export function marks(g, jobs, x, y, px, pz, z, r, reach, all = true) {
   const hex = (a, b, s, c, line) => { g.beginPath(); for (let k = 0; k < 6; k++) { const q = Math.PI / 2 + (k * Math.PI) / 3; g.lineTo(a + Math.cos(q) * s, b + Math.sin(q) * s); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = s * 0.55; g.strokeStyle = line; g.stroke(); g.fillStyle = c; g.fill(); };
-  for (const P of jobs.pads) { if (reach && (Math.abs(P.x - px) > reach || Math.abs(P.z - pz) > reach)) continue; const a = x + (P.x - px) * z, b = y + (P.z - pz) * z, s = r * 1.25; hex(a, b, s, css(KINDS[P.J.kind].colour), '#17181d'); if (jobs.kept.done[P.J.id]) { g.beginPath(); g.moveTo(a - s * 0.45, b); g.lineTo(a - s * 0.1, b + s * 0.38); g.lineTo(a + s * 0.5, b - s * 0.38); g.lineWidth = s * 0.3; g.strokeStyle = '#17181d'; g.stroke(); } }
+  for (const P of all ? jobs.pads : []) { if (reach && (Math.abs(P.x - px) > reach || Math.abs(P.z - pz) > reach)) continue; const a = x + (P.x - px) * z, b = y + (P.z - pz) * z, s = r * 1.25; hex(a, b, s, css(KINDS[P.J.kind].colour), '#17181d'); if (jobs.kept.done[P.J.id]) { g.beginPath(); g.moveTo(a - s * 0.45, b); g.lineTo(a - s * 0.1, b + s * 0.38); g.lineTo(a + s * 0.5, b - s * 0.38); g.lineWidth = s * 0.3; g.strokeStyle = '#17181d'; g.stroke(); } }
   const T = jobs.job?.P.to; if (T) { const s = r * 2, W = g.canvas.width, H = g.canvas.height, a = Math.max(s, Math.min(W - s, x + (T.x - px) * z)), b = Math.max(s, Math.min(H - s, y + (T.z - pz) * z)); hex(a, b, s, css(KINDS.pizza.colour), '#f6f0e2'); g.beginPath(); g.arc(a, b, s * 0.34, 0, 6.3); g.fillStyle = '#f6f0e2'; g.fill(); }
 }
