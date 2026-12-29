@@ -8,7 +8,7 @@ import { BIKES_ONLY } from './shape.js';
 import { locate } from './track.js';
 import { ORDER, GEAR } from './gear.js';
 import { rolled, firmFor } from './crash.js';
-import { TRICKS } from './tricks.js';
+import { later } from './tricks.js';
 
 const EVERY = 0.04, LOOSE = 0.4; // seconds between reports of the cars, and of the balls and marbles
 const AHEAD = 0.35, GONE = 1.5; // how far ahead a car is guessed, and how long without news before the computer's cars are driven here instead
@@ -17,7 +17,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap 
 
 // What is said about each car. MOVE is worked out from there, EASE glides, DOWN are seconds counting down, KEEP is as it is.
 const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['steer', 'drift', 'pitch', 'tilt', 'tip', 'size'], DOWN = ['boost', 'shield', 'guard', 'daze', 'flat', 'sizeT', 'invuln', 'spin', 'flipT'];
-const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'spill', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i', 'trick', 'trickT', 'trickL', 'loop', 'loopV'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
+const KEEP = ['out', 'airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'spill', 'run', 'grown', 'lapTime', 'lastLap', 'bestLap', 'finished', 'done', 'lap', 'i', 'trick', 'trickT', 'heldT', 'trickL', 'loop', 'loopV'], ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], W = ALL.length + 3; // and which car, some flags, and what it holds and drives on
 const FLAGS = ['air', 'fell', 'over', 'lost'], GROUND = Object.keys(SURF);
 // Things that happen to a car and are passed on by whoever drives it
 const TOLD = new Set(['pickup', 'spin', 'shield', 'pop-shield', 'flip', 'breach', 'rocket', 'oil', 'shock', 'zoom']), WRECK = { flip: 'flipped', breach: 'broke' };
@@ -71,7 +71,7 @@ export class Duel {
   write(c) {
     const { T } = this.race, q = this.at[c.id], p = q?.p; if (!p) return; const flew = q.up;
     c.x = q.x; c.y = q.y; c.z = q.z; c.h = q.h; c.vx = q.vx; c.vy = q.vy; c.vz = q.vz; c.yaw = p.yaw; c.twist = p.twist; for (const k of EASE) c[k] = q[k]; for (const k of DOWN) c[k] = Math.max(0, p[k] - q.age); for (const k of KEEP) c[k] = p[k]; for (const k of FLAGS) c[k] = p[k];
-    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; if (c.trick) { if (TRICKS[c.trick]) c.trickT = clamp(c.trickT + q.age, 0, TRICKS[c.trick].time); else c.trick = 0; } if (c.loopV) c.loop = clamp(c.loop + c.loopV * q.age, -60, 60); c.sunk = null; c.fire = null; if (!(c.boost > 0) && !(c.zoomT > 0)) c.zoom = 0;
+    c.i = q.i; c.lat = (c.x - T.x[c.i]) * T.nx[c.i] + (c.z - T.z[c.i]) * T.nz[c.i]; c.lapTime += q.late > 0 ? q.late : 0; c.surf = p.surf; c.item = p.item; later(c, q.age); if (c.loopV) c.loop = clamp(c.loop + c.loopV * q.age, -60, 60); c.sunk = null; c.fire = null; if (!(c.boost > 0) && !(c.zoomT > 0)) c.zoom = 0;
     const a = Math.cos(c.h), b = Math.sin(c.h); c.speed = c.vx * a + c.vz * b; c.slip = c.air ? 0 : c.vz * a - c.vx * b; c.whirl = c.spin > 0 ? (c.spin / c.spinT) * c.turns * TAU : 0; c.roll = rolled(c); if (q.late > AHEAD * 2) c.invuln = Math.max(c.invuln, 0.5); // no news: you can drive through it
     q.up = c.air; if (flew && !c.air) c.landed = Math.max(c.landed, -c.vy); if (!c.air && !c.out && c.i < T.n && T.clear[c.i]) c.safe = c.i;
   }

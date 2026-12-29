@@ -3,6 +3,7 @@
 // You get GOES laps to beat the time, and it ends as soon as you do. On a track with no time yet,
 // the first lap sets one and your goes come after it.
 import { PACE } from './sim.js';
+import { TRICKS } from './tricks.js';
 
 export const GOES = 2;
 const store = globalThis.localStorage, keyOf = (id) => `drift-trial-${id}`;
@@ -12,7 +13,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => M
 
 // Put back on the road between two moments: further than a car can drive in that time, or down from a fall
 const moved = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]) > 7 || Math.abs(b[1] - a[1]) > 3.5;
-const pose = (T, c) => [c.x, c.y, c.z, wrap(c.h), c.loop ? wrap(c.pitch + c.loop) : c.pitch, wrap(c.roll || 0), wrap(c.whirl || 0), c.steer, T.prog(c.i), (c.boost > 0 ? 1 : 0) | (c.air ? 2 : 0) | (c.trickL < 0 ? 4 : 0) | (Math.round(c.size * 20) << 3) | ((c.trick || 0) << 9) | (c.loop ? 4096 : 0)]; // flags: on a boost, in the air, a whip to the left, its size, which trick, and in the middle of a flip: then its pitch is how far round it is
+const pose = (T, c) => [c.x, c.y, c.z, wrap(c.h), c.loop ? wrap(c.pitch + c.loop) : c.pitch, wrap(c.roll || 0), wrap(c.whirl || 0), c.steer, T.prog(c.i), (c.boost > 0 ? 1 : 0) | (c.air ? 2 : 0) | (c.trickL < 0 ? 4 : 0) | (Math.round(c.size * 20) << 3) | ((c.trick & 7) << 9) | (c.loop ? 4096 : 0) | ((c.trick >> 3) << 13)]; // flags: on a boost, in the air, a whip to the left, its size, which trick, in two parts, and in the middle of a flip: then its pitch is how far round it is
 function between(a, b, k) {
   if (moved(a, b)) return k < 0.5 ? a : b; // put back on the road: no sliding across the map
   return a.map((v, n) => (n > 7 ? (k < 0.5 ? v : b[n]) : n > 2 && n < 7 ? v + wrap(b[n] - v) * k : v + (b[n] - v) * k));
@@ -72,8 +73,9 @@ export class Trial {
     const L = this.justDone(race), g = L ? L.by : race.player.lapTime > 1 ? this.gap(race.player) : null; if (g === null) return null;
     return { show: Math.abs(g), digits: L ? 2 : 1, leading: g <= 0, trend: g <= 0 ? 1 : -1, other: { id: 'ghost', name: 'your ghost', color: 0xbfe3ff } };
   }
-  // The trick it was doing, and how far into it: since the first moment on the tape that has it
-  trick(f) { const { tape, rate } = this.best, k = Math.min(tape.length - 1, Math.floor(f)), on = (i) => (tape[i]?.[9] >> 9) & 7, trick = on(k); let from = k; while (trick && on(from - 1) === trick) from--; return { trick, trickT: trick ? ((f - from) / rate) * PACE : 0 }; }
+  // The trick it was doing, and how far into it: since the first moment on the tape that has it. One that lasted longer than it takes was held
+  trick(f) { const { tape, rate } = this.best, k = Math.min(tape.length - 1, Math.floor(f)), on = (i) => ((tape[i]?.[9] >> 9) & 7) | (((tape[i]?.[9] >> 13) & 1) << 3), trick = on(k), q = TRICKS[trick]; if (!q) return { trick: 0, trickT: 0, heldT: 0 }; let from = k, to = k + 1; while (on(from - 1) === trick) from--; while (on(to) === trick) to++;
+    const t = ((f - from) / rate) * PACE, at = q.time * q.at; let long = ((to - from) / rate) * PACE - q.time; long = long < 0.08 ? 0 : q.round ? Math.round(long / q.round) * q.round : long; return { trick, trickT: t < at ? t : Math.max(at, t - long), heldT: Math.max(0, Math.min(long, t - at)) }; }
   // Puts a car where the ghost was at this point of its lap. False when there is nothing to show.
   pose(t, car) {
     const B = this.best; if (!B || t < 0 || t > B.t + 0.5) return false;

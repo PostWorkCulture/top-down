@@ -3,6 +3,8 @@
 //   Flips: hold up and it goes over forwards, hold down and it goes over backwards, for as long as you hold. Let go and it stops. Come
 //   down on your wheels and you get a boost, a better one the closer you were to level and the more times you went round.
 //   The others: push left or right, once, twice or three times, or up or down, twice or three times. Have it finished by the time you land and you get a short boost. Nowhere near finished, and the rider comes off (see FALLS in crash.js).
+//   Held: keep the last push held and the trick goes on for as long as you do, and pays more. A pose is kept up, and whatever goes round goes round again, and comes to the end of its turn once you let go. Let go in time to finish it before you land.
+//   c.heldT   how many seconds longer than usual it has been going on
 //   c.trick   which of the others is being done (its place in TRICKS), 0 for none. c.trickT: seconds into it. c.queued: what comes after it
 //   c.did     the ones finished in this flight, one bit each: doing the same one twice in a flight pays once
 //   c.loop    how far round it is, backwards is more than 0. c.loopV: how fast. c.loops: whole turns done in this flight. c.loopNo: there was no time for one
@@ -13,28 +15,28 @@
 import { BIKES } from './shape.js';
 import { rollOver } from './crash.js';
 
-// way: which way to push the stick, and how many times. time: how long it takes, in race seconds. worth: seconds of boost. Most flights last between 1 and 1.4
+// way: which way to push the stick, and how many times. time: how long it takes, in race seconds. at: how far into it it waits for as long as it is held, and round: how long each further turn takes, for one that goes round. worth: seconds of boost. Most flights last between 1 and 1.4
 export const TRICKS = [null,
-  { id: 'superman', name: 'Superman', way: 'right', taps: 2, time: 0.7, worth: 0.45 },
-  { id: 'nohands', name: 'No hands', way: 'right', taps: 1, time: 0.55, worth: 0.35 },
-  { id: 'spin', name: '360', way: 'left', taps: 2, time: 0.7, worth: 0.45 },
-  { id: 'whip', name: 'Whip', way: 'left', taps: 1, time: 0.5, worth: 0.3 },
+  { id: 'superman', name: 'Superman', way: 'right', taps: 3, time: 0.9, at: 0.6, worth: 0.7 },
+  { id: 'nohands', name: 'No hands', way: 'right', taps: 1, time: 0.55, at: 0.6, worth: 0.35 },
+  { id: 'spin', name: '360', way: 'left', taps: 2, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 },
+  { id: 'whip', name: 'Whip', way: 'left', taps: 1, time: 0.5, at: 0.6, worth: 0.3 },
   // The big ones: they take most of a flight, and pay more than one flip but less than two
-  { id: 'tailwhip', name: 'Triple tailwhip', short: 'Tailwhip', way: 'left', taps: 3, time: 0.9, worth: 0.7 }, // the frame and the back wheel go three times round the steering, while the rider holds the bars still and flies above
-  { id: 'volt', name: 'Volt', way: 'right', taps: 3, time: 0.9, worth: 0.7 }, // the rider lets go, goes once round the seat as the bike gets away from him, catches the seat and climbs back on
+  { id: 'tailwhip', name: 'Triple tailwhip', short: 'Tailwhip', way: 'left', taps: 3, time: 0.9, at: 0.5, round: 0.197, worth: 0.7 }, // the frame and the back wheel go three times round the steering, while the rider holds the bars still and flies above
+  { id: 'spin', name: '360', way: 'right', taps: 2, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 }, // the same as to the left, but it goes round to the right
   // Up and down. Once is a flip, so these begin at twice
-  { id: 'clicker', name: 'Heel clicker', way: 'up', taps: 2, time: 0.7, worth: 0.45 }, // feet up over the bars, to click his heels in front of them
-  { id: 'riderflip', name: 'Rider flip', way: 'up', taps: 3, time: 0.9, worth: 0.7 }, // lets go and turns a somersault of his own above the bike
-  { id: 'lazyboy', name: 'Lazy boy', way: 'down', taps: 2, time: 0.7, worth: 0.45 }, // flat on his back along the seat, hands behind his head, feet up on the bars
-  { id: 'bikeflip', name: 'Bike flip', way: 'down', taps: 3, time: 0.9, worth: 0.7 }, // hangs in the air while the bike goes once round without him
+  { id: 'clicker', name: 'Heel clicker', way: 'up', taps: 2, time: 0.7, at: 0.6, worth: 0.45 }, // feet up over the bars, to click his heels in front of them
+  { id: 'riderflip', name: 'Rider flip', way: 'up', taps: 3, time: 0.9, at: 0.5, round: 0.548, worth: 0.7 }, // lets go and turns a somersault of his own above the bike
+  { id: 'lazyboy', name: 'Lazy boy', way: 'down', taps: 2, time: 0.7, at: 0.6, worth: 0.45 }, // flat on his back along the seat, hands behind his head, feet up on the bars
+  { id: 'bikeflip', name: 'Bike flip', way: 'down', taps: 3, time: 0.9, at: 0.5, round: 0.548, worth: 0.7 }, // hangs in the air while the bike goes once round without him
 ];
 export const WAYS = { up: 1, right: 2, down: 3, left: 4 };
-export const SIDE = { 1: [0, 7, 8], 2: [2, 1, 6], 3: [0, 9, 10], 4: [4, 3, 5] }; // pushed up, right, down or left: the trick for once, for twice and for three times. 0: none, as once up or down is a flip
+export const SIDE = { 1: [0, 7, 8], 2: [2, 6, 1], 3: [0, 9, 10], 4: [4, 3, 5] }; // pushed up, right, down or left: the trick for once, for twice and for three times. 0: none, as once up or down is a flip
 // Whether k is what one more push makes of the trick being done, soon enough after the last push
-export const grows = (c, k) => { const S = c.trick && c.trickT < TRICK.twice && SIDE[WAYS[TRICKS[k].way]], at = S ? S.indexOf(c.trick) : -1; return at >= 0 && S[at + 1] === k; };
+export const grows = (c, k) => { const S = c.trick && c.trickT + c.heldT < TRICK.twice && SIDE[WAYS[TRICKS[k].way]], at = S ? S.indexOf(c.trick) : -1; return at >= 0 && S[at + 1] === k; };
 // Three pushes take a while, so a big one counts from the push before: how far into it you are as it starts
 export const ahead = (c, k) => (TRICKS[k].taps > 2 && grows(c, k) ? Math.min(0.15, c.trickT) : 0);
-export const TRICK = { done: 0.8, near: 0.62, most: 1.5, link: 1.25, push: 3, wobble: 0.35, slow: 0.95, twice: 0.4 }; // done: this much of it counts as finished. near: with this much done you get away with a wobble, and with less you come off. most: the longest boost. link: how much better one pays with another before it. push: extra speed on landing. twice: how long after one push the next turns it into another trick
+export const TRICK = { done: 0.8, near: 0.62, most: 1.5, link: 1.25, hold: 0.45, push: 3, wobble: 0.35, slow: 0.95, twice: 0.4 }; // done: this much of it counts as finished. near: with this much done you get away with a wobble, and with less you come off. most: the longest boost. link: how much better one pays with another before it. hold: seconds of boost for each second longer it is held. push: extra speed on landing. twice: how long after one push the next turns it into another trick
 const TAU = Math.PI * 2;
 // rate: how fast it goes round. up, stop: how quickly it gets going and stops. near: let go this close to level and it finds level by itself, at the speed `level`. back: the same before the first turn, as a short touch of the stick is no reason to fall.
 // clean, fine, fall: how far from level you can land for the best boost, for a boost, and without falling off. worth, more: seconds of boost for one flip, and for each one after it. best: that much more for a clean one. least: no flip is begun with less time than this. meant: further round than this and it was no slip of the thumb
@@ -42,7 +44,7 @@ export const FLIP = { rate: 8.7, up: 70, stop: 150, near: 0.7, back: 1.7, level:
 export const coast = FLIP.rate ** 2 / (2 * FLIP.stop); // how much further it goes round after you let go
 const AGAIN = 60; // samples: another lip nearer than this and the boost waits for the landing after it
 
-export const drop = (c) => { c.trick = c.trickT = c.queued = c.did = c.bank = c.loop = c.loopV = c.loops = 0; c.loopNo = c.carry = false; };
+export const drop = (c) => { c.trick = c.trickT = c.heldT = c.queued = c.did = c.bank = c.loop = c.loopV = c.loops = 0; c.loopNo = c.carry = false; };
 export const flying = (c) => c.air && BIKES.has(c.style) && !(c.fell || c.lost || c.out > 0 || c.flipT > 0 || c.spin > 0 || c.sunk);
 
 const over = (T, i, lat) => (T.free[i] & (lat < 0 ? 1 : 2) && Math.abs(lat) > T.limit[i] ? T.beside(i, lat) : T.high(i, lat));
@@ -64,12 +66,23 @@ export function airLeft(T, c, most = 2.4) {
   return most;
 }
 
-// Every step in the air. want: the trick asked for, 0 for none. turn: -1 while up is held, 1 while down is
-export function stunt(T, c, want, dt, turn = 0) {
+// How long the trick being done still takes to be as good as done, if you let go of it now
+export function toGo(c) { const q = TRICKS[c.trick]; return q ? Math.max(0, q.time * TRICK.done - c.trickT) + (q.round ? turns(c.heldT, q.round) * q.round - c.heldT : 0) : 0; }
+const turns = (t, round) => Math.ceil(t / round - 1e-6);
+// Goes on with it. held: whether it is being held on to
+function goOn(c, held, dt) {
+  const q = TRICKS[c.trick], at = q.time * q.at; if (c.trickT > at) { c.trickT += dt; return; }
+  if (c.trickT < at) { c.trickT = held ? Math.min(at, c.trickT + dt) : c.trickT + dt; return; }
+  const end = q.round ? turns(c.heldT, q.round) * q.round : c.heldT; c.heldT += dt; if (!held && c.heldT >= end) { c.heldT = end; c.trickT += dt; } // let go: on to the end of this turn first
+}
+// Somebody else's, this much later than they said
+export function later(c, age) { const q = TRICKS[c.trick]; if (!q) { c.trick = 0; return; } if (c.heldT > 0 && Math.abs(c.trickT - q.time * q.at) < 1e-3) c.heldT += age; else c.trickT = Math.max(0, Math.min(q.time, c.trickT + age)); }
+// Every step in the air. want: the trick asked for, 0 for none. turn: -1 while up is held, 1 while down is. keep: the trick whose push is still being held
+export function stunt(T, c, want, dt, turn = 0, keep = 0) {
   if (!flying(c)) { if (c.trick || c.loop || c.loopV || c.loops) drop(c); return; }
   if (want && TRICKS[want]) { if (grows(c, want)) { const t = ahead(c, want); start(T, c, want); c.trickT = t; } else if (want !== c.trick) c.queued = want; if (Math.abs(c.loop) + c.loopV ** 2 / (2 * FLIP.stop) > (SIDE[WAYS[TRICKS[want].way]][0] ? FLIP.meant : FLIP.back) /* the first of two taps up or down is a flip hardly begun: it finds its way back */ && toLevel(c) / FLIP.rate + 0.05 < airLeft(T, c)) c.carry = true; }
   goRound(T, c, turn, dt); if (!c.trick && c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); }
-  if (!c.trick) return; c.trickT += dt;
+  if (!c.trick) return; goOn(c, keep === c.trick && !c.queued, dt);
   if (c.trickT >= TRICKS[c.trick].time * (c.queued ? TRICK.done : 1)) { finish(c); if (c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); } }
 }
 // How far it still has to go round to be level, the way it is going
@@ -84,11 +97,11 @@ function goRound(T, c, turn, dt) {
 }
 export const flipPay = (n, clean) => (FLIP.worth + FLIP.more * (n - 1)) * (clean ? FLIP.best : 1);
 function start(T, c, k) {
-  const side = c.trick && TRICKS[c.trick].way === 'left' && TRICKS[k].taps > 1 ? c.trickL : 0; c.trick = k; c.trickT = 0; if (side) { c.trickL = side; return; } if (TRICKS[k].way !== 'left') return;
+  const side = c.trick && TRICKS[c.trick].way === 'left' && TRICKS[k].taps > 1 ? c.trickL : 0; c.trick = k; c.trickT = c.heldT = 0; if (TRICKS[k].id === 'spin') { c.trickL = TRICKS[k].way === 'left' ? 1 : -1; return; } if (side) { c.trickL = side; return; } if (TRICKS[k].way !== 'left') return;
   let bend = 0; for (let q = 6; q < 60; q += 6) bend += T.k[T.next(c.i, q)]; c.trickL = Math.abs(bend) > 0.02 ? Math.sign(bend) : c.steer < -0.2 ? -1 : 1; // the back end goes out the way a rider throws it for the bend to come
 }
 const linked = (c) => (c.bank > 0 ? TRICK.link : 1);
-function finish(c) { const bit = 1 << c.trick; if (!(c.did & bit)) { c.did |= bit; c.bank = Math.min(TRICK.most, c.bank + TRICKS[c.trick].worth * linked(c)); } c.trick = c.trickT = 0; }
+function finish(c) { const bit = 1 << c.trick; if (!(c.did & bit)) { c.did |= bit; c.bank = Math.min(TRICK.most, c.bank + (TRICKS[c.trick].worth + TRICK.hold * c.heldT) * linked(c)); } c.trick = c.trickT = c.heldT = 0; }
 
 // Down again. own: a person, who gets the boost. The computer's riders only do it for show, so they are as quick as ever
 export function touchdown(T, c, i, own, wild) {
@@ -114,26 +127,22 @@ export function showing(c) { if (!c.show) return 0; if (Math.abs(c.loop) >= c.sh
 
 // How the bike and its rider are held, part-way through: flip: how far round backwards. spin: how far round to the side. yaw, roll: how far the bike is
 // thrown sideways and over. ride: how much of each way of holding himself: the first two of POSES in cars/bikes.js, then those of BIG_TRICKS there. tail: how far round the steering the frame and the
-// back wheel are. orbit: how far round the seat the rider is, and lift, back: how far above and behind it. tumble: how far the rider has gone round by himself, backwards is more than 0, and under: the bike by itself, below him
+// back wheel are. lift: how far above the seat the rider is. tumble: how far the rider has gone round by himself, backwards is more than 0, and under: the bike by itself, below him
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, hold = (k) => ease(k / 0.28) * ease((1 - k) / 0.28);
 const glide = (t) => { const r = 0.22, v = 1 / (1 - r); t = Math.max(0, Math.min(1, t)); return t < r ? (v * t * t) / (2 * r) : t > 1 - r ? 1 - (v * (1 - t) ** 2) / (2 * r) : v * (t - r / 2); }; // even speed, with a soft start and end
-const NONE = { flip: 0, spin: 0, yaw: 0, roll: 0, nose: 0, ride: [0, 0, 0, 0, 0, 0, 0, 0], tail: 0, orbit: 0, lift: 0, back: 0, tumble: 0, under: 0 };
+const NONE = { flip: 0, spin: 0, yaw: 0, roll: 0, nose: 0, ride: [0, 0, 0, 0, 0, 0, 0], tail: 0, lift: 0, tumble: 0, under: 0 };
 const held = (n, v) => NONE.ride.map((_, k) => (k === n ? v : 0));
 export function poseOf(c) {
   const flip = Number.isFinite(c.loop) ? c.loop % TAU : 0, P = flip ? { ...NONE, flip } : NONE;
-  if (!c.trick || !TRICKS[c.trick]) return P; const k = Math.min(1, c.trickT / TRICKS[c.trick].time), h = hold(k), L = Math.sign(c.trickL) || 1, { id } = TRICKS[c.trick];
-  if (id === 'superman') return { ...P, nose: 0.1 * h, ride: held(0, h) };
-  if (id === 'nohands') return { ...P, nose: 0.14 * h, ride: held(1, h) };
-  if (id === 'spin') return { ...P, spin: L * TAU * ease(k), roll: L * 0.4 * h };
-  if (id === 'tailwhip') { const up = ease(k / 0.16) * ease((1 - k) / 0.16); return { ...P, roll: L * 0.2 * h, nose: 0.12 * h, tail: L * 3 * TAU * glide((k - 0.07) / 0.84), ride: held(2, up) }; }
-  if (id === 'volt') { // off the back, once round, a snatch at the seat, a moment hanging on behind, and back aboard. The bike drops its nose and rocks meanwhile
-    const gone = ease((k - 0.1) / 0.16) * (1 - ease((k - 0.62) / 0.1)), lost = ease((k - 0.12) / 0.25) * ease((0.96 - k) / 0.24);
-    return { ...P, nose: -0.26 * lost, roll: L * 0.3 * Math.sin(k * TAU * 1.5) * h, orbit: L * TAU * glide((k - 0.1) / 0.54), lift: 0.62 * gone, back: 0.8 * gone, ride: held(3, ease(k / 0.16) * ease((1 - k) / 0.2)) };
-  }
-  if (id === 'clicker') return { ...P, nose: 0.42 * h, ride: held(4, h) };
-  if (id === 'lazyboy') return { ...P, nose: 0.12 * h, roll: 0.22 * Math.sin(k * TAU) * h, ride: held(6, h) };
+  if (!c.trick || !TRICKS[c.trick]) return P; const k = Math.min(1, c.trickT / TRICKS[c.trick].time), h = hold(k), L = Math.sign(c.trickL) || 1, { id, round } = TRICKS[c.trick], long = Math.max(0, Math.min(60, c.heldT || 0)), more = round ? long / round : 0, sway = Math.sin(long * 7) * h; // more: the turns it did because it was held. sway: a pose that is kept up is never quite still
+  if (id === 'superman') return { ...P, nose: 0.1 * h, roll: 0.07 * sway, ride: held(0, h) };
+  if (id === 'nohands') return { ...P, nose: 0.14 * h, roll: 0.09 * sway, ride: held(1, h) };
+  if (id === 'spin') return { ...P, spin: L * TAU * (ease(k) + more), roll: L * 0.4 * h };
+  if (id === 'tailwhip') { const up = ease(k / 0.16) * ease((1 - k) / 0.16); return { ...P, roll: L * 0.2 * h, nose: 0.12 * h, tail: L * TAU * (3 * glide((k - 0.07) / 0.84) + more), ride: held(2, up) }; }
+  if (id === 'clicker') return { ...P, nose: 0.42 * h, roll: 0.07 * sway, ride: held(3, h) };
+  if (id === 'lazyboy') return { ...P, nose: 0.12 * h, roll: 0.22 * Math.sin(k * TAU) * h + 0.1 * sway, ride: held(5, h) };
   if (id === 'riderflip' || id === 'bikeflip') { // one of the two goes once round while they are apart, and they meet again
-    const own = id === 'riderflip', gone = ease(k / 0.24) * ease((1 - k) / 0.24), a = TAU * glide((k - 0.1) / 0.78); return { ...P, lift: (own ? 1 : 1.65) * gone, tumble: own ? -a : 0, under: own ? 0 : a, ride: held(own ? 5 : 7, ease(k / 0.18) * ease((1 - k) / 0.18)) };
+    const own = id === 'riderflip', gone = ease(k / 0.24) * ease((1 - k) / 0.24), a = TAU * (glide((k - 0.1) / 0.78) + more); return { ...P, lift: (own ? 1 : 1.65) * gone, tumble: own ? -a : 0, under: own ? 0 : a, ride: held(own ? 4 : 6, ease(k / 0.18) * ease((1 - k) / 0.18)) };
   }
-  return { ...P, yaw: L * h, roll: L * 0.85 * h };
+  return { ...P, yaw: L * h, roll: L * 0.85 * h + 0.08 * sway };
 }

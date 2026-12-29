@@ -392,7 +392,7 @@ async function boot() {
           punch = Math.max(punch, 0.5 + 0.6 * c.styled); buzz(18); sound.one('whoosh', 0.07 + 0.09 * c.styled, 0, 1); for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.283; fx.emit('smoke', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 6, 1.2, c.vz * 0.35 + Math.sin(a) * 6, 0.7); }
         }
         if (c.fluffed) { shake = Math.max(shake, 0.6); buzz(40); }
-        const act = c.trick || (c.loop ? 9 : 0); if (act && act !== c.wasAct) sound.trick(); c.wasAct = act;
+        const act = c.trick || (c.loop ? 99 : 0); if (act && act !== c.wasAct) sound.trick(); c.wasAct = act;
         if (c.boost > 0 && !c.wasBoost) sound.boost();
         if (c.entered) { sound.splash(Math.min(1.2, c.entered / 26)); shake = Math.max(shake, 0.4); buzz(25); }
         c.wasBoost = c.boost > 0;
@@ -455,7 +455,7 @@ async function boot() {
   }
   // Halfway along a short cut you have found it, and it is drawn on the maps
   let scouted = -1; const scout = (p) => { const B = p.i >= T.n ? T.branches[T.path[p.i]] : null; if (!B) { scouted = -1; return; } if (scouted === B.id || p.i - B.start < B.len * 0.5) return; scouted = B.id; const id = B.was ?? B.id; if (find(T.map.id, id)) hud.reveal(id); };
-  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false, trick: 0, turn: 0 };
+  const IDLE = { response: 14, steer: 0, throttle: 0, brake: false, use: false, trick: 0, turn: 0, keep: 0 };
   function advance(secs) { // secs: real time. dt: the same in the race, which runs faster (see PACE)
     if (secs > 0.1) { for (; secs > 0.1; secs -= 0.01) race.update(0.01, IDLE); } // catching up with a friend's race after being away
     const dt = secs * PACE; controls.tricks.frame(land.sky || T, race.player, state === 'race' && !paused && race.human(race.player), dt, controls.spot); if (controls.tricks.tick) { controls.tricks.tick = false; buzz(12); } // let go now

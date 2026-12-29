@@ -54,7 +54,7 @@ export function step(w, sky, c, input, dt, traffic) {
   c.boost = Math.max(0, c.boost - dt); c.zoom = c.boost > 0 ? Math.max(0, c.zoom - dt) : 0; c.h = wrap(c.h + (c.yaw + c.twist) * dt); c.slip = c.air ? 0 : vl;
   const c2 = Math.cos(c.h), s2 = Math.sin(c.h), was = c.y, x0 = c.x, z0 = c.z;
   if (c.air) {
-    c.airT += dt; stunt(sky, c, input.trick || 0, dt, input.turn || 0);
+    c.airT += dt; stunt(sky, c, input.trick || 0, dt, input.turn || 0, input.keep || 0);
     if (c.arc) { const k = Math.min(1, dt * 2.5), J = c.arc, off = (c.z - J.z) * J.c - (c.x - J.x) * J.sn, side = -c.vx * J.sn + c.vz * J.c, want = clamp(-off * 0.7, -4.5, 4.5), fix = (want - side) * k; c.vx -= J.sn * fix; c.vz += J.c * fix; } // off a big ramp: eased back over the line of the jump, so that a clean take-off comes down on the landing
   } else { c.vx = vf * cs - vl * sn; c.vz = vf * sn + vl * cs; }
   leap(c, !!input.use, dt); c.x += c.vx * dt; c.z += c.vz * dt;

@@ -4,7 +4,7 @@
 import { PACE, SURF, DOTS } from '../sim.js';
 import { GARAGE, touch } from '../shape.js';
 import { rolled } from '../crash.js';
-import { TRICKS } from '../tricks.js';
+import { later } from '../tricks.js';
 import { RIDE } from './ride.js';
 import { TREE } from './square.js';
 
@@ -14,7 +14,7 @@ const KIND = 3, AGE = 1e6; // what a report is, apart from those of a race. The 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), GROUND = Object.keys(SURF);
 
 // What is said about a bike. MOVE is worked out from there, EASE glides, DOWN are seconds counting down, KEEP is as it is
-const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['steer', 'drift', 'pitch', 'tilt', 'size'], DOWN = ['boost', 'daze', 'spin', 'flipT', 'padT'], KEEP = ['airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'spill', 'run', 'trick', 'trickT', 'trickL', 'loop', 'loopV'];
+const MOVE = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'h', 'yaw', 'twist'], EASE = ['steer', 'drift', 'pitch', 'tilt', 'size'], DOWN = ['boost', 'daze', 'spin', 'flipT', 'padT'], KEEP = ['airT', 'spinT', 'turns', 'flipL', 'flipDir', 'flipN', 'spill', 'run', 'trick', 'trickT', 'heldT', 'trickL', 'loop', 'loopV'];
 const ALL = [...MOVE, ...EASE, ...DOWN, ...KEEP], FLAGS = ['air', 'inWater'], SIZE = ALL.length + 5; // and what it is, when, which bike, what it rides on, and the flags
 const most = (k) => ({ x: 5000, y: 2000, z: 5000, vx: 500, vy: 500, vz: 500 }[k] || 1e4); // anything beyond is nonsense, and would do harm
 
@@ -48,7 +48,7 @@ export class Together {
     let q = this.at; const flew = q?.air; if (!q || Math.hypot(x - q.x, z - q.z) > JUMP || Math.abs(y - q.y) > JUMP) { q = this.at = { x, y, z, h }; for (const k of EASE) q[k] = p[k]; }
     else { const k = 1 - Math.exp(-9 * dt), e = 1 - Math.exp(-16 * dt); q.x += vx * dt; q.z += vz * dt; q.x += (x - q.x) * k; q.z += (z - q.z) * k; q.y += (y - q.y) * (1 - Math.exp(-22 * dt)); q.h = wrap(q.h + wrap(h - q.h) * e); for (const f of EASE) q[f] += (p[f] - q[f]) * e; }
     q.air = air; Object.assign(c, { x: q.x, y: q.y, z: q.z, h: q.h, vx, vz, vy: quiet ? 0 : p.vy, yaw: p.yaw, twist: p.twist, air, inWater: p.inWater, surf: p.surf, style: p.style, item: null, fell: 0, out: 0, invuln: 0 }); c.color = p.style === this.race.player.style ? 0xefb23a : DOTS[p.style]; // the same bike as yours: gold on the map
-    for (const k of EASE) c[k] = q[k]; for (const k of DOWN) c[k] = Math.max(0, p[k] - age); for (const k of KEEP) c[k] = p[k]; c.zoom = 0; if (!TRICKS[c.trick]) c.trick = 0; else c.trickT = clamp(c.trickT + age, 0, TRICKS[c.trick].time); if (c.loopV) c.loop = clamp(c.loop + c.loopV * age, -60, 60);
+    for (const k of EASE) c[k] = q[k]; for (const k of DOWN) c[k] = Math.max(0, p[k] - age); for (const k of KEEP) c[k] = p[k]; c.zoom = 0; later(c, age); if (c.loopV) c.loop = clamp(c.loop + c.loopV * age, -60, 60);
     const a = Math.cos(c.h), b = Math.sin(c.h); c.speed = c.vx * a + c.vz * b; c.slip = air ? 0 : c.vz * a - c.vx * b; c.whirl = c.spin > 0 ? (c.spin / c.spinT) * c.turns * 6.283 : 0; c.roll = rolled(c); if (flew && !air) c.landed = Math.max(c.landed, Math.min(34, -p.vy)); this.fell(c);
   }
   // The small trees they ride over go down here as well

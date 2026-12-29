@@ -100,7 +100,7 @@ export function makeCar(id) {
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
     lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last counted for somebody
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
-    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, loop: 0, loopV: 0, loops: 0, loopNo: false, carry: false, show: null, // from trick on: see tricks.js
+    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, heldT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, loop: 0, loopV: 0, loops: 0, loopNo: false, carry: false, show: null, // from trick on: see tricks.js
     off: false, // riding beside the road, see verge.js
     low: false, // in the air off a low table top, see bmx.js
   };
@@ -181,7 +181,7 @@ export function step(T, c, input, dt) {
 
   const c2 = Math.cos(c.h), s2 = Math.sin(c.h);
   if (c.air) {
-    c.vy -= TUNE.gravity * dt; c.airT += dt; stunt(T, c, input.trick || 0, dt, input.turn || 0);
+    c.vy -= TUNE.gravity * dt; c.airT += dt; stunt(T, c, input.trick || 0, dt, input.turn || 0, input.keep || 0);
     if (c.arc && !(c.flipT > 0 || c.spin > 0 || c.whirl > 0)) { const k = Math.min(1, dt * 3.5); c.vx += (c.arc[0] - c.vx) * k; c.vz += (c.arc[1] - c.vz) * k; } // bumped in mid-air: back to the line it took off on. Take off crooked, or get hit by something worse, and it is no help
   }
   else { // velocity is held in the car's old frame, so turning creates slide

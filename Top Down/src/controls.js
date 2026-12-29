@@ -47,7 +47,7 @@ export class Controls {
     this.freed = (k) => { const job = jobOf(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); }; // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
     addEventListener('keyup', (e) => { const k = keyOf(e); tricks.letGo(k); this.down.delete(k); this.spent.delete(k); this.freed(k); if (HOLD[k]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = 0; this.taps.clear(); this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; this.taps.clear(); this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -99,7 +99,7 @@ export class Controls {
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
-      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(5) > 0.5 || (b(3) > 0.5 && !document.body.classList.contains('explore')), /* exploring, that one takes you back to try a jump again */ trick: this.tricks.take(gp), turn: this.tricks.turn,
+      throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(5) > 0.5 || (b(3) > 0.5 && !document.body.classList.contains('explore')), /* exploring, that one takes you back to try a jump again */ trick: this.tricks.take(gp), turn: this.tricks.turn, keep: this.tricks.keep,
     };
   }
 }
