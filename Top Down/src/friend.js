@@ -5,6 +5,7 @@ import { Link, newCode, newId, tidy, able, SIZE } from './link.js';
 import { RIVALS } from './rules.js';
 
 const KEY = 'drift-friend', HOME = 'https://postworkculture.github.io/top-down/';
+export const ISLE = 'explore'; // the open island (explore/): no race there and nothing to start, whoever turns up joins whoever is there
 export const BOTS = 4, LEAD = 4000; // LEAD: milliseconds from agreeing to start to the green light
 const at = (list, v) => (Number.isInteger(v) && v >= 0 && v < list ? v : 0);
 
@@ -38,13 +39,15 @@ export class Friend {
   wear(car) { this.car = car; if (this.room) this.say(); }
   set(o) { if (!this.room?.host) return; if (o.map && o.map !== this.room.map) o = { go: false, ...o }; Object.assign(this.room, o); this.save(); this.push(); this.changed(); }
   // Either of you can ask for another race, but it is the host that starts it
-  race() { if (!this.joined || this.them.busy) return; if (!this.room.host) return this.send({ t: 'again' }); this.room.go = true; this.save(); this.push(); this.changed(); if (this.map !== this.room.map) setTimeout(() => this.on.load?.(this.room.map), 200); }
+  race() { if (!this.joined || this.them.busy || (this.room.host && this.room.map === ISLE)) return; if (!this.room.host) return this.send({ t: 'again' }); this.room.go = true; this.save(); this.push(); this.changed(); if (this.map !== this.room.map) setTimeout(() => this.on.load?.(this.room.map), 200); }
+  // Off to the island, both of you
+  roam() { if (!this.joined || this.them.busy || !this.room.host) return; this.set({ map: ISLE, go: true }); if (this.map !== ISLE) setTimeout(() => this.on.load?.(ISLE), 200); }
   // Out of the race you shared, though you may go on alone: they hear of it as soon as there is a line again
   out() { this.run = 0; this.say(); }
-  loaded() { this.ready = true; this.say(); this.push(); const R = this.room; if (R && !R.host && R.go && R.map && this.map !== R.map) this.on.load?.(R.map); } // the host chose another track while this one was loading
+  loaded() { this.ready = true; if (this.room?.map === ISLE && this.map === ISLE) { this.room.go = false; this.save(); } this.say(); this.push(); const R = this.room; if (R && !R.host && R.go && R.map && this.map !== R.map) this.on.load?.(R.map); } // the host chose another track while this one was loading
   // The host: says how things stand, and starts the race once both of you are on the right track
   push() {
-    const R = this.room, L = this.link; if (!R?.host || !L?.open) return; this.send({ t: 'room', map: R.map, bots: R.bots, go: R.go, score: [R.score[1], R.score[0]] });
+    const R = this.room, L = this.link; if (!R?.host || !L?.open) return; const isle = R.map === ISLE; this.send({ t: 'room', map: R.map, bots: R.bots, go: R.go || (isle && this.map === ISLE), score: [R.score[1], R.score[0]] }); if (isle) return; // on the island already: they can come straight away
     if (!R.go || !this.ready || !L.synced || !this.them?.ready || this.them.busy || this.map !== R.map || this.them.map !== R.map) return; R.go = false; this.save();
     const G = { t: 'go', at: L.now() + LEAD, seed: 1 + Math.floor(Math.random() * 4e9), bots: R.bots ? BOTS : 0, cars: [this.car, this.them.car], first: R.first, laps: this.laps(), level: this.level() }; this.send(G); this.run = G.seed; this.parted = 0; this.on.go?.(G);
   }
@@ -54,8 +57,8 @@ export class Friend {
     if (m.t === 'me') { this.gone = false; this.them = { car: at(this.cars, m.car), map: m.map, ready: !!m.ready, busy: !!m.busy }; if (this.parted && m.run !== this.parted) this.on.left?.(); this.parted = 0; this.push(); return this.changed(); } // back after a gap, but no longer in the race
     if (m.t === 'again' && R.host) return this.on.again?.();
     if (m.t === 'e') return this.on.race?.(m); if (R.host) return;
-    if (m.t === 'room' && this.maps.includes(m.map)) { R.map = m.map; R.bots = !!m.bots; R.go = !!m.go; if (!this.run && Array.isArray(m.score) && m.score.length === 2) R.score = m.score.map((n) => at(1e4, n)); /* you left and came back: they have kept count */ this.save(); this.changed(); if (R.go && this.map !== R.map) this.on.load?.(R.map); }
-    if (m.t === 'go' && this.map === R.map && Number.isFinite(m.at)) { R.go = false; this.save(); this.run = at(2 ** 32, m.seed) || 1; this.parted = 0; this.on.go?.({ at: Math.max(this.now() - LEAD * 3, Math.min(m.at, this.now() + LEAD * 2)), seed: this.run, bots: m.bots === BOTS ? BOTS : 0, cars: [at(this.cars, m.cars?.[0]), at(this.cars, m.cars?.[1])], first: m.first === 1 ? 1 : 0, laps: at(21, m.laps) || 3, level: RIVALS.some((r) => r.id === m.level) ? m.level : 'normal' }); }
+    if (m.t === 'room' && this.maps.includes(m.map)) { R.map = m.map; R.bots = !!m.bots; R.go = !!m.go && !(m.map === ISLE && this.map === ISLE); if (!this.run && Array.isArray(m.score) && m.score.length === 2) R.score = m.score.map((n) => at(1e4, n)); /* you left and came back: they have kept count */ this.save(); this.changed(); if (R.go && this.map !== R.map) this.on.load?.(R.map); }
+    if (m.t === 'go' && this.map === R.map && R.map !== ISLE && Number.isFinite(m.at)) { R.go = false; this.save(); this.run = at(2 ** 32, m.seed) || 1; this.parted = 0; this.on.go?.({ at: Math.max(this.now() - LEAD * 3, Math.min(m.at, this.now() + LEAD * 2)), seed: this.run, bots: m.bots === BOTS ? BOTS : 0, cars: [at(this.cars, m.cars?.[0]), at(this.cars, m.cars?.[1])], first: m.first === 1 ? 1 : 0, laps: at(21, m.laps) || 3, level: RIVALS.some((r) => r.id === m.level) ? m.level : 'normal' }); }
   }
   // Whoever lost starts in front next time. was: what was said at first, if their finish has turned up since and says otherwise
   result(won, was = null) { const R = this.room; if (!R) return; if (was !== null) R.score[was ? 0 : 1]--; R.score[won ? 0 : 1]++; R.first = won === R.host ? 1 : 0; this.save(); }

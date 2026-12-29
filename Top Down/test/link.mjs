@@ -1,7 +1,7 @@
 // Two friends finding each other and agreeing on a race, with pretend message services and a pretend direct line,
 // so it needs no internet: what the real ones do is up to them, what we do with them is checked here.
 import { Link, packet, unpack, newCode, tidy, SIZE, LETTERS, VERSION } from '../src/link.js';
-import { Friend, BOTS } from '../src/friend.js';
+import { Friend, BOTS, ISLE } from '../src/friend.js';
 
 let bad = 0; const check = (ok, what) => { if (!ok) { bad++; console.log(`FAIL ${what}`); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(10); } return false; };
@@ -54,7 +54,7 @@ const listening = (L) => until(() => places.some((p) => p.up && p.topic === L.to
 
 /* ---------- Agreeing on a race ---------- */
 {
-  const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }, make = (o) => new Link({ ...o, rtc: Rtc, meet }), maps = ['island', 'pool', 'maze'];
+  const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; }, make = (o) => new Link({ ...o, rtc: Rtc, meet }), maps = ['island', 'pool', 'maze', ISLE];
   const page = (s, map, car) => { const f = new Friend({ maps, cars: 12, store: s, make, can: () => true }), log = (f.log = { go: [], load: [], left: 0, race: [] }); Object.assign(f, { car, map, laps: () => 4, level: () => 'ruthless' }); Object.assign(f.on, { go: (G) => log.go.push(G), load: (m) => log.load.push(m), left: () => log.left++, race: (m) => log.race.push(m) }); f.connect(); return f; };
   const sh = store(), sf = store(); let H = page(sh, 'island', 3), F = page(sf, 'island', 7); H.loaded(); F.loaded(); H.host('island'); check(H.url.endsWith(`?join=${H.room.code}&map=island`), 'the invite link');
   check(!F.join('BC'), 'half a code is refused'); check(F.join(H.room.code.toLowerCase()), 'a code can be typed in small letters'); check(await until(() => H.joined && F.joined && F.room.map === 'island'), 'both are in'); check(H.them.car === 7 && F.them.car === 3, 'and see each other\'s car');
@@ -77,5 +77,10 @@ const listening = (L) => until(() => places.some((p) => p.up && p.topic === L.to
   // Coming back with the same code: the host has kept count
   const s2 = store(); H = page(store(), 'island', 1); F = page(s2, 'island', 2); H.loaded(); F.loaded(); H.host('island'); const { code } = H.room; F.join(code); await until(() => H.joined && F.joined); H.result(true); F.result(false); H.result(true); F.result(false); H.result(false); F.result(true); F.leave(); await until(() => !H.joined);
   F.join(code); check(await until(() => H.joined && F.joined && F.room.score.join() === '1,2') && H.room.score.join() === '2,1', 'the score is still right for a friend who left and came back'); F.run = 5; H.room.score = [9, 9]; H.push(); await wait(40); check(F.room.score.join() === '1,2', 'but in a race each keeps their own'); H.leave(); F.leave();
+  // On the open island there is nothing to start: whoever turns up joins whoever is there
+  const sa = store(), sb = store(); H = page(sa, ISLE, 1); H.busy = () => false; H.loaded(); H.host(ISLE); check(H.url.endsWith(`?join=${H.room.code}&map=${ISLE}`), 'an invite to the island'); F = page(sb, 'pool', 2); F.loaded(); F.join(H.room.code); check(await until(() => F.log.load[0] === ISLE), 'a friend who types the code is taken there'); check(!H.room.go && !H.log.go.length, 'without anything being started');
+  F.away(); F.link.end(); await until(() => !H.joined); check(H.log.left > 0, 'gone while their page loads'); F = page(sb, ISLE, 2); F.busy = () => false; F.loaded(); check(await until(() => H.joined && F.joined && H.them.map === ISLE && F.them.map === ISLE && H.link.synced && F.link.synced), 'and there they are'); await wait(80); check(!F.room.go && !H.room.go && !F.log.go.length && !H.log.go.length && !F.log.load.length, 'nobody waits for a start or loads it again');
+  H.link.send({ t: 'go', at: H.now(), seed: 5 }); await wait(40); check(!F.log.go.length, 'not even when told to'); H.race(); await wait(40); check(!H.room.go, 'there is no race on the island itself'); H.set({ map: 'pool' }); check(!F.log.load.length, 'choosing a track takes nobody away yet'); H.race(); check(await until(() => H.log.load[0] === 'pool' && F.log.load[0] === 'pool'), 'starting the race does, both of them'); H.away(); F.away(); H.link.end(); F.link.end(); await wait(20);
+  H = page(sa, 'pool', 1); F = page(sb, 'pool', 2); H.loaded(); F.loaded(); check(await until(() => H.log.go.length && F.log.go.length), 'and it starts by itself'); F.roam(); await wait(40); check(!H.log.load.length, 'only the host can take you both back'); H.run = F.run = 0; H.roam(); check(await until(() => H.log.load[0] === ISLE && F.log.load[0] === ISLE), 'to the island'); H.leave(); F.leave();
 }
 console.log(bad ? `${bad} failed` : 'finding a friend: all good'); process.exit(bad ? 1 : 0);

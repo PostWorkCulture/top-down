@@ -290,6 +290,8 @@ The spawn point (Q, Select on a controller, the flag on a phone) is `plant`, `to
 
 The small map zooms in five steps, `REACH` in `board.js`: tap its top or bottom half, the mouse wheel over it, + and −, or the D-pad on the ground.
 
+A friend can ride along (`together.js`): by the link or the code from Pause, Friend, or from the Race a friend screen with Explore together. There is no start and nothing is shared but the two riders: each screen has its own traffic, its own jumps made and its own spawn point. Each of you says where you are 25 times a second, and the other bike is drawn where it must have got to by now. Anything new that changes how a rider looks or moves goes in the lists at the top of `together.js`, and in those of `duel.js` for a race. Both need `VERSION` in `link.js` raised.
+
 Customise HUD has two pages, both in `ui/layout.js`: what is always there, and the pop-ups (`pop` in `ITEMS`). Anything new that pops up belongs in `ITEMS` too. It is centred with margins and never with `translate`, which is what moves it (`--hx`, `--hy`), and it needs something to say in `SAY`.
 
 The jump button (Space, X on a controller, the pickup button on a phone) is `JUMP` and `leap` in `ride.js`. What `try` says of a jump holds without it: with it the hard ones get easier, but the gaps of kind 5 must stay out of reach, and the test checks that.

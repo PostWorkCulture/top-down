@@ -131,7 +131,7 @@ export const SPOT = { near: 6, far: 450 }; // a spawn point: this close to it th
 export class Roam {
   constructor(T, w, traffic, { store = globalThis.localStorage } = {}) {
     Object.assign(this, { T, w, traffic, sky: skyOf(w), store, laps: 1, solo: true, level: {}, routes: false, turn: 0, duel: null, trial: null, play: null, over: false, time: 0, count: 0, autopilot: false, pick: 0 });
-    this.cars = this.all = [makeCar(0)]; this.news = []; this.trail = []; this.want = null; this.near = null; this.spot = null; this.done = this.load(); this.dress(); this.reset();
+    this.all = [makeCar(0), makeCar(1)]; this.all[1].style = this.pick; this.cars = [this.all[0]]; this.pal = null; /* the second one is a friend, see together.js */ this.news = []; this.trail = []; this.want = null; this.near = null; this.spot = null; this.done = this.load(); this.dress(); this.reset();
   }
   /* What the rest of the game asks of a race */
   get player() { return this.cars[0]; } get order() { return this.cars; }
@@ -159,12 +159,21 @@ export class Roam {
   toSpot() { const S = this.spot; this.put(S.x, S.z, S.h, S.v); this.player.y = S.y; }
   // By the map to another jump. That takes the spawn point up, or the next try would bring you all the way back
   travel(J) { this.spot = null; this.toJump(J); }
+  // Beside somebody (x, y, z, h), on the nearest clear place at the same height
+  beside(S) {
+    const { w } = this, cs = Math.cos(S.h), sn = Math.sin(S.h); for (const [d, a] of [[0, 4], [0, -4], [-7, 0], [-5, 5], [-5, -5], [7, 0], [0, 9], [0, -9], [-14, 0]]) { const x = S.x + cs * d - sn * a, z = S.z + sn * d + cs * a, y = w.floor(x, z, S.y + 1.2); if (Math.abs(y - S.y) < 1.6 && this.clear(x, z, y)) { this.put(x, z, S.h, 0); this.player.y = y; return true; } }
+    this.put(S.x, S.z, S.h, 0); this.player.y = S.y; return false;
+  }
+  clear(x, z, y) {
+    if (y < RIDE.deep) return false; for (const B of this.w.near48(x, z)) { const dx = x - B.x, dz = z - B.z, d = dx * B.c + dz * B.sn, a = dz * B.c - dx * B.sn; if (Math.abs(d) < B.l / 2 + 1.5 && Math.abs(a) < B.w / 2 + 1.5 && y + 1.7 > B.y0 && y < B.top(clamp(d, 0.05 - B.l / 2, B.l / 2 - 0.05), clamp(a, 0.05 - B.w / 2, B.w / 2 - 0.05)) - STEP) return false; }
+    const n = this.w.trunks?.(x, z); if (n) for (let k = 0; k < n.length; k += TREE) if (hyp(n[k] - x, n[k + 1] - z) < n[k + 3] + 2) return false; return true;
+  }
   again() { if (this.spot) { this.toSpot(); return null; } const J = this.want || this.near; if (J) this.toJump(J); else this.back(); return J; }
   back() { const n = this.trail, p = n.length ? n[Math.max(0, n.length - 5)] : null; if (p) this.put(p[0], p[1], p[2], 12); else this.put(...HOME, 0); }
 
   update(secs, input) {
-    const dt = secs * PACE, c = this.player, w = this.w; this.time += secs;
-    const was = c.air; step(w, this.sky, c, { ...input, manual: true }, dt, this.traffic);
+    const dt = secs * PACE, c = this.player, w = this.w; this.time += secs; this.pal?.drive(dt);
+    const was = c.air; step(w, this.sky, c, { ...input, manual: true }, dt, this.traffic); this.pal?.meet(c);
     if (c.felled) { this.news.push(...c.felled); c.felled = null; } if (c.leapt) { c.leapt = false; this.news.push({ type: 'leapt' }); if (c.hop) c.hop.sprung = true; } if (!was && c.air) this.off(c); if (c.air) this.fly(c, dt); if (was && !c.air) this.down(c); this.tumbled(c);
     // Speed arrows
     if (!c.air) for (const P of w.pads) { const dx = c.x - P.x, dz = c.z - P.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const d = dx * P.J.c + dz * P.J.sn, a = dz * P.J.c - dx * P.J.sn; if (Math.abs(d) < 5 && Math.abs(a) < 4.6 && c.vx * P.J.c + c.vz * P.J.sn > 5) { if (!(c.boost > 1.2)) this.news.push({ type: 'pad' }); c.boost = Math.max(c.boost, 1.7); c.padT = 0.6; } }
