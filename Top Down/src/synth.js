@@ -38,6 +38,8 @@ const ends = (d, at, g, gain, wrap) => { const n = d.length; for (let i = 0; i <
 // Adds a mono sound into a stereo one, placed left (-1) to right (1).
 const place = (S, g, at, gain = 1, pan = 0, wrap = false) => { const a = ((pan + 1) * Math.PI) / 4, i = Math.max(0, Math.round(at * RATE)); ends(S[0], i, g, gain * Math.cos(a), wrap); ends(S[1], i, g, gain * Math.sin(a), wrap); };
 const ping = (freq, decay, amp, slide = 0, rate = RATE) => { const n = Math.round((rate * 5) / decay), g = new Float32Array(n), a = Math.exp(-decay / rate); let p = R() * TAU, e = amp; for (let i = 0; i < n; i++) { p += (TAU * freq * (1 + (slide * i) / rate)) / rate; e *= a; g[i] = Math.sin(p) * e * Math.min(1, i / 14); } return g; };
+// A crumb of earth, sand or snow: a speck of noise with no pitch. Never use ping for these, because a lot of little pitched blips is what running water is made of
+const grit = (dull, len, amp) => { const n = secs(len), g = new Float32Array(n), k = 1 - Math.exp((-TAU * dull) / RATE), a = amp / Math.sqrt(k), q = Math.exp(-5 / n); let y = 0, e = 1; for (let i = 0; i < n; i++) { y += k * (N() - y); e *= q; g[i] = y * e * a * Math.min(1, i / 8); } return g; };
 // Many small sounds scattered across a loop or a burst, left to right.
 function scatter(len, count, make, { wrap = false, when = R, width = 0.9 } = {}) { const S = two(() => blank(len)); for (let k = 0; k < count; k++) place(S, make(k), when(k) * len, 1, rnd(-width, width), wrap); return S; }
 // A row of tuned resonators struck by a signal: how panels, bells and boards ring.
@@ -142,11 +144,10 @@ export const squeal = () => { const h = howl(2, 860, true); return level(h.map((
 export const scrub = () => { const flut = low(noise(RATE * 2), 40, true); level(flut, 1); return level(two(() => { const n = noise(RATE * 2), d = sum(RATE * 2, [band(n, 980, 1.1, true), 1.4], [band(n, 2100, 1.4, true), 0.7], [low(n, 240, true), 0.9]); for (let i = 0; i < d.length; i++) d[i] *= 1 + flut[i] * 0.4; return d; })); };
 export function screech() { const f = rnd(780, 980), S = howl(1.15, f, false, (t) => 1.12 - t * 0.28 + 0.05 * Math.sin(t * 19)); return tail(level(S.map((d) => { const h = band(noise(d.length), 2400, 0.8); return shape(sum(d.length, [d, 0.5], [h, 1]), (t) => Math.min(1, t * 40) * Math.exp(-Math.max(0, t - 0.45) * 5)); }))); }
 const loopy = (parts, count, make) => { const S = count ? scatter(2, count, make, { wrap: true }) : two(() => blank(2)); return level(S.map((s) => { const n = noise(RATE * 2); return sum(RATE * 2, [s, 1], ...parts.map(([f, g]) => [f(n), g])); })); };
-export const gravel = () => loopy([[(n) => band(n, 420, 0.7, true), 1.2], [(n) => low(n, 120, true), 1.6], [(n) => band(n, 3400, 0.6, true), 0.25]], 620, () => ping(rnd(500, 3400), rnd(160, 460), 0.12 + R() ** 4 * 1.1));
-export const crunch = () => loopy([[(n) => band(n, 900, 0.6, true), 0.6], [(n) => low(n, 170, true), 0.9]], 1100, () => ping(rnd(1400, 6200), rnd(420, 1100), 0.08 + R() ** 5 * 0.9));
-export const hiss = () => loopy([[(n) => band(n, 1700, 0.5, true), 1], [(n) => low(n, 220, true), 1.6], [(n) => high(n, 5200, true), 0.3]], 260, () => ping(rnd(3000, 7000), rnd(700, 1400), 0.05 + R() ** 3 * 0.25));
+export const gravel = () => loopy([[(n) => band(n, 330, 0.6, true), 1.3], [(n) => low(n, 120, true), 1.6], [(n) => band(n, 1000, 0.6, true), 0.3]], 420, () => grit(rnd(450, 2000), rnd(0.004, 0.014), 0.08 + R() ** 4 * 0.9)).map((d) => low(d, 2600, true));
+export const crunch = () => loopy([[(n) => band(n, 620, 0.6, true), 0.8], [(n) => low(n, 170, true), 0.9]], 900, () => grit(rnd(900, 3200), rnd(0.002, 0.009), 0.06 + R() ** 5 * 0.8)).map((d) => low(d, 3200, true));
 const blub = () => ping(rnd(240, 1150), rnd(24, 62), rnd(0.12, 0.5), rnd(2, 8));
-export const rush = () => loopy([[(n) => band(n, 1100, 0.45, true), 1.1], [(n) => band(n, 4200, 0.6, true), 0.55], [(n) => low(n, 200, true), 0.8]], 130, blub);
+export const rush = () => loopy([[(n) => band(n, 1100, 0.45, true), 1.1], [(n) => band(n, 4200, 0.6, true), 0.55], [(n) => low(n, 200, true), 0.8]], 130, blub).map((d) => low(d, 3600, true)); // riding through water
 export const goo = () => loopy([[(n) => band(n, 260, 0.6, true), 1.6]], 170, blub); // tyres in syrup
 export const smear = () => loopy([[(n) => band(n, 640, 0.9, true), 1.3], [(n) => low(n, 160, true), 0.9], [(n) => band(n, 2350, 11, true), 0.55], [(n) => band(n, 3900, 14, true), 0.35]], 70, () => ping(rnd(300, 900), rnd(40, 90), rnd(0.08, 0.3), rnd(-3, 2))); // tyres in butter, with the knife singing underneath
 export const rolling = () => loopy([[(n) => low(n, 150, true), 2.2], [(n) => band(n, 720, 0.7, true), 0.7], [(n) => band(n, 2400, 0.6, true), 0.16]], 0); // tyres on tarmac
@@ -401,7 +402,7 @@ function clack() { const m = rnd(0.95, 1.06), S = two(() => blank(0.32)); place(
 export const SOUNDS = {
   ...motoSounds(), // first, because the countdown is one of them
   crash: one(() => crash(1), 4), fender: one(fender, 4), wreck: one(wreck, 3), clunk: one(clunk, 2), pops: one(pops, 4), blowoff: one(blowoff, 2), ignite: one(ignite), flame: loop(flame),
-  squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), sand: loop(hiss), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
+  squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
   clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
   ...Object.fromEntries(Object.entries(TUNES).map(([k, f]) => [k, one(f)])),
   ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase),
@@ -411,6 +412,6 @@ export const SOUNDS = {
 };
 // Is this one wanted on a map with these things on it?
 export const wanted = (name, extra) => !SOUNDS[name].only || [].concat(SOUNDS[name].only).some((k) => extra.includes(k));
-export { TAU, R, N, rnd, secs, blank, noise, level, loud, ends, mob, person, brass, band, low, high, sum, shape, drive, tail, two, place, ping, scatter, sub, sweep, strike, pluck, drum, clash, blub, loopy };
+export { TAU, R, N, rnd, secs, blank, noise, level, loud, ends, mob, person, brass, band, low, high, sum, shape, drive, tail, two, place, ping, grit, scatter, sub, sweep, strike, pluck, drum, clash, blub, loopy };
 // Makes one named sound as a list of versions, each a list of channels.
 export const build = (name) => Array.from({ length: SOUNDS[name].n }, (_, k) => { const d = SOUNDS[name].make(k); return Array.isArray(d) ? d : [d]; });

@@ -2,7 +2,7 @@
 // Import SOUNDS from synth.js, never this file directly.
 // Rules for anything heard every few seconds: short, dull rather than bright, nothing that rings, and enough of it
 // between 200 and 900 Hz to be heard on a phone.
-import { RATE, HALF, TAU, REVS, R, N, rnd, secs, blank, noise, level, loud, band, low, high, sum, shape, drive, tail, two, place, ping, scatter, sub, sweep, ends, mob, person, voice, brass, clash } from './synth.js';
+import { RATE, HALF, TAU, REVS, R, N, rnd, secs, blank, noise, level, loud, band, low, high, sum, shape, drive, tail, two, place, ping, grit, scatter, sub, sweep, ends, mob, person, voice, brass, clash } from './synth.js';
 
 const stereo = (len) => two(() => blank(len)), done = (S, end = 0.1, k = 1.15) => tail(level(S.map((d) => drive(d, k))), end);
 const puff = (len, f, q, up, k) => shape(band(noise(secs(len)), f, q), (t) => Math.min(1, t * up) * Math.exp(-t * k)); // a breath of noise round one pitch
@@ -35,9 +35,14 @@ export const surge = () => { const S = two(() => shape(sweep(0.95, 1500, 260, 4)
 /* ---------- Dirt ---------- */
 // Loops of three and a half seconds, long enough not to hear them come round
 const LONG = 3.5, ground = (parts, n, make, lumps = 0) => { const len = secs(LONG), S = n ? scatter(LONG, n, make, { wrap: true }) : stereo(LONG), am = low(noise(len), 26, true); level(am, 1); return level(S.map((s) => { const x = noise(len), g = sum(len, ...parts.map(([f, a]) => [f(x), a])); for (let i = 0; i < len; i++) g[i] = g[i] * (1 + am[i] * lumps) + s[i]; return g; })); };
-export const loam = () => ground([[(x) => band(x, 330, 0.6, true), 1.5], [(x) => low(x, 130, true), 1.3], [(x) => band(x, 950, 0.7, true), 0.26]], 950, () => clod(240, 1300, 0.05 + R() ** 4 * 0.9), 0.5).map((d) => low(d, 2400, true)); // soft tyres on packed earth
+export const loam = () => ground([[(x) => band(x, 330, 0.6, true), 1.5], [(x) => low(x, 130, true), 1.3], [(x) => band(x, 950, 0.7, true), 0.26]], 950, () => grit(rnd(260, 1300), rnd(0.004, 0.018), 0.05 + R() ** 4 * 0.8), 0.5).map((d) => low(d, 2400, true)); // soft tyres on packed earth
+// Grass and sand are what you ride on most out on the island, so they are soft and dull: a brush of blades over earth, and a low, even hush
+export const turf = () => ground([[(x) => band(x, 430, 0.5, true), 1.3], [(x) => low(x, 150, true), 0.9], [(x) => band(x, 1250, 0.6, true), 0.34]], 520, () => grit(rnd(260, 1200), rnd(0.004, 0.018), 0.03 + R() ** 4 * 0.4), 0.55).map((d) => low(d, 2100, true));
+export const sand = () => ground([[(x) => band(x, 560, 0.45, true), 1.2], [(x) => low(x, 190, true), 0.8], [(x) => band(x, 1700, 0.6, true), 0.24]], 240, () => grit(rnd(320, 1500), rnd(0.003, 0.01), 0.02 + R() ** 4 * 0.22), 0.2).map((d) => low(d, 2300, true));
 export const knobs = () => { const len = secs(2), n = 116, d = new Float32Array(len), g = noise(len); for (let k = 0; k < n; k++) { const at = Math.round((k / n) * len), a = rnd(0.8, 1.05), p = ping(rnd(150, 185), 95, a); for (let i = 0; i < p.length; i++) d[(at + i) % len] += p[i]; for (let i = 0; i < 300; i++) d[(at + i) % len] += g[(at + i) % len] * 0.35 * a * Math.exp(-i / 70); } return [level(low(d, 900, true))]; }; // the blocks of the tyre going by one at a time: a low hum that climbs with speed
-export const roost = () => ground([[(x) => band(x, 760, 0.5, true), 0.9], [(x) => band(x, 1900, 0.7, true), 0.22], [(x) => low(x, 200, true), 0.7]], 1700, () => clod(380, 2300, 0.06 + R() ** 3 * 0.8), 0.8).map((d) => low(d, 3800, true)); // earth thrown up by the back wheel
+// The back wheel tearing the ground up: the blocks of the tyre bite one after another, never quite evenly. That stutter is what says earth. A steady rush of noise says water
+export const roost = () => { const S = ground([[(x) => band(x, 300, 0.6, true), 1.3], [(x) => band(x, 800, 0.6, true), 0.5], [(x) => low(x, 170, true), 0.8]], 700, () => grit(rnd(350, 1500), rnd(0.004, 0.016), 0.06 + R() ** 3 * 0.7), 0.5), len = S[0].length, bite = new Float32Array(len).fill(0.3), n = Math.round(LONG * 38), long = secs(0.05);
+  for (let k = 0; k < n; k++) { const at = Math.round(((k + rnd(-0.35, 0.35)) / n) * len) + len, a = rnd(0.45, 1.25), fade = rnd(0.008, 0.017); for (let i = 0; i < long; i++) { const t = i / RATE; bite[(at + i) % len] += a * Math.min(1, t / 0.0025) * Math.exp(-t / fade); } } return level(S.map((d) => low(shape(d, (t) => bite[Math.round(t * RATE)]), 2000, true))); };
 export function touch() { // wheels down from a hop
   const S = stereo(0.62), a = rnd(0.92, 1.1); place(S, sub(0.3, 118 * a, 58, 26, 17), 0, 0.62); place(S, thud(0.3, 620 * a, 25), 0, 1.5); place(S, puff(0.26, 390 * a, 0.8, 500, 24), 0.004, 1.5, -0.1); place(S, puff(0.2, 1500, 0.7, 50, 24), 0.012, 0.42, 0.15); clods(S, 26, 0.01, 0.34, 300, 1700, 0.3); return done(S, 0.12);
 }
@@ -64,10 +69,10 @@ export const start = {
 };
 
 /* ---------- Soft gates across a short cut, bursting as you ride through ---------- */
-const VEIL = { // [breath of air at, how much], bits: [how many, from Hz, to Hz, how damped], how long
-  grass: [[1300, 0.8], [260, 420, 2400, 0.5], 0.7], leaves: [[950, 0.9], [170, 500, 3200, 0.35], 0.95], snow: [[620, 1.5], [70, 300, 1500, 0.6], 0.8], brush: [[1000, 0.8], [230, 380, 2600, 0.3], 0.85], dust: [[480, 1.7], [50, 260, 1100, 0.6], 0.9], crumbs: [[700, 0.7], [240, 600, 2900, 0.55], 0.7], chalk: [[560, 1.6], [40, 300, 1200, 0.6], 0.75], light: [[420, 1.2], [0, 1, 1, 1], 0.9],
+const VEIL = { // [breath of air at, how much], bits: [how many, from Hz, to Hz, how damped, or 0 for no pitch at all], how long. On dirt, dust is also what you hear when you spin round
+  grass: [[1300, 0.8], [260, 420, 2400, 0.5], 0.7], leaves: [[950, 0.9], [170, 500, 3200, 0.35], 0.95], snow: [[620, 1.5], [70, 300, 1500, 0.6], 0.8], brush: [[1000, 0.8], [230, 380, 2600, 0.3], 0.85], dust: [[480, 1.7], [60, 260, 1100, 0], 0.9], crumbs: [[700, 0.7], [240, 600, 2900, 0.55], 0.7], chalk: [[560, 1.6], [40, 300, 1200, 0.6], 0.75], light: [[420, 1.2], [0, 1, 1, 1], 0.9],
 };
-export const veil = (kind) => () => { const [[f, a], [n, lo, hi, damp], len] = VEIL[kind], S = two(() => shape(sweep(len, f * 2.2, f * 0.6, 5), (t) => Math.min(1, t * 45) * Math.exp(-t * (4.2 / len)) * a * 2.4)); place(S, thud(0.2, 380, 24), 0, 0.8); for (let k = 0; k < n; k++) { const u = R() ** 1.5, q = rnd(lo, hi); place(S, ping(q, q * damp, rnd(0.04, 0.24) * (1 - u * 0.7)), 0.005 + u * len * 0.8, 1, rnd(-0.9, 0.9)); } return tail(level(S.map((d) => low(d, 4200))), len * 0.25); };
+export const veil = (kind) => () => { const [[f, a], [n, lo, hi, damp], len] = VEIL[kind], S = two(() => shape(sweep(len, f * 2.2, f * 0.6, 5), (t) => Math.min(1, t * 45) * Math.exp(-t * (4.2 / len)) * a * 2.4)); place(S, thud(0.2, 380, 24), 0, 0.8); for (let k = 0; k < n; k++) { const u = R() ** 1.5, q = rnd(lo, hi); place(S, (damp ? ping(q, q * damp, rnd(0.04, 0.24) * (1 - u * 0.7)) : grit(q, rnd(0.005, 0.016), rnd(0.04, 0.24) * (1 - u * 0.7))), 0.005 + u * len * 0.8, 1, rnd(-0.9, 0.9)); } return tail(level(S.map((d) => low(d, 4200))), len * 0.25); };
 
 /* ---------- Where you are ---------- */
 // Beds go round under everything, barely there. Calls are single things, far off, a few times a minute at most
@@ -103,7 +108,7 @@ export const PLACES = {
 };
 const where = (what, name) => Object.keys(PLACES).filter((id) => [].concat(PLACES[id][what] || []).includes(name));
 export const motoSounds = () => ({
-  touch: { make: touch, n: 5 }, stomp: { make: stomp, n: 4 }, tumble: { make: tumble, n: 3 }, flick: { make: flick, n: 3 }, gear: { make: gear, n: 3 }, surge: { make: surge, n: 2 }, loam: { make: loam, n: 1, loop: true }, knobs: { make: knobs, n: 1, loop: true }, roost: { make: roost, n: 1, loop: true },
+  touch: { make: touch, n: 5 }, stomp: { make: stomp, n: 4 }, tumble: { make: tumble, n: 3 }, flick: { make: flick, n: 3 }, gear: { make: gear, n: 3 }, surge: { make: surge, n: 2 }, loam: { make: loam, n: 1, loop: true }, turf: { make: turf, n: 1, loop: true }, sand: { make: sand, n: 1, loop: true }, knobs: { make: knobs, n: 1, loop: true }, roost: { make: roost, n: 1, loop: true },
   ...Object.fromEntries(Object.entries(start).map(([k, make]) => [k, { make, n: 1 }])), ...Object.fromEntries(Object.keys(VEIL).map((k) => [`veil-${k}`, { make: veil(k), n: 2 }])),
   ...Object.fromEntries(Object.entries(beds).map(([k, make]) => [`bed-${k}`, { make, n: 1, loop: true, rate: HALF, only: where('bed', k) }])), ...Object.fromEntries(Object.entries(calls).map(([k, make]) => [`call-${k}`, { make, n: k === 'bird' ? 5 : 3, only: where('calls', k) }])),
 });

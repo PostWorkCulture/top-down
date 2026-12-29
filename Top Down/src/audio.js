@@ -8,8 +8,8 @@ const TOP = [0, 9, 18, 27, 37, 62]; // speed at which each gear starts
 const MAX = 26; // one-shots at a time
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Surfaces that borrow another one's sound
-const LIKE = { ice: 'snow', deep: 'snow', chalk: 'snow', enamel: 'water', foam: 'water', sawdust: 'sand', paper: 'butter', ink: 'syrup', wasabi: 'syrup', icing: 'butter', slime: 'syrup', frost: 'snow', felt: 'sand', crushed: 'dirt', rug: 'sand', lawn: 'sand', mud: 'dirt', wet: 'water' };
-const GROUND = { loam: 0.3, dirt: 0.34, snow: 0.34, sand: 0.18, water: 0.3, syrup: 0.32, butter: 0.24 };
+const LIKE = { ice: 'snow', deep: 'snow', chalk: 'snow', enamel: 'water', foam: 'water', sawdust: 'sand', paper: 'butter', ink: 'syrup', wasabi: 'syrup', icing: 'butter', slime: 'syrup', frost: 'snow', felt: 'sand', crushed: 'dirt', rug: 'sand', lawn: 'turf', mud: 'dirt', wet: 'water' };
+export const GROUND = { loam: 0.24, turf: 0.16, sand: 0.125, dirt: 0.21, snow: 0.27, water: 0.16, syrup: 0.32, butter: 0.24 };
 
 // What happens on each map: 'event:look' -> [sound, volume, pitch, how much the pitch varies, more]
 //   all: everyone hears it in full, wherever they are   least: heard at least this well from anywhere   add: on top of the usual sound, not in place of it   dip: turns the engines down for this long
@@ -137,16 +137,16 @@ export class Sound {
       set(V.lp.frequency, 450 + 5200 / (1 + (d / 13) ** 1.6)); set(V.g.gain, (on * (o.boost > 0 ? 0.24 : 0.17)) / (1 + (d / 15) ** 2), 0.09); set(V.pan.pan, clamp((o.x - focus.x) / 34, -0.9, 0.9), 0.08);
     }
     // Tyres: a scrubbing hiss as the car starts to slide, a howl when it really goes
-    const slide = c.air ? 0 : clamp((Math.abs(c.slip) - 3) / 12, 0, 1), spin = c.spin > 0 ? 1 : 0, T = race.T, dirt = (this.dirt = !!T.map.dirt), earth = (c.surf === 'loam' || (dirt && c.surf === 'tarmac')) && !c.inWater, /* the short cuts of a dirt track still say tarmac */ tar = c.surf === 'tarmac' && !earth, go = Math.min(1, v / 26), launch = !grid && tar && !c.air && throttle > 0.8 && v < 9 && race.time < 3 ? 1 : 0;
+    const slide = c.air ? 0 : clamp((Math.abs(c.slip) - 3) / 12, 0, 1), spin = c.spin > 0 ? 1 : 0, T = race.T, dirt = (this.dirt = !!T.map.dirt), earth = (c.surf === 'loam' || (dirt && c.surf === 'tarmac')) && !c.inWater, /* the short cuts of a dirt track still say tarmac */ tar = c.surf === 'tarmac' && !earth, go = Math.min(1, v / 26), launch = !grid && tar && !c.air && throttle > 0.8 && v < 9 && race.time < 3 ? 1 : 0, soil = !c.air && !c.inWater && (earth || /^(dirt|mud|sand|lawn|crushed)$/.test(c.surf));
     set(this.squeal.g.gain, on * (tar ? Math.max(slide ** 1.5 * 0.22, spin * 0.14, launch * 0.12) : 0), 0.05); set(this.squeal.s.playbackRate, 0.84 + slide * 0.24 + v * 0.003 + spin * 0.12 * Math.sin(t * 13), 0.07);
-    set(this.scrub.g.gain, on * (tar ? Math.min(1, slide * 2.2) * 0.16 * Math.max(go, launch) : slide * 0.08), 0.05); set(this.scrub.s.playbackRate, 0.8 + v * 0.01, 0.08);
+    set(this.scrub.g.gain, on * (tar ? Math.min(1, slide * 2.2) * 0.16 * Math.max(go, launch) : soil ? 0 : slide * 0.04), 0.05); /* on soil the spray below says it all, and a hiss on top of it sounds wet */ set(this.scrub.s.playbackRate, 0.8 + v * 0.01, 0.08);
     set(this.tar.g.gain, on * (tar && !c.air ? 0.055 * go : 0), 0.06); set(this.tar.s.playbackRate, 0.6 + v * 0.014, 0.1); this.aloft = c.air ? (this.aloft || 0) + dt : 0; const fly = clamp(this.aloft / 1.6, 0, 1); set(this.air.g.gain, on * (clamp((v - 14) / 40, 0, 1) ** 1.4 * 0.11 + (c.air ? 0.07 + 0.13 * fly : 0)), 0.12); set(this.air.s.playbackRate, 0.8 + v * 0.008 + fly * 0.45, 0.12);
     for (const k in this.ground) {
       const here = !c.air && (k === 'loam' ? earth : k === 'dirt' ? !earth && (LIKE[c.surf] || c.surf) === k : k === 'water' ? c.inWater || c.surf === 'milk' : (LIKE[c.surf] || c.surf) === k && !c.inWater);
-      set(this.ground[k].g.gain, on * (here ? go * GROUND[k] * (1 + slide * 0.6) : 0), 0.06); set(this.ground[k].s.playbackRate, 0.72 + v * 0.012, 0.1);
+      set(this.ground[k].g.gain, on * (here ? go * GROUND[k] * (1 + slide * 0.25) : 0), 0.1); set(this.ground[k].s.playbackRate, 0.72 + v * 0.012, 0.1);
     }
     // The blocks of the tyres humming on hard earth, and what the back wheel throws up: most when it slides, or digs in from slow
-    const soil = !c.air && (earth || /^(dirt|mud|sand|lawn|crushed)$/.test(c.surf)), dig = soil ? Math.min(1, slide * 0.9 + spin * 0.7 + (grid ? 0 : throttle * clamp(1 - v / 17, 0, 1) * 0.75)) : 0; set(this.lugs.g.gain, on * (earth && !c.air ? 0.085 * go ** 1.5 : 0), 0.05); set(this.lugs.s.playbackRate, 0.35 + v * 0.032, 0.05); set(this.spray.g.gain, on * dig * 0.26, dig ? 0.04 : 0.1); set(this.spray.s.playbackRate, 0.85 + v * 0.008, 0.1);
+    const dig = soil ? Math.min(1, slide * 0.9 + spin * 0.7 + (grid ? 0 : throttle * clamp(1 - v / 17, 0, 1) * 0.75)) : 0; set(this.lugs.g.gain, on * (earth && !c.air ? 0.085 * go ** 1.5 : 0), 0.05); set(this.lugs.s.playbackRate, 0.35 + v * 0.032, 0.05); set(this.spray.g.gain, on * dig * 0.26, dig ? 0.04 : 0.1); set(this.spray.s.playbackRate, 0.85 + v * 0.008, 0.1);
     if (this.bed) set(this.bed.g.gain, on * this.place.vol, 0.8); // the place itself
     // Bodywork along a wall
     const rub = !c.air && !(T.wild?.[c.i] > 0) && T.edge[c.i] !== 'open' && !((T.cut[c.i] | T.drop[c.i]) & (c.lat < 0 ? 1 : 2)) && Math.abs(c.lat) > room(T, c.i, c, c.lat < 0 ? -1 : 1) - 0.12 && v > 5 ? 1 : 0;
@@ -155,7 +155,7 @@ export class Sound {
     let hot = 0; if (race.human?.(c)) for (const r of race.play?.gear?.rockets || []) if (r.target === c && r.owner !== c.id) hot = Math.max(hot, clamp(1 - Math.hypot(r.x - c.x, r.z - c.z) / 90, 0.25, 1)); set(this.hunt.g.gain, on * hot * 0.4, hot ? 0.09 : 0.16); set(this.hunt.s.playbackRate, 0.85 + hot * 0.4, 0.1);
     for (const k in this.hazard) { const q = danger[k] || 0; set(this.hazard[k].g.gain, on * q * q * { train: 0.6, bell: 0.2, rock: 0.75 }[k], 0.08); }
     for (const k in this.close) { const q = this.close[k]; set(q.g.gain, on * q.v * NEAR[k], 0.1); set(q.s.playbackRate, q.rate, 0.12); }
-    this.near = crowd; set(this.fans.g.gain, on * crowd * crowd * 0.34, 0.15); set(this.sea.g.gain, sea * (active ? 0.12 : 0.07), 0.4);
+    this.near = crowd; set(this.fans.g.gain, on * crowd * crowd * 0.34, 0.15); set(this.sea.g.gain, sea * (active ? 0.085 : 0.07), 0.4);
     if (T.map.balls) { if (active && Math.random() < dt * 0.22) this.play(b.clack, 0.05 + Math.random() * 0.05, 0.9 + Math.random() * 0.2, Math.random() * 1.6 - 0.8, 0.7, 0.55); } // another table, somewhere across the room
     const { calls, call, every } = this.place || {}; if (calls && active && t > (this.nextCall ??= t + every * 0.4)) { this.nextCall = t + every * (1 + Math.random() * 1.3); this.play(b[`call-${calls[(Math.random() * calls.length) | 0]}`], call * (0.7 + Math.random() * 0.5), 0.93 + Math.random() * 0.14, Math.random() * 1.6 - 0.8, 0.5, 0.25); } // something calls, far off
   }
