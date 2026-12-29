@@ -8,12 +8,16 @@ import { excuse, praise } from './words.js';
 
 const $ = (id) => document.getElementById(id), hex = (c) => `#${c.toString(16).padStart(6, '0')}`, make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const LOW = 22, TOP = 88; // the ends of the speed gauge
+export const REACH = [140, 240, 430, 800, 1600]; // how many metres each way the map in the corner shows, from close by to the whole island
+const ZOOM = 'drift-map-zoom', store = globalThis.localStorage;
 const at = (v) => `${(Math.max(0, Math.min(1, (v - LOW) / (TOP - LOW))) * 100).toFixed(1)}%`;
 
 export class Board {
   constructor(w, roam) {
     this.w = w; this.roam = roam; this.said = 0; this.t = 0; document.body.classList.add('explore');
-    const map = make('<canvas id="minimap" aria-hidden="true"></canvas>'); $('minimap').replaceWith(map); this.map = map;
+    const map = make('<canvas id="minimap" aria-hidden="true"></canvas>'); $('minimap').replaceWith(map); this.map = map; const was = parseInt(store?.getItem(ZOOM), 10); this.zoomed = REACH[was] ? was : 2; this.far = REACH[this.zoomed];
+    map.addEventListener('click', (e) => { const r = map.getBoundingClientRect(); this.zoom(e.clientY < r.top + r.height / 2 ? 1 : -1); }); // its top half goes closer, its bottom half further out
+    map.addEventListener('wheel', (e) => { e.preventDefault(); this.rolled = (this.rolled || 0) + e.deltaY; if (Math.abs(this.rolled) > 60) { this.zoom(-Math.sign(this.rolled)); this.rolled = 0; } }, { passive: false });
     this.plate = make('<div id="leap" class="hud" aria-hidden="true"><p><b></b><span></span></p><div class="gauge"><i class="band"></i><i class="needle"></i></div><small></small></div>');
     this.wow = make('<div id="wow" role="status"><b></b><em></em><p></p><span></span><strong></strong></div>');
     this.again = make('<button id="again" class="round hud" type="button" aria-label="Try that jump again"><svg viewBox="0 0 24 24"><path d="M6 12a6.500 6.500 0 1 0 2.200-4.900M8.500 3.500v4h4"/></svg></button>'); this.again.onclick = () => { roam.again(); this.again.blur(); };
@@ -39,6 +43,8 @@ export class Board {
   // The spawn point was put down or picked up. Only the first one gets a word, after that the marker says it
   planted(e) { if (e.no) this.note('No room for a spawn point here'); else if (e.first) this.note(`Spawn point set. ${document.body.classList.contains('touch') ? 'The round arrow' : 'R'} brings you back`); }
   moved() { clearTimeout(this.end); this.wow.className = ''; $('note').classList.remove('show'); } // somewhere else now: nothing more to say about the last jump
+  // The map in the corner, a step closer (1) or further out (-1)
+  zoom(d) { const k = Math.max(0, Math.min(REACH.length - 1, this.zoomed - d)); if (k === this.zoomed) return false; this.zoomed = k; this.t = 1; try { store?.setItem(ZOOM, k); } catch { /* private browsing: lasts until the page closes */ } return true; }
   hide(on) { this.veil.classList.toggle('on', on); }
 
   // Every frame
@@ -46,13 +52,15 @@ export class Board {
     const { roam } = this, c = roam.player, J = c.leap ? null : roam.near; this.t += dt;
     if (J !== this.jump) { this.jump = J; this.plate.classList.toggle('on', !!J); if (J) { const [p, g, s] = this.plate.children; this.plate.style.setProperty('--grade', hex(GRADE[J.try])); p.firstChild.textContent = J.name; p.lastChild.textContent = CLASS[J.try]; g.firstChild.style.left = at(J.least); g.firstChild.style.right = `calc(100% - ${at(J.try === 3 ? J.most : TOP)})`; s.textContent = `${Math.round(J.gap)} m over ${typeof J.over === 'string' ? J.over : { market: 'the supermarket', shop: 'the shops', bus: 'a dozen buses', church: 'the church', pitch: 'the football', cars: 'a car park', lorry: 'the lorries', pumps: 'the petrol station', jet: 'three planes', hangar: 'the hangar', bags: 'the luggage', barn: 'the barn', bales: 'the bales', combine: 'six combines', windmill: 'the windmill', logs: 'the logs', copse: 'the trees', digger: 'six diggers', cacti: 'the cacti', chalet: 'three chalets', icecream: 'the ice cream vans', castle: 'the sandcastle' }[J.over[0][0]]}`; } }
     if (J) { const g = this.plate.children[1], v = Math.max(0, c.speed); g.lastChild.style.left = at(v); this.plate.classList.toggle('right', v >= J.least && (J.try !== 3 || v <= J.most)); }
-    const S = roam.spot; this.again.classList.toggle('on', !!(roam.want || S)); if (S !== this.spot) { this.spot = S; this.spawn.classList.toggle('set', !!S); this.again.setAttribute('aria-label', S ? 'Back to your spawn point' : 'Try that jump again'); this.t = 1; } if (this.t < 0.08) return; this.t = 0; this.little(c);
+    const S = roam.spot; this.again.classList.toggle('on', !!(roam.want || S)); if (S !== this.spot) { this.spot = S; this.spawn.classList.toggle('set', !!S); this.again.setAttribute('aria-label', S ? 'Back to your spawn point' : 'Try that jump again'); this.t = 1; } const F = REACH[this.zoomed]; if (this.far !== F) { this.far *= Math.exp(Math.log(F / this.far) * (1 - Math.exp(-14 * dt))); if (Math.abs(this.far / F - 1) < 0.004) this.far = F; } else if (this.t < 0.08) return; this.t = 0; this.little(c);
     this.where = (this.where || 0) - 1; if (this.where <= 0) { this.where = 6; const p = placeAt(c.x, c.z)?.name || (c.y < 1 ? 'The coast' : 'Open country'); if (p !== this.place) { this.place = p; $('lap').textContent = p; } }
   }
   // The map in the corner: north is up, like the picture itself
   little(c) {
-    const M = this.map, css = M.clientWidth; if (!css) return; const k = Math.min(2, devicePixelRatio || 1), S = Math.round(css * k); if (M.width !== S) { M.width = M.height = S; } const g = M.getContext('2d'), R = 430, z = S / (2 * R); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.roundRect(0, 0, S, S, S * 0.045); g.clip(); g.fillStyle = '#1f6f82'; g.fillRect(0, 0, S, S); this.draw(g, S / 2, S / 2, c.x, c.z, z, 1.3, S / 2 / z + 60);
+    const M = this.map, css = M.clientWidth; if (!css) return; const k = Math.min(2, devicePixelRatio || 1), S = Math.round(css * k); if (M.width !== S) { M.width = M.height = S; } const g = M.getContext('2d'), R = this.far, z = S / (2 * R), pin = 1.3 * Math.max(0.55, Math.min(1.25, (430 / R) ** 0.45)); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.roundRect(0, 0, S, S, S * 0.045); g.clip(); g.fillStyle = '#1f6f82'; g.fillRect(0, 0, S, S); this.draw(g, S / 2, S / 2, c.x, c.z, z, pin, S / 2 / z + 60);
     g.translate(S / 2, S / 2); g.rotate(c.h); g.beginPath(); const s = S * 0.05; g.moveTo(s * 1.25, 0); g.lineTo(-s, s * 0.85); g.lineTo(-s * 0.5, 0); g.lineTo(-s, -s * 0.85); g.closePath(); g.fillStyle = '#f6f0e2'; g.strokeStyle = '#17181d'; g.lineWidth = S * 0.022; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore();
+    // A plus and a minus down the side: where to tap, and dim once there is no more of that
+    const a = S - Math.max(13 * k, S * 0.1), l = Math.max(5.5 * k, S * 0.043); g.lineCap = 'round'; for (const [y, more, on] of [[S - a, true, this.zoomed > 0], [a, false, this.zoomed < REACH.length - 1]]) { g.beginPath(); g.moveTo(a - l, y); g.lineTo(a + l, y); if (more) { g.moveTo(a, y - l); g.lineTo(a, y + l); } g.globalAlpha = on ? 1 : 0.35; g.strokeStyle = '#17181d'; g.lineWidth = l * 1.25; g.stroke(); g.strokeStyle = '#f6f0e2'; g.lineWidth = l * 0.5; g.stroke(); } g.globalAlpha = 1;
   }
   // The island with its roads and jumps: (px, pz) is drawn at (x, y), z dots to the metre
   draw(g, x, y, px, pz, z, pin, reach) {

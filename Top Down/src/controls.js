@@ -5,7 +5,7 @@ import { jobOf, keyOf } from './keys.js';
 import { TrickPad, handOf } from './trick-pad.js';
 
 const $ = (id) => document.getElementById(id);
-const PRESS = { Enter: 'enter', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right' };
+const PRESS = { Enter: 'enter', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right', '+': 'closer', '=': 'closer', '-': 'further', _: 'further' };
 const HOLD = { r: 'restart' }, LONG = 650; // these only count when held for this many milliseconds, so a slip costs nothing
 const REACH = 52; // how far the thumb moves for full lock, in pixels
 
@@ -27,7 +27,7 @@ export const drag = (from, to, far) => (to - from > far ? to - far : from - to >
 
 export class Controls {
   constructor({ touch, press, wake }) {
-    this.press = press; this.bumper = this.flag = false;
+    this.press = press; this.bumper = this.flag = false; this.map = 0;
     this.keys = new Set(); this.down = new Set(); this.spent = new Set(); /* spent: keys that did a trick, and do nothing else until they are pressed again, or holding S for a backflip would brake as you land */ this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
     this.stick = { id: null, x0: 0, y0: 0, x: 0 }; this.tricks = new TrickPad(); const tricks = this.tricks;
     addEventListener('keydown', (e) => {
@@ -39,7 +39,7 @@ export class Controls {
       if (!e.repeat) { this.down.add(k); this.since.set(k, performance.now()); } if (!tricks.on && hand && ![...this.down].some((q) => handOf(q) && handOf(q) !== hand)) tricks.hand = hand; // the hand you drive with, once the other has let go
       if ((job === 'view' || job === 'spawn') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) press(job);
       if (job) { this.keys.add(job); if (!e.repeat) this.taps.add(job); e.preventDefault(); }
-      if (!e.repeat && PRESS[k] && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
+      if (!e.repeat && PRESS[k] && !(job && /closer|further/.test(PRESS[k])) && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
       if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
     // A trick key pressed just as you leave the ground, before the stick is there, counts as well
@@ -95,7 +95,7 @@ export class Controls {
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = gp && Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0, b = (i) => gp?.buttons[i]?.value || 0;
-    const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5, bumper = b(4) > 0.5; if (bumper && !this.bumper) this.press('view'); this.bumper = bumper; const flag = b(8) > 0.5; if (flag && !this.flag) this.press('spawn'); this.flag = flag;
+    const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5, bumper = b(4) > 0.5; if (bumper && !this.bumper) this.press('view'); this.bumper = bumper; const flag = b(8) > 0.5; if (flag && !this.flag) this.press('spawn'); this.flag = flag; const map = this.tricks.on ? 0 : (b(12) > 0.5) - (b(13) > 0.5); if (map && !this.map) this.press(map > 0 ? 'closer' : 'further'); this.map = map; /* on the ground the cross zooms the map while you explore, in the air it does tricks */
     return {
       response: 14 * (settings.sensitivity / 100),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),

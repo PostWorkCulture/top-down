@@ -48,7 +48,7 @@ export class TrickPad {
   }
   show(at) {
     this.on = true; this.way = this.side = 0; this.thumb = this.eased = null; document.body.classList.add('airborne'); this.shown?.(); if (!this.el) return;
-    if (at) { const x = Math.max(RING + 6, Math.min(innerWidth - RING - 6, at.x)), y = Math.max(RING + 6, Math.min(innerHeight - RING - 6, at.y)); this.el.style.left = `${x}px`; this.el.style.top = `${y}px`; if (at.id !== undefined) this.down(at.id, at.x, at.y); } else this.el.style.left = this.el.style.top = '';
+    const put = !!this.el.dataset.put, R = RING * (parseFloat(this.el.style.getPropertyValue?.('--hs')) || 1) + 6; /* put: you chose a place for it, see ui/layout.js. The thumb still works where it is */ if (at) { if (!put) { this.el.style.left = `${Math.max(R, Math.min(innerWidth - R, at.x))}px`; this.el.style.top = `${Math.max(R, Math.min(innerHeight - R, at.y))}px`; } if (at.id !== undefined) this.down(at.id, at.x, at.y); } else if (!put) this.el.style.left = this.el.style.top = '';
     this.el.classList.toggle('pad', this.pad); this.words.forEach((q, k) => { q.key.textContent = this.pad ? '' : keyName(HANDS[this.hand === 'letters' ? 'arrows' : 'letters'][k]); }); this.slide(0, 0);
   }
   hide() { this.on = false; this.gone = performance.now(); this.thumb = this.eased = null; this.way = this.keyWay = this.flick = this.side = 0; this.look = 0; this.drawn = ''; this.late = this.risky = null; this.lit = false; document.body.classList.remove('airborne'); this.slide(0, 0); }

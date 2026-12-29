@@ -288,6 +288,10 @@ Not a track: an open island of about 2.8 by 2.6 km with no road to keep to, no l
 
 The spawn point (Q, Select on a controller, the flag on a phone) is `plant`, `toSpot` and `SPOT` in `ride.js`, and its marker is `spot.js`. The round arrow (R, Y) goes back to it, facing the same way and at the same speed as when it was set, or to the last ramp if there is none. On top of it the button picks it up again, and going somewhere by the map picks it up too.
 
+The small map zooms in five steps, `REACH` in `board.js`: tap its top or bottom half, the mouse wheel over it, + and −, or the D-pad on the ground.
+
+Customise HUD has two pages, both in `ui/layout.js`: what is always there, and the pop-ups (`pop` in `ITEMS`). Anything new that pops up belongs in `ITEMS` too. It is centred with margins and never with `translate`, which is what moves it (`--hx`, `--hy`), and it needs something to say in `SAY`.
+
 The jump button (Space, X on a controller, the pickup button on a phone) is `JUMP` and `leap` in `ride.js`. What `try` says of a jump holds without it: with it the hard ones get easier, but the gaps of kind 5 must stay out of reach, and the test checks that.
 
 A new jump is one line in `jumps.js`. `node test/explore.mjs` then rides it: it must do what its `try` says, on the fastest and the slowest bike. The same test lets robot riders loose on the island, and nobody may get stuck, end up inside anything or under the ground.

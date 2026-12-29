@@ -3,6 +3,7 @@
 const KEY = 'drift-race', store = globalThis.localStorage;
 
 // level: how they race and where you start, the same as for a cup. See Race.reset in sim.js.
+export const LEARN = 3; // races before the key reminders stop showing
 export const RIVALS = [
   { id: 'relaxed', name: 'Relaxed', level: { pace: 0.88, slot: 2, lead: 3, rivals: { lag: 0.1, chase: 0, eager: 4 } } },
   { id: 'normal', name: 'Normal', level: {} },

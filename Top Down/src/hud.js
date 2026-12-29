@@ -5,9 +5,9 @@ import { ORD, hex, clock } from './ui/theme.js';
 import { ICONS, NAME } from './ui/icons.js';
 import { GOES } from './trial.js';
 import { foundOn, hidden } from './veil.js';
+import { LEARN } from './rules.js';
 
 const $ = (id) => document.getElementById(id);
-const LEARN = 3; // races before the key hints stop showing
 
 export class Hud {
   constructor(T, cars) {

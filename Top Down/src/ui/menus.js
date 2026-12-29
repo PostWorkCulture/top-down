@@ -130,7 +130,7 @@ export class Menus {
     if (what === 'race') { const m = this.playable[this.track]; sessionStorage.setItem('drift-mode', this.mode); if (m.id === this.map.id && !this.cup) this.begin(); else { localStorage.setItem('drift-flood', JSON.stringify(mapTheme(m))); $('loading-text').textContent = m.wait || 'Loading'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.pickMap(m.id) === false) { $('loading-text').textContent = 'There is no signal, and this track has not been played on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show(S), 3200); } }, 260); } }
     if (what === 'reset') this.defaults();
     if (what === 'layout') this.show('layout'); if (what === 'keyboard') this.show('keyboard'); if (what === 'keys-reset') { resetKeys(); this.keyboard(); }
-    if (what === 'hud-reset') this.layout.reset();
+    if (what === 'hud-reset') this.layout.reset(); if (what === 'hud-fixed' || what === 'hud-pops') this.layout.tab(what === 'hud-pops');
     if (what === 'full') toggleFull();
     if (what === 'view') nextView();
   }
@@ -186,7 +186,7 @@ export class Menus {
   // How to play: everything the keyboard and a controller can do
   controls() {
     const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
-      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or the last ramp', is('R'), 'Y']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A')} or ${is('D')}, once, twice or three times`, 'Right stick'], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or a ramp', is('R'), 'Y'], ['Zoom the small map', `${is('+')} ${is('\u2212')}, or the wheel`, 'D-pad']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A')} or ${is('D')}, once, twice or three times`, 'Right stick'], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
     ];
     $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }
