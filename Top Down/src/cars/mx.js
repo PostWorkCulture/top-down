@@ -111,7 +111,7 @@ function build(K, P, G) {
 }
 
 const dirt = (o) => bike({
-  finish: [0.3, 0.45, 0], flake: 0.055, mix: [0.24, 0, 1.25, 0.9], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, whip: 1, ...o, big: BIG * (o.size || 1), pivot: [-0.3, 0.5], head: [0.5, 1.26], rider: STAND,
+  finish: [0.3, 0.45, 0], flake: 0.055, mix: [0.24, 0, 1.25, 0.9], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, ...o, big: BIG * (o.size || 1), pivot: [-0.3, 0.5], head: [0.5, 1.26], rider: STAND,
   wheels: [{ x: 0.95, r: 0.45, w: 0.46, z: 0, tyre: 'dirtFront' }, { x: -0.85, r: 0.42, w: 0.66, z: 0 }],
   art(A) {
     const [a, b] = o.trim, two = o.no.length > 1, fw = this.wheels[0], yc = fw.r + this.axis[1] * Math.hypot(this.head[0] - fw.x, this.head[1] - fw.r) * 0.9 - this.axis[0] * 0.085; // yc: the middle of the number board

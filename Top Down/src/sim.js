@@ -320,7 +320,7 @@ export function step(T, c, input, dt) {
     }
   }
   { // leaning with the road: side to side, and nose up or down when you point across it
-    const over = c.air || gap || wild || (out && Math.abs(c.lat) > 12.6) ? 0 : T.lean[i]; c.tilt += (Math.atan(over * (c2 * T.nz[i] - s2 * T.nx[i])) - c.tilt) * Math.min(1, dt * (c.air ? 4 : 16)); c.tip = Math.atan(over * (c2 * T.nx[i] + s2 * T.nz[i]));
+    const over = c.air || gap || wild || (out && Math.abs(c.lat) > 12.6) ? 0 : T.lean[i]; c.tilt += (Math.atan(over * (c2 * T.nz[i] - s2 * T.nx[i])) - c.tilt) * Math.min(1, dt * (c.air ? 7 : 16)); c.tip = Math.atan(over * (c2 * T.nx[i] + s2 * T.nz[i]));
   }
   c.off = c.air ? c.off : out && Math.abs(c.lat) > T.limit[i] + 0.4;
   if (!c.air && !gap) {

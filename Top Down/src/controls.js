@@ -3,6 +3,7 @@
 import { settings } from './settings.js';
 import { jobOf, keyOf } from './keys.js';
 import { TrickPad, handOf } from './trick-pad.js';
+import { Gaze } from './gaze.js';
 
 const $ = (id) => document.getElementById(id);
 const PRESS = { Enter: 'enter', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right', '+': 'closer', '=': 'closer', '-': 'further', _: 'further' };
@@ -29,7 +30,7 @@ export class Controls {
   constructor({ touch, press, wake }) {
     this.press = press; this.bumper = this.flag = false; this.map = 0;
     this.keys = new Set(); this.down = new Set(); this.spent = new Set(); /* spent: keys that did a trick, and do nothing else until they are pressed again, or holding S for a backflip would brake as you land */ this.held = new Map(); this.taps = new Set(); // taps: presses not yet seen by a frame, so quick ones still count
-    this.stick = { id: null, x0: 0, y0: 0, x: 0 }; this.tricks = new TrickPad(); const tricks = this.tricks;
+    this.stick = { id: null, x0: 0, y0: 0, x: 0 }; this.tricks = new TrickPad(); this.gaze = new Gaze(); const { tricks, gaze } = this;
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
       const k = keyOf(e), job = jobOf(k); if (!e.repeat) wake(); // after changing track the race starts without a click, and browsers keep the sound off until a key is pressed
@@ -47,7 +48,7 @@ export class Controls {
     this.freed = (k) => { const job = jobOf(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); }; // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
     addEventListener('keyup', (e) => { const k = keyOf(e); tricks.letGo(k); this.down.delete(k); this.spent.delete(k); this.freed(k); if (HOLD[k]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; this.taps.clear(); this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; this.taps.clear(); gaze.id = null; this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -56,7 +57,7 @@ export class Controls {
     // Joystick: the base jumps to wherever the thumb lands on the left side.
     const zone = $('stick-zone'), base = $('stick'), knob = $('knob'), S = this.stick;
     zone.addEventListener('pointerdown', (e) => {
-      if (S.id !== null) return;
+      if (S.id !== null) { if (gaze.down(e.pointerId, e.clientX, e.clientY)) zone.setPointerCapture?.(e.pointerId); return; } // a second finger there looks around
       wake(); S.id = e.pointerId; zone.setPointerCapture?.(e.pointerId); S.x0 = e.clientX; S.y0 = e.clientY; S.x = 0; S.k = parseFloat(base.style.getPropertyValue('--hs')) || 1; // its size, see Customise HUD
       base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`; base.classList.add('on');
     });
@@ -70,21 +71,26 @@ export class Controls {
     });
     const drop = (e) => { if (e.pointerId === S.id) this.release(true); };
     zone.addEventListener('pointerup', drop); zone.addEventListener('pointercancel', drop);
+    // Looking around (gaze.js): a finger on the picture itself, where there is no button, or the mouse held down
+    const view = $('view'); view?.addEventListener('pointerdown', (e) => { if (!(e.button > 0) && gaze.down(e.pointerId, e.clientX, e.clientY)) view.setPointerCapture?.(e.pointerId); });
+    for (const el of [view, zone]) if (el) { el.addEventListener('pointermove', (e) => gaze.move(e.pointerId, e.clientX, e.clientY)); for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, (e) => gaze.up(e.pointerId)); }
     this.dropStick = () => { S.id = null; S.x = 0; knob.style.transform = ''; base.classList.remove('on'); base.style.left = base.style.top = ''; };
 
     this.pads = [['pedal-go', 'go'], ['pedal-brake', 'brake'], ['pad-use', 'use']].filter(([id]) => $(id));
     const light = () => { const on = [...this.held.values()].flat(); for (const [id, name] of this.pads) $(id).classList.toggle('on', on.includes(name)); };
     const round = () => this.pads.map(([id, name]) => { const r = $(id).getBoundingClientRect(); return { name, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }).filter((p) => p.r > 12); // Use shrinks away while there is nothing to use
     this.spots = new Map(); // where each thumb on this side is
+    // A thumb on a pedal can look around too: slide it well off the buttons and on, and the pedal stays down. sure: the thumbs that have been on a button since the last landing, as one that did a trick may be left anywhere
+    this.sure = new Set(); const peek = (e, pads, held) => { const id = e.pointerId, x = e.clientX, y = e.clientY, mine = id === gaze.id, on = under(pads, x, y)[0]; if (on && !(mine && gaze.held && on === 'use')) { this.sure.add(id); gaze.up(id); return false; } if (mine) gaze.move(id, x, y); else if (held.length && this.sure.has(id)) gaze.down(id, x, y, 24); return mine && gaze.held; }; // while it looks, a swipe across Use does not press it
     // In the air the trick stick is where the pedals are (see trick-pad.js). A thumb keeps the pedal it was on, and a new one has the pedal back as it lands. A quick tap where Use was still uses the pickup
     this.spot = () => { if (!document.body.classList.contains('touch')) return null; for (const [id, names] of this.held) if (!(names.length === 1 && names[0] === 'use')) { const p = this.spots.get(id); if (p) return { id, x: p[0], y: p[1] }; } const p = round().find((q) => q.name === (settings.autogo ? 'brake' : 'go')); return p ? { x: p.x, y: p.y } : { x: innerWidth - 100, y: innerHeight - 100 }; };
     for (const [id, name] of [...this.pads, ['trick-zone', 'go']]) {
-      const el = $(id), zone = id === 'trick-zone', off = (e) => { tricks.up(e.pointerId); this.spots.delete(e.pointerId); if (this.held.delete(e.pointerId)) light(); }; let pads = []; if (!el) continue;
+      const el = $(id), zone = id === 'trick-zone', off = (e) => { tricks.up(e.pointerId); gaze.up(e.pointerId); this.sure.delete(e.pointerId); this.spots.delete(e.pointerId); if (this.held.delete(e.pointerId)) light(); }; let pads = []; if (!el) continue;
       const at = (e, was) => { const now = under(pads, e.clientX, e.clientY, was); for (const n of now) if (!was?.includes(n)) this.taps.add(n); this.held.set(e.pointerId, now); light(); };
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); wake(); el.setPointerCapture?.(e.pointerId); this.spots.set(e.pointerId, [e.clientX, e.clientY]); pads = round();
         if (tricks.on) { const use = pads.find((p) => p.name === 'use'); this.tap = use && Math.hypot(e.clientX - use.x, e.clientY - use.y) < use.r ? [e.pointerId, e.clientX, e.clientY, e.timeStamp] : null; this.held.set(e.pointerId, settings.autogo ? [] : ['go']); tricks.down(e.pointerId, e.clientX, e.clientY); return; } if (zone) return;
-        el.classList.remove('on'); at(e); if (!this.held.get(e.pointerId).length) { this.held.set(e.pointerId, [name]); this.taps.add(name); light(); } });
-      el.addEventListener('pointermove', (e) => { const was = this.held.get(e.pointerId); if (!was) return; this.spots.set(e.pointerId, [e.clientX, e.clientY]); if (tricks.on) { tricks.move(e.pointerId, e.clientX, e.clientY); return; } if (e.timeStamp - (this.sized || 0) > 250) { this.sized = e.timeStamp; pads = round(); } if (was.length && e.timeStamp - tricks.gone < 900 && !under(pads, e.clientX, e.clientY).includes(was[0])) return; /* just landed: a thumb left where the last trick took it keeps its pedal, and does not find itself on the brake */ at(e, was); }); // a thumb can slide from one to the next without lifting
+        el.classList.remove('on'); this.sure.add(e.pointerId); at(e); if (!this.held.get(e.pointerId).length) { this.held.set(e.pointerId, [name]); this.taps.add(name); light(); } });
+      el.addEventListener('pointermove', (e) => { const was = this.held.get(e.pointerId); if (!was) return; this.spots.set(e.pointerId, [e.clientX, e.clientY]); if (tricks.on) { this.sure.delete(e.pointerId); gaze.up(e.pointerId); tricks.move(e.pointerId, e.clientX, e.clientY); return; } if (e.timeStamp - (this.sized || 0) > 250) { this.sized = e.timeStamp; pads = round(); } if (peek(e, pads, was)) return; if (was.length && e.timeStamp - tricks.gone < 900 && !under(pads, e.clientX, e.clientY).includes(was[0])) return; /* just landed: a thumb left where the last trick took it keeps its pedal, and does not find itself on the brake */ at(e, was); }); // a thumb can slide from one to the next without lifting
       el.addEventListener('pointerup', (e) => { const t = this.tap; if (t && t[0] === e.pointerId && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 14 && e.timeStamp - t[3] < 300) this.taps.add('use'); this.tap = null; off(e); }); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
     }
   }

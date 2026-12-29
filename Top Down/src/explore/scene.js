@@ -18,9 +18,10 @@ import { Jobs } from './jobs.js';
 import { JobView } from './job-view.js';
 import { JobBoard } from './job-board.js';
 import { garages } from './garage-view.js';
+import { BASE, over } from '../gaze.js';
 
 export const look = { room: 'sky', background: 0x2b7f92, exposure: 1.02, env: 0.22, sunDir: [-0.56, 0.86, -0.42], hemi: [0xc4e0fb, 0x8a8052, 0.82], sun: [0xffeccb, 2.9] };
-const next = () => new Promise((r) => setTimeout(r)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), BASE = Math.atan2(0.72, 0.69);
+const next = () => new Promise((r) => setTimeout(r)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export async function build({ T, noise, uniforms, quality, touch, renderer, along }) {
   const w = new World(), kit = kitMaterial(noise), root = new THREE.Group(), traffic = new Traffic(w.roads, touch ? 0.6 : 1); await next();
@@ -49,13 +50,13 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
   out.below = (q) => { const y = w.floor(q.x, q.z, q.y); return [y, 0]; }; // for the shadow straight under you
 
   /* ---------- The camera ---------- */
-  let k = 1, tilt = BASE, high = 0; const ray = new THREE.Vector3(), eye = new THREE.Vector3();
+  let k = 1, tilt = BASE, hill = 0, high = 0; const ray = new THREE.Vector3(), eye = new THREE.Vector3();
   // Looks on towards where you are going to come down
   out.lead = (l, q, focus, dt, share = 1) => { if (focus && Math.abs(q.y - focus.y) > 2.5) focus.y += (q.y - focus.y) * (1 - Math.exp(-2.6 * dt)); const J = q.leap || (race.near && race.dist < 80 ? race.near : null); if (J) { const s = q.leap ? 0.5 : (0.5 * (80 - race.dist)) / 80, d = J.gap + 6, x = J.x + J.c * d - q.x, z = J.z + J.sn * d - q.z + (q.leap ? Math.max(0, q.y - J.kneeY) * 0.5 : 0); l.x += x * s; l.z += z * s; }
     const wide = Math.min(1.2, innerWidth / innerHeight / 1.78) * k * share, flat = (0.72 / Math.sin(tilt)) * k * share, lag = share / 3.6; l.x = q.x + clamp(l.x - q.x, -24 * wide + Math.min(0, q.vx * lag), 24 * wide + Math.max(0, q.vx * lag)); l.z = q.z + clamp(l.z - q.z, -11 * flat + Math.min(0, q.vz * lag), 13 * flat + Math.max(0, q.vz * lag)); }; // never so far that you ride off the screen yourself. The camera is always 1/3.6 of a second behind. share: how close it is, see view.js
   // How far back it stands, and how steeply it looks down: more so when a hill or a house would hide you. High up it is as wide as ever, however close you like it: you need to see where you will land
-  out.view = (q, dt, share = 1) => {
-    const g = w.top(q.x, q.z), up = Math.max(0, q.y - g), want = (1.16 + Math.min(0.2, Math.max(0, q.speed - 26) * 0.0055) + Math.min(0.85, up / 62)) * (1 + (1 / share - 1) * Math.min(1, Math.max(0, up - 4) / 22)); k += (want - k) * (1 - Math.exp(-(want > k ? 2.6 : 1.3) * dt)); let need = Math.tan(BASE); for (const s of [3, 6, 9, 13, 18, 25, 34, 46, 62]) need = Math.max(need, (w.top(q.x, q.z + s) - q.y + 1.4) / s); const to = Math.min(1.36, Math.atan(need)); tilt += (to - tilt) * (1 - Math.exp(-(to > tilt ? 5 : 1.6) * dt)); return [Math.sin(tilt) * 0.9973, Math.cos(tilt) * 0.9973, k];
+  out.view = (q, dt, share = 1, gaze = null) => {
+    const g = w.top(q.x, q.z), up = Math.max(0, q.y - g), want = (1.16 + Math.min(0.2, Math.max(0, q.speed - 26) * 0.0055) + Math.min(0.85, up / 62)) * (1 + (1 / share - 1) * Math.min(1, Math.max(0, up - 4) / 22)); k += (want - k) * (1 - Math.exp(-(want > k ? 2.6 : 1.3) * dt)); const need = over(w.top.bind(w), q.x, q.y, q.z, gaze?.yaw || 0), to = Math.min(1.36, Math.max(BASE, need)); tilt += (to - tilt) * (1 - Math.exp(-(to > tilt ? 5 : 1.6) * dt)); hill += (need - hill) * (1 - Math.exp(-6 * dt)); const a = gaze?.away ? gaze.steep(tilt, Math.min(hill, tilt)) : tilt; return [Math.sin(a) * 0.9973, Math.cos(a) * 0.9973, k];
   };
   out.snap = () => { k = 1.16; tilt = BASE; };
   // What of the ground can be seen: [x0, x1, z0, z1]

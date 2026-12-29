@@ -45,6 +45,7 @@ import { Menus } from './ui/menus.js';
 import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
 import { lead, nextView, tug, wanted } from './view.js';
+import { BASE, over } from './gaze.js';
 import { loadRecords, playOut } from './records.js';
 import { rivals, lapsOn, RIVALS } from './rules.js';
 import { Friend } from './friend.js';
@@ -199,7 +200,7 @@ async function boot() {
   if (free) land.garage = (G) => { if (state === 'race' && !paused) setPaused(true, G); };
   // shop: the garage you have stopped at (explore/garage-view.js), where you go straight to the bikes. You leave it facing the road
   function setPaused(p, shop = null) {
-    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; paused = p; document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
+    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; paused = p; controls.gaze.id = null; document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
   // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
   function alone(on, G = null) {
     race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); if (on && !trial.best) unbeaten(MAP.id); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
@@ -288,7 +289,7 @@ async function boot() {
   const grid = land.finish?.start ? new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish.start) : line;
   function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
   function aimAt(out, c) { return out.set(c.x + c.vx * 0.42 - (state === 'menu' && innerWidth > 560 ? 7 : 0), c.fell ? T.y[c.safe] : c.y, c.z + c.vz * (c.vz > 0 ? 0.72 : 0.42) + (state === 'menu' && innerWidth <= 560 ? 14 : 0)); }
-  function snapCamera() { aim(focus, subject()); }
+  const { gaze } = controls; function snapCamera() { gaze.clear(); aim(focus, subject()); }
   // Before a big jump the camera moves towards where you come down, and steps back a little, so you see the landing before you leave the ground
   const drops = T.jumps.filter((J) => J.lip < T.n && !J.help && (J.len > 24 || T.y[J.lip] - T.y[J.land] > 10)); let peek = 0, down = null;
   function lookDown(c, dt) {
@@ -297,9 +298,14 @@ async function boot() {
     const e = T.next(down.land, 8), k = peek * 0.5 * share, tall = Math.min(0.9, 0.5 * camera.aspect); look.x += Math.max(-34 * tall, Math.min(34 * tall, (T.x[e] - c.x) * k)); look.z += Math.max(-26, Math.min(30, (T.z[e] - c.z + Math.max(0, c.y - T.y[e])) * k)); // on a tall narrow screen it can move less to the sides, or it would lose you
   }
   let share = 1, grip = 0, zoom = 1, flying = 0, back = 1, punch = 0; // grip: how firmly the bike is kept in the picture. Not while it falls, and gently again after that and after the countdown. punch: a little closer for a moment after a perfect landing. back: some maps step back during the countdown, to fit in more than the lights
+  // How steeply it looks down while you look around on a track: what you asked for, but never so low that a hill hides you
+  const PLAIN = [0.72, 0.69, 1], under = (c) => (x, z) => (land.under ? land.under(c, x, z) : floorAt(T, c, x, z)); let hill = 0;
+  function plain(c, dt) { if (!gaze.away) { hill = 0; return PLAIN; } hill += (over(under(c), c.x, c.y, c.z, gaze.yaw) - hill) * (1 - Math.exp(-6 * dt)); const a = gaze.steep(BASE, hill), far = Math.hypot(PLAIN[0], PLAIN[1]); return [far * Math.sin(a), far * Math.cos(a), 1]; }
   function moveCamera(dt) {
     share += (wanted(state === 'race', race.count) - share) * (1 - Math.exp(-3.2 * dt)); const closer = share < 0.999; // how close: see view.js. All that the camera does is to that scale
-    const c = subject(); aim(look, c); if (closer) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share); const V = land.view?.(c, dt, share) || [0.72, 0.69, 1]; // V: up, back and how far, as a place may have its own ideas
+    const c = subject(); aim(look, c); if (closer) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share);
+    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); const V = land.view?.(c, dt, share, gaze) || plain(c, dt), east = Math.sin(gaze.yaw), south = Math.cos(gaze.yaw), { mid } = gaze; // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
+    if (mid) { look.x += (c.x + (c.vx * share) / 3.6 - look.x) * mid; look.z += (c.z + (c.vz * share) / 3.6 - look.z) * mid; } // it is always 1/3.6 of a second behind
     const ease = 1 - Math.exp((-3.6 / share) * dt), climb = look.y - focus.y; focus.x += (look.x - focus.x) * ease; focus.z += (look.z - focus.z) * ease;
     focus.y += climb * (1 - Math.exp((-(1.1 + Math.max(0, Math.abs(climb) - 5 * share) * 0.4) / share) * dt)); // slower up and down than along: on a hill the car comes up towards you, and sinks away over the top
     // Pull back on narrow screens so there is always road ahead to read.
@@ -309,14 +315,14 @@ async function boot() {
   zoom += ((c.size < 1 ? 0.86 : c.size > 1 ? 1.1 : 1) * (1 + 0.17 * Math.min(1, Math.max(0, flying - 0.15) / 0.5)) - zoom) * (1 - Math.exp(-(flying ? 3.4 : 2.4) * dt)); // closer when you are tiny
     const D = Math.min(112, Math.max(72, narrow)) * back * V[2] * Math.max(zoom, 1 + 0.26 * peek) * (1 - 0.06 * punch * punch * (settings.shake / 100)) * share + Math.min(8, Math.abs(c.speed) * 0.16);
     shake = Math.max(0, shake - dt * 2.6);
-    if (free || state !== 'race' || race.count > 0.6 || c.fell || c.sunk || c.out > 0) grip = 0; else { grip += (1 - grip) * (1 - Math.exp(-2.5 * dt)); const [x, z] = tug(c.x - focus.x, c.y - focus.y, c.z - focus.z, D, camera.aspect, share, dt * grip); focus.x += x; focus.z += z; }
+    if (free || state !== 'race' || race.count > 0.6 || c.fell || c.sunk || c.out > 0 || mid) grip = 0; else { grip += (1 - grip) * (1 - Math.exp(-2.5 * dt)); const [x, z] = tug(c.x - focus.x, c.y - focus.y, c.z - focus.z, D, camera.aspect, share, dt * grip); focus.x += x; focus.z += z; }
     const jolt = shake * share * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
-    camera.position.set(focus.x + sx, focus.y + D * V[0] + sy, focus.z + D * V[1]);
+    camera.position.set(focus.x + sx + D * V[1] * east, focus.y + D * V[0] + sy, focus.z + D * V[1] * south);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
-    if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ(L.x * tipped * 0.085); camera.rotateX(L.z * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
+    if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ((L.x * south - L.z * east) * tipped * 0.085); camera.rotateX((L.z * south + L.x * east) * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
     const S = Math.ceil((D * 0.98) / 8) * 8; // shadow box: it grows in steps and moves in whole dots, so shadow edges do not crawl
     if (sun.shadow.camera.right !== S) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 10, far: 10 + RANGE }); sun.shadow.camera.updateProjectionMatrix(); soft.fit(S); }
-    const tx = (2 * S) / QUALITY.shadow * 8, at = sun.target.position.set(focus.x, Math.round(focus.y), focus.z - 8), a = at.dot(sunX), b = at.dot(sunY); // eight dots of the shadow map: one dot of the smallest picture soft.js makes
+    const tx = (2 * S) / QUALITY.shadow * 8, at = sun.target.position.set(focus.x - 8 * east, Math.round(focus.y), focus.z - 8 * south), a = at.dot(sunX), b = at.dot(sunY); // eight dots of the shadow map: one dot of the smallest picture soft.js makes
     at.addScaledVector(sunX, Math.round(a / tx) * tx - a).addScaledVector(sunY, Math.round(b / tx) * tx - b);
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 130);
   }

@@ -3,14 +3,19 @@ import assert from 'node:assert/strict';
 const { STYLES } = await import('../src/cars/models.js'), { DRIVERS, FIELD, OWNER, DOTS, Race } = await import('../src/sim.js'), { MASS } = await import('../src/crash.js'), { ENGINES } = await import('../src/synth.js'), { CARS } = await import('../src/ui/theme.js'), { RATINGS } = await import('../src/stats.js'), { BACKDROPS } = await import('../src/ui/backdrops.js');
 const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { BIKES, BIKES_ONLY, GARAGE } = await import('../src/shape.js');
 STYLES.forEach((S, k) => assert.equal(!!S.bike, BIKES.has(k), `${S.name}: drawn as a motorbike, or ridden as one, but not both`));
+{ // a bike leans into a bend, and is level in the air however it was turning as it left the ground: only a trick you ask for lays it over
+  const { bankOf } = await import('../src/car.js'), { place, step } = await import('../src/sim.js'); let flown = 0; assert(bankOf({ yaw: 1.2, speed: 30, air: false }) > 0.5 && bankOf({ yaw: -1.2, speed: 30, air: false }) < -0.5);
+  for (const m of MAPS.filter((q) => q.data).slice(0, 4)) { const T = buildTrack(m.data); for (const J of T.jumps) for (const steer of [-1, 1]) { const c = new Race(T, { play: false }).player, from = (J.lip - 12 + T.n) % T.n; c.style = 14; place(T, c, from, 0); c.vx = T.tx[from] * 40; c.vz = T.tz[from] * 40; for (let k = 0; k < 240; k++) { step(T, c, { steer, throttle: 1, brake: false, use: false, manual: true }, 1 / 120); if (!c.air || c.airT < 0.25) continue; flown++; assert(Math.abs(bankOf(c)) === 0, `${m.name}: leans in the air`); } } }
+  assert(flown > 1000, `hardly anybody flew: ${flown}`);
+}
 { // the motorbikes are at home on loose ground: flat out, each loses much less of its speed on dirt than a car does
   const { place, step } = await import('../src/sim.js'), { handling } = await import('../src/stats.js'), T = buildTrack({ ...MAPS[0].data, dirt: null, bmx: [], heights: [], camber: [] }) /* level tarmac and level dirt, as only the surface is being compared */, road = 0, dirt = [...BIKES].filter((k) => handling(k).rough); // road: a car
   const stretch = (kind) => { let best = [0, 0]; for (let i = 0, from = 0; i <= T.n; i++) if (i === T.n || T.surf[i] !== T.surf[from]) { if (T.surf[from] === kind && i - from > best[1]) best = [from, i - from]; from = i; } assert(best[1] > 100, `no long run of ${kind} on ${MAPS[0].name}`); return best[0] + 4; };
   const run = (style, kind) => { const i = stretch(kind), c = new Race(T).cars[0]; c.style = style; place(T, c, i, 0); c.vx = T.tx[i] * 40; c.vz = T.tz[i] * 40; for (let k = 0; k < 1.5 * 120; k++) { step(T, c, { steer: 0, throttle: 1, brake: false, use: false, manual: true }, 1 / 120); assert.equal(c.surf, kind); } return c.speed; };
   const lost = (style) => run(style, 'tarmac') - run(style, 'dirt');
   assert(!handling(road).rough && dirt.length === BIKES.size && lost(road) > 1); for (const k of dirt) assert(lost(k) < lost(road) * 0.6, `dirt costs ${STYLES[k].name} ${lost(k).toFixed(1)} and a car ${lost(road).toFixed(1)}`);
-  // and every motocross bike, which is the ones thrown sideways in the air, is sprung to come down hard off a jump and loses little on loose ground
-  STYLES.forEach((S, k) => { assert.equal(!!S.whip, handling(k).soak > 0, `${S.name}: sprung for jumps, or drawn as a motocross bike, but not both`); if (S.whip) assert(S.tyre === 'dirt' && handling(k).rough >= 0.6, `${S.name}: a motocross bike on the wrong tyres`); });
+  // and every motocross bike, which is the ones with a back wheel that swings on a pivot, is sprung to come down hard off a jump and loses little on loose ground
+  STYLES.forEach((S, k) => { assert.equal(!!S.pivot, handling(k).soak > 0, `${S.name}: sprung for jumps, or drawn as a motocross bike, but not both`); if (S.pivot) assert(S.tyre === 'dirt' && handling(k).rough >= 0.6, `${S.name}: a motocross bike on the wrong tyres`); });
 }
 
 for (const [what, list] of Object.entries({ OWNER, DOTS, MASS, ENGINES, RATINGS })) assert.equal(list.length, STYLES.length, `${what} has ${list.length} entries for ${STYLES.length} cars`);

@@ -82,7 +82,7 @@ export function step(w, sky, c, input, dt, traffic) {
   if (!c.air) {
     const steep = Math.abs(c.rise) < 2.2 ? Math.atan(c.rise) : 0; c.pitch += (steep - c.pitch) * Math.min(1, dt * 14); c.tilt += (Math.atan(clamp(c.side, -1, 1)) - c.tilt) * Math.min(1, dt * 12);
     c.look = (c.look || 0) - dt; if (c.look <= 0 || !c.surf) { c.look = 0.06; w.on = on; c.surf = surfaceAt(w, c.x, c.z, c.y); }
-  } else { c.pitch += (clamp(Math.atan2(c.vy, Math.max(20, v)) * 0.85, -0.55, 0.65) - c.pitch) * Math.min(1, dt * 5); c.tilt += -c.tilt * Math.min(1, dt * 3); }
+  } else { c.pitch += (clamp(Math.atan2(c.vy, Math.max(20, v)) * 0.85, -0.55, 0.65) - c.pitch) * Math.min(1, dt * 5); c.tilt += -c.tilt * Math.min(1, dt * 7); }
   c.moved = hyp(c.x - x0, c.z - z0);
 }
 
