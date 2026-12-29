@@ -4,13 +4,12 @@ import { BIKES, BIKES_ONLY, FOOT, body, faces, lean, room, sink } from './shape.
 import { earthen, follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
-import { HIT, apart, breach, plummet, rerun, collide, fresh, gateway, rollOver, settle, smack, strayed, thrown, tumble } from './crash.js';
+import { HIT, apart, breach, plummet, rerun, collide, fresh, gateway, settle, smack, strayed, thrown, tumble } from './crash.js';
 import { big, feel, plain, sized } from './size.js';
 import { GRAVITY, further, landed, takeOff } from './jump.js';
 import { hop, sweet, tight, SMOOTH, HARD, TOLL } from './bmx.js';
 import { flying, showOff, showing, stunt, touchdown } from './tricks.js';
 import { VERGE, level } from './verge.js';
-const CRASH = 32; // come down this hard off a jump, and more on a bike with good springs, and you are off
 
 // How fast the whole race runs. Everything that moves speeds up together, so jumps, corners and
 // hazards still line up. Lap times and the countdown stay in real seconds. Raise it for a faster game.
@@ -297,7 +296,7 @@ export function step(T, c, input, dt) {
       else if (c.airT > 0.28 && (hump || (!wild && !flat && T.ramp[i] > 0.15))) { // any jump: smoothly down the far ramp gives you a boost. On a BMX jump, flat beyond it costs you
         const go = wild ? (T.lay(c.x + c.vx * 0.02, c.z + c.vz * 0.02) - T.lay(c.x - c.vx * 0.02, c.z - c.vz * 0.02)) * 25 : T.slope[i] * (c.vx * T.tx[i] + c.vz * T.tz[i]); hard = Math.max(0, go - c.vy); if (hard < SMOOTH + H.soak && go < -3) sweet(T, c, i, input.manual, wild); else if (hard > HARD + H.soak) { const k = hump ? 1 - clamp((hard - HARD - H.soak + 1) * 0.04, 0, 0.18) : 1; c.vx *= k; c.vz *= k; c.flow = 0; }
       }
-      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = c.low = false; c.y = ground; c.fell = c.lost = 0; if (bike && input.manual && hard > CRASH + H.soak && !clean) rollOver(c, i % 2 ? 1 : -1, 0, -1, 'hard'); c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
+      c.airT = 0; c.landed = Math.max(c.landed, hard); c.air = c.low = false; c.y = ground; c.fell = c.lost = 0; c.vy = wild ? 0 : clamp(slope * (c.vx * T.tx[i] + c.vz * T.tz[i]), -12, 12); // follow the slope, or a downhill landing bounces
       if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) touchdown(T, c, i, input.manual, wild);
     } else if (under && c.vy <= 0 && c.y <= under.y && !(!wild && Math.abs(c.lat) <= lim && ground > under.y - 1.6)) { // on the way up you come past from below. A road that dips just under the table still catches you
       if (under.pool) { c.dunk = { x: c.x, y: under.y, z: c.z }; return respawn(T, c); }
