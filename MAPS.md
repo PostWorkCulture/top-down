@@ -291,7 +291,13 @@ The spawn point (Q, Select on a controller, the flag on a phone) is `plant`, `to
 
 The small map zooms in five steps, `REACH` in `board.js`: tap its top or bottom half, the mouse wheel over it, + and −, or the D-pad on the ground.
 
-A friend can ride along (`together.js`): by the link or the code from Pause, Friend, or from the Race a friend screen with Explore together. There is no start and nothing is shared but the two riders: each screen has its own traffic, its own jumps made and its own spawn point. Each of you says where you are 25 times a second, and the other bike is drawn where it must have got to by now. Anything new that changes how a rider looks or moves goes in the lists at the top of `together.js`, and in those of `duel.js` for a race. Both need `VERSION` in `link.js` raised.
+**Riders to follow** (`crew.js`). Four small groups, nine riders in all, go round the easy jumps (`CREW` says who, on what, and which jumps). They meet at the start of a run-up, wait for you for up to 16 seconds if you have been with them, go over one after another, and ride on to the next. If you fall behind they slow down. The first group stands beside you when you start. Within 300 m of somebody they really ride, by the same rules as you; further off they are only moved along, which costs nothing. The ways between the jumps are worked out beforehand: **after moving a jump, a building or a road, run `node tools/tours.mjs`**, which writes `tours.js` again. `node test/crew.mjs` then rides every group round once.
+
+`race.cars` on the island is always everybody: you, a friend, then the riders. `c.gone` says who is not there just now, and a rider's `id` is its place on the list and its model. What is said on screen about jumps and falls is about you only.
+
+**Garages** (`GARAGES` and `YARD` in `jumps.js`, `workshops` in `world.js`, `garage-view.js`). Six of them, each near a road, with a painted box in front. Roll slowly into the box and you can change your bike (`yard` in `ride.js`, `setPaused(true, shop)` in `main.js`); you leave facing away from the building. While the bikes are on show `ui.shop` is the garage and the page has `data-garage`. They are spanners on both maps, and you can travel to them.
+
+A friend can ride along (`together.js`): by the link or the code from Pause, Friend, or from the Race a friend screen with Explore together. There is no start, and what is shared is the two of you and the riders to follow, whom the one who was there first looks after: each screen has its own traffic, its own jumps made and its own spawn point. Each of you says where you are 25 times a second, and the other bike is drawn where it must have got to by now. Anything new that changes how a rider looks or moves goes in the lists at the top of `together.js`, and in those of `duel.js` for a race. Both need `VERSION` in `link.js` raised.
 
 Customise HUD has two pages, both in `ui/layout.js`: what is always there, and the pop-ups (`pop` in `ITEMS`). Anything new that pops up belongs in `ITEMS` too. It is centred with margins and never with `translate`, which is what moves it (`--hx`, `--hy`), and it needs something to say in `SAY`.
 
@@ -301,7 +307,7 @@ The jump button (Space, X on a controller, the pickup button on a phone) is `JUM
 
 **Small trees fall over.** Ride into one and it goes down at no cost; it stays down until you leave the island. Three in five are small (`SMALL` in `square.js`), in a size you can tell from the big ones, which stop you. All cacti are small and no rock is. On a race track the same is `soft: true` on a solid, as on the pines of Island circuit: they stand up again after a while.
 
-**There is room to see.** `KEEP` in `square.js` is how many of the trees that would fit are there (three in four, and half in the snow), and `BUSY` in `traffic.js` how full the roads are (half).
+**There is room to see.** `KEEP` in `square.js` is how many of the trees that would fit are there (three in four, and half in the snow), and `BUSY` in `traffic.js` how full the roads are (a fifth: about 110 cars on the whole island, 70 on a phone).
 
 **Nothing stands after a landing:** no tree or building for 165 m after a named jump and 55 m after a small one (`RUNOUT` in `square.js`, `ahead` in `world.js`). A building that would be in the way moves to the nearest free place, or is left out. The test checks every jump.
 

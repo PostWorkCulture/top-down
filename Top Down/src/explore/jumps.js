@@ -68,10 +68,14 @@ export const JUMPS = [
   { id: 'channel', name: 'The Channel', at: [-685, 1182], deg: 60, gap: 420, s: 0.7, len: 40, run: 190, out: 30, try: 5, boost: [70, 130], over: 'the sea' },
 ];
 
+// Garages, where you can change your bike: [name, x, z], each put on the nearest good place to there, north of a road and with its doors to the south, where you can see them
+export const GARAGES = [['Spoke Too Soon', 40, 585], ['Chain Reaction', 90, -120], ['Wheelie Good', -770, 120], ['Cold Start', 160, -590], ['Burnt Clutch', 640, 60], ['Brake Dance', 470, 960]];
+export const YARD = { ahead: 11.5, half: 4.2, slow: 15 }; // the painted box in front of one: how far from the middle of the building, half as wide as it is, and how slowly you have to come in
+
 // What stands in the gaps and round the island: how long (along the way you fly), how wide and how high each is, and how many metres one row takes
 export const THINGS = {
   bus: { l: 2.6, w: 11, h: 4.3, row: 4.1 }, cars: { l: 4.4, w: 24, h: 1.5, row: 5.6 }, lorry: { l: 2.7, w: 15, h: 4, row: 8.6 }, combine: { l: 5, w: 8.5, h: 4, row: 9 }, digger: { l: 4, w: 9, h: 3.6, row: 8.6 },
   logs: { l: 4.2, w: 14, h: 3, row: 6 }, bales: { l: 2.6, w: 12, h: 2.6, row: 4.2 }, bags: { l: 2, w: 9, h: 1.7, row: 4 }, icecream: { l: 2.5, w: 5.6, h: 3.1, row: 4.6 },
   market: { l: 58, w: 44, h: 6.5 }, shop: { l: 14, w: 22, h: 6, row: 16 }, church: { l: 40, w: 15, h: 11, tower: 25 }, pitch: { l: 100, w: 56, h: 8 }, hangar: { l: 60, w: 46, h: 17 }, jet: { l: 40, w: 44, h: 8, row: 46, tail: 15 },
-  barn: { l: 22, w: 34, h: 11 }, windmill: { l: 11, w: 11, h: 17 }, pumps: { l: 26, w: 34, h: 6 }, copse: { l: 60, w: 34, h: 9 }, cacti: { l: 34, w: 24, h: 4 }, chalet: { l: 12, w: 13, h: 7, row: 17 }, castle: { l: 32, w: 30, h: 9 },
+  barn: { l: 22, w: 34, h: 11 }, windmill: { l: 11, w: 11, h: 17 }, pumps: { l: 26, w: 34, h: 6 }, copse: { l: 60, w: 34, h: 9 }, cacti: { l: 34, w: 24, h: 4 }, chalet: { l: 12, w: 13, h: 7, row: 17 }, castle: { l: 32, w: 30, h: 9 }, garage: { l: 9, w: 16, h: 5.2 },
 };

@@ -1,7 +1,7 @@
 // The whole island as something to ride on: the land with its roads, the big jumps worked out, the small mounds, the buildings, and what is
 // under a car at any place and height. Pure logic, no drawing. The ground you ride on is the same net of triangles that is drawn.
 import { CELL, SIDE, SPAN, HALF, W, raw, Roads, KINDS, RIVER, CANYON, CRATER, PLACES, smooth, lerp, clamp, dice, vn, riverAway, canyonAway } from './land.js';
-import { JUMPS, THINGS } from './jumps.js';
+import { GARAGES, JUMPS, THINGS, YARD } from './jumps.js';
 import { mound } from '../bmx.js';
 
 const RAD = Math.PI / 180, N = SIDE + 1, HASH = 48, FALL = 12; // FALL: half of gravity, for how far something drops in a time
@@ -21,7 +21,7 @@ export class World {
   constructor() {
     this.roads = new Roads(); this.strips = new Map(); this.solids = new Map(); this.blocks = []; this.heaps = new Map(); this.outs = new Map(); this.down = new Map(); this.mounds = []; this.nets = new Map(); this.q = {};
     this.jumps = JUMPS.map((J, n) => this.solve(J, n)); for (const J of this.jumps) this.furnish(J);
-    this.build(); this.scatterMounds(); this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
+    this.build(); this.garages = []; this.workshops(); this.scatterMounds(); this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
   }
 
   /* ---------- The height of the ground ---------- */
@@ -112,6 +112,7 @@ export class World {
   clear(x, z, r, road = 6) {
     const n = this.roads.near(x, z, this.q); if (n && n.d < n.R.half + r + road) return false;
     for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 40 - r && d < J.gap + J.flat + J.out + 50 + r && a < 13 + r) return false; }
+    if (this.garages) for (const G of this.garages) if (Math.hypot(G.px - x, G.pz + 4 - z) < 15 + r) return false;
     for (const B of this.solids.get(key(x, z, HASH)) || NONE) if (Math.hypot(B.x - x, B.z - z) < Math.hypot(B.l, B.w) / 2 + r) return false; return true;
   }
   build() {
@@ -128,6 +129,17 @@ export class World {
     // The airport: a terminal, a tower, and planes at their stands
     put('terminal', 860, 790, 0, 120, 18, 9); put('control', 975, 792, 0, 9, 9, 24); for (const x of [780, 840, 900]) this.thing('jet', x, 836, Math.PI / 2 + Math.PI, this.height(x, 836), { v: r() });
     for (const [k, x, z, h] of [['windmill', 455, -330, 0.4], ['windmill', -340, -330, 1.1], ['barn', 130, -330, 0.5], ['barn', -90, 90, 1.9], ['barn', 420, -70, 2.4], ['digger', -1090, 380, 0.7], ['digger', -1150, 430, 2.2], ['digger', -800, 400, 1.2]]) { const v = r(), big = Math.hypot(THINGS[k].l, THINGS[k].w) / 2; for (let q = 0; q < 40; q++) { const a = q * 2.4, d = q * 5, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!this.free(X, Z, THINGS[k].l / 2, THINGS[k].w / 2) || this.ahead(X, Z, big) || (q && !this.clear(X, Z, big, 4))) continue; this.thing(k, X, Z, h, this.height(X, Z), { v }); break; } } // the nearest place that is not in the way after a jump
+  }
+  // The garages. Each gets a level yard of bare earth, out as far as the road
+  workshops() {
+    const D = THINGS.garage; for (const [name, ax, az] of GARAGES) {
+      let best = null, least = 1e9; for (let k = 0; k < 900; k++) {
+        const a = k * 2.39996, far = 6 * Math.sqrt(k), x = ax + Math.cos(a) * far, z = az + Math.sin(a) * far, px = z + YARD.ahead, n = this.roads.near(x, px, this.q), room = n ? n.d - n.R.half : 99, south = n ? n.R.z[n.i] > px : false; if (!n || room < 6 || room > 34 || n.R.kind === 'runway' || n.bridge) continue;
+        const cost = far + room * 1.5 + (south ? 0 : 45) + (n.R.kind === 'motorway' ? 60 : 0); if (cost >= least) continue; const h = [[0, 0], [-8, -4], [8, -4], [-7, 5], [7, 5], [0, 12], [-6, 17], [6, 17], [0, 22]].map(([i, j]) => this.base(x + i, z + j)), lo = Math.min(...h), hi = Math.max(...h);
+        if (lo < 2.5 || hi - lo > 2.4 || W.lava || !this.clear(x, z, 10, 2) || !this.clear(x, px + 4, 7, -5) || this.ahead(x, z, 9, 170) || this.ahead(x, px, 6, 170)) continue; const y = this.base(x, px); if ([[-7, 7], [7, 7], [-7, 12], [7, 12], [-7, 17], [7, 17]].some(([i, j]) => Math.abs(this.base(x + i, z + j) - y) > 0.55)) continue; least = cost; best = { x, z, y };
+      }
+      if (!best) continue; const { x, z, y } = best, G = { garage: true, id: name, name, x, z, y, h: Math.PI / 2, px: x, pz: z + YARD.ahead }; this.garages.push(G); file(this.strips, { x, z, c: 0, sn: 1, d0: -7, d1: 21, w: 12, e: 10, y: () => y, dirt: 1 }, x, z + 6, 60, HASH); this.thing('garage', x, z, G.h, y, { G, v: this.garages.length * 0.137 });
+    }
   }
   // The same as clear(), for a box that may stand close to a street
   free(x, z, a, b) { for (const J of this.jumps) for (const [i, k] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const dx = x + a * i - J.x, dz = z + b * k - J.z, d = dx * J.c + dz * J.sn, l = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 10 && d < J.gap + J.flat + J.out + 20 && l < 14) return false; } return true; }

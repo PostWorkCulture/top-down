@@ -15,12 +15,13 @@ function side(off, guest, style) {
 }
 const A = side(0, false, GARAGE[0]), B = side(9, true, GARAGE[1]); A.other = B; B.other = A; // their clocks are a little apart
 const idle = { steer: 0, throttle: 0, brake: false, response: 14, trick: 0, turn: 0 };
+const there = (S) => S.race.cars.filter((c) => !c.gone).length;
 function frame(S, secs, input) { const due = S.box.filter((q) => q.at <= net.t); S.box = S.box.filter((q) => q.at > net.t); for (const q of due) S.pal[q.kind](q.m); for (let k = 0; k < 2; k++) S.race.update(secs / 2, input); S.pal.tick(secs); const c = S.race.player; for (const e of S.race.news.splice(0)) { S.news.push(e); if (e.type === 'made') S.pal.made(e); } for (const q of S.race.cars) { q.landed = 0; q.sweet = 0; q.hit = 0; } S.race.moved = false; return c; }
 const run = (secs, a, b, see = () => {}) => { const DT = 1 / 60; for (let t = 0; t < secs; t += DT) { net.t += DT * 1000; frame(A, DT, typeof a === 'function' ? a(A, t) : a); frame(B, DT, typeof b === 'function' ? b(B, t) : b); see(t); } };
 
 /* ---------- Turning up ---------- */
-const J = A.w.jumps.find((q) => q.id === 'rush'), far = A.w.jumps.find((q) => Math.hypot(q.x - J.x, q.z - J.z) > 900); A.race.toJump(far, 0); assert.equal(A.race.cars.length, 1, 'nobody there yet'); run(1, idle, idle);
-assert.equal(A.race.cars.length, 2); assert.equal(B.race.cars.length, 2); assert(A.news.some((e) => e.type === 'friend' && e.here && !e.back)); { const a = A.race.player, b = B.race.player, d = Math.hypot(a.x - b.x, a.z - b.z); assert(d > 2.5 && d < 16, `whoever joins starts beside the other, not ${d.toFixed(0)} m off`); assert(!touch(a, b)); }
+const J = A.w.jumps.find((q) => q.id === 'rush'), far = A.w.jumps.find((q) => Math.hypot(q.x - J.x, q.z - J.z) > 900); A.race.toJump(far, 0); assert.equal(there(A), 1, 'nobody there yet'); run(1, idle, idle);
+assert.equal(there(A), 2); assert.equal(there(B), 2); assert(A.news.some((e) => e.type === 'friend' && e.here && !e.back)); { const a = A.race.player, b = B.race.player, d = Math.hypot(a.x - b.x, a.z - b.z); assert(d > 2.5 && d < 16, `whoever joins starts beside the other, not ${d.toFixed(0)} m off`); assert(!touch(a, b)); }
 assert.equal(A.race.cars[1].style, GARAGE[1], 'on the bike they chose'); assert.equal(B.race.player.style, GARAGE[1]);
 
 /* ---------- Riding about ---------- */
@@ -48,6 +49,6 @@ B.news.length = 0; for (const m of [{ e: 'made', n: 999, d: 5 }, { e: 'made', n:
 
 /* ---------- Gone quiet, gone, and back ---------- */
 A.race.toJump(J, 30); run(0.8, { ...idle, throttle: 1 }, idle); net.up = false; run(2, { ...idle, throttle: 1 }, idle); { const c = B.race.cars[1], x = c.x, z = c.z; assert.equal(c.vx, 0); run(1, idle, idle); assert(Math.hypot(c.x - x, c.z - z) < 0.5, 'no news: they stand still'); } net.up = true; run(1.5, idle, idle); { const c = B.race.cars[1], a = A.race.player; assert(Math.hypot(c.x - a.x, c.z - a.z) < 2, 'and are right again as soon as there is some'); }
-B.news.length = 0; B.box.length = 0; B.pal.gone({ lost: true }); assert.equal(B.race.cars.length, 1); assert(B.race.news.some((e) => e.type === 'friend' && e.lost)); const [bx, bz] = [B.race.player.x, B.race.player.z]; run(0.6, idle, idle); assert.equal(B.race.cars.length, 2); assert(B.news.some((e) => e.here && e.back)); assert(Math.hypot(B.race.player.x - bx, B.race.player.z - bz) < 5, 'back after a hiccup, nobody is moved');
-B.pal.gone({ left: true }); assert.equal(B.race.cars.length, 1); B.pal.gone({ left: true }); assert.equal(B.race.news.filter((e) => e.left).length, 1, 'said once'); B.race.reset(); assert.equal(B.race.cars.length, 1);
+B.news.length = 0; B.box.length = 0; B.pal.gone({ lost: true }); assert.equal(there(B), 1); assert(B.race.news.some((e) => e.type === 'friend' && e.lost)); const [bx, bz] = [B.race.player.x, B.race.player.z]; run(0.6, idle, idle); assert.equal(there(B), 2); assert(B.news.some((e) => e.here && e.back)); assert(Math.hypot(B.race.player.x - bx, B.race.player.z - bz) < 5, 'back after a hiccup, nobody is moved');
+B.pal.gone({ left: true }); assert.equal(there(B), 1); B.pal.gone({ left: true }); assert.equal(B.race.news.filter((e) => e.left).length, 1, 'said once'); B.race.reset(); assert.equal(there(B), 1);
 console.log('OK');

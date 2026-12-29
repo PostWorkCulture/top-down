@@ -5,7 +5,7 @@ import { STEP as GAP, KINDS, lerp, dice, clamp } from './land.js';
 // l, w, h: how long, wide and high. The first is most of what is on the road
 export const VEHICLES = { car: { l: 4.7, w: 2.1, h: 1.6 }, van: { l: 5.8, w: 2.3, h: 2.6 }, lorry: { l: 13.5, w: 2.8, h: 4.1 }, bus: { l: 11.5, w: 2.8, h: 4.4 } };
 export const KIND = Object.keys(VEHICLES);
-export const BUSY = 0.5; // how full the roads are: half of what they would hold
+export const BUSY = 0.2; // how full the roads are: a fifth of what they would hold
 const FAR = 380, MOUTH = 26; // only what is this close to you is worked out in full
 
 export class Traffic {
@@ -25,12 +25,14 @@ export class Traffic {
     const n = Math.max(1, Math.round((L.long / L.gap) * density)); L.cars = []; for (let i = 0; i < n; i++) { const p = r(), k = p < L.big ? (r() < 0.62 ? 2 : 3) : p < L.big + 0.16 ? 1 : 0, V = { k, D: VEHICLES[KIND[k]], s: ((i + (r() - 0.5) * 0.5) / n) * L.long, v: L.pace, hold: 0, c: r(), x: 0, y: -99, z: 0, h: 0, vx: 0, vz: 0, slope: 0, seen: false, n: this.all.length, L }; V.S = { x: 0, z: 0, w: V.D.l, d: V.D.w, c: 1, s: 0 }; L.cars.push(V); this.all.push(V); }
     this.lanes.push(L);
   }
-  update(dt, c) {
+  // c: you. riders: the others about (crew.js), whom they also stop for
+  update(dt, c, riders = []) {
     this.t -= dt; if (this.t <= 0) { this.t = 0.4; this.live.length = 0; for (const V of this.all) { V.L.at(V.s, V); if (Math.abs(V.x - c.x) < FAR && Math.abs(V.z - c.z) < FAR) this.live.push(V); else V.seen = false; } }
     for (const L of this.lanes) {
       const l = L.cars, n = l.length; for (let i = 0; i < n; i++) {
         const V = l[i], A = l[(i + 1) % n]; let room = A.s - V.s; if (room <= 0 && n > 1) room += L.long; let want = n > 1 ? clamp((room - (A.D.l + V.D.l) / 2 - 5) * 0.9, 0, L.pace) : L.pace;
-        if (V.seen) { const dx = c.x - V.x, dz = c.z - V.z, d = dx * Math.cos(V.h) + dz * Math.sin(V.h), a = Math.abs(dz * Math.cos(V.h) - dx * Math.sin(V.h)); if (d > 0 && d < 34 && a < 2.7 && c.y < V.y + 3) { want = Math.min(want, Math.max(0, (d - V.D.l / 2 - 5) * 0.9)); if (want < L.pace * 0.4) this.hoot(V, c); } }
+        if (V.seen) { const dx = c.x - V.x, dz = c.z - V.z, d = dx * Math.cos(V.h) + dz * Math.sin(V.h), a = Math.abs(dz * Math.cos(V.h) - dx * Math.sin(V.h)); if (d > 0 && d < 34 && a < 2.7 && c.y < V.y + 3) { want = Math.min(want, Math.max(0, (d - V.D.l / 2 - 5) * 0.9)); if (want < L.pace * 0.4) this.hoot(V, c); }
+          for (const o of riders) { const ex = o.x - V.x, ez = o.z - V.z; if (o.gone || Math.abs(ex) > 34 || Math.abs(ez) > 34) continue; const e = ex * Math.cos(V.h) + ez * Math.sin(V.h), b = Math.abs(ez * Math.cos(V.h) - ex * Math.sin(V.h)); if (e > 0 && e < 34 && b < 3.4 && o.y < V.y + 3) want = Math.min(want, Math.max(0, (e - V.D.l / 2 - 5) * 0.9)); } }
         if (V.hold > 0) { V.hold -= dt; want = 0; } V.v += clamp(want - V.v, -26 * dt, 7 * dt); V.s = (V.s + V.v * dt) % L.long;
       }
     }

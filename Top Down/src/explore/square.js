@@ -26,7 +26,7 @@ function lane(w, x, z, m, jumps) {
   const l = w.heaps.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (l) for (const Q of l) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > -26 && d < Q.M.len + 26 && Math.abs(dz * Q.c - dx * Q.sn) < 9 + m) return true; }
   const o = w.outs.get((Math.floor(x / 48) + 400) * 1000 + Math.floor(z / 48) + 400); if (o) for (const Q of o) { const dx = x - Q.x, dz = z - Q.z, d = dx * Q.c + dz * Q.sn; if (d > 0 && d < Q.M.len + RUNOUT.small && Math.abs(dz * Q.c - dx * Q.sn) < 7 + m) return true; } return false;
 }
-const built = (w, x, z, m) => { for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z; if (Math.abs(dx * B.c + dz * B.sn) < B.l / 2 + m && Math.abs(dz * B.c - dx * B.sn) < B.w / 2 + m) return true; } return false; };
+const built = (w, x, z, m) => { for (const G of w.garages) if (Math.abs(x - G.x) < 8 + m && z > G.z && z < G.z + 52) return true; for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z; if (Math.abs(dx * B.c + dz * B.sn) < B.l / 2 + m && Math.abs(dz * B.c - dx * B.sn) < B.w / 2 + m) return true; } return false; };
 
 // The heights of a square, and what country each point is in, all in one go: asking how high the land is takes most of the time here
 const REC = 16, ROAD = { '': 0, track: 1 }, L = { ...W, worn: 0, road: 0 }; // written out one by one below: in a loop over names it takes three times as long

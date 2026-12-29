@@ -137,7 +137,7 @@ export class Menus {
   // Off to explore the island. It is another page load, like another track
   sail() { localStorage.setItem('drift-flood', JSON.stringify(mapTheme({ id: 'explore' }))); $('loading-text').textContent = 'Unfolding the map'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.explore() === false) { $('loading-text').textContent = 'There is no signal, and the island has not been visited on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show('cars'), 3200); } }, 260); }
   back() {
-    const S = this.screen;
+    const S = this.screen; if (this.shop) { this.resume(); return; }
     if (this.free && (S === 'cars' || S === 'atlas' || S === 'friend')) this.show('paused'); else if (this.mode === 'friend' && (S === 'cars' || S === 'tracks')) this.show('friend'); else if (S === 'friend') { this.mode = 'race'; this.dress(); this.home(); }
     else if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout' || S === 'keyboard') this.show('settings'); else if (S === 'records') this.show('title'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); } else if (S === 'reel') this.show('podium'); else if (S === 'board' && !this.prizes.at.result) this.show('cups'); else if (S === 'board' || S === 'podium') this.act('home');
   }
@@ -225,7 +225,7 @@ export class Menus {
     $('go-full').hidden = !document.fullscreenEnabled || !!document.fullscreenElement || !document.body.classList.contains('touch'); // phones: hides the browser's bars
   }
   car() {
-    const S = this.style, t = carTheme(S); paint(t); $('car-name').textContent = S.name;
+    const S = this.style, t = carTheme(S); paint(t); $('car-name').textContent = S.name; $('cars').querySelector('h2').textContent = this.shop ? this.shop.name : 'Choose your bike';
     [...$('car-stats').children].forEach((d, i) => { const v = RATINGS[this.race.pick][STATS[i][0]]; d.querySelectorAll('i').forEach((q, k) => q.classList.toggle('on', k < v)); d.querySelector('.sr').textContent = `${v} out of 5`; });
     const at = GARAGE.indexOf(this.race.pick); [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === at)); $('car-row').children[at]?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }

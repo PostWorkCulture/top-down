@@ -127,7 +127,7 @@ export class Sound {
     const lit = c.boost > 0; set(this.fire.g.gain, on * (lit ? (bike ? 0.09 : 0.2) : 0), lit ? 0.04 : 0.12); set(this.fire.s.playbackRate, 0.85 + v * 0.008, 0.1);
     if (this.lit && !lit && active) this.play(b.pops, 0.32); this.lit = lit;
     // The nearest rivals, with a touch of doppler
-    const near = race.cars.filter((o) => o !== c).map((o) => ({ o, d: Math.hypot(o.x - focus.x, o.z - focus.z) })).sort((a, q) => a.d - q.d).slice(0, RIVALS), free = this.others.filter((V) => !near.some((q) => q.o.id === V.id));
+    const near = race.cars.filter((o) => o !== c && !o.gone).map((o) => ({ o, d: Math.hypot(o.x - focus.x, o.z - focus.z) })).sort((a, q) => a.d - q.d).slice(0, RIVALS), free = this.others.filter((V) => !near.some((q) => q.o.id === V.id));
     for (const { o, d } of near) {
       let V = this.others.find((q) => q.id === o.id);
       if (!V) { V = free.pop(); if (!V) continue; V.id = o.id; V.d = d; V.v = 0; V.g.gain.setTargetAtTime(0, t, 0.01); }

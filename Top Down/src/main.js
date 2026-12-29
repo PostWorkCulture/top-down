@@ -196,11 +196,14 @@ async function boot() {
   const focus = new THREE.Vector3(), look = new THREE.Vector3(), calls = new Callouts({ race, sound, focus }); lens.focus = dust.focus = focus; lens.car = race.player;
   if (land.finish) land.finish.heard = (what, at) => { if (state !== 'menu' && !ui?.covers) sound.party(what, (at.x - focus.x) / 40); }; // not behind the title, where the computer races on and on, nor behind the results, where a race against a friend does
   function setState(s) { state = s; document.body.dataset.state = s; if (friend.room) friend.say(); } // they need to know whether you are still racing
-  function setPaused(p) { paused = p; document.body.classList.toggle('paused', p); ui.show(p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
+  if (free) land.garage = (G) => { if (state === 'race' && !paused) setPaused(true, G); };
+  // shop: the garage you have stopped at (explore/garage-view.js), where you go straight to the bikes. You leave it facing the road
+  function setPaused(p, shop = null) {
+    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; paused = p; document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
   // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
   function alone(on, G = null) {
     race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); if (on && !trial.best) unbeaten(MAP.id); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
-    for (const c of race.all) if ((c.gone = !race.cars.includes(c))) fleet.update(c.id, c, 0); // not in this race: not drawn
+    for (const c of race.all) { if (!free) c.gone = !race.cars.includes(c); if (c.gone) fleet.update(c.id, c, 0); } // not in this race: not drawn. On the island they come and go as they please
   }
   function begin(G = null) {
     sound.start(); paused = false; document.body.classList.remove('paused'); race.autopilot = params.has('auto'); mix(); if (G) race.rules(G.laps, RIVALS.find((r) => r.id === G.level).level); else if (!CUP) race.rules(ui.mode === 'race' ? lapsOn(map.laps) : map.laps, ui.mode === 'race' ? rivals().level : {}); alone(!G && ui.mode === 'trial' && !CUP, G); if (G) { ui.mode = 'friend'; green = G.at; race.count = 0.6 + (green - friend.now()) / 1000; } breaks.reset(); skids.clear(); wake.clear(); record = false; lastCount = 9; side = -1; startBest = best; ui.live = 0;
@@ -374,8 +377,8 @@ async function boot() {
   const wrecked = (c) => c.flipT > 0 || c.out > 0 || c.firm > 6.2; // rolling, off the course, or just landed from a roll
   function events(dt, secs) {
     const p = race.player; if (state === 'race' && !free) { calls.events(secs, play.events); if (CUP) ui.prizes.spot(secs, play.events); }
-    race.cars.forEach((c, i) => {
-      fleet.update(i, c, dt);
+    race.cars.forEach((c) => {
+      if (c.gone && c.hid) return; c.hid = c.gone; fleet.update(c.id, c, dt); if (c.gone) return;
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
       for (const [x, y, z, v] of fleet.thuds.splice(0)) if (near) for (let k = 0; k < Math.min(12, 3 + v * 0.7); k++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 4; fx.emit('dirt', x, y + 0.2, z, c.vx * 0.3 + Math.cos(a) * s, 1.5 + Math.random() * 2.5, c.vz * 0.3 + Math.sin(a) * s, 0.8); } // a rider hits the ground
       if (near) carEffects(c, fx, skids, dt);
@@ -480,7 +483,7 @@ async function boot() {
   function draw() {
     const now = performance.now(); if (now - shadowAt >= E.shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
     if (ui.covers) { ui.render(); return; }
-    split.update(); renderer.info.reset(); composer.render(); if (!free) hud.update(race, state !== 'menu', camera); else { if ($('tag').hidden === pal.here) { $('tag').hidden = !pal.here; pal.c.gone = !pal.here; fleet.update(1, pal.c, 0); } if (pal.here) hud.tag(race.cars[1], camera); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
+    split.update(); renderer.info.reset(); composer.render(); if (!free) hud.update(race, state !== 'menu', camera); else { if ($('tag').hidden === pal.here) $('tag').hidden = !pal.here; if (pal.here) hud.tag(pal.c, camera); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
   window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, dust, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
