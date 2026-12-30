@@ -43,7 +43,7 @@ export class Stage {
           vec4 p0 = texture2D(tOld, v), p1 = texture2D(tNew, v); vec3 a = mix(uFlood[0], p0.rgb, p0.a), b = mix(uFlood[1], p1.rgb, p1.a);
           float w = 16. * uGap; vec3 s = mix(mix(uStripe[0], uStripe[1], smoothstep(-.7, .7, d + 2. * w)), uStripe[2], smoothstep(-.7, .7, d + w)); // three stripes
           vec3 bg = mix(b, a, smoothstep(-.7, .7, d)); if (uWipe < 1.) bg = mix(bg, s, smoothstep(-.7, .7, d + 3. * w) * (1. - smoothstep(-.7, .7, d)));
-          if (uMirror > 0.) { vec4 m = texture2D(tMirror, v); bg = mix(bg, film(m), clamp(m.a, 0., 1.) * uMirror); }
+          if (uMirror > 0.) { vec4 m = texture2D(tMirror, v); bg = mix(bg, film(m), clamp(m.a, 0., 1.) * uMirror * smoothstep(.04, .30, v.y)); }
           vec4 c = texture2D(tCar, v); gl_FragColor = vec4(mix(bg, film(c), clamp(c.a, 0., 1.)), 1.);
         }`,
     });
@@ -89,14 +89,18 @@ export class Stage {
     const { cv } = q, W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; q.t.dispose(); }
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); q.t.needsUpdate = true; if (!q.text) return;
     if (q.art) { g.fillStyle = q.theme.flood; g.fillRect(0, 0, W, H); backdrop(g, q.art, W, H, this.view, q.theme.flood); }
-    const v = this.view, tall = this.w < this.h * 0.9, lines = (v.split ?? tall) && / |-/.test(q.text) ? q.text.split(/[ ]|(?<=-)/) : [q.text], room = W * (v.words || 0.88), max = H * (v.high || (lines.length > 1 ? 0.17 : 0.34));
+    const v = this.view, tall = this.w < this.h * 0.9, lines = (v.split ?? tall) && / |-/.test(q.text) ? q.text.split(/[ ]|(?<=-)/) : [q.text];
+    const room = W * (q.art ? (tall ? 0.74 : v.words ? v.words * 0.86 : 0.58) : (v.words || 0.88)), max = H * (q.art ? (v.high ? v.high * 0.77 : 0.225) : (v.high || (lines.length > 1 ? 0.17 : 0.34)));
     const face = /^\d/.test(q.text) ? SOLID : FACE; g.font = `100px ${face}`; const wide = Math.max(...lines.map((s) => g.measureText(s).width)), size = Math.min((room / wide) * 100, max);
     g.font = `${size}px ${face}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = q.theme.type;
+    g.save(); if (q.art) g.globalAlpha = q.theme.alpha ?? 0.26;
     const pair = v.gap && q.text.split(' '); if (pair?.length === 2) { // one word each side of what is on show
-      const side = (W * (v.words - v.gap)) / 2, s = Math.min((side / Math.max(...pair.map((p) => g.measureText(p).width))) * size, max); g.font = `${s}px ${face}`; pair.forEach((p, i) => { g.textAlign = i ? 'left' : 'right'; g.fillText(p, W * (v.x + (i ? 0.5 : -0.5) * v.gap), H * v.base); }); return;
+      const side = (W * (v.words - v.gap)) / 2, s = Math.min((side / Math.max(...pair.map((p) => g.measureText(p).width))) * size, max); g.font = `${s}px ${face}`; pair.forEach((p, i) => { g.textAlign = i ? 'left' : 'right'; g.fillText(p, W * (v.x + (i ? 0.5 : -0.5) * v.gap), H * v.base); }); g.restore(); return;
     }
-    // A long name comes out smaller, so it moves up out of the car's way
-    g.translate(W * (v.tx ?? v.x), H * (v.base || v.y - (tall ? 0.13 : 0.1)) - (q.art ? (max - size) * 0.5 : 0)); lines.forEach((s, i) => g.fillText(s, 0, (i - lines.length + 1) * size * 0.86));
+    // A long name comes out smaller, so it moves up out of the car's way; showroom car names sit higher and centred over the bike
+    const tx = q.art && !tall && v.tx === 0.5 ? 0.40 : (v.tx ?? v.x), by = (v.base || v.y - (tall ? 0.13 : 0.1)) - (q.art ? (tall ? 0.035 : 0.09) : 0);
+    g.translate(W * tx, H * by - (q.art ? (max - size) * 0.5 : 0)); lines.forEach((s, i) => g.fillText(s, 0, (i - lines.length + 1) * size * 0.86));
+    g.restore();
   }
 
   update(dt) {

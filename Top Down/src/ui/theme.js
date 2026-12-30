@@ -10,16 +10,16 @@ const livery = (flood, type, on, shade, [s1, s2, s3], more = {}) => ({ flood, ty
 const RED = '#c9392b', GOLD = '#efb23a', SKY = '#7fb2d9', NAVY = '#1c2f57', GREEN = '#1d5a43';
 
 export const CARS = {
-  Trixy: livery('#1f5a36', ENAMEL, ENAMEL, '#18492b', ['#3fbf5a', ENAMEL, INK], { art: 'roundel', bar: '#5fd070' }),
-  Roosta: livery('#26323f', ENAMEL, ENAMEL, '#1e2833', ['#c2c6cd', ENAMEL, '#7d8087'], { art: 'roost', bar: '#d8dbe0', key: '#394655', keyOn: ENAMEL }),
-  Xero: livery('#ece4d0', '#b3261e', INK, '#d8cfb8', ['#d4241a', INK, GOLD], { art: 'burst', bar: '#d4241a' }),
-  Scrub: livery('#c9d6e6', NAVY, INK, '#b2c2d6', ['#1f4fc4', ENAMEL, GOLD], { art: 'table', bar: '#2f6fe8' }),
-  Klix: livery('#eadfe6', '#a8186a', INK, '#d8cbd3', ['#e0218a', INK, ENAMEL], { art: 'zigzag', bar: '#e0218a' }),
-  Bermo: livery('#162952', '#f4ec1a', ENAMEL, '#101f40', ['#f4ec1a', ENAMEL, '#e02820'], { art: 'berm', bar: '#f4ec1a', key: '#253d73', keyOn: ENAMEL }),
-  Pinned: livery('#16424a', ENAMEL, ENAMEL, '#11353c', ['#c2c6cd', ENAMEL, INK], { art: 'pines', bar: '#c2c6cd' }),
-  Helix: livery('#d9d4e8', '#3d2a80', INK, '#c5bfd9', ['#6b3fd0', ENAMEL, '#2bb6a8'], { art: 'whoops', bar: '#7a52e0' }),
+  Trixy: livery('#0f2318', '#5ce07e', ENAMEL, '#183626', ['#3fbf5a', ENAMEL, INK], { art: 'roundel', bar: '#5fd070', key: '#1f422f', keyOn: ENAMEL, gloss: 0.56 }),
+  Roosta: livery('#1a2330', '#dce5f2', ENAMEL, '#273445', ['#c2c6cd', ENAMEL, '#e04828'], { art: 'roost', bar: '#d8dbe0', key: '#2d3b4e', keyOn: ENAMEL, gloss: 0.52 }),
+  Xero: livery('#231014', '#ff564a', ENAMEL, '#381920', ['#e0261c', ENAMEL, GOLD], { art: 'wings', bar: '#ef382c', key: '#472026', keyOn: ENAMEL, gloss: 0.56 }),
+  Scrub: livery('#101d3a', '#6eaaff', ENAMEL, '#1a2e59', ['#2b66e8', ENAMEL, GOLD], { art: 'table', bar: '#4682ff', key: '#213768', keyOn: ENAMEL, gloss: 0.54 }),
+  Klix: livery('#1f0f24', '#f756b0', ENAMEL, '#34193c', ['#e0218a', ENAMEL, '#8a34a8'], { art: 'zigzag', bar: '#f03a9e', key: '#42204c', keyOn: ENAMEL, gloss: 0.56 }),
+  Bermo: livery('#162c38', '#f4ec1a', ENAMEL, '#224252', ['#f4ec1a', ENAMEL, '#e02820'], { art: 'berm', bar: '#f4ec1a', key: '#26495c', keyOn: ENAMEL, gloss: 0.54 }),
+  Pinned: livery('#102b32', '#d6e4ea', ENAMEL, '#1a424c', ['#c2c6cd', ENAMEL, INK], { art: 'pines', bar: '#cfd6de', key: '#1f4954', keyOn: ENAMEL, gloss: 0.56 }),
+  Helix: livery('#15102a', '#4cedd8', ENAMEL, '#241c46', ['#6b3fd0', '#2ce0c8', ENAMEL], { art: 'whoops', bar: '#8c64f5', key: '#2c2352', keyOn: ENAMEL, gloss: 0.58 }),
   Goldie: livery('#15161a', '#d9b24a', ENAMEL, '#24262c', ['#c79a2e', ENAMEL, '#7d8087'], { art: 'burst', bar: '#d9b24a', key: '#33353d', keyOn: ENAMEL, gloss: 0.6 }),
-  Blackout: livery('#c9ccd1', INK, INK, '#b4b8be', [INK, ENAMEL, '#7d8087'], { art: 'chevrons', bar: '#d5d8dc' }),
+  Blackout: livery('#9ea6b2', INK, INK, '#868f9c', [INK, ENAMEL, '#555c68'], { art: 'chevrons', bar: '#d5d8dc', gloss: 0.44, alpha: 0.22 }),
 };
 const PLAIN = livery('#1d4789', ENAMEL, ENAMEL, '#173a71', [RED, ENAMEL, SKY], { line: '' });
 // A car without an entry above gets colours made from its own paint, and no caption.
