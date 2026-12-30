@@ -1,7 +1,7 @@
 ﻿// Jumps. There is no trick to them: the road rises to an edge, you leave it at the speed you came and in the direction
 // the ramp points, and gravity does the rest. Too slow and you drop short, too fast and you may miss the next bend.
 export const GRAVITY = 24;
-const LEAST = 33, SIDE = 8, RIGHT = [40.5, 45.5]; // LEAST: the slowest speed that still gets you across. SIDE: how much a jump may nudge you sideways, to come down on the road. RIGHT: the speeds that land it just right, a little under flat out
+const LEAST = 33, SIDE = 12, RIGHT = [40.5, 45.5]; // LEAST: the slowest speed that still gets you across. SIDE: how much a jump may nudge you sideways, to come down on the road. RIGHT: the speeds that land it just right, a little under flat out
 
 // How far a car flies: speed, how steep the ramp is, how much lower it comes down. And for how long.
 export const airtime = (v, slope, drop) => { const up = v * slope; return (up + Math.sqrt(Math.max(0, up * up + 2 * GRAVITY * drop))) / GRAVITY; };
@@ -37,13 +37,13 @@ export function strip(T, J) {
 export function landed(T, J, c) {
   const Z = strip(T, J), i = c.i; if (Z.spot) return Math.hypot(c.x - Z.spot.x, c.z - Z.spot.z) < Z.spot.r;
   if (T.wild[J.land]) { const x = c.x - T.x[J.lip], z = c.z - T.z[J.lip], d = (x * Z.dx + z * Z.dz - Z.len) / T.step; return d >= Z.from - 2 && d <= Z.to + 2 && Math.abs(z * Z.dx - x * Z.dz) < 8; }
-  const past = T.ahead(J.land, i); return past >= Z.from - 1 && past <= Z.to + 1 && Math.abs(c.lat) <= (i < T.n ? MIDDLE + 0.6 : 4.6);
+  const past = T.ahead(J.land, i); return past >= Z.from - 1 && past <= Z.to + 1 && Math.abs(c.lat) <= (i < T.n ? MIDDLE + 1.4 : 4.6);
 }
 
 // Off the edge. A jump that opens up during a race (J.help) is measured every time, as its ramp may still be rising. Nothing changes how fast you go. own: the player, who gets less help with coming down in the middle
 export function takeOff(T, c, J, v, own) {
   const P = J.help ? plan(T, J) : (J.plan ||= plan(T, J)), { dx, dz } = P, time = Math.max(0.3, airtime(v, P.slope, P.drop)), e = T.next(J.land, Math.max(0, Math.round(v * time - P.len)));
-  const side = (px, pz) => (px - T.x[J.land]) * -dz + (pz - T.z[J.land]) * dx, lat = side(c.x, c.z), room = T.limit[e] * 0.55, mid = Math.max(-room, Math.min(room, side(T.x[e], T.z[e]))), drift = c.vx * -dz + c.vz * dx;
+  const side = (px, pz) => (px - T.x[J.land]) * -dz + (pz - T.z[J.land]) * dx, lat = side(c.x, c.z), room = T.limit[e] * 0.72, mid = Math.max(-room, Math.min(room, side(T.x[e], T.z[e]))), drift = c.vx * -dz + c.vz * dx;
   const want = (Math.max(mid - room, Math.min(mid + room, lat + drift * time)) - lat) / time, most = own ? (J.lip < T.n ? SIDE : 14) : 12, over = drift + Math.max(-most, Math.min(most, want - drift));
   c.vx = dx * v - dz * over; c.vz = dz * v + dx * over; c.vy = v * P.slope; c.air = true; c.aim = Math.atan2(c.vz, c.vx); c.arc = [c.vx, c.vz]; c.leap = J;
 }

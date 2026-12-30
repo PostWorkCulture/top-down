@@ -42,7 +42,7 @@ import { Callouts } from './callouts-view.js';
 import { Menus } from './ui/menus.js';
 import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
-import { isBehind, lead, nextView, tug, wanted } from './view.js';
+import { isBehind, lead, nextView, setViewMode, tug, wanted } from './view.js';
 import { BASE, over, past } from './gaze.js';
 import { Trail, TRAIL } from './explore/trail.js';
 import { Sky } from './sky.js';
@@ -78,6 +78,7 @@ if (params.has('join')) { friend.join(params.get('join'), params.get('map')); hi
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
 const playable = MAPS.filter((m) => m.data); forget(playable); restretch(); const onMenu = inOrder(playable), exploring = friend.room ? friend.room.map === EXPLORE.id : asked(), cup = CUPS_ON && !friend.room && !exploring ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+setViewMode(exploring);
 const MAP = (exploring && EXPLORE) || playable.find((m) => m.id === (CUP?.map || friend.room?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
 const savedBike = () => { const n = parseInt(localStorage.getItem('drift-car'), 10), k = n >= 12 && n < 22 ? n - 12 : n; return GARAGE.includes(k) ? k : GARAGE[0]; };
 friend.car = savedBike();
@@ -252,7 +253,7 @@ async function boot() {
     if (key === 'graphics' && !params.has('level')) { detail.set(value); apply(); }
     if (key === 'islandTime' && free) land.atmosphere?.setMode(value);
     if (key === 'blur') apply();
-    if (key === 'view') viewMove = 1.6;
+    if (key === 'view' || key === 'exploreView') viewMove = 1.6;
   });
   volumes(); score.setStyle(settings.soundtrack); sound.pitch = () => score.pitch; document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 10); $('fps').hidden = !settings.fps;
 

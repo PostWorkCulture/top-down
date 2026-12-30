@@ -375,7 +375,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   for (const o of cars) if (o !== c) {
     const ahead = T.ahead(c.i, o.i);
     const see = 15.5 + wide * 3, both = ((FOOT[c.style] || FOOT[0])[2] * c.size + (FOOT[o.style] || FOOT[0])[2] * o.size) + 0.8; // room for the two of them side by side, and a little over
-    if (ahead > 0 && ahead < see && Math.abs(o.lat - c.lat) < Math.max(3.4, both)) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / see) * (4 + wide);
+    if (ahead > 0 && ahead < see && Math.abs(o.lat - c.lat) < Math.max(3.8, both)) dodge += (c.lat >= o.lat ? 1 : -1) * (1 - ahead / see) * (4.4 + wide);
   }
   // A few like to lean on whoever is alongside, where the road has sides.
   if (c.id % 3 === 1 && c.i < T.n && !T.wild[c.i] && !T.drop[c.i] && !c.daze && Math.sin(time * 1.1 + c.wobble) > 0.2) for (const o of cars) if (o !== c && !o.out) {
@@ -388,7 +388,8 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
     if (ahead > 0 && ahead < 32 && Math.abs(s.lat - c.lat) < 4.7 && (s.id * 7 + c.id * 3) % 10 < 5) dodge += (c.lat >= s.lat ? 1 : -1) * (1 - ahead / 40) * 6;
   }
   c.bias += (dodge + Math.sin(time * 0.35 + c.wobble) * 1.3 * (c.wander || 1) - c.bias) * 0.03;
-  const room = Math.min(7 + wide, T.limit[t] - 1.7); let off = clamp(goal === null ? T.line[t] + ((c.id % 3) - 1) * wide * 1.3 + c.bias : goal + dodge * 0.5, -room, room);
+  const pack = cars.length > 1, spread = pack && c.id ? 1.6 : 0;
+  const room = Math.min((pack ? 8 : 7) + wide, T.limit[t] - (pack ? 1.5 : 1.7)); let off = clamp(goal === null ? T.line[t] + ((c.id % 3) - 1) * (spread + wide * (pack ? 1.1 : 1.3)) + c.bias : goal + dodge * 0.5, -room, room);
   // Line up early for a side road.
   const J = c.route >= 0 && c.i < T.n && t < T.n ? T.branches[c.route] : null, soon = J && (J.from - c.i + T.n) % T.n < 80; if (soon) off = clamp(off * 0.4 + J.side * 3.5, -room, room);
   // Open ground: each driver takes one of the planned lines, a different one each lap.
@@ -426,7 +427,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
 export const ASSIST = { settle: 0.4, trim: 0.5, hold: 0.5 };
 export function setHelp(k) { ASSIST.settle = 0.4 * k; ASSIST.trim = 0.5 * k; ASSIST.hold = 1 - 0.5 * k; } // 1 is the tuned amount, 0 is none
 export function assist(T, c, input) {
-  const t = T.next(c.i, Math.round(8 + c.speed * 0.4)), free = T.wild[c.i] > 0, room = Math.min(free ? 60 : 6 + T.wide[t], T.limit[t] - 1.6);
+  const t = T.next(c.i, Math.round(8 + c.speed * 0.4)), free = T.wild[c.i] > 0, room = Math.min(free ? 60 : 7.6 + T.wide[t], T.limit[t] - 1.5);
   const off = clamp(c.lat, -room, room);
   const px = T.x[t] + T.nx[t] * off, pz = T.z[t] + T.nz[t] * off;
   const vh = c.speed > 6 ? Math.atan2(c.vz, c.vx) : c.h, dir = wrap(vh + wrap(c.h - vh) * 0.5);

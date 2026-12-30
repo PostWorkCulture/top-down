@@ -8,11 +8,13 @@ import { Gaze } from './gaze.js';
 const $ = (id) => document.getElementById(id);
 const PRESS = { Enter: 'enter', p: 'pause', Escape: 'pause', m: 'mute', i: 'fps', ArrowLeft: 'left', ArrowRight: 'right', '+': 'closer', '=': 'closer', '-': 'further', _: 'further' };
 const HOLD = { r: 'restart' }, LONG = 650; // these only count when held for this many milliseconds, so a slip costs nothing
-const REACH = 52; // how far the thumb moves for full lock, in pixels
+const REACH = 78; // how far the thumb moves for full lock, in pixels
 
 // Sensitivity bends the middle of the range. Full lock is always full lock, so
 // you can still start a drift on any setting.
 export const bend = (x, sensitivity) => Math.sign(x) * Math.abs(x) ** (1 / Math.sqrt(scale(sensitivity)));
+// Gentle soft-center curve for the mobile thumbstick so small corrections stay calm while full lock still hits 1
+export const touchCurve = (x) => Math.sign(x) * (0.55 * Math.abs(x) + 0.45 * Math.abs(x) * Math.abs(x));
 
 // Which pedals a thumb is on. pads: { name, x, y, r } of each round button showing. was: what this thumb held until now.
 // The nearest button counts, a little beyond its edge too, and a thumb that slides off everything keeps what it had, so
@@ -65,8 +67,8 @@ export class Controls {
       if (e.pointerId !== S.id) return;
       const far = REACH * S.k; S.x0 = drag(S.x0, e.clientX, far); S.y0 = drag(S.y0, e.clientY, far); base.style.left = `${S.x0}px`; base.style.top = `${S.y0}px`;
       let dx = e.clientX - S.x0, dy = e.clientY - S.y0; const l = Math.hypot(dx, dy); if (l > far) { dx *= far / l; dy *= far / l; }
-      const x = Math.max(-1, Math.min(1, (e.clientX - S.x0) / far)), dead = 0.12;
-      S.x = Math.abs(x) < dead ? 0 : (Math.sign(x) * (Math.abs(x) - dead)) / (1 - dead);
+      const x = Math.max(-1, Math.min(1, (e.clientX - S.x0) / far)), dead = 0.15;
+      S.x = Math.abs(x) < dead ? 0 : touchCurve((Math.sign(x) * (Math.abs(x) - dead)) / (1 - dead));
       knob.style.transform = `translate(${dx / S.k}px, ${dy / S.k}px)`;
     });
     const drop = (e) => { if (e.pointerId === S.id) this.release(true); };
