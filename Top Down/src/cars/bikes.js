@@ -150,18 +150,18 @@ export function rider(K, B, L, posed = false) {
 export function outfit(A, B, L, no) {
   const { hip, sh, head: [hx, hy], face: [fx, fy] } = B, CLOTH = [L.weave?.[0] ?? 0.84, L.weave?.[1] ?? 0, 0], GLOSS = [L.shell?.[0] ?? 0.16, L.shell?.[1] ?? 0.06, 0];
   const ink = L.ink ?? 0xf2efe6, band = L.band ?? ink, stripe = L.stripe ?? L.helmet, two = no.length > 1, size = two ? 0.19 : 0.24;
-  const x0 = hip[0] - 0.3, x1 = sh[0] + 0.03, cx = hip[0] + (sh[0] - hip[0]) * 0.40, at = (a, b) => [hx + fx * a - fy * b, hy + fy * a + fx * b];
+  const x0 = hip[0] - 0.06, x1 = sh[0] + 0.03, cx = hip[0] + (sh[0] - hip[0]) * 0.45, at = (a, b) => [hx + fx * a - fy * b, hy + fy * a + fx * b];
   A.top((g) => g.rect(x0, -0.34, x1, 0.34, L.suit, CLOTH)
     .rect(x0, -0.34, x1, -0.175, 0x16181e, CLOTH).rect(x0, 0.175, x1, 0.34, 0x16181e, CLOTH)
     .rect(sh[0] - 0.085, -0.34, x1, 0.34, 0x16181e, CLOTH).rect(sh[0] - 0.105, -0.22, sh[0] - 0.085, 0.22, band, CLOTH)
     .text(no, cx, 0, size, ink, { rot: Math.PI / 2, wide: 1.05 })
-    .disc(hx - 0.01, 0, 0.22, L.helmet, GLOSS)
-    .line([[hx - 0.23, 0], [hx + 0.21, 0]], 0.072, stripe, GLOSS)
-    .line([[hx - 0.23, -0.052], [hx + 0.20, -0.052]], 0.012, band, GLOSS)
-    .line([[hx - 0.23, 0.052], [hx + 0.20, 0.052]], 0.012, band, GLOSS));
-  A.rear((g) => g.rect(-0.22, hy - 0.2, 0.22, hy + 0.22, L.helmet, GLOSS).rect(-0.036, hy - 0.2, 0.036, hy + 0.22, stripe, GLOSS).rect(-0.34, hip[1] - 0.14, 0.34, sh[1] + 0.06, L.suit, CLOTH));
+    .disc(hx - 0.01, 0, 0.23, L.helmet, GLOSS)
+    .line([[hx - 0.22, 0], [hx + 0.20, 0]], 0.056, stripe, GLOSS)
+    .line([[hx - 0.21, -0.042], [hx + 0.19, -0.042]], 0.010, band, GLOSS)
+    .line([[hx - 0.21, 0.042], [hx + 0.19, 0.042]], 0.010, band, GLOSS));
+  A.rear((g) => g.rect(-0.22, hy - 0.2, 0.22, hy + 0.22, L.helmet, GLOSS).rect(-0.036, hy - 0.2, 0.036, hy + 0.22, stripe, GLOSS).rect(-0.34, hip[1] - 0.02, 0.34, sh[1] + 0.06, L.suit, CLOTH));
   A.front((g) => g.rect(-0.22, hy - 0.2, 0.22, hy + 0.22, L.helmet, GLOSS).rect(-0.036, hy - 0.06, 0.036, hy + 0.22, stripe, GLOSS));
-  A.side((g) => g.rect(x0, hip[1] - 0.12, sh[0] + 0.12, sh[1] + 0.14, L.suit, CLOTH)
+  A.side((g) => g.rect(hip[0] - 0.12, hip[1] - 0.07, sh[0] + 0.12, sh[1] + 0.14, L.suit, CLOTH)
     .disc(hx - 0.01, hy, 0.22, L.helmet, GLOSS)
     .poly([at(-0.08, -0.02), at(0.24, -0.04), at(0.24, -0.17), at(-0.15, -0.17)], L.helmet, GLOSS)
     .poly([at(-0.15, -0.095), at(0.225, -0.108), at(0.215, -0.148), at(-0.17, -0.148)], stripe, GLOSS));
