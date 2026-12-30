@@ -124,12 +124,24 @@ export function decks(w, mat) {
 
 /* ---------- Boards with the names of the jumps, and shop signs ---------- */
 export function boards(w) {
-  const C = 4, W = 512, H = 168, rows = Math.ceil(w.jumps.length / C), tex = picture(C * W, rows * H, (g) => { w.jumps.forEach((J, k) => { const x = (k % C) * W, y = Math.floor(k / C) * H, col = `#${GRADE[J.try].toString(16).padStart(6, '0')}`; g.fillStyle = '#17181d'; g.fillRect(x, y, W, H); g.fillStyle = '#f6f0e2'; g.fillRect(x + 7, y + 7, W - 14, H - 14); g.fillStyle = col; g.fillRect(x + 7, y + H - 34, W - 14, 27); g.fillStyle = '#17181d'; g.textAlign = 'center'; g.textBaseline = 'middle'; let size = 76; do { g.font = `${size}px "Rubik Dirt", "Rubik Solid", sans-serif`; size -= 4; } while (g.measureText(J.name.toUpperCase()).width > W - 60 && size > 24); g.fillText(J.name.toUpperCase(), x + W / 2, y + 70); }); });
+  const C = 4, W = 512, H = 220, rows = Math.ceil(w.jumps.length / C), fit = (g, text, maxW, start, min = 30) => { let s = start; do { g.font = `${s}px "Rubik Solid", "Arial Black", sans-serif`; if (g.measureText(text).width <= maxW) return s; s -= 3; } while (s > min); return min; };
+  const split = (words) => { if (words.length < 2) return null; let best = 1, diff = 1e9; for (let i = 1; i < words.length; i++) { const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if (d < diff) { diff = d; best = i; } } return [words.slice(0, best).join(' '), words.slice(best).join(' ')]; };
+  const tex = picture(C * W, rows * H, (g) => {
+    w.jumps.forEach((J, k) => {
+      const x = (k % C) * W, y = Math.floor(k / C) * H, col = `#${GRADE[J.try].toString(16).padStart(6, '0')}`, name = J.name.toUpperCase(), pad = 44, band = 34, midY = y + (H - band) / 2 + 4;
+      g.fillStyle = '#17181d'; g.fillRect(x, y, W, H); g.fillStyle = '#f8f4e8'; g.fillRect(x + 9, y + 9, W - 18, H - 18); g.fillStyle = col; g.fillRect(x + 9, y + H - band - 9, W - 18, band);
+      g.fillStyle = '#17181d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const one = fit(g, name, W - pad, 86, 28), two = one < 58 ? split(name.split(' ')) : null;
+      if (two) { const s = Math.min(fit(g, two[0], W - pad, 68, 28), fit(g, two[1], W - pad, 68, 28)); g.font = `${s}px "Rubik Solid", "Arial Black", sans-serif`; const gap = s * 0.56; g.fillText(two[0], x + W / 2, midY - gap); g.fillText(two[1], x + W / 2, midY + gap); }
+      else { g.font = `${one}px "Rubik Solid", "Arial Black", sans-serif`; g.fillText(name, x + W / 2, midY); }
+    });
+  });
+  tex.anisotropy = 8;
   const pos = [], uv = [], nor = [], idx = [], posts = []; w.jumps.forEach((J, k) => { // turned to whoever comes up the run-up, beside it, and the same on the back
-    const { x, z } = J.board, y = w.ground(x, z) + 3.7, wide = 6.4, tall = 2.1, lean = 0.3, o = pos.length / 3, u = (k % C) / C, v = 1 - Math.floor(k / C) / rows;
+    const { x, z } = J.board, y = w.ground(x, z) + 4.2, wide = 7.0, tall = 2.6, lean = 0.24, o = pos.length / 3, u = (k % C) / C, v = 1 - Math.floor(k / C) / rows;
     for (const s of [1, -1]) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const a = i * wide * s, b = j * tall * Math.sin(lean) - 0.1 * s; pos.push(x - J.sn * a + J.c * b, y + j * tall * Math.cos(lean) + 0.4, z + J.c * a + J.sn * b); uv.push(u + (i > 0 ? 1 : 0) / C, v - (j > 0 ? 0 : 1) / rows); nor.push(-J.c * s * Math.cos(lean), s * Math.sin(lean), -J.sn * s * Math.cos(lean)); } const q = o + (s < 0 ? 4 : 0); idx.push(q, q + 1, q + 2, q, q + 2, q + 3); } posts.push([x, y, z, wide, J.c, J.sn]);
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.24 })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
   return { mesh: m, posts: join(...posts.map(([x, y, z, wide, c, sn]) => [-1, 1].map((s) => { const X = x - sn * s * wide * 0.7, Z = z + c * s * wide * 0.7, g = w.ground(X, Z); return S(rod(0.2, y - g + 1.6, 0.2, 8), WHITE, X, (y + g) / 2 - 0.3, Z); }))) };
 }
 const NAMES = ['Lord of the Fries', 'Wok This Way', 'Sofa So Good', 'Curl Up and Dye', 'Abra Kebabra', 'Planet of the Grapes', 'The Codfather', 'Barber Blacksheep', 'Bits and Bobs', 'Knobs and Knockers', 'Tyred Out', 'Pane in the Glass', 'Bun Intended', 'Hammer Time', 'Second Hand Clocks', 'Post Office'];

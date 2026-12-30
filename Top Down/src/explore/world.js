@@ -9,7 +9,7 @@ export const STEP = 1.15; // a car gets up on anything no higher than this
 export const RAMP = 6.5; // half as wide as a ramp
 // The sand jumps on the strand. rows: how far inland each row lies, and which way round the island it runs. sets: what stands in a row, and how big.
 // room: how many metres of bare sand between one set and the next, at least and at most
-export const SAND = { rows: [[40, 1], [6, -1], [-28, 1]], room: [90, 200], sets: [[['table'], 1.25], [['double', 'double'], 1.1], [['roll', 'roll', 'roll', 'roll'], 1.3], [['table', 'roll', 'roll', 'table'], 1], [['triple'], 1.2], [['whoops', 'table'], 1.1], [['low', 'low', 'low'], 1.3], [['double'], 1.25], [['roll', 'roll', 'table'], 1.1], [['table', 'table'], 1], [['table'], 1.6]] };
+export const SAND = { lift: 2.2, rows: [[40, 1], [6, -1], [-28, 1]], room: [55, 130], sets: [[['table'], 1.25], [['double', 'double'], 1.1], [['roll', 'roll', 'roll', 'roll'], 1.3], [['table', 'roll', 'roll', 'table'], 1], [['triple'], 1.2], [['whoops', 'table'], 1.1], [['low', 'low', 'low'], 1.3], [['double'], 1.25], [['roll', 'roll', 'table'], 1.1], [['table', 'table'], 1], [['table'], 1.6]] };
 const key = (x, z, s) => (Math.floor(x / s) + 400) * 1000 + Math.floor(z / s) + 400;
 const smax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 const file = (map, o, x, z, r, s) => { for (let a = Math.floor((x - r) / s); a <= Math.floor((x + r) / s); a++) for (let b = Math.floor((z - r) / s); b <= Math.floor((z + r) / s); b++) { const k = (a + 400) * 1000 + b + 400, l = map.get(k); if (l) l.push(o); else map.set(k, [o]); } };
@@ -152,9 +152,9 @@ export class World {
 
   /* ---------- Small jumps, everywhere ---------- */
   // x, z: the middle of its foot. Each lies on a patch of its own, level or on a gentle hill
-  heap(x, z, h, kind, size) {
-    const M = mound(kind, size), c = Math.cos(h), sn = Math.sin(h), mid = M.len / 2, X = x + c * mid, Z = z + sn * mid, e = mid * 0.8, gd = clamp((this.base(X + c * e, Z + sn * e) - this.base(X - c * e, Z - sn * e)) / (2 * e), -0.3, 0.3), gl = clamp((this.base(X - sn * 10, Z + c * 10) - this.base(X + sn * 10, Z - c * 10)) / 20, -0.25, 0.25), y = (this.base(X, Z) + this.base(x, z) + this.base(X + c * mid, Z + sn * mid)) / 3 - gd * mid;
-    const Q = { x, z, h, c, sn, kind, size, M, w: 5.5, fall: 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 26), HASH); file(this.outs, Q, x + c * (M.len + 30), z + sn * (M.len + 30), 34, HASH); return Q;
+  heap(x, z, h, kind, size, lift = 1) {
+    const M = mound(kind, size, lift), c = Math.cos(h), sn = Math.sin(h), mid = M.len / 2, X = x + c * mid, Z = z + sn * mid, e = mid * 0.8, gd = clamp((this.base(X + c * e, Z + sn * e) - this.base(X - c * e, Z - sn * e)) / (2 * e), -0.3, 0.3), gl = clamp((this.base(X - sn * 10, Z + c * 10) - this.base(X + sn * 10, Z - c * 10)) / 20, -0.25, 0.25), y = (this.base(X, Z) + this.base(x, z) + this.base(X + c * mid, Z + sn * mid)) / 3 - gd * mid;
+    const Q = { x, z, h, c, sn, kind, size, M, w: lift > 1 ? 6.5 : 5.5, fall: lift > 1 ? Math.min(17, 3 + M.high * 1.4) : 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 26), HASH); file(this.outs, Q, x + c * (M.len + 30), z + sn * (M.len + 30), 34, HASH); return Q;
   }
   scatterMounds() {
     // The quarry's own motocross track: rows of them, side by side
@@ -187,14 +187,14 @@ export class World {
       const line = []; for (let k = 0; k < 2400; k++) { const a = (k / 2400) * 6.2832 * way, cx = Math.cos(a), cz = Math.sin(a); let lo = 700, hi = 2500; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (coast(cx * m, cz * m) > inland) lo = m; else hi = m; } line.push([cx * lo, cz * lo]); }
       const far = (i, j) => Math.hypot(line[j][0] - line[i][0], line[j][1] - line[i][1]), on = (i, d) => { let j = i; while (j < line.length - 1 && far(i, j) < d) j++; return j; };
       for (let k = Math.floor(r() * 30), tries = 0; k < line.length - 2; ) {
-        const [kinds, size] = SAND.sets[Math.floor(r() * SAND.sets.length)], gap = (q) => (q === 'roll' || q === 'whoops' ? 0 : 15 * size), long = kinds.reduce((s, q, i) => s + mound(q, size).len + (i < kinds.length - 1 ? gap(q) : 0), 0), e = on(k, long);
+        const [kinds, size] = SAND.sets[Math.floor(r() * SAND.sets.length)], gap = (q) => (q === 'roll' || q === 'whoops' ? 0 : 15 * size), long = kinds.reduce((s, q, i) => s + mound(q, size, SAND.lift).len + (i < kinds.length - 1 ? gap(q) : 0), 0), e = on(k, long);
         const [x, z] = line[k], h = Math.atan2(line[e][1] - z, line[e][0] - x), c = Math.cos(h), sn = Math.sin(h); let ok = far(k, e) >= long - 6;
         for (let d = -12; d <= long + 12 && ok; d += 6) for (const a of [-15, 0, 15]) {
           const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz), s = W.s;
           if (y < 1.5 || s > DUNES - (a ? 0 : 5) || s < DUNES - STRAND - (a ? 12 : 3) || W.snow > 0.4 || W.volcano > 0.25 || W.airport > 0.02 || W.canyon || riverAway(px, pz) < 50 || !this.open(px, pz, 8)) { ok = false; break; }
         }
         if (!ok) { k += 4; if (++tries > 14) { tries = 0; k += 12; } continue; } // try the same set a little further on, and then another
-        let d = 0; for (const q of kinds) { this.heap(x + c * d, z + sn * d, h, q, size).sand = true; d += mound(q, size).len + gap(q); }
+        let d = 0; for (const q of kinds) { this.heap(x + c * d, z + sn * d, h, q, size, SAND.lift).sand = true; d += mound(q, size, SAND.lift).len + gap(q); }
         k = on(e, SAND.room[0] + r() * (SAND.room[1] - SAND.room[0])); tries = 0;
       }
     }

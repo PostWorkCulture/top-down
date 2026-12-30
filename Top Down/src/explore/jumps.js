@@ -63,7 +63,6 @@ export const JUMPS = [
   // Mount Grumble
   { id: 'hot', name: 'Hot Stuff', at: [1120, -830], deg: -90, gap: 148, s: 0.78, len: 34, hk: 0, glide: 1, run: 250, out: 60, try: 2, boost: [60, 120, 180], over: 'the volcano' },
   // Sandy Bottom
-  { id: 'pier', name: 'Pier Pressure', at: [150, 1490], deg: 90, gap: 84, s: 0.5, len: 24, run: 330, out: 0, try: 3, pier: 350, roof: 5, flat: 30, over: 'the sea' },
   { id: 'cone', name: 'Ninety-Nine', at: [-90, 1090], deg: 0, gap: 46, s: 0.44, len: 20, run: 100, out: 60, try: 1, over: [['icecream', 8]] },
   { id: 'castle', name: 'Sandcastle', at: [440, 1090], deg: 180, gap: 74, s: 0.62, len: 26, run: 110, out: 60, try: 1, over: [['castle', 1]] },
   { id: 'channel', name: 'The Channel', at: [-712, 1250], deg: 72.6, gap: 523, s: 0.7, len: 40, run: 190, out: 30, try: 5, boost: [70, 130], over: 'the sea' },

@@ -17,13 +17,13 @@ export const TOLL = 0.16; // how much of its speed a car with ordinary springs l
 const LOW = { high: 1.5, face: 0.13, pace: 47, back: 0.16 };
 const ease = (t) => t * t * (3 - 2 * t);
 
-// One jump from the side. Heights by distance from where it starts, and where its lip and landing are
-export function mound(kind, size = 1) {
-  if (kind === 'roll') { const high = BIG * size, len = BROAD * size; return { kind, high, pace: 0, up: 0, top: len, down: 0, len, y: (d) => (d <= 0 || d >= len ? 0 : high * Math.sin((Math.PI * d) / len) ** 2) }; }
-  if (kind === 'whoops') { const high = ROLL * size, wave = WAVE * size, len = wave * ROLLS; return { kind, high, pace: 0, up: 0, top: len, down: 0, len, y: (d) => (d <= 0 || d >= len ? 0 : high * Math.sin((Math.PI * d) / wave) ** 2) }; }
-  const { high: tall, face, pace: right, back } = kind === 'low' ? LOW : { high: HIGH, face: FACE, pace: PACE, back: BACK };
-  const high = tall * size, pace = right * Math.sqrt(size), up = high / (0.75 * face), down = high / back + 3 * size;
-  const top = reach(pace, face, high * 0.45) - down * 0.45, len = up + top + down, dip = high * 0.6, crest = Math.min(9, top * 0.3);
+// One jump from the side. Heights by distance from where it starts, and where its lip and landing are. lift: scales height (with steeper launch/landing faces) for big beach dunes
+export function mound(kind, size = 1, lift = 1) {
+  if (kind === 'roll') { const high = BIG * size * lift, len = BROAD * size; return { kind, high, pace: 0, up: 0, top: len, down: 0, len, y: (d) => (d <= 0 || d >= len ? 0 : high * Math.sin((Math.PI * d) / len) ** 2) }; }
+  if (kind === 'whoops') { const high = ROLL * size * lift, wave = WAVE * size, len = wave * ROLLS; return { kind, high, pace: 0, up: 0, top: len, down: 0, len, y: (d) => (d <= 0 || d >= len ? 0 : high * Math.sin((Math.PI * d) / wave) ** 2) }; }
+  const { high: tall, face: f0, pace: right, back: b0 } = kind === 'low' ? LOW : { high: HIGH, face: FACE, pace: PACE, back: BACK };
+  const sl = lift > 1 ? 1 + (lift - 1) * 0.88 : 1, high = tall * size * lift, face = f0 * sl, back = b0 * sl, pace = right * Math.sqrt(size), up = high / (0.75 * face), down = high / back + 3 * size;
+  const top = reach(pace * (lift > 1 ? 0.74 : 1), lift > 1 ? f0 * Math.sqrt(lift) : face, high * 0.45) - down * 0.45, len = up + top + down, dip = high * 0.6, crest = Math.min(9, top * 0.3);
   const y = (d) => {
     if (d <= 0 || d >= len) return 0;
     if (d < up) { const q = up / 2; return face * (d < q ? (d * d) / (2 * q) : d - q / 2); } // curves up for half its length, then runs straight to the lip
