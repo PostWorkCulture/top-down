@@ -6,7 +6,7 @@ import { Traffic } from '../src/explore/traffic.js';
 import { makeSquare, PLANTS, TREE, RUNOUT } from '../src/explore/square.js';
 import { Chart } from '../src/explore/chart.js';
 import { dice, CELL, SIDE, SPAN, RIVER, coast } from '../src/explore/land.js';
-import { excuse, jibe, praise, tierOf } from '../src/explore/words.js';
+import { excuse, jibe, praise, stuntTitle, tierOf } from '../src/explore/words.js';
 import { rollOver } from '../src/crash.js';
 import { FELL } from '../src/ui/sayings.js';
 import { EXPLORE } from '../src/explore/index.js';
@@ -63,6 +63,36 @@ for (const J of w.jumps) {
 /* ---------- What is said about them ---------- */
 for (const J of w.jumps) for (const time of [1.4, 2, 2.6, 3.4, 4.6]) { const e = { type: 'made', J, first: true, dist: J.gap + 20, time, high: 9, over: new Set(['road', 'water', 'bus', 'tower', 'church']), count: 3, perfect: true, tricked: { loops: 2, back: true }, record: true }, q = praise(e, 4, 43); assert(q && q.title && q.tier === tierOf(e)); assert(!/undefined|NaN/.test(Object.values(q).join(' ')), `odd words for ${J.name}: ${JSON.stringify(q)}`); assert(!/undefined|NaN/.test(excuse({ type: 'missed', J, by: 12, over: new Set() }) + excuse({ type: 'missed', J, by: 0, over: new Set() }))); }
 { const said = new Set(); for (let k = 0; k < 40; k++) for (const [t] of TIERS) { const q = praise({ type: 'air', dist: 60, time: t + 0.01, over: new Set(), count: 0 }, 0, 43); said.add(q.title).add(q.also); } for (const words of ['Wicked jump', 'Big air', 'That was aces', 'Ridiculous effort', 'WTF!']) assert(said.has(words), `nobody ever says "${words}"`); assert.equal(praise({ type: 'air', dist: 9, time: 0.9, over: new Set(), count: 0 }, 0, 43), null, 'a hop is nothing to shout about'); }
+{ // Spins (360!, 720!, 1080! per direction) and flips (Front Flip!, Double Front Flip!, Backflip!, Double Backflip!, ...)
+  const cases = [
+    [{ spinsL: 1, spinsR: 0, did: 1 << 3 }, '360!'],
+    [{ spinsL: 0, spinsR: 1, did: 1 << 6 }, '360!'],
+    [{ spinsL: 2, spinsR: 0, did: 1 << 3 }, '720!'],
+    [{ spinsL: 0, spinsR: 2, did: 1 << 6 }, '720!'],
+    [{ spinsL: 3, spinsR: 0, did: 1 << 3 }, '1080!'],
+    [{ spinsL: 0, spinsR: 4, did: 1 << 6 }, '1440!'],
+    [{ spinsL: 1, spinsR: 1, did: (1 << 3) | (1 << 6) }, '360 + 360!'],
+    [{ loops: 1, back: false, front: 1, backs: 0 }, 'Front Flip!'],
+    [{ loops: 2, back: false, front: 2, backs: 0 }, 'Double Front Flip!'],
+    [{ loops: 3, back: false, front: 3, backs: 0 }, 'Triple Front Flip!'],
+    [{ loops: 1, back: true, front: 0, backs: 1 }, 'Backflip!'],
+    [{ loops: 2, back: true, front: 0, backs: 2 }, 'Double Backflip!'],
+    [{ loops: 3, back: true, front: 0, backs: 3 }, 'Triple Backflip!'],
+    [{ loops: 2, back: true }, 'Double Backflip!'],
+    [{ loops: 2, front: 1, backs: 1 }, 'Front Flip + Backflip!'],
+    [{ loops: 1, front: 0, backs: 1, spinsL: 1, spinsR: 0, did: 1 << 3 }, 'Backflip + 360!'],
+    [{ loops: 2, front: 2, backs: 0, spinsL: 0, spinsR: 2, did: 1 << 6 }, 'Double Front Flip + 720!'],
+  ];
+  for (const [tricked, want] of cases) {
+    assert.equal(stuntTitle(tricked), want);
+    const q = praise({ type: 'air', dist: 35, time: 1.0, over: new Set(), count: 0, tricked }, 0, 43);
+    assert(q && q.title === want, `got ${q?.title}, wanted ${want}`);
+    assert.equal(q.tier, tierOf({ type: 'air', dist: 35, time: 1.0, over: new Set(), count: 0, tricked }));
+    assert(!/With a trick/.test(q.more), 'spins and flips should not repeat as generic "With a trick"');
+  }
+  const bigSpin = praise({ type: 'air', dist: 70, time: 2.6, over: new Set(), count: 0, tricked: { spinsL: 2, spinsR: 0, did: 1 << 3 } }, 0, 43);
+  assert.equal(bigSpin.title, '720!'); assert(bigSpin.also.length > 0, 'bigger jumps keep their hype subtitle underneath');
+}
 
 /* ---------- And when he comes off ---------- */
 {

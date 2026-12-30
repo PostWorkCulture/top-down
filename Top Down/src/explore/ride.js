@@ -252,7 +252,8 @@ export class Roam {
       }
       else { this.best(base); this.save(); this.news.push({ type: 'missed', J, by: d < G ? Math.max(1, Math.round(G - d)) : 0, much: d >= G, ...base }); } return;
     }
-    if (time > (Q.sprung ? TIERS[1][0] : TIERS[0][0]) && !base.fell) { this.best(base); this.news.push({ type: 'air', ...base }); } else if (c.sweet > 0 && time > 0.8) this.news.push({ type: 'sweet', ...base });
+    const stunt = base.tricked && (base.tricked.loops || base.tricked.spinsL || base.tricked.spinsR);
+    if ((time > (Q.sprung ? TIERS[1][0] : TIERS[0][0]) || stunt) && !base.fell) { this.best(base); this.news.push({ type: 'air', ...base }); } else if (c.sweet > 0 && time > 0.8) this.news.push({ type: 'sweet', ...base });
   }
   best(b) { const D = this.done; if (b.dist > D.far + 0.5) { b.record = D.far > 60; D.far = Math.round(b.dist * 10) / 10; } if (b.time > D.air) D.air = Math.round(b.time * 100) / 100; this.save(); }
   lost(where) {

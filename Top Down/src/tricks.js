@@ -43,7 +43,7 @@ export const FLIP = { rate: 8.7, up: 70, stop: 150, near: 0.7, back: 1.7, level:
 export const coast = FLIP.rate ** 2 / (2 * FLIP.stop); // how much further it goes round after you let go
 const AGAIN = 60; // samples: another lip nearer than this and the boost waits for the landing after it
 
-export const drop = (c) => { c.trick = c.trickT = c.heldT = c.queued = c.did = c.bank = c.loop = c.loopV = c.loops = c.loopWay = 0; c.loopNo = c.carry = false; };
+export const drop = (c) => { c.trick = c.trickT = c.heldT = c.queued = c.did = c.bank = c.loop = c.loopV = c.loops = c.loopWay = c.frontLoops = c.backLoops = c.spinsL = c.spinsR = 0; c.loopNo = c.carry = false; };
 export const flying = (c) => c.air && !(c.fell || c.lost || c.out > 0 || c.flipT > 0 || c.spin > 0 || c.sunk);
 
 const over = (T, i, lat) => (T.free[i] & (lat < 0 ? 1 : 2) && Math.abs(lat) > T.limit[i] ? T.beside(i, lat) : T.high(i, lat));
@@ -92,7 +92,7 @@ function goRound(T, c, turn, dt) {
   if (!c.loop && !c.loopV) { if (!turn || c.loopNo) return; if (airLeft(T, c) < FLIP.least) { c.loopNo = true; return; } }
   c.loopV += turn ? push(turn * FLIP.rate - c.loopV, FLIP.up * dt) : push(-c.loopV, FLIP.stop * dt); c.loop += c.loopV * dt; if (turn || c.loopV) return;
   const n = Math.round(c.loop / TAU), off = c.loop - n * TAU; if (Math.abs(off) > (n ? FLIP.near : FLIP.back)) return; // stopped part-way round: hold again to go on, or fall
-  c.loop -= push(off, FLIP.level * dt); if (Math.abs(off) <= FLIP.level * dt) { if (n) c.loopWay = Math.sign(n); c.loops += Math.abs(n); c.loop = 0; }
+  c.loop -= push(off, FLIP.level * dt); if (Math.abs(off) <= FLIP.level * dt) { if (n) { c.loopWay = Math.sign(n); if (n > 0) c.backLoops = (c.backLoops || 0) + n; else c.frontLoops = (c.frontLoops || 0) - n; } c.loops += Math.abs(n); c.loop = 0; }
 }
 export const flipPay = (n, clean) => (FLIP.worth + FLIP.more * (n - 1)) * (clean ? FLIP.best : 1);
 function start(T, c, k) {
@@ -100,17 +100,27 @@ function start(T, c, k) {
   let bend = 0; for (let q = 6; q < 60; q += 6) bend += T.k[T.next(c.i, q)]; c.trickL = Math.abs(bend) > 0.02 ? Math.sign(bend) : c.steer < -0.2 ? -1 : 1; // the back end goes out the way a rider throws it for the bend to come
 }
 const linked = (c) => (c.bank > 0 ? TRICK.link : 1);
-function finish(c) { const bit = 1 << c.trick; if (!(c.did & bit)) { c.did |= bit; c.bank = Math.min(TRICK.most, c.bank + (TRICKS[c.trick].worth + TRICK.hold * c.heldT) * linked(c)); } c.trick = c.trickT = c.heldT = 0; }
+function finish(c) {
+  const q = TRICKS[c.trick], bit = 1 << c.trick;
+  if (q.id === 'spin') {
+    const n = 1 + (q.round ? Math.round((c.heldT || 0) / q.round) : 0);
+    if (q.way === 'left') c.spinsL = (c.spinsL || 0) + n; else c.spinsR = (c.spinsR || 0) + n;
+  }
+  if (!(c.did & bit)) { c.did |= bit; c.bank = Math.min(TRICK.most, c.bank + (q.worth + TRICK.hold * c.heldT) * linked(c)); }
+  c.trick = c.trickT = c.heldT = 0;
+}
 
 // Down again. own: a person, who gets the boost. The computer's riders only do it for show, so they are as quick as ever
 export function touchdown(T, c, i, own, wild) {
-  let loops = 0, way = 0;
+  let loops = 0, way = 0, front = c.frontLoops || 0, backs = c.backLoops || 0;
   if (c.loop || c.loopV || c.loops) {
-    const n = Math.round(Math.abs(c.loop) / TAU), off = Math.abs(Math.abs(c.loop) - n * TAU), all = c.loops + n; way = c.loop || c.loopV || c.loopWay || 0; c.loop = c.loopV = c.loops = c.loopWay = 0; c.loopNo = c.carry = false;
-    if (off > FLIP.fine) return botch(c, off > FLIP.fall && (way < 0 ? 'front' : 'back'), i); if (all) { loops = all; c.bank = Math.min(TRICK.most, c.bank + flipPay(all, off <= FLIP.clean) * linked(c)); }
-  }
+    const cur = c.loop, n = Math.round(Math.abs(cur) / TAU), off = Math.abs(Math.abs(cur) - n * TAU), all = c.loops + n; way = cur || c.loopV || c.loopWay || 0; c.loop = c.loopV = c.loops = c.loopWay = c.frontLoops = c.backLoops = 0; c.loopNo = c.carry = false;
+    if (off > FLIP.fine) return botch(c, off > FLIP.fall && (way < 0 ? 'front' : 'back'), i);
+    if (all) { loops = all; if (n) { if (cur > 0) backs += n; else front += n; } if (!front && !backs) { if (way > 0) backs = all; else front = all; } c.bank = Math.min(TRICK.most, c.bank + flipPay(all, off <= FLIP.clean) * linked(c)); }
+  } else { c.frontLoops = c.backLoops = 0; }
   if (c.trick) { if (c.trickT / TRICKS[c.trick].time >= TRICK.done) finish(c); else return botch(c, c.trickT / TRICKS[c.trick].time < TRICK.near && 'trick', i); } // not finished
-  const did = c.did; c.queued = c.did = 0; const done = loops || did ? { loops, did, back: way > 0 } : null;
+  const did = c.did, spinsL = c.spinsL || 0, spinsR = c.spinsR || 0; c.queued = c.did = c.spinsL = c.spinsR = 0;
+  const done = loops || did ? { loops, did, back: way > 0, front, backs, spinsL, spinsR } : null;
   if (!c.bank) return done; for (let k = 2; k < AGAIN && !wild; k++) if (T.pop[T.next(i, k)]) return done;
   const pay = c.bank; c.bank = 0; c.styled = pay; if (!own) return done;
   const v = Math.hypot(c.vx, c.vz) || 1; c.vx += (c.vx / v) * TRICK.push; c.vz += (c.vz / v) * TRICK.push; c.boost = Math.max(c.boost, Math.min(1.6, c.boost + pay)); // never less than what is left of a turbo

@@ -6,18 +6,43 @@ import { bailed } from '../ui/sayings.js';
 const SAY = [['Nice air', 'Tidy', 'Up you go'], ['Wicked jump', 'Lovely stuff', 'Get in'], ['Big air', 'Superb'], ['Ridiculous effort', 'Absolutely bonkers'], ['WTF!']];
 const ALSO = [[], [], ['That was aces', 'Textbook'], ['Somebody should have filmed that'], ['Physics would like a word']];
 const OVER = { lava: 'the volcano', canyon: 'the canyon', runway: 'the runway', motorway: 'the motorway', jet: 'a jumbo', church: 'the church', tower: 'the church tower', hangar: 'the hangar', market: 'the supermarket', windmill: 'the windmill', barn: 'the barn', castle: 'the sandcastle', pumps: 'the petrol station', chalet: 'a chalet', house: 'a house', shop: 'the shops', terminal: 'the terminal', control: 'the control tower', stand: 'the football ground', store: 'a roof', bus: 'the buses', lorry: 'the lorries', cars: 'the car park', combine: 'the combines', digger: 'the diggers', logs: 'the logs', bales: 'the bales', bags: 'the luggage', icecream: 'the ice cream vans', hut: 'the beach huts', boat: 'the boats', groyne: 'the groynes', parasol: 'the sunshades', ferry: 'the ferry', water: 'the water', road: 'the road' };
-export const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple '];
+export const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple ', 'Quintuple '];
+const SPIN_L = 1 << 3, SPIN_R = 1 << 6;
+const countWord = (n) => (n < TIMES.length ? TIMES[n] : `${n}\u00d7 `);
+
+// Headline for landed spins (360!, 720!, 1080! per direction) and flips (Front Flip!, Double Front Flip!, Backflip!, Double Backflip!, ...)
+export function stuntTitle(t) {
+  if (!t) return '';
+  const hasDir = t.front !== undefined || t.backs !== undefined;
+  const front = hasDir ? t.front || 0 : (!t.back && t.loops) || 0;
+  const backs = hasDir ? t.backs || 0 : (t.back && t.loops) || 0;
+  const spinsL = t.spinsL ?? (t.did & SPIN_L ? 1 : 0);
+  const spinsR = t.spinsR ?? (t.did & SPIN_R ? 1 : 0);
+  const parts = [];
+  if (front > 0) parts.push(`${countWord(front)}Front Flip`);
+  if (backs > 0) parts.push(`${countWord(backs)}Backflip`);
+  const spins = [spinsL, spinsR].filter((n) => n > 0).sort((a, b) => b - a);
+  for (const n of spins) parts.push(`${n * 360}`);
+  return parts.length ? `${parts.join(' + ')}!` : '';
+}
 
 // Which step a jump is on. A named one that takes some doing counts for more
-export function tierOf(e) { if (e.J?.try === 5) return 4; let t = -1; for (let k = 0; k < TIERS.length; k++) if (e.time >= TIERS[k][0]) t = k; return e.type === 'made' ? Math.min(4, Math.max(0, t) + (e.J.try === 4 || e.J.try === 3 ? 1 : 0)) : t; }
+export function tierOf(e) {
+  if (e.J?.try === 5) return 4;
+  let t = -1;
+  for (let k = 0; k < TIERS.length; k++) if (e.time >= TIERS[k][0]) t = k;
+  if (e.type === 'made') return Math.min(4, Math.max(0, t) + (e.J.try === 4 || e.J.try === 3 ? 1 : 0));
+  return t < 0 && stuntTitle(e.tricked) ? 0 : t;
+}
 export function crossed(e) { const l = Object.keys(OVER).filter((k) => e.over.has(k)); if (l.includes('tower')) l.splice(l.indexOf('church') >= 0 ? l.indexOf('church') : 0, l.includes('church') ? 1 : 0); const words = l.slice(0, 2).map((k) => OVER[k]); if (e.count > 1) words.push(`${e.count} vehicles`); return words.length ? `Over ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0]}` : ''; }
 
 let turn = 0; const vary = (l) => (l.length ? l[turn % l.length] : '');
 // { title, also, line, more, tier } for a jump that came off, or null if it is not worth a word
 export function praise(e, made, all) {
-  const tier = tierOf(e); if (tier < 0) return null; turn++; const flips = e.tricked?.loops ? `${TIMES[Math.min(4, e.tricked.loops)] ?? ''}${e.tricked.back ? 'backflip' : 'front flip'}` : e.tricked?.did ? 'With a trick' : '';
-  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus', 'a police car'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', flips ? flips[0].toUpperCase() + flips.slice(1) : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
-  return { title: vary(SAY[tier]), also: vary(ALSO[tier]), line, more: bits.join('. '), news: e.first ? (made === all ? 'Every jump on the island. Take a bow.' : `New jump: ${made} of ${all}`) : '', tier };
+  const tier = tierOf(e); if (tier < 0) return null; turn++;
+  const shout = stuntTitle(e.tricked), otherDid = (e.tricked?.did || 0) & ~(SPIN_L | SPIN_R);
+  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus', 'a police car'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', otherDid ? 'With a trick' : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
+  return { title: shout || vary(SAY[tier]), also: shout ? (tier >= 1 ? vary(SAY[tier]) : '') : vary(ALSO[tier]), line, more: bits.join('. '), news: e.first ? (made === all ? 'Every jump on the island. Take a bow.' : `New jump: ${made} of ${all}`) : '', tier };
 }
 // A few plain words when it did not
 export function excuse(e) {

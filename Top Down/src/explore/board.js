@@ -51,7 +51,7 @@ export class Board {
     if (e.type === 'bail' || e.type === 'lost' || (e.type === 'missed' && (e.fell || e.where))) { if (e.type !== 'bail') this.score(); this.mock(e); return 0; }
     if (e.type === 'missed') { this.score(); this.note(excuse(e), e.J && e.J.name); } return 0;
   }
-  shout(q) { this.mocked = ''; const [b, em, p, span, strong] = this.wow.children; b.textContent = q.title; em.textContent = q.also; p.textContent = q.line; span.textContent = q.more; strong.textContent = q.news; this.wow.className = ''; void this.wow.offsetWidth; this.wow.className = `show t${q.tier}${q.title.length > 13 ? ' long' : ''}`; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 1900 + q.tier * 260 + (q.news ? 500 : 0)); }
+  shout(q) { this.mocked = ''; const [b, em, p, span, strong] = this.wow.children; b.textContent = q.title; em.textContent = q.also; p.textContent = q.line; span.textContent = q.more; strong.textContent = q.news; this.wow.className = ''; void this.wow.offsetWidth; this.wow.className = `show t${q.tier}${q.title.length > 20 ? ' wordy' : q.title.length > 13 ? ' long' : ''}`; clearTimeout(this.end); this.end = setTimeout(() => { this.wow.className = ''; }, 1900 + q.tier * 260 + (q.news ? 500 : 0)); }
   // Came off: in place of any praise that was still up, though a jump that counted goes on counting. mocked: what is being said about this fall
   mock(e) {
     const up = this.wow.className !== '', same = up && this.mocked, q = jibe(e, same || undefined), n = q.title.length;
