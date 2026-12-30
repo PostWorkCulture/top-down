@@ -41,13 +41,19 @@ export const BACKDROPS = {
       poly(g, [[x, y + U * (dy + 0.12)], [x + s * W * 0.75, y - U * (0.48 - dy)], [x + s * W * 0.75, y - U * (0.48 - dy - w)], [x, y + U * (dy + 0.12 + w * 0.7)]], tone(k));
     }
   },
-  // Scrub: Architectural Supercross tabletop jump profile with trajectory flight arc
+  // Scrub: Smooth, low-sweeping parabolic whip ribbons & sculpted jump crest (zero dashed lines or boxy blocks)
   table(g, { W, H, U, x, floor, tone }) {
-    g.strokeStyle = tone(0.08); g.lineWidth = U * 0.012; g.setLineDash([U * 0.04, U * 0.025]);
-    g.beginPath(); g.arc(x - U * 0.02, floor + U * 0.42, U * 0.86, Math.PI * 1.18, Math.PI * 1.82); g.stroke(); g.setLineDash([]);
-    poly(g, [[x - U * 1.05, floor + U * 0.03], [x - U * 0.44, floor - U * 0.28], [x + U * 0.44, floor - U * 0.28], [x + U * 0.92, floor + U * 0.03]], tone(0.04));
-    poly(g, [[x - U * 0.44, floor - U * 0.28], [x + U * 0.44, floor - U * 0.28], [x + U * 0.52, floor - U * 0.23], [x - U * 0.52, floor - U * 0.23]], tone(0.085));
-    g.fillStyle = tone(-0.18); g.fillRect(0, floor + U * 0.02, W, H);
+    g.lineCap = 'round';
+    for (const [dy, lift, w, c] of [[0.06, 0.34, 0.22, tone(0.045)], [-0.03, 0.42, 0.024, tone(0.11)], [0.13, 0.26, 0.016, tone(0.085)]]) {
+      g.strokeStyle = c; g.lineWidth = U * w; g.beginPath();
+      g.moveTo(-W * 0.08, floor + U * (dy + 0.18));
+      g.quadraticCurveTo(x - U * 0.05, floor - U * lift, W * 1.08, floor + U * (dy + 0.10));
+      g.stroke();
+    }
+    g.fillStyle = tone(-0.16); g.beginPath();
+    g.moveTo(0, H); g.lineTo(0, floor + U * 0.05);
+    g.quadraticCurveTo(x - U * 0.04, floor - U * 0.09, W, floor + U * 0.04);
+    g.lineTo(W, H); g.closePath(); g.fill();
   },
   // Helix: Harmonic electric rhythm whoops with glowing cyber-teal pulse trace
   whoops(g, { W, H, U, floor, tone }) {
@@ -67,12 +73,16 @@ export const BACKDROPS = {
       g.strokeStyle = tone(k); g.lineWidth = U * w; g.beginPath(); g.arc(cx, cy, U * r, Math.PI * 1.05, Math.PI * 2.05); g.stroke();
     }
   },
-  // Klix: Two-stroke resonance razor-zigzags in tonal plum & subtle magenta (zero clashing yellow)
-  zigzag(g, { W, U, x, y, tone }) {
-    const s = U * 0.34; g.lineJoin = 'miter';
-    for (const [o, w, c] of [[0, 0.19, tone(0.05)], [0.22, 0.048, 'rgba(224, 33, 138, 0.24)'], [-0.19, 0.026, tone(0.11)]]) {
+  // Klix: Silky, flowing sinusoidal S-wave ribbons echoing the curved two-stroke expansion chamber (zero sharp zigzags)
+  zigzag(g, { W, U, y, tone }) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [dy, amp, ph, w, c] of [[0.02, 0.16, 0.3, 0.24, tone(0.05)], [-0.07, 0.18, 0.85, 0.036, 'rgba(232, 42, 148, 0.22)'], [0.11, 0.14, -0.2, 0.020, tone(0.11)]]) {
       g.strokeStyle = c; g.lineWidth = U * w; g.beginPath();
-      for (let i = -2; (i - 2) * s < W; i++) g[i === -2 ? 'moveTo' : 'lineTo'](i * s + (x % s), y + U * (o + (i & 1 ? -0.14 : 0.14)));
+      for (let i = 0; i <= 120; i++) {
+        const t = i / 120, px = -W * 0.05 + W * 1.1 * t;
+        const py = y + U * (dy + (0.14 - 0.28 * t) + amp * Math.sin(t * Math.PI * 2.1 + ph));
+        i ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
       g.stroke();
     }
   },
