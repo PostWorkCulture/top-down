@@ -70,7 +70,7 @@ export const DRIVERS = [
 // their first (white and silver, yellow and gold): one owner brings one bike, so those never meet.
 export const OWNER = [6, 8, 1, 2, 3, 4, 8, 7, 4, 5];
 // Each bike's dot on the map, close to its paint. Bikes with the same owner never meet, so theirs may look alike.
-export const DOTS = [0x1f8f5a, 0xf2f0ea, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xf2c81a, 0xaab0b9, 0x8a50e8, 0xc9a23a, 0x565b66];
+export const DOTS = [0x1f8f5a, 0xf2f0ea, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xeee412, 0xaab0b9, 0x8a50e8, 0xc9a23a, 0x565b66];
 export const FIELD = 6; // cars in a race, yours included
 const skillOf = (k) => (k ? (1 - 0.015 * k) * AI.ease : 1); // the quickest rival is 1
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (gap) => clamp((gap - CATCH.from) / (CATCH.full - CATCH.from), 0, 1);
@@ -98,7 +98,7 @@ export function makeCar(id) {
     spin: 0, spinT: 1, turns: 0, whirl: 0, machT: 0, drumT: 0, shoveT: 0, riding: 0, bumped: null, bowled: 0, animals: 0, smashed: 0, wrecked: 0, ...fresh(), ...plain(), // wrecked: cars it has rolled over or put through a barrier
     lapTime: 0, lastLap: 0, bestLap: Infinity, finished: 0, done: 0, paidT: -9, // done: laps already timed. paidT: when wrecking it last counted for somebody
     // Things noted for the next frame, and short waits. Listed here so none of them carries over into the next race.
-    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, heldT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, loop: 0, loopV: 0, loops: 0, loopNo: false, carry: false, show: null, // from trick on: see tricks.js
+    newLap: false, crossed: false, entered: 0, bounced: 0, scrape: null, dunk: null, plunge: null, flipped: null, broke: null, ballT: 0, trainT: 0, rockT: 0, padT: 0, wetT: 0, milky: 0, trick: 0, trickT: 0, heldT: 0, trickL: 1, queued: 0, did: 0, bank: 0, styled: 0, fluffed: false, acted: false, loop: 0, loopV: 0, loops: 0, frontLoops: 0, backLoops: 0, spinsL: 0, spinsR: 0, loopNo: false, carry: false, show: null, // from trick on: see tricks.js
     off: false, // riding beside the road, see verge.js
     low: false, // in the air off a low table top, see bmx.js
   };

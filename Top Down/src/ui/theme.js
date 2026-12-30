@@ -15,7 +15,7 @@ export const CARS = {
   Xero: livery('#ece4d0', '#b3261e', INK, '#d8cfb8', ['#d4241a', INK, GOLD], { art: 'burst', bar: '#d4241a' }),
   Scrub: livery('#c9d6e6', NAVY, INK, '#b2c2d6', ['#1f4fc4', ENAMEL, GOLD], { art: 'table', bar: '#2f6fe8' }),
   Klix: livery('#eadfe6', '#a8186a', INK, '#d8cbd3', ['#e0218a', INK, ENAMEL], { art: 'zigzag', bar: '#e0218a' }),
-  Bermo: livery('#23262c', '#f2c318', ENAMEL, '#30343c', ['#f2c318', ENAMEL, '#7d8087'], { art: 'berm', bar: '#f2c318', key: '#3a3d46', keyOn: ENAMEL }),
+  Bermo: livery('#162952', '#f4ec1a', ENAMEL, '#101f40', ['#f4ec1a', ENAMEL, '#e02820'], { art: 'berm', bar: '#f4ec1a', key: '#253d73', keyOn: ENAMEL }),
   Pinned: livery('#16424a', ENAMEL, ENAMEL, '#11353c', ['#c2c6cd', ENAMEL, INK], { art: 'pines', bar: '#c2c6cd' }),
   Helix: livery('#d9d4e8', '#3d2a80', INK, '#c5bfd9', ['#6b3fd0', ENAMEL, '#2bb6a8'], { art: 'whoops', bar: '#7a52e0' }),
   Goldie: livery('#15161a', '#d9b24a', ENAMEL, '#24262c', ['#c79a2e', ENAMEL, '#7d8087'], { art: 'burst', bar: '#d9b24a', key: '#33353d', keyOn: ENAMEL, gloss: 0.6 }),
@@ -42,6 +42,7 @@ export const MAPS = {
   dipper: livery('#27405e', '#f3d9a4', ENAMEL, '#1f344d', ['#d8574a', ENAMEL, '#e9b44c'], { line: 'Up the lift hill. Hold on to something.' }),
   treehouse: livery('#a8641f', '#fbe3b0', ENAMEL, '#8f5319', ['#e9b44c', ENAMEL, '#3f5a34'], { line: 'All the way up the old oak. The quick way down.' }),
   explore: livery('#2f5a44', '#f2dfa8', ENAMEL, '#264a38', [GOLD, ENAMEL, RED], { line: '' }), // the island in explore/
+  bigair: livery('#b53d20', '#ffe3a8', ENAMEL, '#962f17', [GOLD, ENAMEL, '#26548a'], { line: 'Six ramps, huge hangtime, scored out of ten.' }),
   volcano: livery('#2b2324', '#ff9a4a', ENAMEL, '#3a2e2e', ['#f0641e', '#efe3c8', '#8c2a16'], { line: 'Round it, up it, over the top of it.', key: '#4a3a39', keyOn: ENAMEL }),
   moon: livery('#6d7480', ENAMEL, ENAMEL, '#5b626d', ['#f0641e', ENAMEL, INK], { line: 'One small leap for a very small bike.' }),
 };

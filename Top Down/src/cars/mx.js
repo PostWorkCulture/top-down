@@ -167,22 +167,22 @@ function build(K, P, G) {
     }
   });
 
-  // Sculpted mudguards: contrast-fender bikes (Scrub white, Klix coal) use true molded plastic + 3D top racing spear so zero uFlop edge tint ever bleeds
+  // Sculpted mudguards: contrast-fender bikes (Scrub white, Klix coal, Bermo white tail) use molded plastic + 3D top racing spear so zero uFlop edge tint ever bleeds
   const guards = [
     wing([[0.37, 1.02, 0.082], [0.62, 1.125, 0.122], [0.96, 1.175, 0.124], [1.26, 1.13, 0.098], [1.44, 1.055, 0.044]]),
     wing([[-0.56, 1.215, 0.116], [-0.88, 1.265, 0.118], [-1.16, 1.325, 0.094], [-1.35, 1.368, 0.048]]),
   ];
-  if (P.wings) {
+  const fWing = P.frontWing ?? P.wings, rWing = P.rearWing ?? P.wings;
+  if (fWing) {
     front(K, () => {
-      tint(guards[0], P.wings, { rough: 0.26, crease: 0.55 });
+      tint(guards[0], fWing, { rough: 0.26, crease: 0.55 });
       if (!LITE) tint(wing([[0.86, 1.186, 0.046], [1.14, 1.168, 0.036], [1.42, 1.070, 0.016]], 0.003, 6), P.color, { rough: 0.24 });
     });
-    tint(guards[1], P.wings, { rough: 0.26, crease: 0.55 });
-    if (!LITE) tint(wing([[-0.88, 1.281, 0.044], [-1.14, 1.339, 0.034], [-1.34, 1.380, 0.016]], 0.003, 5), P.color, { rough: 0.24 });
-  } else {
-    front(K, () => K.paint(guards[0], { crease: 0.55 }));
-    P.carbonTail ? K.carbon(guards[1], { crease: 0.55 }) : K.paint(guards[1], { crease: 0.55 });
-  }
+  } else front(K, () => K.paint(guards[0], { crease: 0.55 }));
+  if (rWing) {
+    tint(guards[1], rWing, { rough: 0.26, crease: 0.55 });
+    if (!LITE) tint(wing([[-0.88, 1.281, 0.044], [-1.14, 1.339, 0.034], [-1.34, 1.380, 0.016]], 0.003, 5), P.rearSpear ?? P.color, { rough: 0.24 });
+  } else P.carbonTail ? K.carbon(guards[1], { crease: 0.55 }) : K.paint(guards[1], { crease: 0.55 });
   if (P.led) K.tail(box(0.03, 0.011, 0.084, 0.003, -1.30, 1.345, 0));
 
   // Fuel tank with anodised billet cap & breather hose, smooth sculpted radiator shrouds, optional carbon aero winglets, and finned radiators
@@ -316,11 +316,12 @@ function paintLivery(g, kind, a, b, o) {
       .line([[0.62, 1.03], [0.42, 1.14], [0.16, 1.23]], 0.028, b, VINYL)
       .line([[0.58, 0.96], [0.38, 1.07], [0.12, 1.16]], 0.014, b, VINYL);
   } else if (kind === 'stripe') {
-    // Bermo (#4): classic 125 factory speed-bar with staggered black race blocks & white border over vivid yellow
-    g.poly([[0.62, 1.02], [0.12, 1.22], [0.08, 1.13], [0.56, 0.93]], a, VINYL)
-      .line([[0.63, 1.04], [0.13, 1.24]], 0.018, b, VINYL)
-      .slashes(0.22, 0.52, 1.03, 1.12, 5, 0.02, b, VINYL)
-      .vents(-0.56, -0.38, 0.98, 1.02, 4, 0.018, 0x090a0c); // drilled lightweight 125 airbox vents!
+    // Bermo (#4): RM/Heritage 125 factory cobalt-navy & white speed-wing with scarlet flash & drilled 125 airbox vents over hi-vis citrus lemon
+    g.poly([[0.64, 1.03], [0.38, 1.27], [0.06, 1.24], [0.16, 1.13], [0.54, 0.92]], b, VINYL)
+      .poly([[0.58, 0.95], [0.30, 1.10], [0.12, 1.09], [0.44, 0.82]], a, VINYL)
+      .line([[0.62, 1.07], [0.37, 1.29], [0.05, 1.26]], 0.022, 0xe02820, VINYL)
+      .slashes(0.20, 0.46, 1.14, 1.21, 4, 0.02, a, VINYL)
+      .vents(-0.56, -0.38, 0.98, 1.02, 4, 0.018, 0x102254);
   } else if (kind === 'tech') {
     // Pinned (#31): precision European twin-chevron technical slate & coal stripes with white pin-lines over liquid silver
     g.poly([[0.65, 1.00], [0.46, 1.23], [0.36, 1.23], [0.54, 0.96], [0.38, 0.83], [0.48, 0.83]], a, VINYL)
@@ -369,9 +370,9 @@ const dirt = (o) => bike({
       paintLivery(g, o.livery || 'works', a, b, o);
     });
     A.top((g) => {
-      if (!o.wings) g.poly([[0.94, -0.056], [1.44, -0.022], [1.44, 0.022], [0.94, 0.056]], b, VINYL)
-        .poly([[0.84, -0.066], [0.92, -0.058], [0.92, 0.058], [0.84, 0.066]], a, VINYL)
-        .poly([[-0.98, -0.054], [-1.36, -0.020], [-1.36, 0.020], [-0.98, 0.054]], b, VINYL)
+      if (!(o.frontWing ?? o.wings)) g.poly([[0.94, -0.056], [1.44, -0.022], [1.44, 0.022], [0.94, 0.056]], b, VINYL)
+        .poly([[0.84, -0.066], [0.92, -0.058], [0.92, 0.058], [0.84, 0.066]], a, VINYL);
+      if (!(o.rearWing ?? o.wings)) g.poly([[-0.98, -0.054], [-1.36, -0.020], [-1.36, 0.020], [-0.98, 0.054]], b, VINYL)
         .poly([[-0.88, -0.062], [-0.95, -0.056], [-0.95, 0.056], [-0.88, 0.062]], a, VINYL);
     });
     outfit(A, STAND, o.kit, o.no); o.more?.(A);
@@ -411,11 +412,11 @@ export const MX_STYLES = [
     fork: { c: 0xd0d4dc, rough: 0.16, metal: 0.96 }, slider: { c: 0x171920, rough: 0.09, metal: 0.97 },
     kit: kit({ suit: 0xd01682, arm: 0x181a20, leg: 0x16181e, pad: 0xe02292, glove: 0x181a20, boot: 0x16181e, shin: 0xd01682, helmet: 0xd01682, stripe: COAL, band: WHITE }),
   }),
-  dirt({ // #4 Bermo — lightweight yellow 125 two-stroke (0.95 compact frame): raw welded works cone-pipe, drilled airbox vents & yellow billet 2-stroke head
-    name: 'Bermo', livery: 'stripe', color: 0xf4c412, flop: 0xfff2a6, rim: 0x15161a, motor: 'two', size: 0.95, pipeStyle: 'cone', discGuard: 0xf4c412,
-    seat: COAL, rib: 0xf4c412, plate: COAL, ink: WHITE, no: '4', trim: [COAL, WHITE], guard: COAL, spring: 0xf4c412, pad: 0xf4c412, frameGuard: COAL,
-    fork: { c: 0xcfd3da, rough: 0.18, metal: 0.95 }, pipe: { c: 0x9e9589, rough: 0.28, metal: 0.91 }, hub: { c: 0xf0c010, rough: 0.22, metal: 0.9 },
-    kit: kit({ suit: 0xf4c412, arm: 0x181a20, leg: 0x16181e, pad: 0xf4c412, boot: 0x16181e, shin: 0xf4c412, helmet: 0xf4c412, stripe: COAL, band: COAL, ink: COAL }),
+  dirt({ // #4 Bermo — hi-vis citrus-lemon, cobalt-navy & white 125 two-stroke (0.95 compact frame): silver alloy rims, white tail fender, navy frame & welded cone-pipe
+    name: 'Bermo', livery: 'stripe', color: 0xeee412, flop: 0xe6ff68, rim: 0xc2c8d2, motor: 'two', size: 0.95, pipeStyle: 'cone', discGuard: WHITE, rearWing: WHITE, rearSpear: 0x132f78,
+    seat: 0x132f78, rib: WHITE, frame: 0x132f78, frameGuard: WHITE, plate: WHITE, ink: 0x102254, no: '4', trim: [WHITE, 0x132f78], guard: WHITE, spring: 0xe02820, pad: 0x132f78,
+    fork: { c: 0xd4d8e0, rough: 0.18, metal: 0.95 }, pipe: { c: 0xa49b8e, rough: 0.28, metal: 0.91 }, hub: { c: 0x163a96, rough: 0.22, metal: 0.9 },
+    kit: kit({ suit: 0xeee412, arm: 0x132f78, leg: 0x122862, pad: WHITE, glove: 0x132f78, boot: WHITE, shin: 0xeee412, helmet: 0x132f78, stripe: 0xeee412, band: WHITE, ink: 0x102254 }),
   }),
   dirt({ // #31 Pinned — brushed liquid-silver 350 four-stroke on black chromoly trellis frame: stealth DLC forks, recessed LED brow & technical twin-chevron livery
     name: 'Pinned', livery: 'tech', color: SILVER, flop: 0xeaf2ff, finish: [0.20, 0.82, 0], flake: 0.025, mix: [0.15, 0, 1.25, 1], rim: 0x15161a, motor: 'four', led: true,
