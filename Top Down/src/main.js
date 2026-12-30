@@ -3,7 +3,7 @@ import './style.css';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Room } from './room.js';
-import { MAPS, inOrder, listed } from './maps/index.js';
+import { MAPS, inOrder } from './maps/index.js';
 import { buildTrack } from './track.js';
 import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture, noiseData } from './noise.js';
@@ -37,14 +37,14 @@ import { Split, coarse, orderly } from './split.js';
 import { Controls } from './controls.js';
 import { Sound } from './audio.js';
 import { Score } from './score.js';
-import { BIKES } from './shape.js';
 import { Hud } from './hud.js';
 import { Callouts } from './callouts-view.js';
 import { Menus } from './ui/menus.js';
 import { Layout } from './ui/layout.js';
 import { settings, change, onChange } from './settings.js';
-import { lead, nextView, tug, wanted } from './view.js';
-import { BASE, past } from './gaze.js';
+import { isBehind, lead, nextView, tug, wanted } from './view.js';
+import { BASE, over, past } from './gaze.js';
+import { Trail, TRAIL } from './explore/trail.js';
 import { Sky } from './sky.js';
 import { loadRecords, playOut } from './records.js';
 import { rivals, lapsOn, RIVALS } from './rules.js';
@@ -77,8 +77,10 @@ if (params.has('join')) { friend.join(params.get('join'), params.get('map')); hi
 
 // The map to race on: from the address bar, else the one picked last time.
 // A tournament race says which map it needs, and lays the track out its own way.
-const playable = MAPS.filter((m) => m.data); forget(playable); restretch(); const onMenu = inOrder(playable).filter(listed), exploring = friend.room ? friend.room.map === EXPLORE.id : asked(), cup = CUPS_ON && !friend.room && !exploring ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
+const playable = MAPS.filter((m) => m.data); forget(playable); restretch(); const onMenu = inOrder(playable), exploring = friend.room ? friend.room.map === EXPLORE.id : asked(), cup = CUPS_ON && !friend.room && !exploring ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
 const MAP = (exploring && EXPLORE) || playable.find((m) => m.id === (CUP?.map || friend.room?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
+const savedBike = () => { const n = parseInt(localStorage.getItem('drift-car'), 10), k = n >= 12 && n < 22 ? n - 12 : n; return GARAGE.includes(k) ? k : GARAGE[0]; };
+friend.car = savedBike();
 friend.map = MAP.id; friend.connect(); addEventListener('pagehide', () => friend.away());
 $('loading-text').textContent = friend.room ? friend.room.go && !exploring ? 'Getting the track ready for you both' : `${friend.room.host ? '' : 'Joining your friend. '}${MAP.wait}` : CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
 
@@ -90,7 +92,7 @@ const next = () => new Promise((r) => setTimeout(r));
 let far = 0; const along = (share) => { if (share > far) $('loading-bar').style.setProperty('--at', (far = share).toFixed(3)); };
 
 async function boot() {
-  const pictures = kept(`cars${LITE ? '-lite' : ''}`), grain = kept(`noise${QUALITY.noise}`), ground = kept(`ground-${MAP.id}-${tier}`); along(0.04);
+  const pictures = kept(`bikes${LITE ? '-lite' : ''}`), grain = kept(`noise${QUALITY.noise}`), ground = kept(`ground-${MAP.id}-${tier}`); along(0.04);
   await Promise.all(['italic 700 40px "Roboto Condensed"', '40px "Rubik Dirt"', '40px "Rubik Solid"', '500 20px "Roboto Condensed"'].map((f) => document.fonts.load(f))).catch(() => {});
   // base: the track the scenery is built from. T: the way round it in this race, nearly always the same thing.
   const map = MAP.data, base = buildTrack(map), T = CUP ? layout(base, CUP.spec) : base, { look: L0, build } = await MAP.scene();
@@ -132,7 +134,7 @@ async function boot() {
   play.settle(land.height, land.stand); const dressing = land.dress(play); scene.add(...dressing);
 
   race.count = 0;
-  const pick = parseInt(localStorage.getItem('drift-car'), 10); race.pick = GARAGE.includes(pick) ? pick : GARAGE[0]; // one that is put away, or none yet: the first on the menu
+  race.pick = savedBike();
   const mix = () => { race.turn = CUP ? CUP.cup.id.charCodeAt(0) & 7 : Math.floor(Math.random() * 4096); }; mix(); race.dress(); // who turns up and which cars they bring: new every race, but the same all through a cup
   const fleet = Object.assign(new Fleet(race.all, scene.environment), { floor: land.under || ((c, x, z) => floorAt(T, c, x, z)) }), below = new DropShadows(T, race.all.length); if (land.below) below.below = land.below; if (land.far) camera.far = land.far; scene.add(fleet.root, below.root); along(0.45); await next();
   const wake = new Wake(renderer, noise, uniforms, race.all); scene.add(wake.spray);
@@ -168,7 +170,7 @@ async function boot() {
   }
   let grass = 0;
   function apply() {
-    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; dust.on = !!E.dust; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 100; lens.enabled = E.lens && settings.blur > 0; dust.blur = lens.enabled ? lens.by : 0; final.enabled = lens.enabled || bloom.enabled; resize();
+    E = detail.effects; world.ao = E.ao; world.mirror = !!E.mirror; soft.on = !!E.soft; flakes.on = !!E.flake; dust.on = !!E.dust; bloom.enabled = E.bloom; world.samples = E.samples; lens.by = settings.blur / 10; lens.enabled = E.lens && settings.blur > 0; dust.blur = lens.enabled ? lens.by : 0; final.enabled = lens.enabled || bloom.enabled; resize();
     const fine = Math.min(renderer.capabilities.maxTextureSize, QUALITY.shadow * (E.fine ? 2 : 1)); if (sun.shadow.mapSize.x !== fine) { sun.shadow.mapSize.set(fine, fine); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
     if (grass !== E.grass) { grass = E.grass; scene.traverse((o) => { if (o.userData.grass) o.count = Math.max(1, Math.ceil(o.userData.grass * grass)); }); }
   }
@@ -186,7 +188,7 @@ async function boot() {
       if (k === 'restart?' && state === 'race' && !paused && !live()) hud.note('Hold R to restart');
       if (k === 'restart' && state === 'race' && !paused && !live()) begin();
       if (k === 'pause' && state === 'race') setPaused(!paused);
-      if (k === 'mute') { hud.note(sound.toggle() ? 'Sound off' : 'Sound on'); ui.switches(); }
+      if (k === 'mute') { hud.note(sound.toggle() ? 'Sound off' : 'Sound on'); ui?.switches(); }
       if (k === 'fps') change('fps', !settings.fps);
       if (k === 'view' && state === 'race' && !paused) hud.note(`${nextView()} view`);
     },
@@ -201,7 +203,7 @@ async function boot() {
   if (free) land.garage = (G) => { if (state === 'race' && !paused) setPaused(true, G); };
   // shop: the garage you have stopped at (explore/garage-view.js), where you go straight to the bikes. You leave it facing the road
   function setPaused(p, shop = null) {
-    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; paused = p; controls.gaze.id = null; document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
+    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; paused = p; controls.gaze.id = null; if (p) controls.release(); document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
   // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
   function alone(on, G = null) {
     race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); if (on && !trial.best) unbeaten(MAP.id); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
@@ -225,13 +227,13 @@ async function boot() {
     if (free) { friend.leave(); keepFull(); sessionStorage.removeItem('drift-go'); ui.wait(onMenu.find((m) => m.id === localStorage.getItem('drift-map'))?.wait || onMenu[0].wait); setTimeout(() => { if (params.has('map')) location.search = ''; else location.reload(); }, 260); return; }
     friend.leave(); $('tag').hidden = true; paused = false; ui.live = 0; race.autopilot = true; if (!CUP) race.rules(map.laps, {}); alone(false); race.count = 0; setState('menu'); snapCamera(); ui.show('title');
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race' && !live()) setPaused(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race' && !paused && !live()) setPaused(true); });
 
   // Against a friend the race keeps to the clock you share, whatever happens on this screen: small differences are
   // evened out over a few frames, and after a long wait it catches up. green: when the lights change, on that clock
   let green = 0, lostAt = 0;
   function shared(raw) { const due = (friend.now() - green) / 1000, is = race.count > 0.6 ? 0.6 - race.count : race.time, off = due - is - raw; return Math.abs(off) > 0.5 ? Math.max(0, Math.min(30, due - is)) : raw * (1 + Math.max(-0.1, Math.min(0.1, off * 4))); }
-  const pal = race.pal || null; pal?.connect({ send: (m) => friend.send(m), fast: (b) => friend.fast(b), now: () => friend.now(), guest: !!friend.room && !friend.room.host }); // a friend on the island (explore/together.js)
+  const pal = race.pal || null; pal?.connect({ send: (m) => friend.send(m), fast: (b) => friend.fast(b), now: () => friend.now(), guest: () => !!friend.room && !friend.room.host, change: () => friend.changed() }); // a friend on the island (explore/together.js)
   function parted() { if (!live()) return; duel.left(); friend.out(); if (paused) ui.fill('paused'); if (state === 'race') hud.note('Your friend has left. The computer is riding their bike.', 3200); friend.changed(); }
   Object.assign(friend, { car: race.pick, laps: () => map.laps, level: () => rivals().id, busy: () => state === 'race' && !free });
   Object.assign(friend.on, {
@@ -241,15 +243,17 @@ async function boot() {
   });
 
   // Options apply at once, whether changed from the menu or mid-race.
-  const volumes = () => sound.setVolumes({ volume: settings.volume / 100, engines: settings.engines / 100, effects: settings.effects / 100, callouts: settings.callouts / 100, music: settings.music / 100 });
+  let viewMove = 0;
+  const volumes = () => sound.setVolumes({ volume: settings.volume / 10, engines: settings.engines / 10, effects: settings.effects / 10, callouts: settings.callouts / 10, music: settings.music / 10 });
   onChange((key, value) => {
     if (key === 'volume' || key === 'engines' || key === 'effects' || key === 'callouts' || key === 'music' || key === 'soundtrack') { score.setStyle(settings.soundtrack); volumes(); if (key === 'volume' && value > 0 && sound.muted) sound.toggle(); }
-    if (key === 'help') setHelp(value / 100); if (key === 'autogo') document.body.classList.toggle('autogo', value);
+    if (key === 'help') setHelp(value / 10); if (key === 'autogo') document.body.classList.toggle('autogo', value);
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'graphics' && !params.has('level')) { detail.set(value); apply(); }
     if (key === 'blur') apply();
+    if (key === 'view') viewMove = 1.6;
   });
-  volumes(); score.setStyle(settings.soundtrack); sound.pitch = () => score.pitch; document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 100); $('fps').hidden = !settings.fps;
+  volumes(); score.setStyle(settings.soundtrack); sound.pitch = () => score.pitch; document.body.classList.toggle('autogo', settings.autogo); setHelp(settings.help / 10); $('fps').hidden = !settings.fps;
 
   // Everything there is to draw is here now. Its shaders are built together, and meanwhile the cars nobody is driving yet are put together for the menu.
   orderly(renderer, scene); ready.scene(scene); ready.passes(world.steps.concat(bloom.steps)); ready.passes([world.lastQuad.material, final.quad.material], true);
@@ -260,7 +264,7 @@ async function boot() {
   }
   along(0.88); await next();
   let pics = (await pictures)?.map((q) => q && new Blob([q.data], { type: q.type })); // kept as plain bytes: some iPhones lose a picture kept as a file
-  if (!pics) { pics = await portraits(renderer, scene.environment, next); Promise.all(pics.map(async (b) => b && { type: b.type, data: await b.arrayBuffer() })).then((q) => renderer.getContext().isContextLost() || keep(`cars${LITE ? '-lite' : ''}`, q)); /* pictures made without graphics are blank */ } along(0.93); await next();
+  if (!pics) { pics = await portraits(renderer, scene.environment, next); Promise.all(pics.map(async (b) => b && { type: b.type, data: await b.arrayBuffer() })).then((q) => renderer.getContext().isContextLost() || keep(`bikes${LITE ? '-lite' : ''}`, q)); /* pictures made without graphics are blank */ } along(0.93); await next();
 
   ui = new Menus({
     friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: pics.map((b) => b && URL.createObjectURL(b)), sound, begin, home,
@@ -290,7 +294,13 @@ async function boot() {
   const grid = land.finish?.start ? new THREE.Vector3(base.x[3], base.y[3], base.z[3]).add(land.finish.start) : line;
   function aim(out, c) { return aimAt(out, c).lerp(state === 'done' ? line : grid, state === 'done' ? 1 : state === 'race' && race.count > 0.6 ? 0.45 : 0); }
   function aimAt(out, c) { return out.set(c.x + c.vx * 0.42 - (state === 'menu' && innerWidth > 560 ? 7 : 0), c.fell ? T.y[c.safe] : c.y, c.z + c.vz * (c.vz > 0 ? 0.72 : 0.42) + (state === 'menu' && innerWidth <= 560 ? 14 : 0)); }
-  const { gaze } = controls; function snapCamera() { gaze.clear(); aim(focus, subject()); }
+  const { gaze } = controls, trackTrail = new Trail(); let pitch = BASE;
+  function snapCamera() {
+    gaze.clear();
+    if (free) land.snap?.();
+    else { const follow = isBehind(state === 'race', race.count); pitch = follow ? TRAIL.lean : BASE; if (follow) trackTrail.snap(); else trackTrail.reset(); }
+    aim(focus, subject());
+  }
   // Before a big jump the camera moves towards where you come down, and steps back a little, so you see the landing before you leave the ground
   const drops = T.jumps.filter((J) => J.lip < T.n && !J.help && (J.len > 24 || T.y[J.lip] - T.y[J.land] > 10)); let peek = 0, down = null;
   function lookDown(c, dt) {
@@ -299,13 +309,24 @@ async function boot() {
     const e = T.next(down.land, 8), k = peek * 0.5 * share, tall = Math.min(0.9, 0.5 * camera.aspect); look.x += Math.max(-34 * tall, Math.min(34 * tall, (T.x[e] - c.x) * k)); look.z += Math.max(-26, Math.min(30, (T.z[e] - c.z + Math.max(0, c.y - T.y[e])) * k)); // on a tall narrow screen it can move less to the sides, or it would lose you
   }
   let share = 1, grip = 0, zoom = 1, flying = 0, back = 1, punch = 0; // grip: how firmly the bike is kept in the picture. Not while it falls, and gently again after that and after the countdown. punch: a little closer for a moment after a perfect landing. back: some maps step back during the countdown, to fit in more than the lights
-  // How steeply it looks down while you look around on a track: what you asked for, but never so low that a hill hides you
+  // How steeply it looks down on a track: what Behind or looking around asked for, never so low that a hill hides you
   const PLAIN = [0.72, 0.69, 1], under = (c) => (x, z) => Math.max(land.height(x, z), land.under ? land.under(c, x, z) : floorAt(T, c, x, z)); let hill = 0, lift = 0, yaw = 0; /* yaw: which side it stands on, 0 is the south */ // lift: how far the camera is raised to stay out of the ground where it stands itself
-  function plain(c, dt) { if (!gaze.away) { hill = 0; return PLAIN; } hill += (past(under(c), c.x, c.y, c.z, gaze.yaw) - hill) * (1 - Math.exp(-6 * dt)); const a = gaze.steep(BASE, hill), far = Math.hypot(PLAIN[0], PLAIN[1]); return [far * Math.sin(a), far * Math.cos(a), gaze.far(a)]; }
+  function plain(c, dt, follow, from) {
+    const baseTilt = follow ? TRAIL.lean : BASE; gaze.usual = baseTilt;
+    const need = follow ? over(under(c), c.x, c.y, c.z, from) : 0, to = Math.min(1.36, Math.max(baseTilt, need));
+    pitch += (to - pitch) * (1 - Math.exp(-(to > pitch ? 5 : 2.2) * dt));
+    if (!gaze.away && !follow && Math.abs(pitch - BASE) < 0.002) { hill = 0; pitch = BASE; return PLAIN; }
+    hill += ((gaze.away ? past(under(c), c.x, c.y, c.z, from) : 0) - hill) * (1 - Math.exp(-6 * dt));
+    const a = gaze.away ? gaze.steep(pitch, Math.min(hill, pitch)) : pitch, far = Math.hypot(PLAIN[0], PLAIN[1]);
+    return [far * Math.sin(a), far * Math.cos(a), gaze.away ? gaze.far(a) : 1];
+  }
   function moveCamera(dt) {
+    const follow = isBehind(state === 'race', race.count);
     share += (wanted(state === 'race', race.count) - share) * (1 - Math.exp(-3.2 * dt)); const closer = share < 0.999; // how close: see view.js. All that the camera does is to that scale
-    const c = subject(), behind = land.turn?.(c, dt) || 0; aim(look, c); if (closer && !free) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share);
-    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); yaw = sound.ear = behind + gaze.yaw; const V = land.view?.(c, dt, share, gaze, yaw) || plain(c, dt), east = Math.sin(yaw), south = Math.cos(yaw), { mid } = gaze; sky.see(gaze.away ? Math.atan2(V[0], V[1]) : 9); // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
+    const c = subject(), behind = land.turn ? land.turn(c, dt, follow) : follow ? trackTrail.turn(c, dt) : trackTrail.home(dt); aim(look, c);
+    if (!free && follow) { const [von, vside] = trackTrail.split(c.vx, c.vz), [lx, lz] = trackTrail.join(6 + von * 0.52, vside * 0.35); look.x = c.x + lx; look.z = c.z + lz; }
+    if (closer && !follow) { look.x = c.x + (look.x - c.x) * lead(share, null, camera.aspect); look.z = c.z + (look.z - c.z) * lead(share, look.z > c.z); } if (drops.length) lookDown(c, dt); land.lead?.(look, c, focus, dt, share);
+    gaze.update(dt, state === 'race' && race.count <= 0.6, Math.hypot(c.vx, c.vz)); yaw = sound.ear = behind + gaze.yaw; const V = land.view?.(c, dt, share, gaze, yaw) || plain(c, dt, follow, yaw), east = Math.sin(yaw), south = Math.cos(yaw), { mid } = gaze, turned = follow || Math.abs(behind) > 0.01; sky.see(gaze.away || turned ? Math.atan2(V[0], V[1]) : 9); // V: up, back and how far, as a place may have its own ideas. east, south: which side it stands on
     if (mid) { look.x += (c.x + (c.vx * share) / 3.6 - look.x) * mid; look.z += (c.z + (c.vz * share) / 3.6 - look.z) * mid; } // it is always 1/3.6 of a second behind
     const ease = 1 - Math.exp((-3.6 / share) * dt), climb = look.y - focus.y; focus.x += (look.x - focus.x) * ease; focus.z += (look.z - focus.z) * ease;
     focus.y += climb * (1 - Math.exp((-(1.1 + Math.max(0, Math.abs(climb) - 5 * share) * 0.4) / share) * dt)); // slower up and down than along: on a hill the car comes up towards you, and sinks away over the top
@@ -314,11 +335,11 @@ async function boot() {
     back += ((state === 'race' && race.count > 0.6 && land.finish?.back || 1) - back) * (1 - Math.exp(-3 * dt));
     flying = c.air && !c.sunk && !free && (T.jumpOf[c.i] || c.arc) ? flying + dt : 0; punch = Math.max(0, punch - dt * 1.8); // a jump: step back to show how high you are
   zoom += ((c.size < 1 ? 0.86 : c.size > 1 ? 1.1 : 1) * (1 + 0.17 * Math.min(1, Math.max(0, flying - 0.15) / 0.5)) - zoom) * (1 - Math.exp(-(flying ? 3.4 : 2.4) * dt)); // closer when you are tiny
-    const D = Math.min(112, Math.max(72, narrow)) * back * V[2] * Math.max(zoom, 1 + 0.26 * peek) * (1 - 0.06 * punch * punch * (settings.shake / 100)) * share + Math.min(8, Math.abs(c.speed) * 0.16);
+    const D = Math.min(112, Math.max(72, narrow)) * back * V[2] * Math.max(zoom, 1 + 0.26 * peek) * (1 - 0.06 * punch * punch * (settings.shake / 10)) * share + Math.min(8, Math.abs(c.speed) * 0.16);
     shake = Math.max(0, shake - dt * 2.6);
-    if (free || state !== 'race' || race.count > 0.6 || c.fell || c.sunk || c.out > 0 || mid) grip = 0; else { grip += (1 - grip) * (1 - Math.exp(-2.5 * dt)); const [x, z] = tug(c.x - focus.x, c.y - focus.y, c.z - focus.z, D, camera.aspect, share, dt * grip); focus.x += x; focus.z += z; }
-    const jolt = shake * share * (settings.shake / 100), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
-    const ex = focus.x + D * V[1] * east, ey = focus.y + D * V[0], ez = focus.z + D * V[1] * south, low = gaze.away || free ? Math.max(0, (free ? race.w.top(ex, ez) : under(c)(ex, ez)) + 4 - ey) : 0; lift += (low - lift) * (1 - Math.exp((low > lift ? -16 : -3) * dt)); if (!gaze.away && !free && lift < 0.05) lift = 0;
+    if (free || state !== 'race' || race.count > 0.6 || c.fell || c.sunk || c.out > 0 || mid || turned) grip = 0; else { grip += (1 - grip) * (1 - Math.exp(-2.5 * dt)); const [x, z] = tug(c.x - focus.x, c.y - focus.y, c.z - focus.z, D, camera.aspect, share, dt * grip); focus.x += x; focus.z += z; }
+    const jolt = shake * share * (settings.shake / 10), sx = (Math.random() - 0.5) * jolt, sy = (Math.random() - 0.5) * jolt;
+    const ex = focus.x + D * V[1] * east, ey = focus.y + D * V[0], ez = focus.z + D * V[1] * south, low = gaze.away || free || turned ? Math.max(0, (free ? race.w.top(ex, ez) : under(c)(ex, ez)) + 4 - ey) : 0; lift += (low - lift) * (1 - Math.exp((low > lift ? -16 : -3) * dt)); if (!gaze.away && !free && !turned && lift < 0.05) lift = 0;
     camera.position.set(ex + sx, ey + lift + sy, ez);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
     if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ((L.x * south - L.z * east) * tipped * 0.085); camera.rotateX((L.z * south + L.x * east) * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
@@ -350,11 +371,11 @@ async function boot() {
       if (e.type === 'shock') { playView.wave(e, 28); playView.wave(e, 20, 0.12); burst('smoke', e, 30, 32); burst('shock', e, 40, 24, 3); sound.shock(k, pan); shake = Math.max(shake, 1.5 - d / 40); if (mine) buzz(80); }
       if (e.type === 'startle') sound.animal(e.kind, k * 0.7 + 0.2 * (state === 'race'), pan);
       if (e.type === 'smash') { things.smash(e); sound.smash(e.kind, k, pan); if (e.kind === 'hay' || e.kind === 'castle') burst('sand', e, 12, 5, 2); else if (e.kind === 'snowman') burst('snow', e, 14, 5, 2); else if (e.kind === 'cubes') burst('chalk', e, 14, 6, 2); else if (e.kind === 'coins') burst('spark', e, 10, 8, 3); else if (map.bits?.[e.kind]) burst(map.bits[e.kind], e, 12, 6, 2); else if (T.dry) burst('crumb', e, e.kind === 'toast' ? 14 : 6, 5, 2); else if (e.kind !== 'cone' && e.kind !== 'tyres') burst('dirt', e, 4, 3, 1); if (mine) { shake = Math.max(shake, e.kind === 'cone' ? 0.1 : 0.35); buzz(20); } }
-      if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan, BIKES.has(race.cars[e.car]?.style)); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
+      if (e.type === 'flip') { burst('smoke', e, 10, 6, 1); burst('spark', e, 14, 8, 3); sound.flip(k, pan); if (mine) { shake = Math.max(shake, 1.3); buzz(120); } else if (e.by === p.id && state === 'race') { shake = Math.max(shake, 0.7); buzz(50); } }
       if (e.type === 'breach') { if (e.kind !== 'wall') breaks.open(e); burst(e.kind === 'wall' ? 'spark' : T.dry ? 'crumb' : 'dirt', e, 18, 9, 3); burst('smoke', e, 8, 6, 1); sound.breach(e.kind, k, pan); if (mine) { shake = 1.5; buzz(140); } }
       if (e.type === 'horn') sound.one('horn', state === 'race' ? 0.4 * (1 - d / 140) : 0, pan);
       if (e.type === 'train' || e.type === 'rock') { burst('spark', e, 16, 9, 3); sound.one('boom', 0.7 * k, pan); if (mine) { shake = 1.5; buzz(120); } }
-      if (e.type === 'timber' && state === 'race') { sound.one(map.tree.name ? 'rustle' : 'creak', 0.6, pan); }
+      if (e.type === 'timber' && state === 'race') { sound.one(map.tree?.name ? 'rustle' : 'creak', 0.6, pan); }
       if (e.type === 'treedown') { burst(T.dry ? 'crumb' : 'dirt', e, 26, 11, 2); land.landed?.(e, things); if (state === 'race') { sound.one('boom', 0.6, pan, 0.8); shake = Math.max(shake, 1.2); } }
       if (e.type === 'pop') sound.one('ding', state === 'race' ? 0.5 * Math.max(0.15, 1 - d / 90) : 0, pan);
       if (e.type === 'toast') { burst('crumb', e, 10, 6, 1); sound.one('thump', 0.45 * (state === 'race' ? 1 - d / 90 : 0), pan, 1.6); }
@@ -382,7 +403,7 @@ async function boot() {
   // Exploring: how big a moment it was. 1 to 5 for a jump that came off, 0 for a speed boost, -1 for one that did not
   function moment(n) { if (n > 0) { punch = Math.max(punch, 0.4 + n * 0.12); sound.one('whoosh', 0.1 + n * 0.05, 0, 1.25 - n * 0.09); buzz(12 + n * 9); if (n > 3) shake = Math.max(shake, 0.25 * n - 0.6); } else if (n === 0) { sound.one('pad', 0.5); punch = Math.max(punch, 0.7); buzz(25); } }
 
-  const wrecked = (c) => c.flipT > 0 || c.out > 0 || c.firm > 6.2; // rolling, off the course, or just landed from a roll
+  const wrecked = (c) => c.flipT > 0 || c.out > 0 || c.firm > 3.2; // rolling, off the course, or just landed from a roll
   function events(dt, secs) {
     const p = race.player; if (state === 'race' && !free) { calls.events(secs, play.events); if (CUP) ui.prizes.spot(secs, play.events); }
     race.cars.forEach((c) => {
@@ -414,7 +435,7 @@ async function boot() {
           if (c.lap < race.laps) sound.sting(c.lap === race.laps - 1 ? 'final' : c.lastLap < before ? 'best' : 'lap');
         }
       }
-      if (near && c.landed > 4 && wrecked(c) && state === 'race') sound.slam(c.landed, c === p ? 1 : Math.max(0, 0.6 - Math.hypot(c.x - focus.x, c.z - focus.z) / 130), (c.x - focus.x) / 40, BIKES.has(c.style));
+      if (near && c.landed > 4 && wrecked(c) && state === 'race') sound.slam(c.landed, c === p ? 1 : Math.max(0, 0.6 - Math.hypot(c.x - focus.x, c.z - focus.z) / 130), (c.x - focus.x) / 40);
       if (c.entered && near && c !== p && state === 'race') sound.splash(0.35, (c.x - focus.x) / 40);
       if (c.fell && !c.wasFell && c === p && state === 'race') { sound.one('whoosh', 0.5, 0, 0.7); buzz(40); }
       c.wasFell = c.fell;
@@ -430,17 +451,17 @@ async function boot() {
         lastCount = n;
         if (n > 0) { hud.say(String(n)); sound.sting('count'); } else { hud.say('Go', 'go'); sound.sting('go'); }
       }
-      if (race.over) { if (paused) setPaused(false); /* a race against a friend goes on behind the pause menu, and the results wait for a clear screen */ setState('done'); // the results wait in ui.finish until the celebration has had its moment
+      if (race.over) { if (paused) setPaused(false); /* a race against a friend goes on behind the pause menu, and the results wait for a clear screen */ controls.release(); setState('done'); // the results wait in ui.finish until the celebration has had its moment
         const won = race.trial ? trial.won : race.order[0] === p; doneAt = race.time; sound.fanfare(won); calls.finish(); hud.say(!won ? 'Finish' : race.trial ? 'You beat it' : 'You won', 'go'); ui.wasBest = startBest; if (race.duel && !duel.alone) friend.result((told = race.order.indexOf(p) < race.order.indexOf(race.cars[1]))); ui.finish(race, best, record); if (CUP) ui.prizes.line(race.order.indexOf(p) + 1); }
       const hunted = race.human(p) && play.gear.hunting(p); hud.hunted = hunted; // audio.js plays the rocket coming
     }
   }
 
   /* ---------- Loop ---------- */
-  // Which music suits the moment. The Music room plays its own tune while you drive, so there it stays quiet.
+  // Which music suits the moment.
   const mood = () => {
     if (state === 'menu') return ui.screen === 'loading' ? 'none' : 'menu'; if (state === 'done') return ui.screen === 'reel' ? 'last' : ui.screen && ui.screen !== 'loading' ? 'menu' : 'none';
-    return map.id === 'music' ? 'none' : paused ? 'paused' : race.count > 0.6 ? 'grid' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
+    return paused ? 'paused' : race.count > 0.6 ? 'grid' : !race.trial && race.laps > 1 && race.player.lap >= race.laps - 1 ? 'last' : 'race';
   };
   let last = performance.now(), gradeT = 0, gaps = [], span = 0, crawl = 0, shadowAt = 0, throttle = 0, changed = false;
   const stats = { fps: 0, frame: 0 }; let gpu = '';
@@ -448,7 +469,7 @@ async function boot() {
     if (detail.every > 1 && detail.known && now - last < ((detail.every - 0.5) * 1000) / detail.known) { requestAnimationFrame(frame); return; } // a fast phone screen, drawn on every second beat
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const both = live() && state !== 'menu', hidden = ui.covers && state === 'done' && !both; if (both && !friend.joined && now - lostAt > 8000) parted(); const pals = !!pal?.here && state === 'race'; // nobody can stop the island for the other
-    if (paused && !both && !pals && state === 'race' && Math.abs(share - wanted(true, race.count)) > 0.002) moveCamera(dt); // you see the view you choose while you choose it
+    if (paused && !both && !pals && state === 'race' && (Math.abs(share - wanted(true, race.count)) > 0.002 || viewMove > 0)) { viewMove = Math.max(0, viewMove - dt); moveCamera(dt); } // you see the view you choose while you choose it
     awake.update(); if (hidden) playOut(race); advance(both ? shared(raw) : (paused && !pals) || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); if (pal && friend.joined && friend.link.synced && friend.them.map === MAP.id && state === 'race') pal.tick(raw); ui.update(dt);
     if (told !== null && race.cars[1].finished) { const won = race.order.indexOf(race.player) < race.order.indexOf(race.cars[1]); if (won !== told) { friend.result(won, told); ui.recount(race); } told = null; }
     if (changed) { changed = false; apply(); } // only now: a change of size wipes the picture, and after drawing it the screen would flash
@@ -471,17 +492,17 @@ async function boot() {
     if (secs > 0.1) { for (; secs > 0.1; secs -= 0.01) race.update(0.01, IDLE); } // catching up with a friend's race after being away
     const dt = secs * PACE; controls.tricks.frame(land.sky || T, race.player, state === 'race' && !paused && race.human(race.player), dt, controls.spot); if (controls.tricks.tick) { controls.tricks.tick = false; buzz(12); } // let go now
     if (dt > 0) {
-      const input = paused ? IDLE : controls.read();
+      const input = paused ? IDLE : controls.read(), hold = !!land.waiting?.(focus, snapCamera);
       // Whole frames are split evenly rather than ticking at a fixed rate, so the
       // cars move the same amount every frame on any screen.
-      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) { race.update(secs / n, input); if (race.trial && race.human(race.player)) trial.step(race); }
+      if (!hold) { const n = Math.max(1, Math.ceil(dt * 120 - 0.01)); for (let k = 0; k < n; k++) { race.update(secs / n, input); if (race.trial && race.human(race.player)) trial.step(race); } }
       throttle = race.human(race.player) ? input.throttle : 1;
       if (state === 'menu' && race.cars.every((c) => c.finished)) { race.reset(); race.count = 0; }
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
       land.update(dt, { focus, fx, fleet, wake, race, play, camera, sound, live: state === 'race' && !paused, snap: snapCamera, moment });
       below.update(race.cars, dt); fx.update(dt); breaks.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); if (!free) calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); veils.update(dt, race.cars); if (state === 'race' && race.human(race.player)) scout(race.player); hints?.update(race.player, state === 'race', dt);
-      gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 100);
+      gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 10);
     }
     if (free) land.board.update(secs);
     const on = state === 'race' && !paused; let crowd = 0, sea = 0;

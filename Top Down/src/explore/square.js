@@ -38,12 +38,12 @@ export function makeSquare(w, a, b) {
   const x0 = a * SPAN, z0 = b * SPAN, [net, rec] = survey(w, a, b); w.nets.set((a + 400) * 1000 + b + 400, net); w.last = null;
   const look = (o) => { const q = o * REC; L.s = rec[q + 0]; L.town = rec[q + 1]; L.airport = rec[q + 2]; L.quarry = rec[q + 3]; L.desert = rec[q + 4]; L.forest = rec[q + 5]; L.farm = rec[q + 6]; L.snow = rec[q + 7]; L.volcano = rec[q + 8]; L.beach = rec[q + 9]; L.mesa = rec[q + 10]; L.canyon = rec[q + 11]; L.lava = rec[q + 12]; L.dune = rec[q + 13]; L.firm = rec[q + 14]; L.worn = rec[q + REC - 2]; L.road = rec[q + REC - 1]; return net[o]; }, here = (x, z) => look((Math.round((z - z0) / CELL) + 1) * M + Math.round((x - x0) / CELL) + 1); // what is at the nearest point of the net
   const lean = (x, z) => { const o = (Math.round((z - z0) / CELL) + 1) * M + Math.round((x - x0) / CELL) + 1, i = o % M, j = (o / M) | 0; return Math.hypot(net[o + (i < M - 1 ? 1 : 0)] - net[o - 1], net[o + (j < M - 1 ? M : 0)] - net[o - M]) / (2 * CELL); };
-  const n2 = N * N, pos = new Float32Array(n2 * 3), nor = new Int8Array(n2 * 4), bio = new Uint8Array(n2 * 4), tint = new Uint8Array(n2 * 4), seed = new Uint8Array(SIDE * SIDE * 4); let low = 1e9, high = -1e9;
+  const n2 = N * N, pos = new Float32Array(n2 * 3), nor = new Int8Array(n2 * 4), bio = new Uint8Array(n2 * 4), tint = new Uint8Array(n2 * 4), seed = new Uint8Array(SIDE * SIDE * 4); let low = 1e9, high = -1e9, hasFarm = false;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const o = j * N + i, g = (j + 1) * M + i + 1, h = net[g], x = x0 + i * CELL, z = z0 + j * CELL, gx = (net[g - 1] - net[g + 1]) / (2 * CELL), gz = (net[g - M] - net[g + M]) / (2 * CELL), l = Math.hypot(gx, 1, gz), steep = Math.hypot(gx, gz);
     low = Math.min(low, h); high = Math.max(high, h); pos[o * 3] = x; pos[o * 3 + 1] = h; pos[o * 3 + 2] = z; nor[o * 4] = (gx / l) * 127; nor[o * 4 + 1] = 127 / l; nor[o * 4 + 2] = (gz / l) * 127;
     if (h < -15.5) { bio[o * 4 + 1] = 255; continue; }
-    const W = L; look(g); const worn = Math.max(W.worn, W.road === 1 ? 1 : 0), dry = 1 - Math.max(W.desert, W.volcano, W.quarry), wide = W.beach * smooth(12, 5, h) * (1 - W.town) * (1 - W.airport); let rock = smooth(0.62, 1.02, steep) * (h > 0.4 ? 1 : 0), snow = Math.max(W.snow, smooth(96, 116, h) * (1 - W.volcano)) * smooth(1.05, 0.7, steep) * (h > 1.5 ? 1 : 0);
+    const W = L; look(g); if (W.farm >= 0.5) hasFarm = true; const worn = Math.max(W.worn, W.road === 1 ? 1 : 0), dry = 1 - Math.max(W.desert, W.volcano, W.quarry), wide = W.beach * smooth(12, 5, h) * (1 - W.town) * (1 - W.airport); let rock = smooth(0.62, 1.02, steep) * (h > 0.4 ? 1 : 0), snow = Math.max(W.snow, smooth(96, 116, h) * (1 - W.volcano)) * smooth(1.05, 0.7, steep) * (h > 1.5 ? 1 : 0);
     if (worn > 0.4 && steep < 1.1) rock *= 0.25; if (W.canyon > 0.35 && W.canyon < 0.97) rock = Math.max(rock, 0.8); if (W.mesa > 0.2 && W.mesa < 0.97) rock = Math.max(rock, 0.9);
     const bare = worn * (1 - W.firm); let dirt = Math.max(bare * (1 - snow * 0.75), W.quarry * smooth(0.75, 0.95, W.quarry), W.volcano, W.desert * (1 - W.dune)), sand = Math.max(1 - smooth(0.7, 2, h), wide > 0.35 ? wide : 0, W.desert * W.dune, W.firm); if (bare > 0.4) sand *= 0.35;
     bio[o * 4] = snow * 255; bio[o * 4 + 1] = clamp(sand, 0, 1) * 255; bio[o * 4 + 2] = clamp(dirt, 0, 1) * 255; bio[o * 4 + 3] = clamp(rock, 0, 1) * 255;
@@ -72,8 +72,8 @@ export function makeSquare(w, a, b) {
       else if (p < 0.34 * smooth(0.5, 0.68, thick)) kind = p < 0.12 ? 'greenA' : p < 0.24 ? 'greenB' : 'tealA'; else if (p > 0.965) { kind = p > 0.99 ? 'rock' : 'bush'; low2 = kind === 'bush'; s = size * 0.9; }
       if (!kind || (/green|teal|pine|fir|palm/.test(kind) && (p * 7919) % 1 >= (kind.startsWith('fir') ? KEEP.snow : KEEP.tree)) || built(w, x, z, 2.6) || lane(w, x, z, 1, near)) continue; if (!low2 && room < 5) continue; if (TRUNK[kind] && !/rock|cactus/.test(kind)) s *= grown(size) / size; add(kind, x, z, s, kind.includes('rock') ? 0.3 : 0);
     }
-    // Hedges round the fields, with gaps to ride through
-    for (let j = 0; j < 44; j++) for (let i = 0; i < 44; i++) {
+    // Hedges round the fields, with gaps to ride through (only in squares that actually touch farmland)
+    if (hasFarm) for (let j = 0; j < 44; j++) for (let i = 0; i < 44; i++) {
       const x = x0 + ((i + 0.5) * SPAN) / 44, z = z0 + ((j + 0.5) * SPAN) / 44, F = field(x, z); if (F.edge > 1.15) continue; const h = here(x, z); if (L.farm < 0.66 || L.town > 0.05 || L.snow > 0.2 || L.worn > 0.1 || h < 1.6) continue; if (F.along % 41 < 11 || r() < 0.12) continue; const n = w.roads.near(x, z, w.q); if (n && n.d < n.R.half + 3) continue; if (built(w, x, z, 1.5) || lane(w, x, z, 0, near)) continue; add(r() < 0.3 ? 'bushT' : 'bush', x + (r() - 0.5) * 0.6, z + (r() - 0.5) * 0.6, 0.72 + r() * 0.25, 0.1);
     }
     for (const Q of w.spots || []) if ((Q.k === 'copse' || Q.k === 'cacti') && Math.abs(Q.x - x0 - SPAN / 2) < 110 && Math.abs(Q.z - z0 - SPAN / 2) < 110) { // what a jump goes over: thick, all the way

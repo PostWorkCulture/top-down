@@ -2,16 +2,12 @@
 // middle, so a car is never drawn part-way inside one. Pure logic, no drawing.
 import { press } from './wild.js';
 
-// By car, in the order of STYLES: how far it reaches in front of its middle, behind it, and to each side.
-// test/shape.mjs builds every car and checks that it fits inside these.
-export const FOOT = [[2.7, 2.6, 1.3], [3.05, 2.98, 1.37], [3.12, 3.22, 1.27], [3.73, 2.82, 1.46], [3.6, 2.55, 1.65], [2.88, 2.97, 1.59], [3.1, 2.7, 1.83], [2.88, 2.84, 1.29], [2.8, 2.93, 1.3], [3.08, 3.14, 1.34], [3.05, 3.15, 1.31], [3.15, 3.08, 1.47], [2.47, 2.3, 1], [2.47, 2.3, 1], [2.47, 2.3, 1], [2.4, 2.23, 1], [2.4, 2.23, 1], [2.28, 2.12, 0.95], [2.4, 2.23, 1], [2.4, 2.23, 1], [2.47, 2.3, 1], [2.4, 2.23, 1]];
-// The last ten are motorbikes, not much over half as wide as a car, and that with room for them to lean: they go through gaps and sit two abreast where cars cannot. Where the rules differ for them
-// (how they turn in sim.js, how they go down in crash.js) this says which they are.
-export const BIKES = new Set([12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
-// The twelve cars are put away for now: only the motorbikes are on the menu, and when you ride one so do all the others. Nothing of the cars is thrown away, and a race
-// still runs with one (the tests drive them): make this false and they are back. GARAGE is what the menu offers, in its order.
-export const BIKES_ONLY = true;
-export const GARAGE = FOOT.map((_, k) => k).filter((k) => !BIKES_ONLY || BIKES.has(k));
+// By bike, in the order of STYLES: how far it reaches in front of its middle, behind it, and to each side, with room to lean.
+// test/shape.mjs builds every bike and checks that it fits inside these.
+export const FOOT = [[2.47, 2.3, 1], [2.47, 2.3, 1], [2.47, 2.3, 1], [2.4, 2.23, 1], [2.4, 2.23, 1], [2.28, 2.12, 0.95], [2.4, 2.23, 1], [2.4, 2.23, 1], [2.47, 2.3, 1], [2.4, 2.23, 1]];
+// Every selectable vehicle is a motorbike. GARAGE is what the menu offers, in its order.
+export const BIKES = new Set(FOOT.map((_, k) => k));
+export const GARAGE = FOOT.map((_, k) => k);
 const ROUND = 0.5; // how rounded its corners are
 
 // Where the inner side of the barriers is drawn, measured from the middle of the road. Where the road is wider they move out with it.
@@ -19,7 +15,7 @@ const ROUND = 0.5; // how rounded its corners are
 export const ISLAND = { wall: 10.2, fence: 12.75, tyres: 9.5, post: 0.75, pier: 0.25 }; // post, pier: a side road's fence, past the room its cars have
 // Everywhere else the walls are a row of pieces (wallsOf in stage-kit.js) with their middle 11.45 out, 6.45 on a side road, and each
 // track's pieces are a different thickness. This is the inner side of the main road's; a side road's is 5 nearer.
-export const WALLS = { ultra: 10.4, picnic: 10.45, garden: 10.4, breakfast: 10.55, sushi: 10.4, pool: 10.25, maze: 10.35, golf: 10.5, workbench: 10.45, music: 10.3, desk: 10.45, bath: 10.4 };
+export const WALLS = { ultra: 10.4, garden: 10.4, breakfast: 10.55, pool: 10.25 };
 const PLAIN = 10.2; // a track that is not listed
 const outdoor = (map) => map.id === 'island' || !!map.country; // drawn by road.js and nature.js, as Island circuit is
 

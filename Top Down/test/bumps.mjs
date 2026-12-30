@@ -9,7 +9,7 @@ import { press } from '../src/wild.js';
 import { BIKES } from '../src/shape.js';
 import { handling } from '../src/stats.js';
 import { Skids } from '../src/fx.js';
-const dt = 1 / 120, tracks = MAPS.filter((m) => m.data), pit = tracks.find((m) => m.id === 'bath' /* its long straight, u 7.1 */), alone = (T) => { const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; return [r, c]; }, bad = []; let lows = 0;
+const dt = 1 / 120, tracks = MAPS.filter((m) => m.data), pit = tracks.find((m) => m.id === 'island'), alone = (T) => { const r = new Race(T, { laps: 3, play: false }), c = r.player; r.cars.length = 1; r.count = 0; return [r, c]; }, bad = []; let lows = 0;
 
 // The shape: a long face, a landing ramp, no steps, and as high as it says
 for (const kind of ['table', 'double', 'triple']) for (const size of [0.8, 1, 1.2, 1.3]) { const M = mound(kind, size); let top = 0; for (let d = 0; d < M.len; d += 0.1) { top = Math.max(top, M.y(d)); assert(Math.abs(M.y(d + 0.1) - M.y(d)) < 0.1 * 0.45, `a step in a ${kind} at ${d.toFixed(1)}`); } assert(Math.abs(top - M.high) < 0.1 && M.up > 14 && M.len > 45, 'a BMX jump is big and smooth'); assert.equal(M.y(0), 0); assert.equal(M.y(M.len), 0); }
@@ -50,13 +50,13 @@ for (const [kinds, size] of [[['table'], 1], [['double', 'table'], 1], [['table'
   console.log(`side roads of earth: ${earth}, of something else: ${other}`); assert(earth >= 5);
 }
 
-// Whoops: nobody leaves the ground on them, a car comes out of them slower than it went in, and a motocross bike loses much less. Flat out, each is timed against the same road without them
+// Whoops: nobody leaves the ground on them, a stiffer bike loses a little speed, and a soft-sprung motocross bike skims over. Broad rolls cost next to nothing
 {
   const at = buildTrack({ ...pit.data, bmx: [[7.1, ['whoops'], 1]], heights: [], routes: [] }).bmx[0].from;
   const run = (style, bmx) => { const T = buildTrack({ ...pit.data, bmx, heights: [], routes: [] }), [r, c] = alone(T); r.pick = c.style = style; place(T, c, T.next(at, -50), 0, 51); c.run = 1; for (let k = 0; k < 120 * 8; k++) { r.update(dt, { steer: aiInput(T, c, [c], 0, 0).steer, throttle: 1, brake: false, use: false, manual: true }); const p = (c.i - at + T.n) % T.n; if (bmx.length && p < 60) { assert(!c.air, 'off the ground on the whoops'); assert(T.rolls[c.i] || p < 2, 'the whoops are where they should be'); } if (p >= 62 && p < 600) return Math.hypot(c.vx, c.vz); } return 0; };
-  const lost = (style) => run(style, []) - run(style, [[7.1, ['whoops'], 1]]), car = lost(0), bike = lost([...BIKES].find((k) => handling(k).soak >= 3));
-  const four = [[7.1, ['roll', 'roll', 'roll', 'roll'], 1]], broad = [0, [...BIKES].find((k) => handling(k).soak >= 3)].map((k) => run(k, []) - run(k, four)); assert(broad.every((q) => Math.abs(q) < 1.5), `broad rolls should cost next to nothing, not ${broad.map((q) => q.toFixed(1))}`);
-  console.log(`whoops cost a car ${car.toFixed(1)} of its speed and a motocross bike ${bike.toFixed(1)}`); assert(car > 1.5 && car < 9, 'whoops should slow a car a little'); assert(bike < car * 0.4, 'and a motocross bike much less');
+  const lost = (style) => run(style, []) - run(style, [[7.1, ['whoops'], 1]]), stiff = lost([...BIKES].find((k) => handling(k).soak < 2)), bike = lost([...BIKES].find((k) => handling(k).soak >= 3));
+  const four = [[7.1, ['roll', 'roll', 'roll', 'roll'], 1]], broad = [[...BIKES].find((k) => handling(k).soak < 2), [...BIKES].find((k) => handling(k).soak >= 3)].map((k) => run(k, []) - run(k, four)); assert(broad.every((q) => Math.abs(q) < 1.5), `broad rolls should cost next to nothing, not ${broad.map((q) => q.toFixed(1))}`);
+  console.log(`whoops cost a stiffer bike ${stiff.toFixed(1)} of its speed and a soft-sprung bike ${bike.toFixed(1)}`); assert(stiff > 0.5 && stiff < 9, 'whoops should slow a stiffer bike a little'); assert(bike < stiff * 0.5, 'and a soft-sprung bike much less');
 }
 
 // Flat out into something solid, and head on into a wall: it stops you, and you are still in one piece and outside it

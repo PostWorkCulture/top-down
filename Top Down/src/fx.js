@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { BIKES } from './shape.js';
 
 export const KIND = { //        r    g    b   alpha size grow life rise drag
   smoke: { c: [0.86, 0.87, 0.9], a: 0.34, s: 1.5, g: 4.4, l: 1.3, up: 1.5, drag: 1.8 },
@@ -139,7 +138,7 @@ export const earth = (own) => { KIND.dirt.c = own?.dust || EARTH.dust; MARK.dirt
 
 // Decides what each car kicks up this frame.
 export function carEffects(c, fx, skids, dt) {
-  const cs = Math.cos(c.h), sn = Math.sin(c.h), bx = c.x - cs * 1.4, bz = c.z - sn * 1.4, lane = BIKES.has(c.style) ? 0.08 : 1; // lane: a motorbike leaves one track down its middle, not two
+  const cs = Math.cos(c.h), sn = Math.sin(c.h), bx = c.x - cs * 1.4, bz = c.z - sn * 1.4, lane = 0.08; // lane: a motorbike leaves one track down its middle, not two
   const slide = Math.max(Math.abs(c.slip), c.spin > 0 ? 12 : 0), chance = (rate) => Math.random() < rate * dt;
   if (!c.air) {
     if (c.surf === 'tarmac') { if (slide > 5) for (const s of [-0.9 * lane, 0.9 * lane]) if (chance(18 + slide)) fx.emit('smoke', bx - sn * s, c.y + 0.3, bz + cs * s, c.vx * 0.22, 0, c.vz * 0.22, Math.min(1, slide / 14)); }

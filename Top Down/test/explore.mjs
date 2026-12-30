@@ -32,9 +32,9 @@ function ride(J, { cap = 99, style = GARAGE[0], boost = true, press = 99 } = {})
 }
 const quick = GARAGE.at(0), all = (J, o, want) => { const r = ride(J, o); assert.equal(r.is, want, `${J.name}: ${JSON.stringify(o)} gives ${r.is}, ${r.long} m`); return r; };
 for (const J of w.jumps) {
-  if (J.try <= 2) { for (const style of [quick, 17]) all(J, { style }, 'made'); if (J.try === 1) all(J, { cap: J.right }, 'made'); } // easy ones do not even need all your speed
+  if (J.try <= 2) { for (const style of [quick, 5]) all(J, { style }, 'made'); if (J.try === 1) all(J, { cap: J.right }, 'made'); } // easy ones do not even need all your speed
   if (J.try === 3) { all(J, { cap: J.right }, 'made'); const fast = all(J, {}, 'missed'), slow = all(J, { cap: J.least - 3 }, 'missed'); assert(fast.news.much, `${J.name} should be too much flat out`); assert(slow.news.by > 0, `${J.name} should be short when slow`); assert(/Too fast/.test(excuse(fast.news)) && /short/.test(excuse(slow.news))); }
-  if (J.try === 4) { for (const style of [quick, 17]) all(J, { style }, 'made'); all(J, { boost: false }, 'missed'); }
+  if (J.try === 4) { for (const style of [quick, 5]) all(J, { style }, 'made'); all(J, { boost: false }, 'missed'); }
   if (J.try === 5) for (const style of GARAGE) assert.notEqual(ride(J, { style }).is, 'made', `${J.name} was not supposed to be possible`);
 }
 
@@ -45,7 +45,7 @@ for (const J of w.jumps) {
   assert.equal(hop(0.02, 0, (k) => k > 30 && k < 40).ups, 1, 'no second jump in the air'); assert(hop(0.02, 0, (k) => k > 40 && k % 4 < 2).high < 3.5); assert(hop(0.02, 0, (k, q) => k > 60 && q.air && q.vy < -10).ups > 1, 'pressed just before landing, it jumps again');
   R.put(...HOME, 0); for (let k = 0; k < 60; k++) R.update(DT, { steer: 0, throttle: 0, use: true, response: 14 }); assert(!c.air, 'still held from before: nothing'); c.flipT = 1; c.pressed = false; R.update(DT, { steer: 0, throttle: 0, use: true, response: 14 }); assert(!c.air && c.vy < 5, 'not while he is off his bike');
   const easy = w.jumps.filter((J) => J.try <= 2).slice(0, 8), far = (J, press) => ride(J, { press }).long; let better = 0; for (const J of easy) { const plain = far(J, 99); if (Math.max(far(J, -4), far(J, -1)) > plain + 3) better++; } assert(better >= easy.length - 1, 'at the top of a ramp it takes you further');
-  for (const J of w.jumps.filter((q) => q.try === 5)) for (const style of [quick, 17]) for (const press of [-10, -6, -3, -1.5, -0.5, 1]) assert.notEqual(ride(J, { style, press }).is, 'made', `${J.name} can be made with the jump button`);
+  for (const J of w.jumps.filter((q) => q.try === 5)) for (const style of [quick, 5]) for (const press of [-10, -6, -3, -1.5, -0.5, 1]) assert.notEqual(ride(J, { style, press }).is, 'made', `${J.name} can be made with the jump button`);
 }
 
 /* ---------- The spawn point ---------- */

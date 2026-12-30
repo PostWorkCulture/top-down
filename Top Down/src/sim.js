@@ -1,6 +1,6 @@
 // Driving, AI and race rules. Pure logic so it can be tested without a browser.
 import { locate, inSpill } from './track.js';
-import { BIKES, BIKES_ONLY, FOOT, body, faces, lean, room, sink } from './shape.js';
+import { FOOT, body, faces, lean, room, sink } from './shape.js';
 import { earthen, follow } from './routes.js';
 import { Play } from './play.js';
 import { handling } from './stats.js';
@@ -66,12 +66,11 @@ export const DRIVERS = [
   { name: 'Grapes', color: 0x9468e8 },
   { name: 'Skipper', color: 0x4fc6d6 },
 ];
-// Whose car each one is, in the order of STYLES. Every driver but you has more than one, in colours near their own, and brings one of them:
-// each has a motorbike and three have a second car. Two have a second motorbike, which from above looks much like their first (white and
-// silver, yellow and gold): one owner brings one bike, so those never meet.
-export const OWNER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 2, 5, 7, 6, 8, 1, 2, 3, 4, 8, 7, 4, 5];
-// Each car's dot on the map, close to its paint. Cars with the same owner never meet, so theirs may look alike.
-export const DOTS = [0xd4d4d0, 0xee4a35, 0x4f86f0, 0xc2185b, 0xf5cf1f, 0xf58a2e, 0x35b36e, 0x8f5cf0, 0x45d8f0, 0x3f63e0, 0x9be22a, 0xff86bd, 0x1f8f5a, 0xf2f0ea, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xf2c81a, 0xaab0b9, 0x8a50e8, 0xc9a23a, 0x565b66];
+// Whose bike each one is, in the order of STYLES. Two drivers have a second bike, which from above looks much like
+// their first (white and silver, yellow and gold): one owner brings one bike, so those never meet.
+export const OWNER = [6, 8, 1, 2, 3, 4, 8, 7, 4, 5];
+// Each bike's dot on the map, close to its paint. Bikes with the same owner never meet, so theirs may look alike.
+export const DOTS = [0x1f8f5a, 0xf2f0ea, 0xe8392c, 0x2f6fe8, 0xd81b7a, 0xf2c81a, 0xaab0b9, 0x8a50e8, 0xc9a23a, 0x565b66];
 export const FIELD = 6; // cars in a race, yours included
 const skillOf = (k) => (k ? (1 - 0.015 * k) * AI.ease : 1); // the quickest rival is 1
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), far = (gap) => clamp((gap - CATCH.from) / (CATCH.full - CATCH.from), 0, 1);
@@ -150,7 +149,7 @@ export function step(T, c, input, dt) {
   }
   const cs = Math.cos(c.h), sn = Math.sin(c.h);
   let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
-  const surf = SURF[c.surf], H = handling(c.style, input.manual), bike = BIKES.has(c.style), [quick, hold, pull, fast] = feel(c); // H: what this car is good at, see stats.js. The rest: how big it is, see size.js
+  const surf = SURF[c.surf], H = handling(c.style, input.manual), [quick, hold, pull, fast] = feel(c); // H: what this bike is good at, see stats.js. The rest: how big it is, see size.js
   const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), H.rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1) * (c.off ? VERGE.slow : 1);
   c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
   c.invuln = Math.max(0, c.invuln - dt);
@@ -160,7 +159,7 @@ export function step(T, c, input, dt) {
     c.run = clamp(c.run + (Math.abs(c.yaw) < 0.4 && input.throttle > 0.5 && !input.brake && vf > 24 ? 0.75 : -1.8) * dt, 0, 1);
     c.drift = clamp(c.drift + (turning ? 2.1 : -3.2) * dt, 0, 1);
     const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1);
-    c.yaw += (target - c.yaw) * Math.min(1, dt * (bike ? 11 : 12)); // a motorbike has to lean over before it turns
+    c.yaw += (target - c.yaw) * Math.min(1, dt * 11); // a motorbike has to lean over before it turns
     const grip = (c.spin > 0 ? 0.25 : c.daze > 0 ? 0.38 : c.off ? VERGE.grip : 1) * (surf.grip < 1 ? surf.grip + (1 - surf.grip) * H.rough : surf.grip) * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift);
     const before = Math.abs(vl);
     vl *= Math.exp(-grip * dt);
@@ -169,7 +168,7 @@ export function step(T, c, input, dt) {
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt;
     else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
     if (vf > top) vf -= (vf - top) * 2.2 * dt;
-    if (bike && c.flipT > 0) vf -= vf * 0.35 * dt; // down on its side, it scrapes to a crawl
+    if (c.flipT > 0) vf -= vf * 0.35 * dt; // down on its side, it scrapes to a crawl
     if (tight(T.rolls[c.i]) && vf > 0) vf -= vf * TOLL * Math.max(0, 1 - H.soak / 3) * dt; // whoops shake the speed out of anything not sprung for them
     if (T.lean[c.i]) { const a = TUNE.gravity * TUNE.camber * T.lean[c.i] * dt; vl -= a * (cs * T.nz[c.i] - sn * T.nx[c.i]); vf -= a * 0.4 * (cs * T.nx[c.i] + sn * T.nz[c.i]); } // pulled towards the low side
     if (!T.wild[c.i]) vf -= TUNE.gravity * TUNE.climb * T.slope[c.i] * (cs * T.tx[c.i] + sn * T.tz[c.i]) * dt; // slower uphill, faster down
@@ -284,7 +283,7 @@ export function step(T, c, input, dt) {
   if (c.air) {
     if (c.sunk && c.y < T.y[i] - 11) return respawn(T, c);
     if (wild && off && c.y < T.y[i] - 1 && !c.fell) c.fell = 1;
-    if (bike && !c.flipT && c.vy < 0 && (gap && !off ? shortfall(T, c, i) : c.fell && c.y < T.y[i] - 1.6)) plummet(c); // is not going to make it
+    if (!c.flipT && c.vy < 0 && (gap && !off ? shortfall(T, c, i) : c.fell && c.y < T.y[i] - 1.6)) plummet(c); // is not going to make it
     c.y += c.vy * dt; const under = T.under(c.x, c.z, c.y);
     if (c.y <= ground && !wild && c.airT < 0.12 && c.vy > 0 && c.vy > slope * (c.vx * T.tx[i] + c.vz * T.tz[i]) - 1) c.y = ground + 0.02; // still leaving
     else if (c.y <= ground) {
@@ -334,7 +333,7 @@ export function step(T, c, input, dt) {
 
 // Over a gap and on the way down: whether it will be too low by the time it gets to the other side
 function shortfall(T, c, i) {
-  const J = T.jumpOf[i]; if (!J) return false; const v = c.vx * T.tx[i] + c.vz * T.tz[i], left = (i < T.n ? (J.land - i + T.n) % T.n : J.land - i) * T.step; if (left < 0) return false; if (v < 1) return c.y < T.y[i] - 1.6;
+  const J = T.jumpOf[i]; if (!J) return false; if (T.wild[J.land]) return c.y < T.y[J.land] - 3.5; const v = c.vx * T.tx[i] + c.vz * T.tz[i], left = (i < T.n ? (J.land - i + T.n) % T.n : J.land - i) * T.step; if (left < 0) return false; if (v < 1) return c.y < T.y[i] - 1.6;
   const t = left / v; return c.y + c.vy * t - (TUNE.gravity / 2) * t * t < T.y[J.land] - 3.5;
 }
 function jumpEnd(T, i) { const J = T.jumpOf[i]; return J ? T.y[J.land] : 0; }
@@ -362,7 +361,7 @@ export function respawn(T, c) {
 }
 function putBack(T, c, i, speed) {
   const wasLate = T.prog(c.i) > T.n * 0.75 && T.prog(i) < T.n * 0.25;
-  if (wasLate) { c.lap++; c.crossed = true; } else if (T.prog(c.i) < T.n * 0.25 && T.prog(i) > T.n * 0.75) c.lap--; // back behind the line: crossing it again is not another lap
+  if (wasLate) { c.lap++; c.crossed = true; } else if (T.prog(c.i) < T.n * 0.25 && T.prog(i) > T.n * 0.75) { c.lap--; c.crossed = false; } // back behind the line: crossing it again is not another lap
   const lap = c.lap;
   place(T, c, i, T.lost?.[i] ? -T.lost[i] * 3.6 : 0, speed); // on the half that is left, if some of the road has gone
   c.lap = lap; c.respawned = 1; c.invuln = 1.5; c.mid = i < T.n && T.wild[i] > 0; // it is in the middle: heading across for a line on the far side of something would take it into the thing it was put back from
@@ -473,18 +472,21 @@ export class Race {
     this.dress(); this.duel?.reset();
     this.rank();
   }
-  // Whoever owns the car you picked drives your old one instead, so no two cars share a colour. Each of the others brings one of their own. Ride a motorbike
-  // and all of them come on theirs while the cars are put away (BIKES_ONLY in shape.js; three in four otherwise): whoever has two brings the first or, on a bit of `turn`,
-  // the second, and whoever owns yours takes one that nobody here has or owns.
-  // Drive a car and now and then one rides (one in four). The number in `turn` decides, a bit for each car past the first nine.
+  // Every rider brings one of their own bikes, and whoever owns yours takes one that nobody here has or owns.
+  // Drivers who own two bikes bring the first or, on a bit of `turn`, the second.
   dress() {
     if (this.duel) return this.duel.dress();
-    const who = lineUp(this.turn >> 3, this.all.length), first = DRIVERS.length, riding = BIKES.has(this.pick), all = riding && BIKES_ONLY, bit = (k) => (this.turn >> (k - first)) & 1, home = (w) => [...BIKES].find((k) => OWNER[k] === w);
+    const who = lineUp(this.turn >> 3, this.all.length);
     for (const c of this.cars) {
-      c.who = who[c.id]; c.name = DRIVERS[c.who].name; let spare = 0; for (let k = first; k < OWNER.length; k++) if (OWNER[k] === c.who && (!BIKES.has(k) ? bit(k) && !all : riding ? (all ? k === home(c.who) || bit(k) : !(bit(k) && bit(k + 1))) : bit(k) && bit(k + 1))) spare = k;
-      c.style = c.id === 0 ? this.pick : c.who === OWNER[this.pick] ? 0 : spare || c.who; c.color = DOTS[c.style];
+      c.who = who[c.id]; c.name = DRIVERS[c.who].name;
+      if (c.id === 0) { c.style = this.pick; c.color = DOTS[c.style]; continue; }
+      const mine = OWNER.map((o, k) => (o === c.who ? k : -1)).filter((k) => k >= 0);
+      c.style = c.who === OWNER[this.pick] ? -1 : mine[(this.turn >> (c.who & 3)) % mine.length];
+      if (c.style >= 0) c.color = DOTS[c.style];
     }
-    if (all) { const spare = [...BIKES].filter((k) => !this.cars.some((c) => c.style === k)), apart = spare.filter((k) => !this.cars.some((c) => c.id && c.who === OWNER[k])), free = apart.length ? apart : spare; for (const c of this.cars) if (c.id && !BIKES.has(c.style) && free.length) { c.style = free.splice((this.turn >> 3) % free.length, 1)[0]; c.color = DOTS[c.style]; } }
+    const spare = OWNER.map((_, k) => k).filter((k) => !this.cars.some((c) => c.style === k));
+    const apart = spare.filter((k) => !this.cars.some((c) => c.id && c.who === OWNER[k])), free = apart.length ? apart : spare;
+    for (const c of this.cars) if (c.id && c.style < 0 && free.length) { c.style = free.splice((this.turn >> 3) % free.length, 1)[0]; c.color = DOTS[c.style]; }
   }
   get player() { return this.cars[0]; }
   progress(c) { return c.lap * this.T.n + this.T.prog(c.i); }

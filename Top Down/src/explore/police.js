@@ -75,7 +75,7 @@ export class Police {
     this.apart(); if (this.hunt) this.follow(c, dt);
   }
   follow(c, dt) {
-    const Q = this.hunt; Q.t += dt; this.crumb(c); while (Q.due < FUZZ.come.length && Q.t > FUZZ.come[Q.due]) { Q.due++; if (this.on.length >= FUZZ.cars) continue; const V = this.cars.find((q) => q.mode === 'gone'); if (V && !this.send(V) && Q.t < 12) { Q.due--; break; } }
+    const Q = this.hunt; Q.t += dt; this.crumb(c); while (Q.due < FUZZ.come.length && Q.t > FUZZ.come[Q.due]) { Q.due++; if (this.on.length >= FUZZ.cars) continue; const V = this.cars.find((q) => q.mode === 'gone') || this.cars.find((q) => !q.post && !q.beat && q.mode === 'home') || this.cars.find((q) => q.mode === 'home'); if (!V) continue; if (V.mode === 'home' && hyp(V.x - c.x, V.z - c.z) <= FUZZ.from[1]) { this.take(V); continue; } if (!this.send(V) && Q.t < 12) { Q.due--; break; } }
     for (const V of this.cars) {
       if (V.mode !== 'chase' && V.mode !== 'lost') continue; const d = hyp(V.x - c.x, V.z - c.z); if (V.mode === 'lost') { if (d < FUZZ.again && V.sees && this.on.length < FUZZ.cars) this.take(V); continue; }
       V.close = d < (V.close ? FUZZ.loose : FUZZ.close); V.away = d > FUZZ.far ? V.away + dt : d > FUZZ.blind && !V.sees ? V.away + dt / 2 : Math.max(0, V.away - 3 * dt); if (V.away > FUZZ.lose) { V.mode = 'lost'; V.close = false; }

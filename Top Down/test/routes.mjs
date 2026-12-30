@@ -1,7 +1,7 @@
 // Every map needs at least two side roads that are well worth finding: clearly quicker
 // when driven well, and no quicker when you slip up. Also checks each hazard does its job.
 import assert from 'node:assert/strict';
-import { MAPS, listed } from '../src/maps/index.js';
+import { MAPS } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
 import { Race, place, step, aiInput } from '../src/sim.js';
 import { press } from '../src/wild.js';
@@ -17,7 +17,7 @@ for (const m of MAPS.filter((q) => q.data)) {
     }
     const ways = T.ways.map((Y) => [Y.lat, Y.own]); for (const Y of T.ways) { Y.lat = [Y.lat[0], Y.lat[0], Y.lat[0]]; Y.own = null; } // straight across any open ground on the way in, so that only the side road is timed
     const time = (route, slip) => {
-      const race = new Race(T, { play: false }), c = race.cars[2]; race.cars = [c]; c.style = 0; /* the car with no strong or weak points */ place(T, c, (B.from - 90 + T.n) % T.n, 0, 34); c.route = route; c.picked = B.id; c.skill = 1; c.wander = 0.2;
+      const race = new Race(T, { play: false }), c = race.cars[2]; race.cars = [c]; c.style = 6; /* the steady middle bike */ place(T, c, (B.from - 90 + T.n) % T.n, 0, 34); c.route = route; c.picked = B.id; c.skill = 1; c.wander = 0.2;
       let t = 0, resets = 0, onRoute = false, gone = 0, last = T.prog(c.i); // distance covered, so forks near the start line work too
       while (gone < 130 + B.span && t < 40) {
         const cmd = aiInput(T, c, [c], 0, c.lap * T.n + T.prog(c.i)); if (slip && !resets && c.i >= B.start + B.len * 0.3) cmd.steer = 1; if (slip === 'slow' && onRoute && !resets) cmd.throttle = 0.12;
@@ -26,7 +26,7 @@ for (const m of MAPS.filter((q) => q.data)) {
       assert.equal(onRoute, route >= 0, 'took the wrong road'); return [t, resets];
     };
     const pick = (all) => all.sort((a, b) => a[1] - b[1] || a[0] - b[0])[0], best = (route) => pick([time(route), time(route), time(route)]); // the best of three, so that one clumsy landing on the way does not count
-    let A = best(-1), C = best(B.id); const most = B.retry ? 4.2 : 3.8, least = listed(m) ? 0.9 : 0.6; for (let k = 0; k < 6 && (C[1] || C[0] >= A[0] - least || C[0] <= A[0] - most); k++) { A = pick([A, time(-1)]); C = pick([C, time(B.id)]); } // and up to six more goes where something on the road moves and all three met it at a bad moment
+    let A = best(-1), C = best(B.id); const most = B.retry ? 4.5 : 3.8, least = 0.9; for (let k = 0; k < 6 && (C[1] || C[0] >= A[0] - least || C[0] <= A[0] - most); k++) { A = pick([A, time(-1)]); C = pick([C, time(B.id)]); } // and up to six more goes where something on the road moves and all three met it at a bad moment
     const [main] = A, [good, r] = C, [bad] = time(B.id, 'slow');
     T.ways.forEach((Y, k) => { [Y.lat, Y.own] = ways[k]; }); console.log(`${m.name}, ${B.name}: ${B.len} units instead of ${B.span}. Main ${main.toFixed(1)}s, clean ${good.toFixed(1)}s, fluffed ${bad.toFixed(1)}s`);
     assert.equal(r, 0, 'a clean run should not need a reset'); assert(good < main - least, 'the reward is too small'); /* and the pickups waiting there come on top */ assert(good > main - most, 'the reward is too big'); assert(bad > main + (B.retry ? 0.8 : -0.8), 'the risk is too small'); // one slip costs about what the short cut saves
@@ -42,8 +42,8 @@ console.log(m.name); const th0 = new Race(T).play.things;
 for (const B of T.branches) for (let go = 0; go < 10; go++) { // a person who steers for a side road gets on to that one and out again, every time. He goes by what he sees, not by which road the game thinks he is on
   const r = fresh(), p = r.player; place(T, p, B.from - 50, 0, 30); p.route = null; let on = false, n = 0;
   while (n++ < 1900 && !(on && p.i < T.n && T.prog(p.i) > B.to)) { p.route = p.i < T.n ? B.id : p.route; const cmd = aiInput(T, p, [p], 0, 0); p.route = null;
-    const past = (p.i - B.from + T.n * 1.5) % T.n - T.n / 2; if (listed(m) && !on && p.i < T.n && past > -45 && past < 80) { const k = past + Math.round(8 + p.speed * 0.25), i = k < 0 ? (B.from + k + T.n) % T.n : B.start + Math.min(B.len - 1, k), e = Math.atan2(T.z[i] - p.z, T.x[i] - p.x) - p.h; cmd.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 3)); }
-    step(T, p, { ...cmd, manual: true }, dt); if (p.i >= B.start && p.i < B.start + B.len || (p.i >= T.n && !listed(m))) on = true; } // on a track that is put away any side road will do
+    const past = (p.i - B.from + T.n * 1.5) % T.n - T.n / 2; if (!on && p.i < T.n && past > -45 && past < 80) { const k = past + Math.round(8 + p.speed * 0.25), i = k < 0 ? (B.from + k + T.n) % T.n : B.start + Math.min(B.len - 1, k), e = Math.atan2(T.z[i] - p.z, T.x[i] - p.x) - p.h; cmd.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 3)); }
+    step(T, p, { ...cmd, manual: true }, dt); if (p.i >= B.start && p.i < B.start + B.len) on = true; }
   assert(on, `${M.name}: missed the way into ${M.routes[B.id]?.name ?? B.id}`); assert(p.i < T.n, `${M.name}: got stuck on ${M.routes[B.id]?.name ?? B.id}`);
 }
 if (M.smash.length) { // breakables break, reward the player, and come back

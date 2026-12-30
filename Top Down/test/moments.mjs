@@ -6,7 +6,7 @@ import { buildTrack } from '../src/track.js';
 import { Race } from '../src/sim.js';
 import { standings, story, overall, finish, load, CUPS } from '../src/tournament.js';
 
-const T = buildTrack(MAPS.find((m) => m.id === 'picnic').data), dt = 1 / 60;
+const T = buildTrack(MAPS.find((m) => m.id === 'breakfast').data), dt = 1 / 60;
 { // what the spotter notices, one thing at a time
   const watch = () => { const race = new Race(T, { autopilot: true, field: 9 }), saw = [], S = new Spotter(race, (m) => saw.push(m)); race.count = 0; race.time = 20; race.cars.forEach((c, k) => { c.x = k * 2; c.z = 0; c.hit = 0; c.by = -1; }); race.order = [...race.cars.slice(1), race.cars[0]]; const go = (events = [], secs = 0) => { S.update(dt, events); for (const c of race.cars) c.hit = 0; for (let t = 0; t < secs; t += dt) S.update(dt, []); }; go(); return { race, saw, go }; };
   let { race, saw, go } = watch(); const n = (id) => race.cars[id].name;
@@ -18,7 +18,7 @@ const T = buildTrack(MAPS.find((m) => m.id === 'picnic').data), dt = 1 / 60;
   race.order = [...race.cars]; go([], 0.3); race.order = [race.cars[1], race.cars[0], ...race.cars.slice(2)]; go([], 1); assert.equal(saw.length, had, 'a lead that does not last is nothing'); race.order = [...race.cars]; go([], 1); assert.equal(saw.at(-1).text, 'Into the lead'); assert.equal(saw.at(-1).more, `past ${n(1)}`); race.cars[0].finished = 60; had = saw.length; go([{ type: 'spin', car: 3, by: 0 }], 1); assert.equal(saw.length, had, 'nothing after you have finished');
 }
 { // whole races on three tracks: something to show, and every caption makes sense
-  let total = 0; for (const id of ['picnic', 'workbench', 'pool']) { const race = new Race(buildTrack(MAPS.find((m) => m.id === id).data), { autopilot: true }), M = new Moments(); let t = 0; const S = new Spotter(race, (m) => { total++; assert(m.score > 0 && m.score < 20 && m.ago >= 0 && m.ago < 1); assert(!/undefined|NaN/.test(m.text + m.more) && m.text.length > 4 && m.text.length < 36, m.text); M.offer({ ...m, t: t - m.ago }); });
+  let total = 0; for (const id of ['breakfast', 'island', 'pool']) { const race = new Race(buildTrack(MAPS.find((m) => m.id === id).data), { autopilot: true }), M = new Moments(); let t = 0; const S = new Spotter(race, (m) => { total++; assert(m.score > 0 && m.score < 20 && m.ago >= 0 && m.ago < 1); assert(!/undefined|NaN/.test(m.text + m.more) && m.text.length > 4 && m.text.length < 36, m.text); M.offer({ ...m, t: t - m.ago }); });
     while (!race.over && t < 400) { race.update(dt / 2, {}); race.update(dt / 2, {}); t += dt; S.update(dt, race.play.events.splice(0)); for (const c of race.cars) { c.hit = 0; c.by = -1; c.landed = 0; c.respawned = 0; c.newLap = false; } } assert(M.kept.length <= EACH); }
   assert(total >= 3, `only ${total} moments in three races`);
 }

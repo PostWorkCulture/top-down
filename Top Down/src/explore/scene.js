@@ -21,8 +21,8 @@ import { Police } from './police.js';
 import { PoliceView } from './police-view.js';
 import { PoliceBoard } from './police-board.js';
 import { garages } from './garage-view.js';
-import { over, past } from '../gaze.js';
-import { lead } from '../view.js';
+import { BASE, over, past } from '../gaze.js';
+import { isBehind, lead } from '../view.js';
 import { Trail, TRAIL } from './trail.js';
 
 export const look = { room: 'sky', background: 0x2b7f92, exposure: 1.02, env: 0.22, sunDir: [-0.56, 0.86, -0.42], hemi: [0xc4e0fb, 0x8a8052, 0.82], sun: [0xffeccb, 2.9] };
@@ -32,7 +32,7 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
   const w = new World(), kit = kitMaterial(noise), root = new THREE.Group(), traffic = new Traffic(w.roads, touch ? 0.6 : 1); await next();
   const ground = new Ground(w, { noise, uniforms, quality, kit, touch }); ground.renderer = renderer; w.trunks = (x, z) => ground.trunks(x, z);
   const race = new Roam(T, w, traffic, { gang: true }), c = race.player; race.pal = new Together(race); race.jobs = new Jobs(race); const police = (race.police = new Police(race, traffic)); race.play = new Race(T, { autopilot: true, field: 1, crowd: 0 }).play; // nothing is ever put on this track: the rest of the game only asks what is there
-  ground.see(HOME[0], HOME[1], [HOME[0] - 170, HOME[0] + 170, HOME[1] - 170, HOME[1] + 120]); let built = null, n = 0; for (const g of buildings(w, kit, uniforms)) { built = g || built; if (++n % 3 === 0) { ground.take(2); along?.(0.26 + 0.1 * Math.min(1, n / 90)); await next(); } } const sign = boards(w);
+  ground.see(HOME[0], HOME[1], [HOME[0] - 200, HOME[0] + 200, HOME[1] - 200, HOME[1] + 200]); let built = null, n = 0; for (const g of buildings(w, kit, uniforms)) { built = g || built; if (++n % 3 === 0) { ground.take(4); along?.(0.26 + 0.1 * Math.min(1, n / 90)); await next(); } } const sign = boards(w);
   root.add(ground.root, built, decks(w, roadMaterial(noise, true)), sign.mesh, new THREE.Mesh(sign.posts, kit), shopSigns(w), garages(w));
   await ground.fill((f) => along?.(0.36 + 0.04 * f));
 
@@ -55,31 +55,49 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
   out.below = (q) => { const y = w.floor(q.x, q.z, q.y); return [y, 0]; }; // for the shadow straight under you
 
   /* ---------- The camera ---------- */
-  const trail = new Trail(), LEAN = TRAIL.lean; out.turn = (q, dt) => trail.turn(q, dt); // it rides along behind you, whichever way you go
-  let k = 1, tilt = LEAN, hill = 0, high = 0, low = 0; /* low: how nearly it looks along the ground, 0 to 1 */ const ray = new THREE.Vector3(), eye = new THREE.Vector3();
+  const trail = new Trail(), LEAN = TRAIL.lean; if (!isBehind()) trail.reset(); out.turn = (q, dt, follow = isBehind()) => (follow ? trail.turn(q, dt) : trail.home(dt)); // rides behind you only in Behind view
+  let k = 1, tilt = isBehind() ? LEAN : BASE, hill = 0, high = 0, low = 0; /* low: how nearly it looks along the ground, 0 to 1 */ const ray = new THREE.Vector3(), eye = new THREE.Vector3();
   // Looks on towards where you are going to come down
-  out.lead = (l, q, focus, dt, share = 1) => { if (focus && Math.abs(q.y - focus.y) > 2.5) focus.y += (q.y - focus.y) * (1 - Math.exp(-2.6 * dt)); const J = q.leap || (race.near && race.dist < 80 ? race.near : null), [von, vside] = trail.split(q.vx, q.vz); let on = (6 + von * 0.6) * lead(share, false), side = vside * 0.42 * lead(share, null, innerWidth / innerHeight); // on: ahead of you, side: to the right
-    if (J) { const s = q.leap ? 0.5 : (0.5 * (80 - race.dist)) / 80, d = J.gap + 6, [a, b] = trail.split(J.x + J.c * d - q.x, J.z + J.sn * d - q.z); on += (a - (q.leap ? Math.max(0, q.y - J.kneeY) * 0.5 : 0)) * s; side += b * s; }
-    const wide = Math.min(1.2, innerWidth / innerHeight / 1.78) * k * share, flat = (0.72 / Math.sin(tilt)) * k * share, lag = share / 3.6; side = clamp(side, -24 * wide + Math.min(0, vside * lag), 24 * wide + Math.max(0, vside * lag)); on = clamp(on, -11 * flat + Math.min(0, von * lag), 14 * flat + Math.max(0, von * lag)); const [x, z] = trail.join(on, side); l.x = q.x + x; l.z = q.z + z; }; // never so far that you ride off the screen yourself. The camera is always 1/3.6 of a second behind. share: how close it is, see view.js
+  out.lead = (l, q, focus, dt, share = 1) => {
+    if (focus && Math.abs(q.y - focus.y) > 2.5) focus.y += (q.y - focus.y) * (1 - Math.exp(-2.6 * dt));
+    const J = q.leap || (race.near && race.dist < 80 ? race.near : null);
+    const wide = Math.min(1.2, innerWidth / innerHeight / 1.78) * k * share, flat = (0.72 / Math.sin(tilt)) * k * share, lag = share / 3.6;
+    if (isBehind()) {
+      const [von, vside] = trail.split(q.vx, q.vz); let on = (6 + von * 0.6) * lead(share, false), side = vside * 0.42 * lead(share, null, innerWidth / innerHeight); // on: ahead of you, side: to the right
+      if (J) { const s = q.leap ? 0.5 : (0.5 * (80 - race.dist)) / 80, d = J.gap + 6, [a, b] = trail.split(J.x + J.c * d - q.x, J.z + J.sn * d - q.z); on += (a - (q.leap ? Math.max(0, q.y - J.kneeY) * 0.5 : 0)) * s; side += b * s; }
+      side = clamp(side, -24 * wide + Math.min(0, vside * lag), 24 * wide + Math.max(0, vside * lag)); on = clamp(on, -11 * flat + Math.min(0, von * lag), 14 * flat + Math.max(0, von * lag)); const [x, z] = trail.join(on, side); l.x = q.x + x; l.z = q.z + z;
+    } else {
+      if (J) { const s = q.leap ? 0.5 : (0.5 * (80 - race.dist)) / 80, d = J.gap + 6, x = J.x + J.c * d - q.x, z = J.z + J.sn * d - q.z + (q.leap ? Math.max(0, q.y - J.kneeY) * 0.5 : 0); l.x += x * s; l.z += z * s; }
+      l.x = q.x + clamp(l.x - q.x, -24 * wide + Math.min(0, q.vx * lag), 24 * wide + Math.max(0, q.vx * lag)); l.z = q.z + clamp(l.z - q.z, -11 * flat + Math.min(0, q.vz * lag), 13 * flat + Math.max(0, q.vz * lag));
+    }
+  }; // never so far that you ride off the screen yourself. The camera is always 1/3.6 of a second behind. share: how close it is, see view.js
   // How far back it stands, and how steeply it looks down: more so when a hill or a house would hide you. High up it is as wide as ever, however close you like it: you need to see where you will land
   out.view = (q, dt, share = 1, gaze = null, from = trail.yaw) => {
-    board.yaw = from; if (gaze) gaze.usual = LEAN;
-    const g = w.top(q.x, q.z), up = Math.max(0, q.y - g), want = (1.16 + Math.min(0.2, Math.max(0, q.speed - 26) * 0.0055) + Math.min(0.85, up / 62)) * (1 + (1 / share - 1) * Math.min(1, Math.max(0, up - 4) / 22)); k += (want - k) * (1 - Math.exp(-(want > k ? 2.6 : 1.3) * dt)); const need = over(w.top.bind(w), q.x, q.y, q.z, from), to = Math.min(1.36, Math.max(LEAN, need)); tilt += (to - tilt) * (1 - Math.exp(-(to > tilt ? 5 : 1.6) * dt)); const a = gaze?.away ? gaze.steep(tilt, Math.min(hill, tilt)) : tilt; hill += ((gaze?.away ? past(w.top.bind(w), q.x, q.y, q.z, from) : 0) - hill) * (1 - Math.exp(-6 * dt)); low = gaze?.away ? clamp((LEAN - 0.04 - a) / 0.25, 0, 1) : 0; return [Math.sin(a) * 0.9973, Math.cos(a) * 0.9973, gaze?.away ? k * gaze.far(a) : k];
+    const baseTilt = isBehind() ? LEAN : BASE;
+    board.yaw = from; if (gaze) gaze.usual = baseTilt;
+    const g = w.top(q.x, q.z), up = Math.max(0, q.y - g), want = (1.16 + Math.min(0.2, Math.max(0, q.speed - 26) * 0.0055) + Math.min(0.85, up / 62)) * (1 + (1 / share - 1) * Math.min(1, Math.max(0, up - 4) / 22)); k += (want - k) * (1 - Math.exp(-(want > k ? 2.6 : 1.3) * dt)); const need = over(w.top.bind(w), q.x, q.y, q.z, from), to = Math.min(1.36, Math.max(baseTilt, need)); tilt += (to - tilt) * (1 - Math.exp(-(to > tilt ? 5 : 1.6) * dt)); const a = gaze?.away ? gaze.steep(tilt, Math.min(hill, tilt)) : tilt; hill += ((gaze?.away ? past(w.top.bind(w), q.x, q.y, q.z, from) : 0) - hill) * (1 - Math.exp(-6 * dt)); low = gaze?.away ? clamp((baseTilt - 0.04 - a) / 0.25, 0, 1) : 0; return [Math.sin(a) * 0.9973, Math.cos(a) * 0.9973, gaze?.away ? k * gaze.far(a) : k];
   };
-  out.snap = () => { k = 1.16; tilt = LEAN; trail.snap(); };
-  // What of the ground can be seen: [x0, x1, z0, z1]
+  out.snap = () => { k = 1.16; tilt = isBehind() ? LEAN : BASE; if (isBehind()) trail.snap(); else trail.reset(); };
+  // What of the ground can be seen: [x0, x1, z0, z1]. Always keeps a 360° ring loaded around you so turning never waits, with a crisp forward distance handed smoothly to the distant island shell
   function sight(camera, q) {
-    const deep = Math.min(w.ground(q.x, q.z), q.y) - 30, B = [1e9, -1e9, 1e9, -1e9]; const far = 460 - low * (touch ? 230 : 150); /* looking along the ground it would be half the island: past this the rough picture will do, in the haze */ camera.getWorldPosition(eye); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ray.set(a, b, 0.5).unproject(camera).sub(eye).normalize(); const t = ray.y < -0.12 ? Math.min(far, (eye.y - deep) / -ray.y) : far, x = eye.x + ray.x * t, z = eye.z + ray.z * t; B[0] = Math.min(B[0], x); B[1] = Math.max(B[1], x); B[2] = Math.min(B[2], z); B[3] = Math.max(B[3], z); }
-    B[0] = Math.min(B[0], q.x - 70) - 14; B[1] = Math.max(B[1], q.x + 70) + 14; B[2] = Math.min(B[2], q.z - 70) - 14; B[3] = Math.max(B[3], q.z + 70) + 14; { const [x, z] = trail.join(-12, 0); B[x < 0 ? 0 : 1] += x; B[z < 0 ? 2 : 3] += z; } /* more on the side of the camera, where something tall reaches up into the picture */ const a = q.vx * 1.5, b = q.vz * 1.5; if (a < 0) B[0] += a; else B[1] += a; if (b < 0) B[2] += b; else B[3] += b; return B;
+    const deep = Math.min(w.ground(q.x, q.z), q.y) - 30, B = [1e9, -1e9, 1e9, -1e9]; const far = touch ? 240 - low * 55 : 320 - low * 60, ring = touch ? 165 : 220; camera.getWorldPosition(eye); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ray.set(a, b, 0.5).unproject(camera).sub(eye).normalize(); const t = ray.y < -0.12 ? Math.min(far, (eye.y - deep) / -ray.y) : far, x = eye.x + ray.x * t, z = eye.z + ray.z * t; B[0] = Math.min(B[0], x); B[1] = Math.max(B[1], x); B[2] = Math.min(B[2], z); B[3] = Math.max(B[3], z); }
+    B[0] = Math.min(B[0], q.x - ring) - 10; B[1] = Math.max(B[1], q.x + ring) + 10; B[2] = Math.min(B[2], q.z - ring) - 10; B[3] = Math.max(B[3], q.z + ring) + 10; const a = q.vx * 1.5, b = q.vz * 1.5; if (a < 0) B[0] += a; else B[1] += a; if (b < 0) B[2] += b; else B[3] += b; return B;
   }
 
   let away = 0, looked = 0, wasY = false, rustled = 0;
+  // After a big move (fast travel, spawn far away), hold the bike still behind the black veil until the ground around it is laid
+  out.waiting = (focus, snap) => {
+    const q = race.player;
+    if (race.moved) { race.moved = false; board.moved(); const far = Math.hypot(q.x - focus.x, q.z - focus.z); if (far > 45) { out.snap(); snap(); ground.see(q.x, q.z, [q.x - 150, q.x + 150, q.z - 150, q.z + 150]); if (ground.missing) { away = 4; board.hide(true); } } }
+    return away > 0;
+  };
   out.update = (dt, at) => {
-    const q = race.player, { camera, sound, focus } = at; traffic.horn = (V) => { const d = Math.hypot(V.x - q.x, V.z - q.z); if (at.live) sound.one('screech', 0.3 * Math.max(0.2, 1 - d / 60), clamp(trail.split(V.x - focus.x, V.z - focus.z)[1] / 40, -1, 1)); }; traffic.update(dt, q, [...race.gang.cars, ...police.cars.filter((V) => V.mode === 'chase' || V.mode === 'lost' || V.mode === 'home')]); police.update(dt); policeView.update(dt); policeBoard.update(sound, focus, at.live); race.others(dt);
+    const q = race.player, { camera, sound, focus } = at; out.waiting(focus, at.snap);
+    if (away <= 0) { traffic.horn = (V) => { const d = Math.hypot(V.x - q.x, V.z - q.z); if (at.live) sound.one('screech', 0.3 * Math.max(0.2, 1 - d / 60), clamp(trail.split(V.x - focus.x, V.z - focus.z)[1] / 40, -1, 1)); }; traffic.update(dt, q, [...race.gang.cars, ...police.cars.filter((V) => V.mode === 'chase' || V.mode === 'lost' || V.mode === 'home')]); police.update(dt); policeView.update(dt); race.others(dt); }
+    policeBoard.update(sound, focus, at.live && away <= 0);
     const Y = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[3]?.pressed); if (Y && !wasY && at.live) race.again(); wasY = Y;
-    if (race.moved) { race.moved = false; board.moved(); const far = Math.hypot(q.x - focus.x, q.z - focus.z); if (far > 45) { out.snap(); at.snap(); ground.see(q.x, q.z, [q.x - 150, q.x + 150, q.z - 150, q.z + 150]); if (ground.missing) { away = 4; board.hide(true); } } }
-    if (away > 0) { away -= dt; ground.take(6); ground.see(q.x, q.z, ground.box); if (!ground.missing || away <= 0) { away = 0; board.hide(false); } }
-    else { looked -= dt; if (looked <= 0) { looked = 0.12; const B = sight(camera, q), J = q.leap || race.near, soon = [[B[0] - 60, B[1] + 60, B[2] - 60, B[3] + 60]]; if (J) { const d = J.gap + 20, x = J.x + J.c * d, z = J.z + J.sn * d, m = J.gap / 2, a = J.x + J.c * m, b = J.z + J.sn * m, r = 90 + J.gap * 0.3; soon.unshift([a - r, a + r, b - r, b + r], [x - 130, x + 130, z - 130, z + 110]); } ground.see(q.x, q.z, B, soon); } ground.take(2); }
+    if (away > 0) { away -= dt; ground.take(8); ground.see(q.x, q.z, ground.box); if (!ground.missing || away <= 0) { away = 0; board.hide(false); } }
+    else { looked -= dt; if (looked <= 0) { looked = 0.08; const B = sight(camera, q), J = q.leap || race.near, soon = [[B[0] - 40, B[1] + 40, B[2] - 40, B[3] + 40]]; if (J) { const d = J.gap + 20, x = J.x + J.c * d, z = J.z + J.sn * d, m = J.gap / 2, a = J.x + J.c * m, b = J.z + J.sn * m, r = 90 + J.gap * 0.3; soon.unshift([a - r, a + r, b - r, b + r], [x - 130, x + 130, z - 130, z + 110]); } ground.see(q.x, q.z, B, soon); } ground.take(4); }
     high = camera.position.y - w.ground(focus.x, focus.z); ground.rider.value.set(q.x, q.y + 1, q.z); ground.update(focus, camera, high, dt, low); drive(); rustled -= dt;
     if (spot.on !== race.spot) { spot.set(race.spot); ground.clear(race.spot); if (race.spot) for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.283; at.fx.emit('dirt', race.spot.x + Math.cos(a) * 2.4, race.spot.y + 0.2, race.spot.z + Math.sin(a) * 2.4, Math.cos(a) * 4, 1.8, Math.sin(a) * 4, 0.7); } } spot.update(dt); jobView.update(dt, q, at.fleet?.models[q.id]); jobBoard.update(dt, q);
     for (const e of race.news.splice(0)) { if (e.type === 'job') { jobBoard.happen(e, at); jobView.happen(e); continue; } if (e.type === 'fuzz') { policeBoard.happen(e, at); continue; } if (e.type === 'friend') { board.friend(e); if (e.here) sound.one('whoosh', 0.12, 0, 1.2); continue; } if (e.type === 'crew') { board.crew(); continue; } if (e.type === 'garage') { if (e.fast) board.note('To change bike, stop in the box', e.G.name); else if (away > 0 || !at.live) race.shop = null; /* not while the ground is still being laid: it asks again */ else { sound.one('thump', 0.3, 0, 1.2); out.garage?.(e.G); } continue; } if (e.type === 'made') { race.pal.made(e); race.gang.cheer(); } if (e.type === 'spot') { board.planted(e); if (!e.no) sound.one('thump', race.spot ? 0.4 : 0.22, 0, race.spot ? 1.15 : 1.5); continue; } if (e.type === 'felled') { ground.fell(e); const kind = PLANTS[Math.floor(e.id / 8192)], bit = kind.startsWith('fir') ? 'snow' : 'leaf'; for (let k = 0; k < 16; k++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; at.fx.emit(bit, e.x, e.y + 0.6 + Math.random() * 3, e.z, e.nx * e.v * 0.35 + Math.cos(a) * s, 2 + Math.random() * 4, e.nz * e.v * 0.35 + Math.sin(a) * s, 0.9); } if (at.live && rustled <= 0) { rustled = 0.09; sound.veil('leaves', 0.6, 0); } continue; } if (e.type === 'leapt') { sound.one('whoosh', 0.07, 0, 1.35); for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283; at.fx.emit('dirt', q.x, q.y + 0.2, q.z, q.vx * 0.3 + Math.cos(a) * 5, 1.4, q.vz * 0.3 + Math.sin(a) * 5, 0.7); } continue; } const big = board.happen(e); if (big) at.moment(big, e); if (e.type === 'pad') { at.moment(0, e); const p = pads.map((o) => [o, Math.hypot(o.P.x - q.x, o.P.z - q.z)]).sort((a, b) => a[1] - b[1])[0][0]; p.u.uFront.value = 0; } if (e.type === 'missed' && !e.where) at.moment(-1, e); }

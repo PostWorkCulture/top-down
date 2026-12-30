@@ -35,7 +35,7 @@ export function layout(T, spec) {
   Object.assign(D, { base: T, spec, n, total, of: new Int32Array(T.total).fill(-1) }); all.forEach((b, i) => { if (D.of[b] < 0) D.of[b] = i; });
   for (const k of ['x', 'z', 'y', 'u', 'gap', 'bridge', 'surf', 'edge', 'land', 'wild', 'limit', 'inset', 'wide', 'lump', 'rolls', 'skim', 'lift', 'fill', 'cap', 'bow', 'hump', 'foot']) D[k] = pick(T[k]);
   for (const k of ['tx', 'tz', 'nx', 'nz', 'k', 'slope', 'lean']) D[k] = pick(T[k], (v) => v * s);
-  D.pop = pick(T.pop, (v) => (reverse ? 0 : v)); D.drop = pick(T.drop, reverse ? swap : undefined); D.free = pick(T.free, reverse ? swap : undefined); D.verge = Float32Array.from({ length: total * 2 }, (_, q) => T.verge[all[q >> 1] * 2 + (reverse ? 1 - (q & 1) : q & 1)]); D.closed = pick(T.closed, (v) => v || 0); D.hold = main.map((b) => T.hold[b] || null); D.clear = Uint8Array.from(main, (b) => (b < T.n ? T.clear[b] : 1));
+  D.pop = pick(T.pop, (v) => (reverse ? 0 : v)); D.ramp = Float32Array.from(main, (b) => (b < T.n ? T.ramp[b] : 0)); D.hops = {}; if (!reverse) for (const [k, v] of Object.entries(T.hops)) { const j = D.of[+k]; if (j >= 0) D.hops[j] = v; } D.drop = pick(T.drop, reverse ? swap : undefined); D.free = pick(T.free, reverse ? swap : undefined); D.verge = Float32Array.from({ length: total * 2 }, (_, q) => T.verge[all[q >> 1] * 2 + (reverse ? 1 - (q & 1) : q & 1)]); D.closed = pick(T.closed, (v) => v || 0); D.hold = main.map((b) => T.hold[b] || null); D.clear = Uint8Array.from(main, (b) => (b < T.n ? T.clear[b] : 1));
 
   // Where a side road takes over, the main road drifts across to meet it and narrows to its width.
   for (const B of T.branches) if (via.includes(B.id)) for (const [end, old, out] of [[B.start, B.from, -1], [B.start + B.len - 1, B.to, 1]]) {

@@ -8,7 +8,7 @@ const SIZE = 1.1; // how much bigger than its model a car is drawn, see car.js
 // Each car fits inside the room it is given, with nothing much to spare
 assert.equal(FOOT.length, STYLES.length, 'one size for every car');
 STYLES.forEach((S, k) => {
-  const K = new Kit(), G = new Kit(); if (S.H) { const { skin, lips, glass } = S.H.skin(); K.paint(skin, {}).dark(lips); G.pane(glass, ...(S.tint || [])); } S.build(K, S.H, G); // a motorbike has no bodyshell
+  const K = new Kit(), G = new Kit(); S.build(K, null, G);
   const g = K.done(), P = g.attributes.position, M = g.attributes.aMove; let f = 0, b = 0, w = 0;
   const SIZE = 1.1 * (S.big || 1); for (let i = 0; i < P.count; i++) { const kind = Math.floor(M.getW(i) + 0.01); if (kind === 4 || kind === 5 || P.getY(i) > 1.6) continue; f = Math.max(f, P.getX(i) * SIZE); b = Math.max(b, -P.getX(i) * SIZE); w = Math.max(w, Math.abs(P.getZ(i)) * SIZE); } // a wing higher than a wall may hang over it
   for (const q of S.wheels) { w = Math.max(w, (q.z + q.w * 0.17) * SIZE); f = Math.max(f, (q.x + q.r) * SIZE); b = Math.max(b, (q.r - q.x) * SIZE); }

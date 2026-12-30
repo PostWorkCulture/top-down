@@ -1,18 +1,33 @@
 // Checks the saved options, and the button that uses your pickup.
 import assert from 'node:assert/strict';
-const saved = { 'drift-settings': JSON.stringify({ volume: 35, sensitivity: 9999, graphics: 'silly', fps: 'yes', help: null }) };
+const saved = { 'drift-settings': JSON.stringify({ volume: 4, sensitivity: 9999, graphics: 'silly', fps: 'yes', help: null }) };
 globalThis.localStorage = { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v); } };
-const { settings, change, reset, onChange, OPTIONS } = await import('../src/settings.js');
+const { settings, change, reset, onChange, OPTIONS, scale, unscale } = await import('../src/settings.js');
 const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, place, setHelp, ASSIST, step } = await import('../src/sim.js'), { bend } = await import('../src/controls.js'), { ORDER } = await import('../src/gear.js');
 
 { // saved values load, bad ones are repaired, changes are saved and announced
-  assert.equal(settings.volume, 35); assert.equal(settings.sensitivity, 200); assert.equal(settings.graphics, 'auto'); assert.equal(settings.fps, false); assert.equal(settings.help, 100);
-  const heard = []; const stop = onChange((k, v) => heard.push([k, v])); change('shake', 44); assert.equal(settings.shake, 40); assert.deepEqual(heard, [['shake', 40]]); assert.equal(JSON.parse(saved['drift-settings']).shake, 40);
+  assert.equal(settings.volume, 4); assert.equal(settings.sensitivity, 10); assert.equal(settings.graphics, 'auto'); assert.equal(settings.fps, false); assert.equal(settings.help, 10);
+  for (const o of OPTIONS) if (o.type === 'range') { assert.equal(o.max, 10); assert.equal(o.step, 1); assert(o.min === 0 || o.min === 1); }
+  for (let n = 1; n <= 10; n++) assert.equal(unscale(scale(n)), n);
+  assert.equal(scale(1), 0.15); assert.equal(scale(5), 1); assert.equal(scale(10), 2);
+  const heard = []; const stop = onChange((k, v) => heard.push([k, v])); change('shake', 4.4); assert.equal(settings.shake, 4); assert.deepEqual(heard, [['shake', 4]]); assert.equal(JSON.parse(saved['drift-settings']).shake, 4);
   assert.throws(() => change('nonsense', 1)); reset(); for (const o of OPTIONS) assert.equal(settings[o.key], o.start); stop();
 }
-{ // the camera: three views, one after the other, closer each time, and wide again for the countdown and the finish
-  const { VIEWS, nextView, viewName, wanted } = await import('../src/view.js'); assert.equal(settings.view, 'wide'); assert.equal(viewName(), 'Wide'); assert.equal(wanted(true, 0), 1, 'the usual view is as it always was');
-  const { choices } = OPTIONS.find((o) => o.key === 'view'); assert.deepEqual(choices.map(([id]) => id), Object.keys(VIEWS)); let was = 1; for (const [, name] of choices.slice(1)) { assert.equal(nextView(), name); const k = wanted(true, 0); assert(k < was && k > 0.35, `${name} is closer: ${k}`); was = k; assert.equal(wanted(true, 3), 1); assert.equal(wanted(false, 0), 1); }
+{ // old percentage saves convert cleanly to 0..10 and 1..10 notches on first load
+  saved['drift-settings'] = JSON.stringify({ volume: 80, music: 60, engines: 100, effects: 25, callouts: 0, sensitivity: 100, help: 70, shake: 40, blur: 90 });
+  const old = await import('../src/settings.js?legacy');
+  assert.equal(old.settings.volume, 8); assert.equal(old.settings.music, 6); assert.equal(old.settings.engines, 10); assert.equal(old.settings.effects, 3); assert.equal(old.settings.callouts, 0); assert.equal(old.settings.sensitivity, 5); assert.equal(old.settings.help, 7); assert.equal(old.settings.shake, 4); assert.equal(old.settings.blur, 9);
+  assert.equal(JSON.parse(saved['drift-settings']).v, 2);
+}
+{ // the camera: Wide, Close, Rider (closer each time), then Behind (follows behind the rider only when chosen), and wide again for the countdown and the finish
+  const { VIEWS, nextView, viewName, wanted, isBehind } = await import('../src/view.js'); assert.equal(settings.view, 'wide'); assert.equal(viewName(), 'Wide'); assert.equal(wanted(true, 0), 1, 'the usual view is as it always was'); assert.equal(isBehind(true, 0), false);
+  const { choices } = OPTIONS.find((o) => o.key === 'view'); assert.deepEqual(choices.map(([id]) => id), Object.keys(VIEWS)); let was = 1;
+  for (const [id, name] of choices.slice(1)) {
+    assert.equal(nextView(), name); const k = wanted(true, 0);
+    if (id === 'behind') { assert.equal(isBehind(true, 0), true); assert.equal(isBehind(true, 3), false); assert.equal(isBehind(false, 0), false); assert.equal(k, 1); }
+    else { assert.equal(isBehind(true, 0), false); assert(k < was && k > 0.35, `${name} is closer: ${k}`); was = k; }
+    assert.equal(wanted(true, 3), 1); assert.equal(wanted(false, 0), 1);
+  }
   assert.equal(nextView(), 'Wide'); assert.equal(JSON.parse(saved['drift-settings']).view, 'wide');
   const { lead, tug, safe } = await import('../src/view.js'); for (const down of [true, false, null]) assert.equal(lead(1, down, 1.8), 1, 'nothing changes in the usual view'); assert(lead(0.5, null, 1.8) > 0.5 && lead(0.5, null, 0.46) === 0.5);
   // the bike runs off to every side: the camera goes after it until it is well inside the picture, and leaves it alone there
@@ -20,8 +35,8 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
   assert.deepEqual(tug(1, 0, 1, 45, 1.78, 1, 1 / 60).map(Math.abs), [0, 0]);
 }
 { // full lock is always full lock; sensitivity only changes how quickly you get there
-  for (const s of [50, 100, 200]) { assert.equal(bend(1, s), 1); assert.equal(bend(-1, s), -1); assert.equal(bend(0, s), 0); }
-  assert.equal(bend(0.4, 100), 0.4); assert(bend(0.4, 50) < 0.4 && bend(0.4, 200) > 0.4);
+  for (const s of [1, 5, 10]) { assert.equal(bend(1, s), 1); assert.equal(bend(-1, s), -1); assert.equal(bend(0, s), 0); }
+  assert.equal(bend(0.4, 5), 0.4); assert(bend(0.4, 1) < 0.4 && bend(0.4, 10) > 0.4);
 }
 const T = buildTrack(MAPS[0].data), dt = 1 / 120, idle = { steer: 0, throttle: 0, brake: false, use: false };
 const fresh = () => { const r = new Race(T); r.count = 0; r.cars.forEach((c, k) => place(T, c, 900 + k * 60, 0)); return r; };

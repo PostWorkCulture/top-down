@@ -29,7 +29,7 @@ function groundMaterial(noise, uniforms) {
       vec4 b2 = texture2D(uNoise, mat2(.809, .588, -.588, .809) * vW.xz * .0437 + .37), c2 = texture2D(uNoise, mat2(.601, -.799, .799, .601) * vW.xz * .173 + .71); float bb = clamp((b.r + b2.r - 1.) * .75 + .5, 0., 1.), cc = clamp((c.r + c2.r - 1.) * .75 + .5, 0., 1.), cg = clamp((c.g + c2.g - 1.) * .75 + .5, 0., 1.);
       float snow = smoothstep(.42, .5, vBio.x + j * .5), sand = smoothstep(.4, .6, vBio.y + j * .45), dirt = smoothstep(.4, .52, vBio.z + j * .6), rock = smoothstep(.42, .55, vBio.w + j * .5), red = smoothstep(.3, .7, vTint.x + j * .4), ash = smoothstep(.3, .7, vTint.y + j * .4), farm = smoothstep(.4, .6, vTint.z + j * .3), paved = smoothstep(.45, .55, vTint.w);
       vec3 cr = crumple(vW, wn), cf = crumple(vW * 3.1 + 7., wn);
-      vec3 grass = mix(vec3(.045,.082,.009), vec3(.12,.165,.016), a.r * .9 + (c.g - .5) * .5); grass = mix(grass, vec3(.075,.13,.02), smoothstep(.5, .7, bb) * .5); grass *= mix(vec3(.86,.94,1.02), vec3(1.16,1.05,.86), smoothstep(.35, .65, far.r));
+      vec3 grass = mix(vec3(.072,.135,.02), vec3(.145,.215,.032), a.r * .85 + (c.g - .5) * .18); grass = mix(grass, vec3(.1,.175,.026), smoothstep(.48, .72, bb) * .45); grass *= mix(vec3(.9,.96,1.03), vec3(1.12,1.04,.9), smoothstep(.32, .68, far.r));
       grass = mix(grass, mix(vec3(.21,.125,.03), vec3(.36,.225,.06), a.r * .6 + c.g * .4), red * .85); // dry in the desert
       if (farm > .01) { // a patchwork of fields: the same sums as field() in square.js
         vec2 q = vec2((vW.x * .94924 + vW.z * .31457) / 118. + sin(vW.z * .011) * .12, (vW.z * .94924 - vW.x * .31457) / 84. + sin(vW.x * .009) * .14), id = floor(q), f = q - id; float s = sin(id.x * 12.7 + id.y * 39.3) * 437.5, h = s - floor(s);
@@ -54,8 +54,8 @@ function groundMaterial(noise, uniforms) {
       vec3 tw = pow(abs(wn), vec3(4.)); tw /= tw.x + tw.y + tw.z;
       #define TRI(S) (vec3(0., texture2D(uSlope, vW.zy * S).gr - .502) * tw.x + vec3(texture2D(uSlope, vW.xz * S).r - .502, 0., texture2D(uSlope, vW.xz * S).g - .502) * tw.y + vec3(texture2D(uSlope, vW.xy * S).rg - .502, 0.) * tw.z)
       gN = -rock * (TRI(.042) * 4.2 + TRI(.13) * 2.2);
-      vec2 fold = texture2D(uSlope, vW.xz * .07).ba - .502, fine = texture2D(uSlope, vW.xz * .27).ba - .502, crisp = texture2D(uSlope, vW.xz * .085).rg - .502; float flat_ = (1. - rock) * (1. - paved), dry = sand * (1. - snow) * (1. - dirt);
-      gN -= flat_ * (vec3(fold.x, 0., fold.y) * (snow * .8 + dirt * 1.5 + dry * .35) + vec3(fine.x, 0., fine.y) * (snow * .35 + dirt * 1.1 + dry * .3) + vec3(crisp.x, 0., crisp.y) * (snow * .22 + dirt * .5));
+      vec2 fold = texture2D(uSlope, vW.xz * .07).ba - .502, fine = texture2D(uSlope, vW.xz * .27).ba - .502, crisp = texture2D(uSlope, vW.xz * .085).rg - .502; float flat_ = (1. - rock) * (1. - paved), dry = sand * (1. - snow) * (1. - dirt), turf = flat_ * (1. - snow) * (1. - dirt) * (1. - sand);
+      gN -= flat_ * (vec3(fold.x, 0., fold.y) * (snow * .8 + dirt * 1.5 + dry * .35 + turf * .22) + vec3(fine.x, 0., fine.y) * (snow * .35 + dirt * 1.1 + dry * .3 + turf * .14) + vec3(crisp.x, 0., crisp.y) * (snow * .22 + dirt * .5));
       float rp = dot(vW.xz, vec2(2.1, 1.25)) + a.r * 26. + b.r * 5.; gN -= flat_ * dry * vec3(.86, 0., .51) * cos(rp) * .3 * smoothstep(.35,.6, a.r) * smoothstep(.1,.6,abs(vW.y));
       float crack = smoothstep(.45, .95, texture2D(uNoise, vW.xz * .0135 + vW.y * .004).a) * smoothstep(.5, .66, texture2D(uNoise, vW.xz * .007 + .3).r); gFire = crack * ash * smoothstep(.25, .6, vBio.w + .32 + (b.r - .5) * .5) * (1. - snow) * smoothstep(.45, .8, wn.y);
       gRough = mix(.95, .55, snow * .5 + wet * sand * .6);`)
@@ -107,17 +107,21 @@ function water(noise, uniforms, tex) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500).rotateX(-Math.PI / 2), mat); m.renderOrder = 1; m.frustumCulled = false; return m;
 }
 
-/* ---------- Grass: one patch of tufts that is always round you ---------- */
+/* ---------- Grass: soft, low meadow tufts that blend smoothly into the turf ---------- */
+const MEADOW = [[0.058, 0.112, 0.016], [0.095, 0.172, 0.024], [0.145, 0.205, 0.032], [0.175, 0.255, 0.042], [0.245, 0.285, 0.055], [0.125, 0.22, 0.04]];
 function lawn(noise, uniforms, tex, seeds, { blades, step, size, wide }) {
   const g = new THREE.InstancedBufferGeometry(), t = tuftGeometry(blades), n = Math.round((wide / step) ** 2), side = Math.ceil(Math.sqrt(n)), at = new Float32Array(n * 4), order = Array.from({ length: n }, (_, i) => i); for (const k in t.attributes) g.setAttribute(k, t.attributes[k]); g.setIndex(t.index);
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } order.forEach((o, i) => { at[i * 4] = ((o % side) + Math.random()) / side; at[i * 4 + 1] = (Math.floor(o / side) + Math.random()) / side; at[i * 4 + 2] = Math.random() * 6.283; at[i * 4 + 3] = size * (0.8 + Math.random() * 0.45); }); g.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); g.instanceCount = n;
-  const mat = grassMaterial(noise, uniforms), base = mat.onBeforeCompile, U = { uMark: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector2() }, uFade: { value: 1 }, uH: { value: tex }, uSeed: { value: seeds } };
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } order.forEach((o, i) => { at[i * 4] = ((o % side) + Math.random()) / side; at[i * 4 + 1] = (Math.floor(o / side) + Math.random()) / side; at[i * 4 + 2] = Math.random() * 6.283; at[i * 4 + 3] = size * (0.8 + Math.random() * 0.42); }); g.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); g.instanceCount = n;
+  const mat = grassMaterial(noise, uniforms, MEADOW), base = mat.onBeforeCompile, U = { uMark: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector2() }, uFade: { value: 1 }, uH: { value: tex }, uSeed: { value: seeds } };
   mat.onBeforeCompile = (s) => {
     base(s); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAt; uniform vec2 uMid; uniform vec3 uMark; uniform float uFade; uniform sampler2D uH, uSeed; varying vec3 vCrop;')
       .replace('vec3 ip = instanceMatrix[3].xyz;', `vec2 at0 = aAt.xy * ${wide.toFixed(1)}; vec3 ip = vec3(at0.x, 0., at0.y); ip.xz += ${wide.toFixed(1)} * floor((uMid - at0) / ${wide.toFixed(1)} + .5); ip.y = texture2D(uH, (ip.xz / ${CELL.toFixed(2)} + .5) / ${TEX.toFixed(1)}).r;
-        vec4 seed = texture2D(uSeed, (floor(ip.xz / ${CELL.toFixed(2)}) + .5) / ${TEX.toFixed(1)}); vec2 off = abs(ip.xz - uMid) / ${(wide / 2).toFixed(1)}; vCrop = seed.gba;`)
-      .replace('transformed.y -= push * .28;', 'transformed.y -= push * .28; float tall = aAt.w * step(fract(aAt.z * 7.31), seed.r) * uFade * (1. - smoothstep(.8, .98, max(off.x, off.y))); tall *= step(uMark.z, distance(ip.xz, uMark.xy)); tall *= 1. + seed.g * .55 + seed.b * .3 - seed.a * .42; float ca = cos(aAt.z), sa = sin(aAt.z); transformed = vec3(transformed.x * ca - transformed.z * sa, transformed.y - .05, transformed.x * sa + transformed.z * ca) * tall; transformed += ip; if (tall < .02) transformed.y -= 50.;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCrop;').replace('diffuseColor.rgb = col;', 'col = mix(col, mix(vec3(.16,.09,.015), vec3(.68,.47,.13), vT) * (.8 + n2 * .4), vCrop.x); col = mix(col, mix(vec3(.05,.12,.01), vec3(.95,.74,.02), smoothstep(.55, .8, vT)), vCrop.y); diffuseColor.rgb = col;');
+        vec4 seed = texture2D(uSeed, (floor(ip.xz / ${CELL.toFixed(2)}) + .5) / ${TEX.toFixed(1)}); vec2 off = (ip.xz - uMid) / ${(wide / 2).toFixed(1)}; vCrop = seed.gba;`)
+      .replace('transformed.y -= push * .28;', 'transformed.y -= push * .28; float tall = aAt.w * step(fract(aAt.z * 7.31), seed.r * (1. - seed.a * .48)) * uFade * (1. - smoothstep(.52, .98, length(off))); tall *= step(uMark.z, distance(ip.xz, uMark.xy)); float hScale = .55 * (1. + seed.g * .85 + seed.b * .4 - seed.a * .45), wScale = 1.12 * (1. + seed.g * .2 - seed.a * .18); float ca = cos(aAt.z), sa = sin(aAt.z); transformed = vec3((transformed.x * ca - transformed.z * sa) * wScale, (transformed.y - .04) * hScale, (transformed.x * sa + transformed.z * ca) * wScale) * tall; transformed += ip; if (tall < .02) transformed.y -= 50.;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCrop;')
+      .replace('* (.78 + n2 * .5);', '* (.88 + n2 * .24);')
+      .replace('col += tip * smoothstep(.62, 1., vS) * vT * .38; col *= 1. - smoothstep(.4, 0., vS) * .28;', 'col += tip * smoothstep(.65, 1., vS) * vT * .18; col *= 1. - smoothstep(.4, 0., vS) * .14;')
+      .replace('diffuseColor.rgb = col;', 'float farR = texture2D(uNoise, vG * .0023).r; col *= mix(vec3(.9,.96,1.03), vec3(1.12,1.04,.9), smoothstep(.32, .68, farR)); col = mix(col, mix(vec3(.16,.09,.015), vec3(.64,.45,.13), vT) * (.86 + n2 * .28), vCrop.x); col = mix(col, mix(vec3(.06,.13,.015), vec3(.88,.68,.03), smoothstep(.55, .8, vT)), vCrop.y); diffuseColor.rgb = col;');
   };
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.userData.grass = n; m.U = U; Object.defineProperty(m, 'count', { get: () => g.instanceCount, set: (v) => { g.instanceCount = v; }, configurable: true }); return m;
 }
@@ -141,28 +145,60 @@ function plantKinds(uniforms, kit, rider) {
 const LAID = 1.44, R0 = new THREE.Matrix4(), R1 = new THREE.Matrix4(), AX = new THREE.Vector3(); // how far over a tree lies once it is down
 export class Ground {
   constructor(w, { noise, uniforms, quality, kit, touch }) {
-    this.w = w; this.root = new THREE.Group(); this.falling = []; this.squares = new Map(); this.asked = new Set(); this.want = []; this.came = []; this.owner = new Map(); this.most = touch ? 72 : 130; // owner: which square is in each place of the two pictures, as those start again after 12. most: how many squares are kept
+    this.w = w; this.root = new THREE.Group(); this.falling = []; this.squares = new Map(); this.inflight = new Set(); this.queue = []; this.want = []; this.came = []; this.owner = new Map(); this.most = touch ? 68 : 104; // owner: which square is in each place of the two pictures, as those start again after 12. most: how many squares are kept
     const pic = (type, format, data, filter) => { const t = new THREE.DataTexture(data, TEX, TEX, format, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = filter; t.needsUpdate = true; return t; };
     this.heights = pic(THREE.HalfFloatType, THREE.RedFormat, new Uint16Array(TEX * TEX).fill(THREE.DataUtils.toHalfFloat(-16)), THREE.LinearFilter); this.seeds = pic(THREE.UnsignedByteType, THREE.RGBAFormat, new Uint8Array(TEX * TEX * 4), THREE.NearestFilter);
     this.mat = groundMaterial(noise, uniforms); this.road = roadMaterial(noise); this.rider = { value: new THREE.Vector3() }; this.kinds = plantKinds(uniforms, kit, this.rider); const idx = new Uint16Array(SIDE * SIDE * 6); let k = 0;
     for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) { const a = j * N + i, b = a + 1, c = a + N, d = c + 1; idx.set((i + j) & 1 ? [a, c, b, b, c, d] : [a, c, d, a, d, b], k); k += 6; } this.index = new THREE.BufferAttribute(idx, 1);
-    this.sea = water(noise, uniforms, this.heights); this.grass = lawn(noise, uniforms, this.heights, this.seeds, touch ? { blades: quality.blades, step: 1.9, size: 1.3, wide: 112 } : { blades: quality.blades, step: 1.22, size: 1.05, wide: 150 });
+    this.sea = water(noise, uniforms, this.heights); this.grass = lawn(noise, uniforms, this.heights, this.seeds, touch ? { blades: 4, step: 2.0, size: 1.15, wide: 88 } : { blades: 5, step: 1.55, size: 1.0, wide: 108 });
     this.lava = new THREE.Mesh(new THREE.CircleGeometry(CRATER.hole + 4, 48).rotateX(-Math.PI / 2), lava(noise, uniforms)); this.lava.position.set(CRATER.x, CRATER.floor + 1.4, CRATER.z); this.root.add(this.sea, this.grass, this.lava);
     // One of everything out of sight, so that its shader is ready before the first one comes into view
     const one = new THREE.Matrix4().makeTranslation(0, -400, 0); for (const id of PLANTS) { const P = this.kinds[id]; if (!P) continue; for (const [g, m] of [[P.leaves, P.mat], [P.wood, P.bark]]) if (g) { const q = new THREE.InstancedMesh(g, m, 1); q.setMatrixAt(0, one); q.castShadow = q.receiveShadow = true; q.visible = false; this.root.add(q); } }
-    try { this.worker = new Worker(new URL('./square-worker.js', import.meta.url), { type: 'module' }); this.worker.onmessage = (e) => { if (e.data === 'ready') return; if (e.data.chart) { this.chart = e.data.chart; this.rough(this.chart); this.charted?.(this.chart); return; } this.came.push(e.data); this.wake?.(); }; this.worker.onerror = () => { this.worker = null; this.asked.clear(); this.wake?.(); }; } catch { this.worker = null; }
+    // Two workers on desktop build squares in parallel, pulling the nearest needed square next so turning never waits on stale work
+    this.workers = []; const count = touch ? 1 : 2;
+    for (let i = 0; i < count; i++) {
+      try {
+        const wkr = new Worker(new URL('./square-worker.js', import.meta.url), { type: 'module' });
+        const slot = { w: wkr, busy: false, key: null };
+        if (i > 0) wkr.postMessage({ noChart: true });
+        wkr.onmessage = (e) => {
+          if (e.data === 'ready') return;
+          if (e.data.chart) { this.chart = e.data.chart; this.rough(this.chart); this.charted?.(this.chart); return; }
+          slot.busy = false; if (slot.key !== null) this.inflight.delete(slot.key); slot.key = null;
+          this.came.push(e.data); this.dispatch(); this.wake?.();
+        };
+        wkr.onerror = () => {
+          if (slot.key !== null) this.inflight.delete(slot.key);
+          this.workers = this.workers.filter((s) => s !== slot); this.dispatch(); this.wake?.();
+        };
+        this.workers.push(slot);
+      } catch { break; }
+    }
+  }
+  dispatch() {
+    for (const slot of this.workers) {
+      if (slot.busy) continue;
+      let next = null;
+      while (this.queue.length && !next) { const q = this.queue.shift(), k = key(q[0], q[1]); if (!this.squares.has(k) && !this.inflight.has(k)) next = [q[0], q[1], k]; }
+      if (!next) break;
+      slot.busy = true; slot.key = next[2]; this.inflight.add(next[2]); slot.w.postMessage([[next[0], next[1]]]);
+    }
   }
 
-  // The whole island once, very roughly, a little lower than it is: only seen where a square has not come yet
+  // The whole island once, sunk safely below detailed terrain and cut away under loaded near squares so it never pokes through hollows or ramps
   rough({ w, h, data, tall }) {
     const a = w >> 1, b = h >> 1, sx = (HALF[0] * 2) / w, sz = (HALF[1] * 2) / h, pos = new Float32Array(a * b * 3), col = new Float32Array(a * b * 3), idx = new Uint16Array((a - 1) * (b - 1) * 6), C = new THREE.Color(); let k = 0;
-    for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const o = j * a + i, q = j * 2 * w + i * 2; pos[o * 3] = -HALF[0] + (i * 2 + 1) * sx; pos[o * 3 + 1] = Math.min(tall[q], tall[q + 1], tall[q + w], tall[q + w + 1]) - 3.5; pos[o * 3 + 2] = -HALF[1] + (j * 2 + 1) * sz; C.setRGB(data[q * 4] / 255, data[q * 4 + 1] / 255, data[q * 4 + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(0.7).toArray(col, o * 3); if (i < a - 1 && j < b - 1) { idx.set([o, o + a, o + 1, o + 1, o + a, o + a + 1], k); k += 6; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); this.far = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.25 })); this.far.frustumCulled = false; this.far.visible = false; this.root.add(this.far);
+    for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const o = j * a + i, q = j * 2 * w + i * 2; pos[o * 3] = -HALF[0] + (i * 2 + 1) * sx; pos[o * 3 + 1] = Math.min(tall[q], tall[q + 1], tall[q + w], tall[q + w + 1]) - 3.5; pos[o * 3 + 2] = -HALF[1] + (j * 2 + 1) * sz; C.setRGB(data[q * 4] / 255, data[q * 4 + 1] / 255, data[q * 4 + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(0.86).toArray(col, o * 3); if (i < a - 1 && j < b - 1) { idx.set([o, o + a, o + 1, o + 1, o + a, o + a + 1], k); k += 6; } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+    this.farHole = { value: 0 }; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    m.onBeforeCompile = (s) => { s.uniforms.uRider = this.rider; s.uniforms.uHole = this.farHole; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFarXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFarXZ = position.xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRider; uniform float uHole; varying vec2 vFarXZ;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uHole > 0. && length(vFarXZ - uRider.xz) < uHole) discard;'); };
+    m.customProgramCacheKey = () => 'explore far';
+    this.far = new THREE.Mesh(g, m); this.far.frustumCulled = false; this.far.visible = true; this.root.add(this.far);
   }
 
   // Puts a finished square into the picture
   install(q) {
-    const k = key(q.a, q.b); this.asked.delete(k); if (this.squares.has(k)) return; const g = new THREE.Group(), x = q.a * SPAN, z = q.b * SPAN; this.w.nets.set(k, q.net); this.w.last = null;
+    const k = key(q.a, q.b); this.inflight.delete(k); if (this.squares.has(k)) return; const g = new THREE.Group(), x = q.a * SPAN, z = q.b * SPAN; this.w.nets.set(k, q.net); this.w.last = null;
     if (q.high > -14) {
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); G.setAttribute('aBio', new THREE.BufferAttribute(q.bio, 4, true)); G.setAttribute('aTint', new THREE.BufferAttribute(q.tint, 4, true)); G.setIndex(this.index);
       G.boundingBox = new THREE.Box3(new THREE.Vector3(x, q.low, z), new THREE.Vector3(x + SPAN, q.high, z + SPAN)); G.boundingSphere = G.boundingBox.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(G, this.mat); m.receiveShadow = true; m.castShadow = q.high - q.low > 2; g.add(m);
@@ -190,16 +226,16 @@ export class Ground {
   see(x, z, box, soon = []) {
     const [x0, x1, z0, z1] = box.map((v) => v / SPAN).map(Math.floor), want = []; this.box = box; for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) want.push([a, b, Math.hypot((a + 0.5) * SPAN - x, (b + 0.5) * SPAN - z)]); want.sort((p, q) => p[2] - q[2]); this.want = want; for (const [a, b] of want) { const q = this.squares.get(key(a, b)); if (q && this.owner.get(((b % WRAP) + WRAP) % WRAP * WRAP + ((a % WRAP) + WRAP) % WRAP) !== key(a, b)) this.paint(q); } const need = want.filter(([a, b]) => !this.squares.has(key(a, b))); this.missing = need.length;
     for (const q of soon) { const [p0, p1, r0, r1] = q.map((v) => Math.floor(v / SPAN)), l = []; for (let b = r0; b <= r1; b++) for (let a = p0; a <= p1; a++) if (!this.squares.has(key(a, b)) && !need.some((e) => e[0] === a && e[1] === b)) l.push([a, b, Math.hypot((a + 0.5) * SPAN - (q[0] + q[1]) / 2, (b + 0.5) * SPAN - (q[2] + q[3]) / 2)]); need.push(...l.sort((p, e) => p[2] - e[2])); }
-    if (need.length && (need.some(([a, b]) => !this.asked.has(key(a, b))) || this.asked.size > need.length + 4)) { this.asked = new Set(need.map(([a, b]) => key(a, b))); if (this.worker) this.worker.postMessage(need.map(([a, b]) => [a, b])); }
+    this.queue = need.filter(([a, b]) => !this.inflight.has(key(a, b))); this.dispatch();
     if (this.squares.size > this.most) { const far = [...this.squares].map(([k, q]) => [k, Math.max(Math.abs((q.a + 0.5) * SPAN - x), Math.abs((q.b + 0.5) * SPAN - z))]).filter(([k]) => !want.some(([a, b]) => key(a, b) === k)).sort((p, q) => q[1] - p[1]); for (const [k] of far.slice(0, this.squares.size - this.most)) this.drop(k); }
   }
   // Takes in what has come. most: how many at once
-  take(most = 2) { let n = 0; while (this.came.length && n < most) { this.install(this.came.shift()); n++; } if (!this.worker && this.missing) { const q = this.want.find(([a, b]) => !this.squares.has(key(a, b))); if (q) { this.install(makeSquare(this.w, q[0], q[1])); this.missing--; } } }
+  take(most = 4) { let n = 0; while (this.came.length && n < most) { this.install(this.came.shift()); n++; } if (!this.workers.length && this.missing) { const q = this.want.find(([a, b]) => !this.squares.has(key(a, b))); if (q) { this.install(makeSquare(this.w, q[0], q[1])); this.missing--; } } }
   // Waits until all that can be seen is there
-  async fill(step) { const all = this.missing || 1; for (;;) { this.take(12); this.missing = this.want.filter(([a, b]) => !this.squares.has(key(a, b))).length; step?.(1 - this.missing / all); if (!this.missing) return; if (this.worker && !this.came.length) await new Promise((r) => { this.wake = r; setTimeout(r, 400); }); else await new Promise((r) => setTimeout(r)); } }
+  async fill(step) { const all = this.missing || 1; for (;;) { this.take(12); this.missing = this.want.filter(([a, b]) => !this.squares.has(key(a, b))).length; step?.(1 - this.missing / all); if (!this.missing) return; if (this.workers.length && !this.came.length) await new Promise((r) => { this.wake = r; setTimeout(r, 400); }); else await new Promise((r) => setTimeout(r)); } }
   // No grass where a spawn point is painted
   clear(at) { if (at) this.grass.U.uMark.value.set(at.x, at.z, 3.5); else this.grass.U.uMark.value.z = 0; }
   trunks(x, z) { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), q = this.squares.get(key(a, b)); return q ? q.trunks[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))] : null; }
-  update(focus, camera, high, dt = 0, low = 0) { for (const F of this.falling) { F.spin += (2 + 9 * Math.sin(F.a)) * dt; F.a += F.spin * dt; if (F.a > LAID) { F.a = LAID; F.spin = F.spin > 2.4 ? -F.spin * 0.22 : 0; F.done = !F.spin; } this.lay(F, F.a); } if (this.falling.some((F) => F.done)) this.falling = this.falling.filter((F) => !F.done); if (this.far) this.far.visible = this.missing > 0 || low > 0; this.sea.position.set(focus.x, 0, focus.z); { const x = focus.x - camera.position.x, z = focus.z - camera.position.z, l = 8 / (Math.hypot(x, z) || 1); this.grass.U.uMid.value.set(focus.x + x * l, focus.z + z * l); } /* a little ahead, whichever way you look */ this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 120) / 60)); this.grass.visible = high < 180; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < 520; }
+  update(focus, camera, high, dt = 0) { for (const F of this.falling) { F.spin += (2 + 9 * Math.sin(F.a)) * dt; F.a += F.spin * dt; if (F.a > LAID) { F.a = LAID; F.spin = F.spin > 2.4 ? -F.spin * 0.22 : 0; F.done = !F.spin; } this.lay(F, F.a); } if (this.falling.some((F) => F.done)) this.falling = this.falling.filter((F) => !F.done); if (this.farHole) this.farHole.value = this.missing ? 0 : 160; this.sea.position.set(focus.x, 0, focus.z); { const x = focus.x - camera.position.x, z = focus.z - camera.position.z, l = 8 / (Math.hypot(x, z) || 1); this.grass.U.uMid.value.set(focus.x + x * l, focus.z + z * l); } /* a little ahead, whichever way you look */ this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 120) / 60)); this.grass.visible = high < 180; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < 520; }
 }
 export { FULL };

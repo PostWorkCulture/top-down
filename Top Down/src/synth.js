@@ -57,31 +57,12 @@ function sweep(len, f0, f1, k, src = noise(secs(len))) { const d = new Float32Ar
 function sub(len, f0, f1, k, decay) { const d = blank(len); let p = 0; for (let i = 0; i < d.length; i++) { const t = i / RATE; p += (TAU * (f1 + (f0 - f1) * Math.exp(-t * k))) / RATE; d[i] = Math.sin(p) * Math.exp(-t * decay); } return tail(d, len * 0.3); }
 
 /* ---------- Engines ---------- */
-// Each firing sends a pulse down an exhaust pipe, which echoes back and forth and
-// gives the engine its voice. Two pipes with uneven firing make a V8 burble.
-// Every car is recorded at three speeds, on and off the throttle, and the game
+// Every bike is recorded at three speeds, on and off the throttle, and the game
 // fades between them, so the pipes do not change size as the engine revs.
-//  beat: strength of each cylinder   late: how unevenly they fire   bank: which pipe
-//  pipe: pipe lengths in metres      grit: roughness                bright: how open the exhaust is
-//  whine: supercharger or gears [times firing rate, amount]         diesel: clatter
-//  bang: how long each firing lasts, short for a racing engine and long for a truck. 1 if left out
-//  level: turned down, for engines so high they sound louder than they are
-//  hybrid: electric motor [times firing rate, amount], as loud off the throttle as on it
 //  moto: a motocross bike, 4 or 2 strokes, made by moto() in synth-moto.js, which says what its numbers are
-//  turbo: size of the blow-off   pops: chance of a bang when you lift off   shift: chance of one on a gear change
+//  volt: electric motor, with whine [times firing rate, amount]
+//  pops: chance of a bang when you lift off
 export const ENGINES = [
-  { beat: [1, 0.8, 0.95, 0.74], late: [0, 0.07, 0, 0.06], bank: [0, 1, 1, 0], pipe: [1.15, 1.45], grit: 0.5, bright: 0.9, whine: [6.2, 0.05], pitch: 1.0, pops: 0.7, turbo: 1 }, // Trax: turbo flat-four
-  { beat: [1, 0.72, 0.9, 1, 0.66, 0.95, 0.7, 0.84], late: [0, 0.05, -0.04, 0, 0.06, 0, -0.05, 0.03], bank: [0, 1, 0, 0, 1, 0, 1, 1], pipe: [1.9, 2.25], grit: 0.55, bright: 0.75, whine: [5.1, 0.11], pitch: 0.76, pops: 0.6 }, // Mustwang: supercharged V8
-  { beat: [1, 0.95, 0.98, 0.93, 1, 0.94, 0.97, 0.95], late: [0, 0, 0.01, 0, 0, 0.01, 0, 0], bank: [0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.75, 0.8], grit: 0.24, bright: 1.1, bang: 0.66, whine: [12.4, 0.06], hybrid: [5.3, 0.11], pitch: 1.5, pops: 0.15, turbo: 0.7 }, // Le Mental: endurance race V8, turbo and hybrid
-  { beat: [1, 0.62, 0.9, 0.56], late: [0, 0.1, 0.02, 0.08], bank: [0, 1, 0, 1], pipe: [0.8, 0.86], grit: 0.55, bright: 0.85, pitch: 0.94, pops: 0.8 }, // Stag: air-cooled flat-four
-  { beat: [1, 0.78], late: [0, 0.12], bank: [0, 0], pipe: [0.62, 0.62], grit: 0.5, bright: 0.85, pitch: 1.12, pops: 0.5 }, // Scorpion: buggy twin
-  { beat: [1, 0.74, 0.92, 0.7, 0.98, 0.78], late: [0, 0.03, 0, 0.04, 0, 0.02], bank: [0, 1, 0, 1, 0, 1], pipe: [4.1, 4.4], grit: 0.6, bright: 0.4, bang: 1.8, whine: [19, 0.07], diesel: 1.2, pitch: 0.47, pops: 0.1, turbo: 1.5 }, // Juggernaut: monster truck, twin turbos, two tall stacks
-  { beat: [1, 0.88, 0.95, 0.84, 0.98, 0.86], late: [0, 0.02, 0, 0.03, 0, 0.02], bank: [0, 1, 0, 1, 0, 1], pipe: [2.3, 2.6], grit: 0.65, bright: 0.7, whine: [11.3, 0.09], diesel: 1, pitch: 0.7, pops: 0.1, turbo: 1 }, // Bonecrusher: big diesel
-  { beat: [1, 0.92, 0.97, 0.9, 0.99, 0.93], late: [0, 0.01, 0, 0.015, 0, 0.01], bank: [0, 1, 0, 1, 0, 1], pipe: [2.25, 2.9], grit: 0.42, bright: 0.85, bang: 0.9, whine: [8.6, 0.09], pitch: 1.16, pops: 1, turbo: 1.6, shift: 0.6 }, // Stonx: straight six, one enormous turbo
-  { volt: 1, whine: [9, 0.4], pitch: 1.05, pops: 0 }, // Neon: electric
-  { beat: [1, 0.74, 0.92, 0.98, 0.52, 0.94, 0.72, 0.86], late: [0, 0.06, -0.04, 0, 0.1, 0.01, -0.05, 0.04], bank: [0, 1, 0, 0, 1, 0, 1, 1], pipe: [1.3, 1.46], grit: 0.6, bright: 0.7, bang: 1.1, diesel: 0.16, pitch: 0.92, pops: 0.45 }, // The Cops: tired V8 with side pipes and ticking tappets
-  { beat: [1, 0.8, 0.95, 0.76, 0.98, 0.84, 0.92, 0.78, 0.97, 0.82], late: [0, 0.05, 0, 0.04, 0, 0.05, 0, 0.04, 0, 0.05], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.65, 0.73], grit: 0.36, bright: 1.0, bang: 0.62, level: 0.9, pitch: 1.8, pops: 0.7, shift: 0.15 }, // Vicious: V10 with open trumpets
-  { beat: [1, 0.9, 0.96, 0.88, 0.98, 0.92, 0.95, 0.89, 0.97, 0.91], late: [0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02], bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], pipe: [0.35, 0.44], grit: 0.18, bright: 1.2, bang: 0.32, level: 0.8, whine: [3, 0.05], pitch: 3.7, pops: 0.3, shift: 0.1 }, // Apex: Grand Prix car
   { moto: 4, pipe: 1.35, ring: 430, rasp: 0.6, tick: 0.8, pitch: 0.8, pops: 0.75 }, // Trixy: big four-stroke single through two silencers
   { moto: 4, pipe: 1.5, ring: 390, rasp: 0.5, tick: 1.2, pitch: 0.8, pops: 0.6 }, // Roosta: big single cylinder, soft and loose
   { moto: 4, pipe: 1.25, ring: 470, rasp: 0.75, tick: 0.8, pitch: 0.76, pops: 0.7 }, // Xero: big four-stroke single, all bark
@@ -93,30 +74,12 @@ export const ENGINES = [
   { moto: 4, pipe: 1.3, ring: 450, rasp: 0.68, tick: 0.8, pitch: 0.78, pops: 0.7 }, // Goldie: big four-stroke single, deep
   { moto: 2, pipe: 0.9, ring: 640, rasp: 0.55, tick: 0.5, level: 0.9, pitch: 1.25, pops: 0.2 }, // Blackout: a bigger two-stroke, lower than the others
 ];
-export const REVS = [56, 100, 176]; // firings a second of the three recordings, before each car's own pitch
+export const REVS = [56, 100, 176]; // firings a second of the three recordings, before each bike's own pitch
 export function engine(E, k, hard) {
   if (E.moto) return moto(E, k, hard);
-  const fire = REVS[k] * E.pitch, per = RATE / fire, group = E.beat?.length || 8, fires = Math.max(3, Math.round((1.15 * fire) / group)) * group, len = Math.round(fires * per), turns = (x) => Math.max(1, Math.round(x * fires));
-  if (E.volt) return electric(E, len, turns, hard);
-  const pipes = two(() => new Float32Array(len)), knock = new Float32Array(len), size = E.bang ?? 1, rise = (hard ? 0.00055 : 0.0011) * size, fall = (hard ? 0.0026 : 0.0032) * size, span = Math.round(RATE * fall * 6);
-  for (let f = 0; f < fires; f++) {
-    const c = f % group, amp = E.beat[c] * rnd(0.88, 1.06), at = Math.round((f + E.late[c] + N() * 0.012) * per) + len, d = pipes[E.bank[c]], g = E.grit * (hard ? 1 : 0.45);
-    for (let i = 0; i < span; i++) { const t = i / RATE, e = Math.min(1, t / rise) * Math.exp(-t / fall); d[(at + i) % len] += amp * e * (1 - 0.32 * Math.sin((t * 900) / size) + N() * g); }
-    if (E.diesel) { const p = ping(rnd(1500, 2900) / size ** 0.6, rnd(260, 420) / size ** 0.6, 0.5 * E.diesel * rnd(0.5, 1)); for (let i = 0; i < p.length; i++) knock[(at + i) % len] += p[i]; }
-  }
-  const out = new Float32Array(len);
-  pipes.forEach((x, b) => { // echo inside the pipe, darker each time round
-    const D = Math.max(8, Math.round((2 * E.pipe[b] * RATE) / 360)), line = new Float32Array(D), a = 1 - Math.exp((-TAU * (hard ? 3400 : 1500) * E.bright) / RATE), back = hard ? 0.8 : 0.72; let lp = 0, q = 0, last = 0;
-    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < len; i++) { lp += a * (line[q] - lp); const y = x[i] - back * lp; line[q] = y; q = (q + 1) % D; if (pass === 2) out[i] += y * 0.55 + (y - last) * 2.1 * E.bright * (hard ? 1 : 0.45); last = y; }
-  });
-  let d = high(low(out, (hard ? 6200 : 1700) * E.bright, true), 34, true); level(d, hard ? 2.3 : 1.3); drive(d, 1);
-  // Intake: air pulled in once per firing
-  const air = band(noise(len), 340 + fire * 2.2, 0.8, true); for (let i = 0; i < len; i++) { const u = (i / per) % 1; d[i] += air[i] * (hard ? 0.55 : 0.12) * (0.4 + 0.6 * Math.sin(Math.PI * u)); }
-  if (E.diesel) d = sum(len, [d, 1], [knock, hard ? 0.5 : 0.62]);
-  if (E.whine) whine(d, turns(E.whine[0]), E.whine[1] * (hard ? 1 : 0.3), len); if (E.hybrid) whine(d, turns(E.hybrid[0]), E.hybrid[1], len);
-  return loud(d, (hard ? 0.26 : 0.2) * (E.level ?? 1));
+  const fire = REVS[k] * E.pitch, per = RATE / fire, fires = Math.max(3, Math.round((1.15 * fire) / 8)) * 8, len = Math.round(fires * per), turns = (x) => Math.max(1, Math.round(x * fires));
+  return electric(E, len, turns, hard);
 }
-function whine(d, cyc, amt, len) { const w = low(noise(len), 9, true); level(w, 1); for (let i = 0; i < len; i++) { const p = (TAU * cyc * i) / len + w[i] * 1.6; d[i] += amt * (Math.sin(p) + 0.45 * Math.sin(2 * p + 0.4) + 0.22 * Math.sin(3 * p)) * (0.85 + 0.15 * w[i]); } }
 function electric(E, len, turns, hard) {
   const d = new Float32Array(len), w = low(noise(len), 7, true), r = E.whine[0]; level(w, 1);
   for (const [m, a, fm] of [[0.5, 0.75, 0.4], [1, 0.55, 0.6], [2, 0.3, 0.8], [r, 0.3, 1.4], [r + 1, 0.16, 1.4], [r * 2 + 1, 0.12, 1.8], [r * 3, 0.06, 2.4]]) { const c = turns(m), h = turns(0.5), g = a * (m > 4 && !hard ? 0.4 : 1); for (let i = 0; i < len; i++) d[i] += g * Math.sin((TAU * c * i) / len + fm * Math.sin((TAU * h * i) / len) + w[i] * 1.2); }
@@ -126,7 +89,6 @@ function electric(E, len, turns, hard) {
 // Turbo flame: a jet roar that flutters
 export const flame = () => { const flut = low(noise(RATE * 2), 34, true); level(flut, 1); return level(two(() => { const n = noise(RATE * 2), d = sum(RATE * 2, [low(n, 420, true), 2.2], [band(n, 1500, 0.6, true), 0.9], [high(n, 5200, true), 0.12]); for (let i = 0; i < d.length; i++) d[i] *= 1 + flut[i] * 0.55; return drive(d, 1.6); })); };
 export function ignite() { const S = two(() => { const a = sweep(1.1, 5200, 500, 4.5); return shape(a, (t) => Math.min(1, t * 160) * Math.exp(-t * 3.4) * 2.4); }); const b = sub(0.6, 130, 46, 16, 8); place(S, b, 0, 1.1); place(S, pops(), 0.02, 0.5, -0.3); return tail(level(S.map((d) => drive(d, 1.5)))); }
-export function blowoff() { return level(two(() => { const a = high(noise(secs(0.5)), 2100); return shape(a, (t) => Math.min(1, t * 90) * Math.exp(-t * 8) * (0.55 + 0.45 * Math.cos(TAU * 23 * t * (1 - t * 0.5)))); })); }
 export function clunk() { const d = sub(0.12, 190, 90, 60, 44); return level(sum(d.length, [d, 1], [ping(2100, 260, 0.35), 1], [shape(low(noise(d.length), 1800), (t) => Math.exp(-t * 90)), 1.2])); }
 
 /* ---------- Tyres, ground and air ---------- */
@@ -177,23 +139,6 @@ export const wreck = () => crash(2);
 // Body panels as [frequency, decay, amount, pan], lower for a big flat one like a roof
 const panels = (count, base, damp) => Array.from({ length: count }, () => { const m = 1 + Math.floor(R() * 5), q = 1 + Math.floor(R() * 4), f = base * (m * m + 1.7 * q * q) * rnd(0.95, 1.05) + 70; return [f, damp + f / 150, 1.5 / (1 + f / 1300), rnd(-0.8, 0.8)]; });
 const hits = (d, list) => { for (const [at, amp, w] of list) { const a = Math.round(at * RATE), m = Math.round(w * RATE); for (let i = 0; i < m && a + i < d.length; i++) d[a + i] += N() * amp * (1 - i / m) ** 2; } return d; };
-export function heave() { // a car going over: bodywork groans, air beats past it, loose bits fly out
-  const len = 1.2, n = secs(len), exc = blank(len); let p = 0;
-  for (let i = 0; i < n * 0.6; i++) { const t = i / RATE; p += (105 - 95 * t + 14 * Math.sin(t * 31)) / RATE; if (p >= 1) { p -= 1; hits(exc, [[t, rnd(0.5, 1) * Math.exp(-t * 2.6), 0.0012]]); } }
-  const S = ring(exc, panels(14, 62, 26)); level(S, 0.8); place(S, sub(0.55, 128, 44, 15, 8), 0, 1);
-  const turn = 2.6; for (const s of [0, 1]) { const a = band(noise(n), 520, 0.7), b = band(noise(n), 1500, 0.8); for (let i = 0; i < n; i++) { const t = i / RATE, w = (0.5 - 0.5 * Math.cos(TAU * turn * t + s * 1.5)) ** 2; S[s][i] += (a[i] * 1.6 + b[i] * w) * w * Math.min(1, t * 9) * Math.exp(-Math.max(0, t - 0.55) * 5) * 1.5; } }
-  for (let k = 0; k < 30; k++) place(S, ping(rnd(1500, 7200), rnd(60, 260), 0.03 + R() ** 2 * 0.16), 0.04 + R() ** 1.4 * 0.8, 1, rnd(-1, 1));
-  return tail(level(S.map((d) => drive(d, 1.25))), 0.2);
-}
-export function slam() { // and coming down: roof, then sill, then wheels, then a slide on its panels
-  const len = 1.9, beats = [[0, 1.2, 0.007], [rnd(0.07, 0.1), 0.7, 0.005], [rnd(0.17, 0.22), 0.9, 0.006], [rnd(0.33, 0.42), 0.4, 0.004]], exc = hits(blank(len), beats); for (let k = 0; k < 12; k++) hits(exc, [[R() ** 1.7 * 0.32, rnd(0.1, 0.4), 0.003]]);
-  const S = ring(exc, panels(26, 47, 12)); level(S, 1.3); for (const [at, a] of beats) place(S, shape(low(noise(secs(0.3)), 460), (t) => Math.exp(-t * 22)), at, a * 3.2, rnd(-0.3, 0.3)); place(S, sub(0.6, 150, 42, 20, 8), 0, 1); place(S, sub(0.3, 120, 60, 24, 14), beats[2][0], 0.6);
-  const rough = low(noise(secs(len)), 38); level(rough, 1); const drag = noise(secs(len)); for (let i = 0; i < drag.length; i++) { const t = i / RATE; drag[i] *= Math.max(0, 0.35 + rough[i]) * Math.min(1, Math.max(0, t - 0.1) * 9) * Math.exp(-t * 3.6); }
-  for (let k = 0; k < 9; k++) place(S, band(drag, 520 * 1.27 ** k * rnd(0.94, 1.06), 11), 0, 3.2 / (1 + k * 0.2), rnd(-0.7, 0.7));
-  for (let k = 0; k < 80; k++) place(S, ping(rnd(2900, 9400), rnd(80, 340), 0.04 + R() ** 3 * 0.42), 0.015 + R() ** 1.9 * 1.1, 1, rnd(-1, 1)); // glass
-  place(S, shape(ping(265, 9, 0.2, -0.6), (t) => 0.55 + 0.45 * Math.sin(t * 95)), beats[2][0] + 0.03); // springs
-  return tail(level(S.map((d) => drive(d, 1.45))), 0.15);
-}
 const plank = (f, a) => strike([[f, 46, 1], [f * 2.71, 75, 0.7], [f * 5.2, 120, 0.4], [f * 8.4, 190, 0.2]].map(([q, k, g]) => [q, k, g * a]), 0.3);
 export function fence() { // planks snap one after another, then come down in a heap
   const S = two(() => blank(1.9)); place(S, sub(0.4, 150, 56, 24, 11), 0, 1.1); const snaps = 6;
@@ -402,9 +347,9 @@ function clack() { const m = rnd(0.95, 1.06), S = two(() => blank(0.32)); place(
 
 export const SOUNDS = {
   ...motoSounds(), // first, because the countdown is one of them
-  crash: one(() => crash(1), 4), fender: one(fender, 4), wreck: one(wreck, 3), clunk: one(clunk, 2), pops: one(pops, 4), blowoff: one(blowoff, 2), ignite: one(ignite), flame: loop(flame),
+  crash: one(() => crash(1), 4), fender: one(fender, 4), wreck: one(wreck, 3), clunk: one(clunk, 2), pops: one(pops, 4), ignite: one(ignite), flame: loop(flame),
   squeal: loop(squeal), scrub: loop(scrub), tarmac: loop(rolling), wind: loop(wind), grind: loop(grind), dirt: loop(gravel), snow: loop(crunch), water: loop(rush), syrup: loop(goo), butter: loop(smear), surf: loop(surf), crowd: loop(crowd, half), train: loop(chug), bell: loop(bell), rock: loop(rumble),
-  clack: one(clack, 4), heave: one(heave, 2), slam: one(slam, 3), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
+  clack: one(clack, 4), fence: one(fence, 2), tyres: one(tyres, 2), vault: one(vault, 2), screech: one(screech, 3), thump: one(thump, 3), whoosh: one(whoosh, 2), boom: one(boom), explode: one(explode, 2), rocket: one(rocket), pad: one(pad), shield: one(shield), block: one(block), squelch: one(squelch, 2), splash: one(splash, 3), crack: one(crack, 4),
   ...Object.fromEntries(Object.entries(TUNES).map(([k, f]) => [k, one(f)])),
   ...Object.fromEntries(Object.entries(MOMENTS).map(([k, f]) => [k, one(f, 2)])), lead: one(hurrah, 1, half), lost: one(awww, 1, half), chase: loop(chase), siren: loop(siren, { only: 'explore' }),
   cheer: one(cheer, 2, half), gasp: one(gasp, 2, half), yell: one(yell, 6, half), moo: one(moo, 1, half), baa: one(baa, 3, half), cluck: one(cluck, 2, half), chirp: one(chirp, 3), boing: one(boing), horn: one(horn), ding: one(ding), rustle: one(rustle), creak: one(creak), firework: one(firework, 3), cork: one(cork),

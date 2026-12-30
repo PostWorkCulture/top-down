@@ -45,7 +45,7 @@ for (const P of jobs.pads) {
 
 // Pizzas: a robot that only points at the customer and holds the throttle gets every one there in time
 for (const P of jobs.pads.filter((p) => p.to)) {
-  const T = P.to; R.pick = 17; R.dress(); take(P.J.id, Math.atan2(T.z - P.z, T.x - P.x)); let t = 0, out = null;
+  const T = P.to; R.pick = 5; R.dress(); take(P.J.id, Math.atan2(T.z - P.z, T.x - P.x)); let t = 0, out = null;
   while (t < P.J.time + 5 && !out) { R.update(DT, { steer: Math.max(-1, Math.min(1, wrap(Math.atan2(T.z - c.z, T.x - c.x) - c.h) * 2)), throttle: 1, response: 14 }); t += DT; out = news().find((e) => e.what === 'won' || e.what === 'lost') || null; }
   assert(out && out.what === 'won', `${P.J.id}: the robot ${out ? `lost it (${out.why})` : 'never got there'} after ${t.toFixed(0)} s of ${P.J.time}, ${hyp(c.x - T.x, c.z - T.z).toFixed(0)} m short`); assert(out.took < P.J.time * 0.8, `${P.J.id}: ${out.took} s of ${P.J.time} leaves a person no room`);
 }

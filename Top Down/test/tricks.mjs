@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const { PACE } = await import('../src/sim.js');
-const { MAPS, listed } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, makeCar, place, step } = await import('../src/sim.js');
+const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, makeCar, place, step } = await import('../src/sim.js');
 const { TRICKS, TRICK, FLIP, SIDE, WAYS, coast, flipPay, poseOf, airLeft, showOff, stunt, toGo, later, touchdown, flying, drop } = await import('../src/tricks.js'), { BIKES } = await import('../src/shape.js');
-const dt = 1 / 120, bike = [...BIKES][0], car = 0; assert(!BIKES.has(car));
+const dt = 1 / 120, bike = [...BIKES][0];
 const go = (ask = 0) => ({ steer: 0, throttle: 1, brake: false, use: false, manual: true, ...(typeof ask === 'object' ? ask : { trick: ask }) }), TAU = Math.PI * 2;
 const { FALLS, SPILLS } = await import('../src/crash.js');
 const pit = MAPS.find((m) => m.id === 'canyon').data, T = buildTrack({ ...pit, dirt: null, bmx: [[7.1, ['table'], 1.2]], heights: [], routes: [] }), J = T.bmx[0].jumps[0];
@@ -31,7 +31,7 @@ for (let k = 1; k < TRICKS.length; k++) { const r = fly((t) => (t > plain.flew -
   assert(flipPay(1, false) > Math.max(...TRICKS.slice(1).filter((q) => q.taps < 3).map((q) => q.worth)), 'the plainest flip beats every small trick'); for (const q of TRICKS.slice(1).filter((p) => p.taps === 3)) assert(q.worth > flipPay(1, true) && q.worth < flipPay(2, false), `${q.name}: more than one flip, less than two`); assert(flipPay(1, true) > flipPay(1, false) && flipPay(2, false) > flipPay(1, true) && flipPay(3, false) > flipPay(2, true) && flipPay(3, true) <= TRICK.most + 0.1, 'more flips pay more than cleaner ones');
   const early = hold(1, once - FLIP.near - 0.15), late = hold(1, once + FLIP.near + 0.15), half = hold(1, Math.PI - coast); assert(half.spill && half.fluffed && !half.styled, 'half way round is a fall'); assert(!early.spill && !late.spill, 'a little out is not a fall'); assert(early.styled <= flipPay(1, false) + 1e-6 && late.styled <= flipPay(1, false) + 1e-6, 'and not a clean one either');
   const all = hold(1, 99); assert(all.far() > 5, 'holding on goes on round'); const tap = hold(1, 0.05); assert(!tap.fluffed && !tap.styled && !tap.spill, 'a touch of the stick finds level again and costs nothing'); assert(!hold(1, 1.2).spill, 'nor does a longer one throw you off');
-  const none = fly((t) => ({ turn: t > plain.flew - 0.5 ? 1 : 0 })); assert(!none.fluffed && !none.spill && !none.styled, 'with no time for a flip it does not begin'); assert.equal(fly(() => ({ turn: 1 }), { style: car }).spill, 0);
+  const none = fly((t) => ({ turn: t > plain.flew - 0.5 ? 1 : 0 })); assert(!none.fluffed && !none.spill && !none.styled, 'with no time for a flip it does not begin');
   { const c = Object.assign(makeCar(0), { style: bike }); place(big0, c, 100, 0, 30); c.air = true; c.vy = 40; stunt(big0, c, 0, dt, 1); assert(c.loopV > 0); stunt(big0, c, 4, dt, 1); assert(c.trick === 4 && c.loop > 0, 'a push to the side during a flip is done in the middle of it'); }
   // Let go at every moment there is: there is one good stretch, wide enough for a thumb, and the clean part lies in the middle of it
   const line = []; for (let a = 0.4; a < TAU + 1.2; a += 0.1) { const r = hold(1, a); line.push(r.spill ? 'f' : r.fluffed ? 'w' : r.styled > 0.6 ? 'C' : r.styled ? 'o' : '.'); } const s = line.join(''), ms = (n) => (n * 100) / FLIP.rate; console.log(`let go of a flip: ${s}`); const good = /[oC]+/.exec(s)[0].length, clean = /C+/.exec(s)[0].length; assert(ms(good) > 160 && ms(good) < 320, `${ms(good)} ms to let go in`); assert(ms(clean) > 110 && /oC+o/.test(s));
@@ -73,8 +73,8 @@ for (let k = 1; k < TRICKS.length; k++) { const r = fly((t) => (t > plain.flew -
 { // a turbo that is still running when you land goes on for as long as it would have
   const c = Object.assign(makeCar(0), { style: bike }); for (const [had, bank, want] of [[2.4, 0.5, 2.4], [0, 0.5, 0.5], [0.4, 0.5, 0.9], [1.4, 0.9, 1.6]]) { place(T, c, 100, 0, 30); Object.assign(c, { boost: had, bank }); touchdown(T, c, 100, true, true); assert(Math.abs(c.boost - want) < 1e-6, `a boost of ${had} and a trick worth ${bank} make ${c.boost}, not ${want}`); }
 }
-{ // a car cannot, nothing happens on the ground, and an unknown trick is no trick
-  const r = fly((t) => (t < 0.1 ? 1 : 0), { style: car }); assert(!r.seen.length && !r.styled); const c = Object.assign(makeCar(0), { style: bike }); place(T, c, 100, 0, 30); step(T, c, go(1), dt); assert.equal(c.trick, 0); c.air = true; stunt(T, c, 99, dt); stunt(T, c, -1, dt); assert.equal(c.trick, 0); assert(flying(c)); c.spin = 1; assert(!flying(c));
+{ // nothing happens on the ground, and an unknown trick is no trick
+  const c = Object.assign(makeCar(0), { style: bike }); place(T, c, 100, 0, 30); step(T, c, go(1), dt); assert.equal(c.trick, 0); c.air = true; stunt(T, c, 99, dt); stunt(T, c, -1, dt); assert.equal(c.trick, 0); assert(flying(c)); c.spin = 1; assert(!flying(c));
 }
 { // a row of jumps saves it up and pays after the last
   const R = buildTrack({ ...pit, dirt: null, bmx: [[7.1, ['table', 'table', 'table'], 1]], heights: [], routes: [] }), lips = R.bmx[0].jumps.map((q) => q.lip), c = Object.assign(makeCar(0), { style: bike }); place(R, c, R.next(lips[0], -14), 0, 40); let paid = [], did = 0, was = false;
@@ -89,7 +89,7 @@ for (let k = 1; k < TRICKS.length; k++) { const r = fly((t) => (t > plain.flew -
   for (const c of [{}, { trick: 77 }, { trick: 4, trickT: 1e9, trickL: 1e9 }, { trick: 4, trickT: 0.2, trickL: 0 }, { loop: NaN }, { loop: 1e9 }, { loop: -3, trick: 77 }]) { const p = poseOf(c); assert([p.flip, p.spin, p.yaw, p.roll, p.nose, p.tail, p.lift, p.tumble, p.under, ...p.ride].every((q) => Number.isFinite(q) && Math.abs(q) < 7)); } assert.deepEqual(Object.values(WAYS).sort(), [1, 2, 3, 4]);
 }
 // On every track there are jumps with time for a trick, and the guess at how long is left is about right
-for (const m of MAPS.filter((q) => q.data && listed(q))) {
+for (const m of MAPS.filter((q) => q.data)) {
   const R = buildTrack(m.data), c = Object.assign(makeCar(0), { style: bike }), r = new Race(R, { play: false }), { aiInput } = await import('../src/sim.js'); r.cars.length = 1; const me = r.player; me.style = bike; r.count = 0; let t = 0, guess = 0, off = [], n = 0; void c;
   for (let k = 0; k < 120 * 100 && me.lap < 1; k++) { r.update(dt, { ...aiInput(R, me, [me], 0, 0), manual: true }); if (me.air && flying(me)) { t += dt; if (!guess && t > 0.12) guess = airLeft(R, me); } else { if (t > 0.5 && guess < 2.35 && !me.respawned) { n++; off.push(Math.abs(guess - (t - 0.12))); } t = guess = 0; } me.respawned = 0; }
   off.sort((a, b) => a - b); const mid = off[off.length >> 1] ?? 9; console.log(`${m.name}: ${n} flights long enough for a trick in a lap, landing guessed to within ${mid.toFixed(2)} s`); assert(n >= 2, `${m.name}: too few jumps for tricks`); assert(mid < 0.2, `${m.name}: the guess is out by ${mid.toFixed(2)}`);

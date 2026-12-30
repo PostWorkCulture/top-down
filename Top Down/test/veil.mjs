@@ -1,9 +1,9 @@
 // The ways in to the short cuts are hidden, and nothing that hides them can be hit (see src/veil.js)
 import assert from 'node:assert/strict';
 const kept = {}; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); } };
-const THREE = await import('three'), { MAPS, listed } = await import('../src/maps/index.js'), { buildTrack, locate } = await import('../src/track.js'), { veilOf, hidden, foundOn, find, VEIL } = await import('../src/veil.js'), { VeilView } = await import('../src/veil-view.js');
+const THREE = await import('three'), { MAPS } = await import('../src/maps/index.js'), { buildTrack, locate } = await import('../src/track.js'), { veilOf, hidden, foundOn, find, VEIL } = await import('../src/veil.js'), { VeilView } = await import('../src/veil-view.js');
 
-const KINDS = ['grass', 'leaves', 'autumn', 'brush', 'snow', 'dust', 'crumbs', 'chalk', 'light'], dirt = MAPS.filter((m) => m.data?.dirt && (!listed || listed(m)));
+const KINDS = ['grass', 'leaves', 'autumn', 'brush', 'snow', 'dust', 'crumbs', 'chalk', 'light'], dirt = MAPS.filter((m) => m.data?.dirt);
 assert(dirt.length >= 12, `only ${dirt.length} dirt tracks`);
 for (const M of dirt) {
   const T = buildTrack(M.data), { n } = T; assert(hidden(M.data), `${M.data.name}: its short cuts are not hidden`);

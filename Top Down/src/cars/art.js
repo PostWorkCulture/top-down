@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { sideGlass } from './body.js';
-import { lerp, range } from './kit.js';
 
-// Paint, lights, numbers and shut lines, drawn flat in car units and projected onto the body
+// Paint, lights, numbers and decals, drawn flat in bike units and projected onto the body
 // from five sides. Three pictures are kept in step: colour, finish (red = roughness,
 // green = metal, blue = glow) and relief (grey = level with the panel, darker = pressed in,
 // lighter = standing out). Glow on the tail end follows the brakes.
@@ -64,20 +62,6 @@ export class Art {
   // Slanted stripes: warning tape, or vents.
   slashes(x0, x1, y0, y1, n, lean, c, m, lift) { const w = (x1 - x0) / n; for (let k = 0; k < n; k++) { const a = x0 + k * w; this.poly([[a, y0], [a + w * 0.5, y0], [a + w * 0.5 + lean, y1], [a + lean, y1]], c, m, lift); } return this; }
   teeth(x0, y0, x1, y1, n, h, c, m, lift) { for (let k = 0; k < n; k++) { const p = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t], a = p(k / n), b = p((k + 0.5) / n), o = p((k + 1) / n); this.poly([a, o, [b[0], b[1] - h]], c, m, lift); } return this; }
-  // Trim round every window cut in the body (see `glass` in body.js): rubber by default.
-  glaze(H, { c = 0x060708, m = RUBBER } = {}) {
-    const { side, tops, pillar } = H.glass, run = (a, b, fn) => range(15, (i) => fn(lerp(a, b, i / 14)));
-    this.side((g) => side.forEach(([a, b]) => { const P = sideGlass(H, a - 0.03, b + 0.03, { low: -0.02, top: -0.03, min: 0.02 }); if (P.length > 2) g.poly(P, c, m); }));
-    return this.top((g) => {
-      for (const [a, b] of side) g.both((s) => g.poly([...run(a - 0.03, b + 0.03, (x) => [x, s * (H.Cr(x) - 0.035)]), ...run(b + 0.03, a - 0.03, (x) => [x, s * (H.Cb(x) + 0.02)])], c, m));
-      for (const [a, b] of tops) { g.both((s) => g.line(run(a, b, (x) => [x, s * (H.Cr(x) - pillar / 2)]), pillar + 0.025, c, m)); for (const x of [a, b]) g.line([[x, -H.Cr(x)], [x, H.Cr(x)]], 0.04, c, m); }
-    });
-  }
-  // Doors at xs, each [x, lean], and a bonnet [rear x, front x, half width at rear, at front].
-  shuts(H, xs, hood) {
-    this.side((g) => { for (const [x, k] of xs) g.seam([x, H.S(x) + 0.08], [x + k, H.B(x) * 0.7 + H.S(x) * 0.3], [x + k * 0.6, H.D(x) + 0.02]); });
-    return this.top((g) => { if (hood) g.both((s) => g.seam([hood[0], s * hood[2]], [hood[1], s * hood[3]])).seam([hood[0], -hood[2]], [hood[0], hood[2]]); });
-  }
   done() {
     return this.cv.map((cv, i) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; });
   }

@@ -104,7 +104,6 @@ export const PLACES = {
   explore: { bed: 'leaves', vol: 0.05, calls: ['gull', 'bird'], call: 0.05, every: 11 }, // the island in explore/
   island: { bed: 'leaves', vol: 0.05, calls: ['gull', 'bird'], call: 0.05, every: 11 }, jungle: { bed: 'insects', vol: 0.055, calls: ['whoop', 'bird'], call: 0.06, every: 7 }, alpine: { bed: 'gale', vol: 0.08 }, canyon: { bed: 'desert', vol: 0.08, calls: ['hawk'], call: 0.04, every: 22 }, garden: { bed: 'crickets', vol: 0.06, calls: ['owl'], call: 0.07, every: 20 },
   dipper: { bed: 'leaves', vol: 0.035, calls: ['gull'], call: 0.045, every: 14 }, treehouse: { bed: 'leaves', vol: 0.06, calls: ['bird'], call: 0.045, every: 8 }, volcano: { bed: 'magma', vol: 0.11, calls: ['bubble'], call: 0.12, every: 9 }, moon: { bed: 'vacuum', vol: 0.09 }, breakfast: { bed: 'roomtone', vol: 0.05 }, pool: { bed: 'murmur', vol: 0.045 },
-  golf: { bed: 'leaves', vol: 0.05, calls: ['bird'], call: 0.045, every: 9 }, picnic: { bed: 'leaves', vol: 0.05, calls: ['bird'], call: 0.045, every: 8 }, bath: { bed: 'roomtone', vol: 0.05 }, workbench: { bed: 'roomtone', vol: 0.05 }, desk: { bed: 'roomtone', vol: 0.05 }, sushi: { bed: 'murmur', vol: 0.045 }, music: { bed: 'roomtone', vol: 0.04 }, maze: { bed: 'roomtone', vol: 0.04 },
 };
 const where = (what, name) => Object.keys(PLACES).filter((id) => [].concat(PLACES[id][what] || []).includes(name));
 export const motoSounds = () => ({

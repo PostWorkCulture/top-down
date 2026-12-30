@@ -27,7 +27,7 @@ export class Balls {
   constructor(T, D, play) {
     this.T = T; this.D = D; this.play = play; this.list = Array.from({ length: 16 }, (_, id) => ({ id, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dx: 0, dz: 0, i: 0, state: 'on', by: -1 }));
     // Balls stay on the bare cloth: roads, side roads and ramps on the table all turn them back.
-    const L = T, W0 = T.base || T; T = W0; // the roads are still there in a layout that does not use them all
+    const L = T, W0 = T.base || T; this.W0 = W0; T = W0; // the roads are still there in a layout that does not use them all
     this.grid = new Map(); for (let i = 0; i < T.total; i += 2) { if (T.wild[i] || T.gap[i] || T.y[i] < -1.5 || !this.inside(T.x[i], T.z[i])) continue; const k = this.key(T.x[i], T.z[i]); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(i); }
     // Rough distance to the nearest road, so balls out in the open cost next to nothing.
     const [x0, z0, x1, z1] = T.map.table, C = 4, W = (this.W = Math.ceil((x1 - x0) / C) + 1), F = (this.far = new Float32Array(W * (Math.ceil((z1 - z0) / C) + 1)).fill(1e3)); for (const l of this.grid.values()) for (const i of l) { const h = (i < T.n ? WALL : LANE) + R, m = h + 8; for (let a = Math.max(0, Math.floor((T.x[i] - m - x0) / C)); a <= (T.x[i] + m - x0) / C && a < W; a++) for (let c = Math.max(0, Math.floor((T.z[i] - m - z0) / C)); c <= (T.z[i] + m - z0) / C && c * W + a < F.length; c++) F[c * W + a] = Math.min(F[c * W + a], Math.hypot(x0 + a * C - T.x[i], z0 + c * C - T.z[i]) - h); }
@@ -94,8 +94,8 @@ export class Balls {
       let pd = 1e9; for (const P of T.map.pockets) pd = Math.min(pd, (b.x - P[0]) ** 2 + (b.z - P[1]) ** 2); if (pd < 289) { b.state = 'potted'; b.vx = b.vz = 0; if (!quiet) this.play.emit('potted', b, { id: b.id }); }
       if (b.state !== 'on') continue;
       if (pd > 729) { if (b.x < x0 + off) hit(1, 0, x0 + off - b.x, 0.75); if (b.x > x1 - off) hit(-1, 0, b.x - x1 + off, 0.75); if (b.z < z0 + off) hit(0, 1, z0 + off - b.z, 0.75); if (b.z > z1 - off) hit(0, -1, b.z - z1 + off, 0.75); }
-      let bd = 1e9, bi = -1; if (this.far[Math.round((b.z - z0) / 4) * this.W + Math.round((b.x - x0) / 4)] < 4) for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) for (const i of this.grid.get(this.key(b.x + p * 20, b.z + q * 20)) || []) { const d = Math.sqrt((b.x - T.x[i]) ** 2 + (b.z - T.z[i]) ** 2) - (i < T.n ? WALL : LANE) - R; if (d < bd) { bd = d; bi = i; } }
-      if (bd < 0) { const dx = b.x - T.x[bi], dz = b.z - T.z[bi], d = Math.hypot(dx, dz) || 1; hit(dx / d, dz / d, -bd, 0.6); }
+      let bd = 1e9, bi = -1; const W0 = this.W0; if (this.far[Math.round((b.z - z0) / 4) * this.W + Math.round((b.x - x0) / 4)] < 4) for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) for (const i of this.grid.get(this.key(b.x + p * 20, b.z + q * 20)) || []) { const d = Math.sqrt((b.x - W0.x[i]) ** 2 + (b.z - W0.z[i]) ** 2) - (i < W0.n ? WALL : LANE) - R; if (d < bd) { bd = d; bi = i; } }
+      if (bd < 0) { const dx = b.x - W0.x[bi], dz = b.z - W0.z[bi], d = Math.hypot(dx, dz) || 1; hit(dx / d, dz / d, -bd, 0.6); }
       for (const S of this.solids) { if (Math.abs(b.x - S.x) > 56 || Math.abs(b.z - S.z) > 56) continue; const p = press(S, b.x, b.z, R); if (p) hit(p[0], p[1], p[2], 0.6); }
       for (const [x, z, r] of this.posts) { const dx = b.x - x, dz = b.z - z, d = Math.sqrt(dx * dx + dz * dz) || 1; if (d < r + R) hit(dx / d, dz / d, r + R - d, 0.5); }
       for (const [x, z, r] of this.D.keep) { const dx = b.x - x, dz = b.z - z, d = Math.sqrt(dx * dx + dz * dz) || 1; if (d < r + R) { b.vx += (dx / d) * 60 * dt; b.vz += (dz / d) * 60 * dt; } } // never where cars land

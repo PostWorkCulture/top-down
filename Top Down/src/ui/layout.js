@@ -4,6 +4,7 @@
 // on a page of their own, one at a time and with something said, as most of them would be in the same place.
 import { ICONS } from './icons.js';
 import { LEARN } from '../rules.js';
+import { scale, unscale } from '../settings.js';
 
 const KEY = 'drift-hud', store = globalThis.localStorage, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SIZE = [0.5, 2], CLEAR = [0, 0.9]; // smallest and biggest, and how see-through
@@ -39,7 +40,9 @@ export class Layout {
     this.hud = hud; this.calls = calls; let saved = {}; try { saved = JSON.parse(store?.getItem(KEY)); } catch { /* unreadable: start again */ } this.saved = tidy(saved); this.at = 'standing'; this.open = false;
     this.pops = false; this.was = null; addEventListener('resize', () => this.apply()); const words = new ResizeObserver((l) => this.apply(l.map((e) => e.target.id))); for (const q of ITEMS) if ((q.corner || q.pop) && $(q.id)) words.observe($(q.id));
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(type, (e) => this.drag(type, e), true); // before the buttons themselves hear of it
-    for (const [id, key] of [['layout-size', 'size'], ['layout-clear', 'clear']]) $(id).oninput = (e) => { this.mine()[key] = e.target.value / 100; this.apply(); this.save(); };
+    addEventListener('click', (e) => { if (this.open && !e.target.closest?.('#layout .card')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    $('layout-size').oninput = (e) => { this.mine().size = scale(+e.target.value); this.apply(); this.save(); };
+    $('layout-clear').oninput = (e) => { this.mine().clear = +e.target.value * 0.09; this.apply(); this.save(); };
     this.apply();
   }
   get way() { return innerWidth < innerHeight * 0.9 ? 'tall' : 'wide'; }
@@ -102,7 +105,7 @@ export class Layout {
   pick(d) { const L = this.items, i = L.findIndex((q) => q.id === this.at); this.at = L[(i + d + L.length) % L.length].id; this.show(); this.dodge(); }
   show() {
     const q = this.saved[this.way][this.at] || { size: 1, clear: 0 }; const it = ITEMS.find((o) => o.id === this.at); $('layout-name').textContent = (this.free && it.free) || it.name; for (const o of ITEMS) $(o.id)?.toggleAttribute('data-picked', o.id === this.at);
-    for (const [id, v] of [['layout-size', q.size], ['layout-clear', q.clear]]) { const el = $(id), n = Math.round(v * 100); el.value = n; el.style.setProperty('--at', (n - el.min) / (el.max - el.min)); el.nextElementSibling.textContent = `${n}%`; }
+    for (const [id, n, min, max] of [['layout-size', unscale(q.size), 1, 10], ['layout-clear', Math.round(q.clear / 0.09), 0, 10]]) { const el = $(id), off = min === 0 && !n; el.value = n; el.style.setProperty('--at', (n - min) / (max - min)); el.setAttribute('aria-valuetext', off ? 'Off' : `${n} out of ${max}`); el.nextElementSibling.textContent = off ? 'Off' : `${n}/${max}`; }
   }
   drag(type, e) {
     if (!this.open) return;

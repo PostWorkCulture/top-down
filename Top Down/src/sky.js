@@ -5,8 +5,8 @@ import * as THREE from 'three';
 // low, top: the colour at the horizon and overhead. puff: the clouds, and cover: how many. stars: how bright. haze: from how many metres, to how many, and how thick
 const DAY = { low: 0xa6d2f2, top: 0x1458b8, puff: 0xffffff, cover: 0.52, stars: 0, haze: [220, 430, 0.8] };
 export const SKIES = {
-  island: DAY, golf: DAY, picnic: DAY,
-  explore: { ...DAY, haze: [230, 950, 0.88] },
+  island: DAY,
+  explore: { ...DAY, haze: [195, 760, 0.9] },
   jungle: { ...DAY, low: 0x9fd0bc, top: 0x2f7cb0, haze: [170, 420, 0.75] },
   alpine: { ...DAY, low: 0xc2dcf4, top: 0x2462ba, cover: 0.4 },
   canyon: { ...DAY, low: 0xf0b878, top: 0x3a86cc, puff: 0xfff0dc, cover: 0.3 },

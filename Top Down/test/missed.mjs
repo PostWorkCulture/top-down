@@ -59,5 +59,5 @@ for (const cup of CUPS) for (let q = 0; q < cup.races.length; q++) {
 }
 console.log(`ramps missed on purpose: ${ramps}`); if (!ramps) console.log('no track has a ramp straight after open ground just now');
 // Thrown straight backwards, faster than its top speed, a car slows down and drives off forwards again
-{ const T = buildTrack(MAPS.find((m) => m.id === 'music').data), i = T.wild.findIndex((w) => w), c = new Race(T, { play: false }).player; place(T, c, i + 6, 0, 0); const h = c.h; c.vx = -75 * Math.cos(h); c.vz = -75 * Math.sin(h); let top = 0; for (let k = 0; k < 360; k++) { step(T, c, go, dt); top = Math.max(top, Math.hypot(c.vx, c.vz)); } assert(top < 80, `thrown backwards, a car reached ${top.toFixed(0)}`); }
+{ const T = buildTrack(MAPS.find((m) => m.id === 'island').data), i = T.wild.findIndex((w) => w), c = new Race(T, { play: false }).player; place(T, c, i + 6, 0, 0); const h = c.h; c.vx = -75 * Math.cos(h); c.vz = -75 * Math.sin(h); let top = 0; for (let k = 0; k < 360; k++) { step(T, c, go, dt); top = Math.max(top, Math.hypot(c.vx, c.vz)); } assert(top < 80, `thrown backwards, a car reached ${top.toFixed(0)}`); }
 console.log('OK');

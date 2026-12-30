@@ -41,12 +41,13 @@ const PACED = 'drift-pace', FIRST = 1.3; // FIRST: how fast it ran before this w
 export function restretch(store = globalThis.localStorage, now = PACE) {
   const was = Number(store.getItem(PACED)) || FIRST, k = was / now, t = (v) => (v > 0 ? v * k : v); if (store.getItem(PACED) === String(now)) return;
   try { store.setItem(PACED, now); } catch { return; /* no room to say it is done, so it would be done again next time */ }
+  if (store.getItem(PACED) !== String(now)) return; // store.js swallows QuotaExceededError: verify the marker stuck
   if (k !== 1) for (const key of mine(store)) try {
     const old = store.getItem(key); let out = null;
     if (key.startsWith('drift-best-')) out = String(t(parseFloat(old)));
     else if (key.startsWith('drift-records-')) { const R = JSON.parse(old); for (const e of [R.lap, R.race]) if (e) e.t = t(e.t); if (R.you) { R.you.lap = t(R.you.lap); R.you.race = t(R.you.race); } out = JSON.stringify(R); }
     else if (key.startsWith('drift-trial-')) { const S = JSON.parse(old); S.t = t(S.t); S.rate = (S.rate || 20) / k; out = JSON.stringify(S); } // rate: moments kept a second, see trial.js
-    if (out) store.setItem(key, out);
+    if (out) { store.setItem(key, out); if (store.getItem(key) !== out) store.removeItem(key); }
   } catch { store.removeItem(key); } // unreadable, or no room: better no time than one nobody can beat
 }
 
@@ -55,8 +56,8 @@ export function finishOf(S, id, who) { const all = RIVALS.slice(RIVALS.findIndex
 // Your best finish against anyone, and the toughest rivals you managed it against: { place, who }, or null
 export function topOf(S, id) { let top = null; for (const r of RIVALS) { const p = S.best[id]?.[r.id]; if (p && !(top?.place < p)) top = { place: p, who: r }; } return top; }
 
-// Forgets every place, time, ghost and cup, and the jumps made on the island. Settings, your car and where things sit on screen stay.
-const MINE = /^drift-(records-|best-|trial-|cups$|places$|explore$)/;
+// Forgets every place, time, ghost and cup, and the jumps and challenges made on the island. Settings, your car and where things sit on screen stay.
+const MINE = /^drift-(records-|best-|trial-|cups$|places$|explore$|jobs$)/;
 const mine = (store) => Array.from({ length: store.length }, (_, i) => store.key(i)).filter((k) => MINE.test(k));
 export const anything = (store = globalThis.localStorage) => mine(store).length > 0;
 export function clearAll(store = globalThis.localStorage) { for (const k of mine(store)) store.removeItem(k); }

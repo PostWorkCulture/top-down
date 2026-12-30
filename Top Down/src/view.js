@@ -1,10 +1,13 @@
-// How close the camera is while you race: Wide shows the most road, Close and Rider bring you nearer to the bikes. It always looks from the same side. Pure logic: main.js moves the camera.
+// How close the camera is while you race: Wide shows the most road, Close and Rider bring you nearer to the bikes,
+// and Behind rides along behind you whichever way you go. Pure logic: main.js moves the camera.
 import { OPTIONS, settings, change } from './settings.js';
 
-export const VIEWS = { wide: 1, close: 0.68, rider: 0.47 }; // the share of the usual distance
+export const VIEWS = { wide: 1, close: 0.68, rider: 0.47, behind: 1 }; // the share of the usual distance
 const { choices } = OPTIONS.find((o) => o.key === 'view');
 export const viewName = () => choices.find(([id]) => id === settings.view)[1];
 export function nextView() { change('view', choices[(choices.findIndex(([id]) => id === settings.view) + 1) % choices.length][0]); return viewName(); }
+// Whether the camera rides behind the rider right now. Countdown and finish stay wide from the usual side
+export const isBehind = (racing = true, count = 0) => settings.view === 'behind' && racing && count <= 0.6;
 // What the distance should be a share of now. The countdown and the finish are always wide: there are lights to see, and a crowd
 export const wanted = (racing, count) => (racing && count <= 0.6 ? VIEWS[settings.view] : 1);
 

@@ -18,7 +18,7 @@ import { ON as CUPS_ON, CUPS, POINTS, PASS, event, load, save, isOpen, current, 
 import { carTheme, mapTheme, cupTheme, nightTheme, paint, ORD, clock } from './theme.js';
 import { verdict, missedIt } from './sayings.js';
 import { STATS, RATINGS } from '../stats.js';
-import { GROUPS, groupOf, inOrder, listed } from '../maps/index.js';
+import { GROUPS, groupOf, inOrder } from '../maps/index.js';
 import { PICTURES } from './pictures.js';
 import { loadTrial, GOES } from '../trial.js';
 import { Prizes } from './prizes.js';
@@ -42,7 +42,7 @@ export class Menus {
   //   cup: the tournament race this page was loaded for, if any, course: what records are kept under }
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
-    this.playable = inOrder(o.maps.filter((m) => m.data && listed(m))); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
+    this.playable = inOrder(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend);
     $('car-row').replaceChildren(...GARAGE.map((i, n) => {
@@ -186,13 +186,13 @@ export class Menus {
   // How to play: everything the keyboard and a controller can do
   controls() {
     const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
-      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or a ramp', is('R'), 'Y'], ['Zoom the small map', `${is('+')} ${is('\u2212')}, or the wheel`, 'D-pad']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A', 'D', 'W', 'S')} up to three times, and hold on`, 'Right stick'], ['Look around', 'drag with the mouse', ''], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or a ramp', is('R'), 'Y'], ['Zoom the small map', `${is('+')} ${is('\u2212')}, or the wheel`, 'D-pad']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A', 'D', 'W', 'S')} up to three times, and hold on`, 'Right stick'], ['Look around', 'move or drag the mouse (click to lock)', ''], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
     ];
     $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }
   option(o) {
     if (o.type === 'range') {
-      const l = document.createElement('label'); l.className = 'btn opt'; l.innerHTML = `<span>${o.label}</span><input type="range" min="${o.min}" max="${o.max}" step="${o.step}" data-key="${o.key}"><output></output>`;
+      const l = document.createElement('label'); l.className = 'btn opt'; l.innerHTML = `<span>${o.label}</span><input type="range" min="${o.min}" max="${o.max}" step="${o.step}" data-key="${o.key}" style="--steps:${o.max - o.min}"><output></output>`;
       const i = l.querySelector('input'); i.oninput = () => { this.sound.start(); change(o.key, +i.value); }; i.onchange = () => this.chirp(); return l;
     }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.key = o.key; if (o.touchOnly) b.classList.add('touch-only');
@@ -218,7 +218,7 @@ export class Menus {
     $('paused-view').lastElementChild.textContent = viewName();
     for (const o of OPTIONS) {
       const el = document.querySelector(`#options [data-key=${o.key}]`), v = settings[o.key]; if (!el) continue;
-      if (o.type === 'range') { el.value = v; el.style.setProperty('--at', (v - o.min) / (o.max - o.min)); el.nextElementSibling.textContent = o.key === 'volume' && (this.sound.muted || !v) ? 'Off' : `${v}${o.unit}`; }
+      if (o.type === 'range') { const off = (o.key === 'volume' && (this.sound.muted || !v)) || (o.min === 0 && !v); el.value = v; el.style.setProperty('--at', (v - o.min) / (o.max - o.min)); el.setAttribute('aria-valuetext', off ? 'Off' : `${v} out of ${o.max}`); el.nextElementSibling.textContent = off ? 'Off' : `${v}/${o.max}`; }
       else if (o.type === 'toggle') el.setAttribute('aria-checked', v); else el.querySelector('output').textContent = o.choices.find(([id]) => id === v)[1];
     }
     document.querySelector('#options [data-do=full]')?.setAttribute('aria-checked', !!document.fullscreenElement);
@@ -280,7 +280,8 @@ export class Menus {
     $('track-line').textContent = t.line; $('track-title').textContent = m.name; $('track-name').textContent = `${m.name}, ${L.name}`; $('track-art').innerHTML = this.art(m);
     this.tags(); const laps = lapsOn(m.data.laps); $('rule-rivals').lastElementChild.textContent = rivals().name; $('rule-laps').lastElementChild.textContent = laps; $('tracks').classList.toggle('solo', this.mode !== 'race');
     const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : this.mode === 'friend' ? 'Choose' : 'Race';
-    if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${GARAGE.includes(G.style) ? ` in ${this.styles[G.style].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
+    const gs = G ? (G.style >= 12 && G.style < 22 ? G.style - 12 : G.style) : -1;
+    if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${GARAGE.includes(gs) ? ` on ${this.styles[gs].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
     else $('track-facts').textContent = `${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` Record ${clock(R.lap.t)}, ${R.lap.name}.` : R.lap ? ' That is the record.' : ''}`;
     if (hidden(m.data)) $('track-facts').textContent += ` Short cuts found: ${foundOn(m.data.id).length} of ${m.data.routes.length}.`;
   }

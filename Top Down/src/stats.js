@@ -10,18 +10,6 @@ export const STATS = [['speed', 'Speed'], ['launch', 'Launch'], ['grip', 'Grip']
 // In the same order as STYLES in cars/models.js
 //  speed, launch, grip, turbo
 const CARS = [
-  [3, 3, 3, 3], // Trax: good at everything
-  [5, 3, 1, 2], // Mustwang: flat out in a straight line, wide in the bends
-  [5, 2, 4, 2], // Le Mental: fast and planted, once it is rolling
-  [2, 4, 4, 2], // Stag: quick out of corners
-  [2, 4, 5, 3], // Scorpion: sticks to anything, but weighs nothing
-  [4, 1, 1, 4], // Juggernaut: a tank of nitro with a truck attached
-  [4, 1, 3, 2], // Bonecrusher: takes a while to get going, and longer to stop
-  [3, 3, 1, 5], // Stonx: slides everywhere, and gets the most out of a speed boost
-  [5, 4, 2, 2], // Neon: the quickest, and twitchy with it
-  [4, 4, 2, 1], // The Cops: made for the chase, not for tricks
-  [4, 2, 3, 4], // Vicious: fast and bad-tempered
-  [4, 5, 4, 1], // Apex: off the line like a shot, and light as a feather
   [5, 4, 3, 2], // Trixy: the works bike, quick everywhere and easily knocked down
   [3, 5, 4, 2], // Roosta: a rally bike, first away and at home on the rough
   // Motocross bikes: all at home on the rough and over jumps
@@ -34,10 +22,10 @@ const CARS = [
   [5, 3, 3, 3], // Goldie: the gold 450, the fastest of the bikes down a straight and ordinary at the rest
   [4, 2, 4, 4], // Blackout: a big two-stroke, slow away and then gone
 ];
-// How much of what loose or slow ground costs a car it shrugs off: the motorbikes are built for nothing else
-const ROUGH = { 12: 0.65, 13: 0.6, 14: 0.7, 15: 0.75, 16: 0.7, 17: 0.8, 18: 0.6, 19: 0.75, 20: 0.65, 21: 0.7 };
+// How much of what loose or slow ground costs a bike it shrugs off: all built for the dirt
+const ROUGH = [0.65, 0.6, 0.7, 0.75, 0.7, 0.8, 0.6, 0.75, 0.65, 0.7];
 // How much harder it can come down off a jump and still call it a good landing: that is what all that suspension is for
-const SOAK = { 12: 3, 13: 2.5, 14: 3, 15: 3, 16: 2.5, 17: 3, 18: 1.5, 19: 3, 20: 3, 21: 2.5 };
+const SOAK = [3, 2.5, 3, 3, 2.5, 3, 1.5, 3, 3, 2.5];
 // What one step up is worth
 export const STEP = { speed: 0.015, launch: 0.2, grip: 0.05, turbo: 0.12 };
 const RIVAL = 0.5; // how much of it computer drivers get, so the tournament's cups stay as hard as they were set

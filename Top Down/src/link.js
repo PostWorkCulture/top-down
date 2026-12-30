@@ -3,7 +3,7 @@
 // services, under a name made from the race code, and once the direct line is up those are hung up again.
 // Anybody can read those services, so all a note shows is a public key: the rest is encrypted, and only the
 // two browsers can work out the key.
-export const VERSION = 36; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
+export const VERSION = 37; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
 export const SIZE = 5, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no code spells anything
 const MEET = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']; // two, in case one is down
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -49,7 +49,7 @@ export class Link {
   // on: { state(name), open(), lost(), message(obj), data(buffer) }. meet, rtc: stand-ins for tests
   // state: 'looking', 'found', 'open', 'blocked' (found each other, but no direct line), 'offline', 'old' (different versions)
   constructor({ code, host, me, on, rtc = globalThis.RTCPeerConnection, meet = (...a) => MEET.map((url) => new Meeting(url, ...a)) }) {
-    Object.assign(this, { code, host, me, on, rtc, meet }); this.state = ''; this.open = this.over = false; this.offset = 0; this.pings = []; this.heard = new Set(); this.places = []; this.fails = 0; this.start();
+    Object.assign(this, { code, host, me, on, rtc, meet }); this.state = ''; this.open = this.over = false; this.offset = 0; this.pings = []; this.heard = new Set(); this.places = []; this.fails = 0; this.start().catch(() => {});
   }
   tell(s) { if (this.state !== s) { this.state = s; this.on.state?.(s); } }
   async start() {
@@ -88,7 +88,7 @@ export class Link {
     const fresh = this.with !== m.k || this.peer !== m.f; this.peer = m.f;
     try {
       const key = await this.secret(m.k); if (this.state !== 'blocked') this.tell('found');
-      if (!m.d) { if (fresh) this.put({ to: m.f }); if (this.host && (fresh || !this.pc)) this.offer(); return; }
+      if (!m.d) { if (fresh) this.put({ to: m.f }); if (this.host && (fresh || !this.pc)) this.offer().catch(() => {}); return; }
       const o = JSON.parse(words.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(m.i) }, key, un64(m.d)))); if (this.over || this.open) return;
       if (o.type === 'offer' && !this.host) await this.answer(o); else if (o.type === 'answer' && this.host && o.a === this.turn && this.pc?.signalingState === 'have-local-offer') await this.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp });
     } catch { /* not for us, or damaged: they will knock again */ }
@@ -100,16 +100,16 @@ export class Link {
     clearTimeout(this.limit); this.limit = setTimeout(() => { if (pc === this.pc && !this.open) this.miss(); }, TRY); return pc;
   }
   // Only counts against the networks if both sides had their say: a page that is still loading can be slow to answer
-  miss() { clearTimeout(this.limit); const both = this.pc?.remoteDescription && this.pc.localDescription; this.shut(); if (this.over) return; if (both && ++this.fails > 1) this.tell('blocked'); if (this.host && both && this.fails < 6) this.offer(); } // no answer at all: they may have left and be back under another name, so listen for a knock instead
+  miss() { clearTimeout(this.limit); const both = this.pc?.remoteDescription && this.pc.localDescription; this.shut(); if (this.over) return; if (both && ++this.fails > 1) this.tell('blocked'); if (this.host && both && this.fails < 6) this.offer().catch(() => {}); } // no answer at all: they may have left and be back under another name, so listen for a knock instead
   // Waits for the ways it can be reached to be listed, so one note says it all
-  async listed(pc) { if (pc.iceGatheringState !== 'complete') await new Promise((r) => { const t = setTimeout(r, 2500); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }; }); return pc.localDescription.sdp; }
+  async listed(pc) { if (pc.iceGatheringState !== 'complete') await new Promise((r) => { const t = setTimeout(r, 2500); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }; }); return pc.localDescription?.sdp; }
   async offer() {
     const a = newId(), pc = this.attempt(a); this.wire(pc, pc.createDataChannel('sure')); this.wire(pc, pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }));
-    await pc.setLocalDescription(await pc.createOffer()); const sdp = await this.listed(pc); if (pc === this.pc) await this.seal({ type: 'offer', a, sdp });
+    await pc.setLocalDescription(await pc.createOffer()); const sdp = await this.listed(pc); if (pc === this.pc && sdp) await this.seal({ type: 'offer', a, sdp });
   }
   async answer(o) {
     if (typeof o.a !== 'string' || o.a === this.turn) return; const pc = this.attempt(o.a); pc.ondatachannel = (e) => this.wire(pc, e.channel);
-    await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); const sdp = await this.listed(pc); if (pc === this.pc) await this.seal({ type: 'answer', a: o.a, sdp });
+    await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); const sdp = await this.listed(pc); if (pc === this.pc && sdp) await this.seal({ type: 'answer', a: o.a, sdp });
   }
   wire(pc, ch) {
     if (ch.label !== 'sure' && ch.label !== 'fast') return; ch.binaryType = 'arraybuffer'; this.wires[ch.label] = ch;

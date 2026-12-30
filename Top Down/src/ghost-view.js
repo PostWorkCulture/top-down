@@ -30,11 +30,12 @@ export class GhostView {
   hide() { this.root.visible = false; this.k.value = 0; }
   // trial: the lap to show. c: you.
   update(dt, trial, c) {
-    const G = this.car, on = !!trial && c.lap >= 0 && trial.pose(c.lapTime, G) && STYLES[G.style]; this.root.visible = !!on; if (!on) { this.k.value = 0; return; }
-    if (!GARAGE.includes(G.style)) G.style = c.style; // a lap set in a car that is put away now: its ghost rides what you ride
+    const G = this.car, on = !!trial && c.lap >= 0 && trial.pose(c.lapTime, G); this.root.visible = !!on; if (!on) { this.k.value = 0; return; }
+    if (G.style >= 12 && G.style < 22) G.style -= 12; // a lap set before the cars were removed
+    if (!STYLES[G.style]) G.style = c.style;
     const near = Math.hypot(G.x - c.x, G.y - c.y, G.z - c.z), goal = Math.max(0.12, Math.min(1, (near - CLOSE) / (CLEAR - CLOSE))) * Math.max(0, G.fade);
     this.k.value += (goal - this.k.value) * Math.min(1, dt * 6);
     const T = trial.T, i = (this.at = locate(T, G.x, G.z, this.at || 0, 60)); G.tilt = G.air || Math.abs(G.y - T.high(i, (G.x - T.x[i]) * T.nx[i] + (G.z - T.z[i]) * T.nz[i])) > 1 ? 0 : Math.atan(T.lean[i] * (Math.cos(G.h) * T.nz[i] - Math.sin(G.h) * T.nx[i])); // leaning with the road
-    this.fleet.update(0, G, dt); this.fleet.glow.visible = false; for (const [mesh, first] of this.pairs) { first.geometry = mesh.geometry; if (mesh.isInstancedMesh) first.count = mesh.count; }
+    this.fleet.update(0, G, dt); for (const [mesh, first] of this.pairs) { first.geometry = mesh.geometry; if (mesh.isInstancedMesh) first.count = mesh.count; }
   }
 }

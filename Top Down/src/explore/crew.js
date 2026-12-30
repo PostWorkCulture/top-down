@@ -12,11 +12,11 @@ import { TOURS } from './tours.js';
 // Who rides where. tour: the jumps they go round, and in between open places, [x, z], where they slide about. No tour comes near the place where you
 // start. styles: what they are on, see STYLES
 export const CREW = [
-  { id: 'east', tour: ['boot', 'nine', [625, 275]], styles: [14, 15] },
-  { id: 'farm', tour: ['barn', 'reaper', 'wind', [225, 0], 'church', 'hay'], styles: [16, 20] },
-  { id: 'west', tour: ['dig', [-725, 275], 'contra', 'drop', [-1150, 400], 'split', 'tree'], styles: [18, 19] },
-  { id: 'canyon', tour: ['gap', 'prick', [1075, 125], 'table', 'fuel'], styles: [21, 13] },
-  { id: 'coast', tour: ['bags', [1050, 888], 'castle', [375, 1200], 'cone'], styles: [17] },
+  { id: 'east', tour: ['boot', 'nine', [625, 275]], styles: [2, 3] },
+  { id: 'farm', tour: ['barn', 'reaper', 'wind', [225, 0], 'church', 'hay'], styles: [4, 8] },
+  { id: 'west', tour: ['dig', [-725, 275], 'contra', 'drop', [-1150, 400], 'split', 'tree'], styles: [6, 7] },
+  { id: 'canyon', tour: ['gap', 'prick', [1075, 125], 'table', 'fuel'], styles: [9, 1] },
+  { id: 'coast', tour: ['bags', [1050, 888], 'castle', [375, 1200], 'cone'], styles: [5] },
 ];
 export const RING = { r: 6.2, v: 16.5, apart: 9, open: 18, long: 11, more: 9 }; // sliding round: how tight and how fast, how far from the middle each of them does it, and how much open ground that takes. For how many seconds, and how many more if you are there to see it
 export const NEAR = 300, GONE = 360; // this close to somebody they really ride, and beyond this they no longer do

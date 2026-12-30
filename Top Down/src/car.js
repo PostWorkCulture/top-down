@@ -3,7 +3,7 @@ import { BONES, Skeleton, bent, J, jointsOf } from './bones.js';
 import { BIG_TRICKS, HOLDS } from './cars/bikes.js';
 import { Doll, GOES, LOOSE } from './ragdoll.js';
 import { SPILLS } from './crash.js';
-import { Kit, TAU, box, cyl, shade } from './cars/kit.js';
+import { Kit, TAU, shade } from './cars/kit.js';
 import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
 import { wheelGeometry } from './cars/wheels.js';
@@ -17,19 +17,17 @@ export { STYLES };
 const SIZE = 1.1; // of the drawn car, against the units it was designed in
 
 const shapes = [], panes = [], arts = [];
-const sides = (S) => (S.bike ? [0] : [1, -1]); // a car has a wheel each side of every axle, a motorbike one in the middle
 const tyreOf = (S, w) => w.tyre || S.tyre; // a motorbike's front wheel is not its back one: a brake disc on the other side, and no sprocket
 const styleGeometry = (k) => {
   if (!shapes[k]) {
-    const K = new Kit(), G = new Kit(), S = STYLES[k], H = S.H, { skin, lips, glass } = H ? H.skin() : {}; // a motorbike has no bodyshell: all of it is bolted on in build()
-    if (H) K.paint(skin, { crease: H.hard ? 0.12 : 0.55 }).dark(lips).dark([box(H.x1 - H.x0 - 0.5, 0.1, Math.min(1.2, H.side(0, H.S(0)) * 1.6), 0.03, (H.x1 + H.x0) / 2, H.S(0) + 0.04, 0), ...[1, -1].flatMap((z) => H.arches.filter((q) => !q.bare).map((q) => cyl(Math.min(q.ra + 0.015, H.R(q.x) - q.r - 0.05), 0.1, q.x, q.r, z * 0.5, 'z', 18)))], { c: 0x040405 });
-    if (H) G.pane(glass, ...(S.tint || [])); S.build(K, H, G); panes[k] = G.list.length ? G.done() : null;
-    shapes[k] = shade(K.done(), { ground: 0, wheels: S.wheels.flatMap((w) => sides(S).map((z) => [w.x, w.r, w.z * z, w.r, w.w * 0.17])) });
+    const K = new Kit(), G = new Kit(), S = STYLES[k]; // all motorbikes are built from parts in build()
+    S.build(K, null, G); panes[k] = G.list.length ? G.done() : null;
+    shapes[k] = shade(K.done(), { ground: 0, wheels: S.wheels.map((w) => [w.x, w.r, 0, w.r, w.w * 0.17]) });
   }
   return shapes[k];
 };
 const styleGlass = (k) => (styleGeometry(k), panes[k]);
-const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base, STYLES[k].bike ? 1.5 : 1); STYLES[k].art?.(A, STYLES[k].H); arts[k] = A.done(); } return arts[k]; };
+const styleArt = (k) => { if (!arts[k]) { const A = new Art(STYLES[k].color, STYLES[k].finish, STYLES[k].base, 1.5); STYLES[k].art?.(A); arts[k] = A.done(); } return arts[k]; };
 
 const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
 // The rider's poses, and the bike and its rider going different ways. Shared by the picture and the shadow
@@ -168,14 +166,6 @@ const nothing = new THREE.BufferGeometry();
 function warm(g, n) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aHot', a); return q; }
 // Tyres glow orange in a speed boost, and cool off as it runs out.
 const heat = (c) => Math.min(1, c.boost * 2.5);
-// Light on the ground under a car that has it.
-function underglow() {
-  return new THREE.Mesh(new THREE.PlaneGeometry(7.4, 4.9).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    transparent: true, premultipliedAlpha: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, uniforms: { uC: { value: new THREE.Color() }, uK: { value: 0 } },
-    vertexShader: 'varying vec2 v; void main(){ v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec2 v; uniform vec3 uC; uniform float uK; void main(){ float d = length(max(abs(v) - vec2(.52, .34), 0.) / vec2(.48, .66)), a = pow(max(0., 1. - d), 2.2); gl_FragColor = vec4(uC * a * uK, a * min(1., uK) * .45); }',
-  }));
-}
 
 // Puts a style together ahead of time, so that picking it costs nothing.
 export function prepare(k) { styleGeometry(k); styleArt(k); }
@@ -209,9 +199,9 @@ export class Fleet {
       root.rotation.order = 'YZX'; root.scale.setScalar(SIZE); body.castShadow = body.receiveShadow = true; body.customDepthMaterial = body.material.userData.shadow; if (pane) pane.matrixAutoUpdate = false; root.add(body); this.root.add(root);
       return { root, body, pane, style: -1, air: 0, squash: 0, roll: 0, rollV: 0, dive: 0, diveV: 0, leanX: 0, leanXV: 0, leanZ: 0, leanZV: 0, bank: 0, bankV: 0, sf: 0, sfV: 0, sr: 0, srV: 0, lastV: 0, acc: 0, spin: 0, steer: 0, turbo: 0, pop: 0, rest: 0, lift: 0, t: Math.random() * 50, gear: 0 };
     });
-    this.glow = underglow(); this.glow.renderOrder = 1.8; this.glow.visible = false; this.root.add(this.glow); this.wheels = {}; this.embers = embers(); this.embers.renderOrder = 1.9; this.embers.position.y = 0.08; this.embers.visible = false; const own = cars.findIndex((c) => !c.id); if (own >= 0) this.models[own].root.add(this.embers);
+    this.wheels = {}; this.embers = embers(); this.embers.renderOrder = 1.9; this.embers.position.y = 0.08; this.embers.visible = false; const own = cars.findIndex((c) => !c.id); if (own >= 0) this.models[own].root.add(this.embers);
     for (const type of new Set(STYLES.flatMap((S) => S.wheels.map((w) => tyreOf(S, w))))) {
-      const most = cars.length * 2 * Math.max(...STYLES.map((S) => S.wheels.length)), w = (this.wheels[type] = new THREE.InstancedMesh(warm(wheelGeometry(type), most), material(envMap), most));
+      const most = cars.length * Math.max(...STYLES.map((S) => S.wheels.length)), w = (this.wheels[type] = new THREE.InstancedMesh(warm(wheelGeometry(type), most), material(envMap), most));
       w.material.userData.uMix.value.z = 2; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.castShadow = w.receiveShadow = true; w.frustumCulled = false; w.count = 0; this.root.add(w);
       for (let i = 0; i < most; i++) w.setColorAt(i, new THREE.Color(1, 1, 1));
     }
@@ -225,7 +215,7 @@ export class Fleet {
     const n = Object.fromEntries(Object.keys(this.wheels).map((k) => [k, 0]));
     for (const M of this.models) if (M.style >= 0) {
       const S = STYLES[M.style]; M.slots = [];
-      for (const q of S.wheels) for (const side of sides(S)) { const type = tyreOf(S, q), w = this.wheels[type]; w.setColorAt(n[type], this.k.set(S.rim)); w.instanceColor.needsUpdate = true; M.slots.push([w, n[type]++, side]); }
+      for (const q of S.wheels) { const type = tyreOf(S, q), w = this.wheels[type]; w.setColorAt(n[type], this.k.set(S.rim)); w.instanceColor.needsUpdate = true; M.slots.push([w, n[type]++]); }
     }
     for (const type in n) this.wheels[type].count = n[type];
   }
@@ -233,23 +223,21 @@ export class Fleet {
     const M = this.models[i], { root, body } = M, fx = body.material.userData, S = STYLES[c.style];
     if (M.style !== c.style) {
       M.style = c.style; body.geometry = styleGeometry(c.style); [fx.uArt.value, fx.uFin.value, fx.uBump.value] = styleArt(c.style); fx.uPaint.value.x = S.flake || 0; fx.uFlop.value.set(S.flop); if (M.pane) { const g = styleGlass(c.style); M.pane.visible = !!g; M.pane.geometry = g || nothing; } fx.uMix.value.set(...S.mix); fx.uBase.value = S.base || 0; this.sort();
-      if (S.glow) { root.add(this.glow); this.glow.visible = true; this.glow.material.uniforms.uC.value.set(S.glow); } else if (this.glow.parent === root) this.glow.visible = false;
     }
     M.t += dt; const acc = dt > 0 ? (c.speed - M.lastV) / dt : 0; M.lastV = c.speed; M.acc += (clamp(acc, -60, 60) - M.acc) * Math.min(1, dt * 20);
     // The body rides on springs, so it overshoots and settles. Small steps keep that steady at low frame rates.
-    const side = -c.yaw * c.speed, burn = c.boost > 0 && !c.air, bike = !!S.bike, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+    const side = -c.yaw * c.speed, burn = c.boost > 0 && !c.air, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
     const spring = (key, goal, k, d) => { M[`${key}V`] += ((goal - M[key]) * k - M[`${key}V`] * d) * h; M[key] += M[`${key}V`] * h; };
     if (c.hit > 3) { M.rollV += (Math.random() < 0.5 ? -1 : 1) * Math.min(3.2, c.hit * 0.22); M.diveV -= Math.min(1.6, c.hit * 0.1); }
     if (c.landed > 4) M.squash = Math.min(0.34, c.landed * 0.024);
     for (let j = 0; j < n; j++) {
-      spring('roll', bike ? 0 : clamp(side * 0.003, -0.2, 0.2), 190, 11); spring('dive', clamp(M.acc * 0.0018, -0.09, 0.08) * (bike ? 0.3 : 1), 170, 11);
-      spring('bank', bike ? bankOf(c) : 0, 90, 13); // a motorbike leans into the bend, wheels and all, where a car's body rolls out of it
+      spring('roll', 0, 190, 11); spring('dive', clamp(M.acc * 0.0018, -0.09, 0.08) * 0.3, 170, 11);
+      spring('bank', bankOf(c), 90, 13); // leans into the bend, wheels and all
       spring('leanX', clamp(-M.acc * 0.016 - c.speed * 0.006, -0.9, 0.9), 70, 5); spring('leanZ', clamp(side * 0.014, -1, 1), 60, 4.5);
     }
     // A motorbike's wheels ride on springs of their own (see MOVE.front and MOVE.rear in cars/kit.js): they hang down in the air, are pushed
     // right up by a landing, follow the ruts on loose ground, and the forks dive under the brakes as the back squats under power
-    const sus = bike && S.axis && S.pivot;
-    if (sus) {
+    {
       const k = SIZE * (S.big || 1), ch = Math.cos(c.h), sh = Math.sin(c.h), deep = c.surf !== 'tarmac' && !c.air ? 0.02 * Math.min(1, Math.abs(c.speed) / 20) : 0;
       const rut = (w) => { const x = c.x + ch * w.x * k, z = c.z + sh * w.x * k; return (Math.sin(x * 2.3 + z * 1.1) + Math.sin(x * 0.9 - z * 2.7)) * deep; };
       if (c.landed > 4 && !M.down) { const v = Math.min(3.4, c.landed * 0.26); M.sfV += v; M.srV += v * 1.1; } M.down = c.landed > 4;
@@ -257,9 +245,9 @@ export class Fleet {
       for (let j = 0; j < n; j++) { spring('sf', gf, 190, 14); spring('sr', gr, 190, 14); }
       for (const key of ['sf', 'sr']) if (M[key] > 0.15 || M[key] < -0.085) { M[key] = clamp(M[key], -0.085, 0.15); M[`${key}V`] *= -0.2; } // on the stops
     }
-    if (bike) { // the rider sits down and puts a foot out for a bend or to stand still, and is pressed into the seat by a landing
+    { // the rider sits down and puts a foot out for a bend or to stand still, and is pressed into the seat by a landing
       const on = !c.air && !c.trick && !c.loop && !c.roll, lean = on ? M.bank : 0, still = on && !c.posed && Math.abs(c.speed) < 1.5, R = (M.rider ||= [0, 0, 0]), ease = (j, v, rate) => { R[j] += (v - R[j]) * Math.min(1, dt * rate); if (R[j] < 0.002 && !v) R[j] = 0; };
-      ease(0, on ? Math.max(still ? 1 : 0, clamp((Math.abs(lean) - 0.1) / 0.2, 0, 1), sus ? clamp(Math.max(M.sf, M.sr) / 0.1, 0, 0.8) : 0) : 0, 9);
+      ease(0, on ? Math.max(still ? 1 : 0, clamp((Math.abs(lean) - 0.1) / 0.2, 0, 1), clamp(Math.max(M.sf, M.sr) / 0.1, 0, 0.8)) : 0, 9);
       ease(1, clamp((lean - 0.16) / 0.2, 0, 1), 8); ease(2, still ? 1 : clamp((-lean - 0.16) / 0.2, 0, 1), 8); fx.uBody.value.set(R[0], R[1], R[2]);
     }
     M.squash *= Math.exp(-7 * dt);
@@ -272,30 +260,26 @@ export class Fleet {
     const z = (S.big || 1) * (c.size || 1) * (c.sizeT > 0 && c.sizeT < 1.3 ? 1 + 0.08 * Math.sin(c.sizeT * 30) : 1), flat = Math.min(1, (c.flat || 0) * 4); root.scale.set(SIZE * z * (1 + flat * 0.25), SIZE * z * (1 - flat * 0.75), SIZE * z * (1 + flat * 0.35)); // tiny, huge or squashed flat: see size.js
     const rear = S.wheels[1].x * SIZE * z, idle = S.shake * Math.max(0, 1 - Math.abs(c.speed) / 14);
     root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0) + M.bank, -c.h + (c.whirl || 0), c.pitch + M.lift);
-    if (bike) { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
-    else if (c.roll) { const up = 0.85 * z, a = -c.h + (c.whirl || 0), s = Math.sin(c.roll); root.position.x -= up * s * Math.sin(a); root.position.z -= up * s * Math.cos(a); root.position.y += up * (1 - Math.cos(c.roll)) + 0.5 * Math.abs(s); } // rolls about its middle, clear of the ground
+    { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
     const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, flip: 0, spin: 0, tail: 0, lift: 0, tumble: 0, under: 0, ...Object.fromEntries(BIG.map((k) => [k, 0])) }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
     to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); BIG.forEach((k, j) => to(k, pose.ride[j + 2])); to('lift', pose.lift); for (const k of ['flip', 'spin', 'tail', 'tumble', 'under']) if (pose[k]) P[k] = pose[k]; else { P[k] = Math.atan2(Math.sin(P[k]), Math.cos(P[k])); to(k, 0); } fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
     if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || P.spin || P.yaw || P.roll || P.nose || P.under) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
       const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + P.spin; root.rotation.z += P.nose + P.flip + P.under; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
     }
-    const apart = S.rider && (BIG.some((k) => P[k]) || P.tail || P.lift || P.tumble || P.under) ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider flies above it
+    const apart = BIG.some((k) => P[k]) || P.tail || P.lift || P.tumble || P.under ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider flies above it
       const [ux, uy] = S.axis, [hx, hy] = S.head, R = riderOf(S.rider), U = this.u.makeTranslation(0, P.lift, 0); F.makeRotationAxis(this.v.set(ux, uy, 0), P.tail); this.v.set(hx, hy, 0).applyMatrix4(F); F.setPosition(hx - this.v.x, hy - this.v.y, -this.v.z);
       if (P.under) U.premultiply(about(this.u2, -P.under, 0, 0.95)); // the bike goes round and he does not
       const Q = this.joints, still = 1 - BIG.reduce((a, k) => a + P[k], 0); Q.forEach((q, j) => { q.copy(R.rest[j]).multiplyScalar(still); BIG.forEach((k, n) => { if (P[k]) q.addScaledVector(R.big[n][j], P[k]); }); });
       if (P.tumble) U.multiply(about(this.u2, P.tumble, (Q[J.P].x + Q[J.N].x) / 2, (Q[J.P].y + Q[J.N].y) / 2)); Q.forEach((q) => q.applyMatrix4(U)); R.bones.pose(this.joints, fx.uBone.value);
     } else if (fx.uApart.value) F.identity(); if (apart || fx.uApart.value) M.pane?.matrix.copy(F); fx.uApart.value = apart;
-    const falling = S.rider && c.flipT > 0, d = falling ? 1 - c.flipT / c.flipL : 0, kind = SPILLS[c.spill] || 'bars', flung = falling && !(M.fell && d >= M.fell - 0.05); M.fell = falling ? Math.max(d, 1e-6) : 0;
+    const falling = c.flipT > 0, d = falling ? 1 - c.flipT / c.flipL : 0, kind = SPILLS[c.spill] || 'bars', flung = falling && !(M.fell && d >= M.fell - 0.05); M.fell = falling ? Math.max(d, 1e-6) : 0;
     if (falling) { // the bike goes its own way, see LOOSE
       const L = LOOSE[GOES[kind]](d, c.flipDir, c.roll || 0), mid = this.v.set(0, 0.95 * Math.abs(Math.sin((L.nose || 0) / 2)), 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += L.roll - (c.roll || 0); root.rotation.y += L.yaw || 0; root.rotation.z += L.nose || 0;
       root.position.y += (L.hop || 0) - 0.3 * z * (Math.abs(Math.sin(c.roll || 0)) - Math.abs(Math.sin(L.roll))); root.position.sub(this.v.set(0, 0.95 * Math.abs(Math.sin((L.nose || 0) / 2)), 0).multiply(root.scale).applyEuler(root.rotation));
     }
-    if (sus) { // sat on its springs, so that both tyres stay on the ground
+    { // sat on its springs, so that both tyres stay on the ground
       const f = S.wheels[0], r = S.wheels[1], wb = f.x - r.x; body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, (M.sr - M.sf) / wb);
       body.position.y = (M.sf * r.x - M.sr * f.x) / wb + Math.sin(M.t * 61) * 0.007 * idle; fx.uSusp.value.set(M.sf / S.axis[1], M.sr / (S.pivot[0] - r.x));
-    } else {
-      body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, M.dive);
-      body.position.y = -M.squash * 0.7 + Math.sin(M.t * 61) * 0.007 * idle + (c.surf !== 'tarmac' && !c.air ? Math.sin(c.x * 1.7 + c.z * 1.3) * 0.045 * Math.min(1, c.speed / 20) : 0);
     }
     if (falling) { // and so does its rider (see ragdoll.js), who is back on by the end
       root.updateMatrix(); body.updateMatrix(); const D = (M.doll ||= new Doll(riderOf(S.rider).rest)), W = this.u.multiplyMatrices(root.matrix, body.matrix); if (flung) D.start(kind, W, c.vx, c.vy, c.vz, c.flipDir, apart ? this.joints : null);
@@ -305,24 +289,19 @@ export class Fleet {
     M.gear = (M.gear + dt * (5 + Math.abs(c.speed) * 0.35 + M.turbo * 16)) % TAU;
     fx.uAnim.value.set(M.t % 600, M.gear, M.turbo, Math.max(M.turbo, M.pop * (1 - M.turbo))); fx.uLean.value.set(M.leanX, M.leanZ);
     fx.uBrake.value = M.acc < -8 ? 6 : 1.9;
-    if (S.glow) { // stays flat on the road through wheelies, fades in the air and when rolling over, flares with the turbo
-      M.air += ((c.air || c.roll ? 0 : 1) - M.air) * Math.min(1, dt * 14); this.glow.material.uniforms.uK.value = M.air * Math.max(0, Math.cos((c.roll || 0) * 3)) * (0.95 + 0.12 * Math.sin(M.t * 2.2) + M.turbo * (0.9 + 0.15 * Math.sin(M.t * 50)));
-      this.glow.rotation.z = -M.lift; this.glow.position.y = (rear * Math.sin(M.lift)) / SIZE + 0.07;
-    }
     root.visible = !c.gone && !(c.invuln > 0 && Math.sin(c.invuln * 32) > 0.35);
     root.updateMatrix(); M.spin -= c.speed * dt; M.steer += (c.steer - M.steer) * Math.min(1, dt * 14);
     M.hot = (M.hot || 0) + ((c.id ? 0 : heat(c, M.t)) - (M.hot || 0)) * Math.min(1, dt * 6);
     if (!c.id) { // flat on the road through wheelies, gone in the air and when rolling
-      M.near = (M.near || 0) + ((c.air || c.roll ? 0 : 1) - (M.near || 0)) * Math.min(1, dt * 14); const U = this.embers.material.uniforms, k = M.hot * M.near; U.uK.value = k; U.uA.value = S.glow ? 2.2 : 0.35; this.embers.visible = k > 0.01; this.embers.rotation.z = -M.lift; this.embers.position.y = (rear * Math.sin(M.lift)) / SIZE + 0.08;
+      M.near = (M.near || 0) + ((c.air || c.roll ? 0 : 1) - (M.near || 0)) * Math.min(1, dt * 14); const U = this.embers.material.uniforms, k = M.hot * M.near; U.uK.value = k; U.uA.value = 0.35; this.embers.visible = k > 0.01; this.embers.rotation.z = -M.lift; this.embers.position.y = (rear * Math.sin(M.lift)) / SIZE + 0.08;
       for (let j = 0; j < 6; j++) { const w = S.wheels[j >> 1] || S.wheels[0]; U.uW.value[j].set(w.x, (w.z + 0.12) * (j & 1 ? -1 : 1), w.r * 1.75, 0.85); }
     }
     const hide = root.visible ? 1 : 0;
     for (let k = 0; k < M.slots.length; k++) {
-      const [wheels, slot, z] = M.slots[k], w = S.wheels[bike ? k : k >> 1], hot = wheels.geometry.attributes.aHot; // a motorbike steers by leaning: its front wheel stays in line with its forks
-      // The far wheels are turned round, not mirrored: a mirrored copy among these would be drawn inside out.
-      this.q.setFromEuler(this.e.set(0, (k < 2 && !bike ? -M.steer * 0.46 : 0) + (z < 0 ? Math.PI : 0), (((z || 1) * M.spin) / (w.r * SIZE * (S.big || 1))) % TAU));
-      this.v.set(w.x, w.r, w.z * z);
-      if (sus) { // where its springs have put it
+      const [wheels, slot] = M.slots[k], w = S.wheels[k], hot = wheels.geometry.attributes.aHot; // a motorbike steers by leaning: its front wheel stays in line with its forks
+      this.q.setFromEuler(this.e.set(0, 0, (M.spin / (w.r * SIZE * (S.big || 1))) % TAU));
+      this.v.set(w.x, w.r, 0);
+      { // where its springs have put it
         const u = fx.uSusp.value; if (k) { this.v.x += u.y * (w.r - S.pivot[1]); this.v.y += u.y * (S.pivot[0] - w.x); } else { this.v.x += S.axis[0] * u.x; this.v.y += S.axis[1] * u.x; }
         this.v.applyEuler(body.rotation).add(body.position);
       }
@@ -330,10 +309,10 @@ export class Fleet {
       if (apart && k) this.b.premultiply(F); /* the back wheel goes with the frame */ wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = M.hot; wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
     }
   }
-  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); this.glow.geometry.dispose(); this.glow.material.dispose(); for (const M of this.models) { M.body.material.dispose(); M.body.customDepthMaterial?.dispose(); } for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
+  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); for (const M of this.models) { M.body.material.dispose(); M.body.customDepthMaterial?.dispose(); } for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
 }
 
-// Pictures of each car for the menu: transparent, with a soft shadow, lit like the race. Gives a file for each.
+// Pictures of each bike for the menu: transparent, with a soft shadow, lit like the race. Gives a file for each.
 // pause: waited for between them, so the page is never stuck for long.
 export async function portraits(renderer, envMap, pause, w = 720, h = 400) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, w / h, 0.1, 60), out = [], p = new THREE.Vector3();
@@ -349,14 +328,12 @@ export async function portraits(renderer, envMap, pause, w = 720, h = 400) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), im = g.createImageData(w, h);
   const car = { style: GARAGE[0], x: 0, y: 0, z: 0, h: 0, pitch: 0, yaw: 0, speed: 0, landed: 0, steer: 0.55, surf: 'tarmac', invuln: 0, boost: 0, posed: true }, F = new Fleet([car], envMap); scene.add(F.root); // posed: a rider is up on the footrests as if at speed, not sat with a foot down
   for (const [k, S] of STYLES.entries()) {
-    if (!GARAGE.includes(k)) { out.push(null); continue; } // put away: no picture, and nothing built for one
     car.style = k; F.update(0, car, 0.5); F.models[0].gear = 0.5; F.update(0, car, 0);
     cam.position.set(8.4, 5, 9.4); cam.lookAt(0, 1.1, 0); cam.zoom = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    // Fill the frame, whatever the car's shape.
+    // Fill the frame, whatever the bike's shape.
     const lo = [9, 9], hi = [-9, -9], see = (x, y, z) => { p.set(x, y, z).multiplyScalar(SIZE * (S.big || 1)).project(cam); lo[0] = Math.min(lo[0], p.x); hi[0] = Math.max(hi[0], p.x); lo[1] = Math.min(lo[1], p.y); hi[1] = Math.max(hi[1], p.y); };
     const at = F.models[0].body.geometry.attributes.position; for (let i = 0; i < at.count; i += 3) see(at.getX(i), at.getY(i), at.getZ(i));
     for (const q of S.wheels) for (const z of [q.z + 0.2, -q.z - 0.2]) for (const [x, y] of [[q.r, q.r], [-q.r, q.r], [0, 0], [0, 2 * q.r]]) see(q.x + x, y, z);
-    if (S.glow) for (const x of [2.7, -2.7]) for (const z of [1.35, -1.35]) see(x, 0, z);
     cam.zoom = 1.88 / Math.max(hi[0] - lo[0], hi[1] - lo[1]); cam.updateProjectionMatrix();
     cam.projectionMatrix.elements[8] += cam.zoom * (lo[0] + hi[0]) / 2; cam.projectionMatrix.elements[9] += cam.zoom * (lo[1] + hi[1]) / 2;
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.shadowMap.needsUpdate = true; renderer.clear(); renderer.render(scene, cam);

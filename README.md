@@ -1,6 +1,6 @@
 # Top Down
 
-A top-down mini racer for desktop and mobile, made with three.js. Twenty tracks, twelve cars, eight motorbikes, races, time trials, races against a friend, and an open island to explore.
+A top-down mini racer for desktop and mobile, made with three.js. Twelve tracks, ten motorbikes, races, time trials, races against a friend, and an open island to explore.
 
 ## Run it
 
@@ -19,6 +19,8 @@ Then open http://localhost:5189.
 - `Top Down/src`: the game
 - `Top Down/test`: the tests
 - `Top Down/tools`: the measuring command
+- `DESIGN.md`: every game design choice
+- `GEMINI.md`: technical architecture, commands, testing, and release rules
 - `MAPS.md` and `MAPS-NEXT.md`: how each track was planned
 - `LIGHT.md`: the rules for light and glow, which every track follows, and for detail, sharpness, phones, loading and the lens blur
 

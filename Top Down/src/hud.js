@@ -49,7 +49,7 @@ export class Hud {
         el.className = ''; if (was !== null && race.count <= 0) { void el.offsetWidth; el.className = up ? 'up' : 'down'; }
       }
       const trial = race.trial, L = trial?.justDone(race); if (L !== this.told) { this.told = L; $('time').classList.toggle('best', !!L?.beat); }
-      this.set('lap', trial ? (trial.target === null ? 'Set a time' : trial.over ? `Best ${clock(trial.best.t)}` : `Go ${trial.go}/${GOES}, beat ${clock(trial.target)}`) : p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
+      this.set('lap', trial ? (trial.target === null ? 'Set a time' : trial.over ? `Best ${clock(trial.best ? trial.best.t : Math.min(trial.target, ...trial.goes.map((g) => g.t)))}` : `Go ${trial.go}/${GOES}, beat ${clock(trial.target)}`) : p.finished ? 'Finished' : `Lap ${Math.min(race.laps, Math.max(1, p.lap + 1))}/${race.laps}`);
       this.tick(clock(L ? L.t : p.finished || (p.lap < 0 ? 0 : p.lapTime))); this.rig(p, camera, dt); if (race.duel && camera) this.tag(race.cars[1], camera);
       if (race.time > 6) $('keys').classList.remove('show');
     }

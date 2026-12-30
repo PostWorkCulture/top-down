@@ -9,6 +9,14 @@ export const TRAIL = { lean: 0.52, ease: 3.4, most: 2.6 };
 export class Trail {
   constructor() { this.yaw = 0; this.fresh = true; } // yaw: which side it stands on. 0 is the south, looking north
   snap() { this.fresh = true; } // you are somewhere else now: straight behind you, without coming round
+  reset() { this.yaw = 0; this.fresh = false; } // straight back to the fixed south side
+  home(dt) {
+    if (!this.yaw) return 0;
+    const to = wrap(-this.yaw);
+    if (Math.abs(to) < 0.002) return (this.yaw = 0);
+    this.yaw = wrap(this.yaw + clamp(to * (1 - Math.exp(-TRAIL.ease * dt)), -TRAIL.most * dt, TRAIL.most * dt));
+    return this.yaw;
+  }
   // Once a frame. It goes by the way you are moving more than by the way the bike points, so in a slide you see the bike from the side, and in the
   // air it stays put. Going backwards or hardly at all, it goes by the bike. While you are off the bike it waits
   turn(q, dt) {

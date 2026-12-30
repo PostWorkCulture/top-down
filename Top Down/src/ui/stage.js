@@ -3,7 +3,7 @@
 // Used for choosing a car, choosing a map and the results. It draws straight to the
 // screen instead of the race, so the race costs nothing while it is up.
 import * as THREE from 'three';
-import { Fleet, STYLES } from '../car.js';
+import { Fleet } from '../car.js';
 import { GARAGE } from '../shape.js';
 import { cupModel } from './cups.js';
 import { backdrop } from './backdrops.js';
@@ -116,7 +116,6 @@ export class Stage {
     if (this.cup) { const q = this.cup, k = Math.min(1, this.t / IN), x = -16 * (1 - ease(k)), v = dt > 0 ? (x - q.position.x) / dt : 0; q.position.x = x; q.rotation.set(0, (this.turnT = (this.turnT || 0) + dt * (k < 1 ? 1.6 : this.party ? 1.1 : 0.42)), Math.min(0.16, v * 0.006) * (1 - k)); }
     if (this.gone) { this.goneT += dt; const k = this.goneT / OUT; this.gone.position.x = this.goneX + 19 * k * k; this.gone.rotation.z = -0.12 * Math.min(1, k * 2); if (k > 1.4) { this.scene.remove(this.gone); this.gone = null; } }
     if (this.show) { this.show.update(dt); const k = this.show.flash; this.sky.intensity = 0.8 + 1.5 * k; this.sky.color.setHex(0xcfe6ff); if (k > 0.01) this.sky.color.lerp(this.show.glow, 0.75 * Math.min(1, k * 1.6)); } // every burst lights up the podium
-    if (F.glow) F.glow.visible = F.models.some((M) => M.root === F.glow.parent && STYLES[M.style]?.glow); // only under the car it belongs to
   }
 
   render() {

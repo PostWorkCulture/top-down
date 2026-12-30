@@ -40,7 +40,7 @@ export class Trial {
   get go() { return Math.min(GOES, this.goes.length + 1); } // which one you are on
   keep(t, style, tape, rate = RATE) {
     const { n } = this.T, when = new Float32Array(n + 1).fill(NaN); let far = -1, at = 0; // when: how long the ghost took to get to each point
-    tape.forEach((p, i) => { const to = p[8], s = Math.min(t, i / rate); if (to <= far || to - far > n / 2) return; for (let k = far + 1; k <= to; k++) when[k] = at + ((s - at) * (k - far)) / (to - far); far = to; at = s; });
+    tape.forEach((p, i) => { const to = Math.round(p[8]), s = Math.min(t, i / rate); if (to <= far || to - far > n / 2) return; for (let k = far + 1; k <= to; k++) when[k] = at + ((s - at) * (k - far)) / (to - far); far = to; at = s; });
     for (let k = far + 1; k <= n; k++) when[k] = at + ((t - at) * (k - far)) / (n - far);
     this.best = { t, style, tape, when, rate };
   }
@@ -67,7 +67,7 @@ export class Trial {
   justDone(race) { return this.last && (this.over || race.time - this.last.at < 2.6) ? this.last : null; }
 
   // Seconds behind the ghost, less than nothing when you are ahead. null when there is no telling.
-  gap(c) { if (!this.best || c.lap < 0) return null; const t = this.best.when[this.T.prog(c.i)]; return Number.isFinite(t) ? c.lapTime - t : null; }
+  gap(c) { if (!this.best || c.lap < 0) return null; const t = this.best.when[Math.round(this.T.prog(c.i))]; return Number.isFinite(t) ? c.lapTime - t : null; }
   // The same for the label under the clock (see callouts-view.js)
   label(race) {
     const L = this.justDone(race), g = L ? L.by : race.player.lapTime > 1 ? this.gap(race.player) : null; if (g === null) return null;

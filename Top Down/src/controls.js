@@ -1,6 +1,6 @@
 // Keyboard, gamepad and touch, merged into one set of inputs:
 // steer (-1..1), throttle, brake, use (the pickup you are holding, or a jump while you explore), trick and turn (see trick-pad.js).
-import { settings } from './settings.js';
+import { settings, scale } from './settings.js';
 import { jobOf, keyOf } from './keys.js';
 import { TrickPad, handOf } from './trick-pad.js';
 import { Gaze } from './gaze.js';
@@ -12,7 +12,7 @@ const REACH = 52; // how far the thumb moves for full lock, in pixels
 
 // Sensitivity bends the middle of the range. Full lock is always full lock, so
 // you can still start a drift on any setting.
-export const bend = (x, sensitivity) => Math.sign(x) * Math.abs(x) ** (100 / sensitivity);
+export const bend = (x, sensitivity) => Math.sign(x) * Math.abs(x) ** (1 / Math.sqrt(scale(sensitivity)));
 
 // Which pedals a thumb is on. pads: { name, x, y, r } of each round button showing. was: what this thumb held until now.
 // The nearest button counts, a little beyond its edge too, and a thumb that slides off everything keeps what it had, so
@@ -48,7 +48,7 @@ export class Controls {
     this.freed = (k) => { const job = jobOf(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); }; // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
     addEventListener('keyup', (e) => { const k = keyOf(e); tricks.letGo(k); this.down.delete(k); this.spent.delete(k); this.freed(k); if (HOLD[k]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; this.taps.clear(); gaze.id = null; this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; this.taps.clear(); gaze.id = null; this.mouse.x = this.mouse.y = null; this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -70,10 +70,33 @@ export class Controls {
       knob.style.transform = `translate(${dx / S.k}px, ${dy / S.k}px)`;
     });
     const drop = (e) => { if (e.pointerId === S.id) this.release(true); };
-    zone.addEventListener('pointerup', drop); zone.addEventListener('pointercancel', drop);
-    // Looking around (gaze.js): a finger on the picture itself, where there is no button, or the mouse held down
-    const view = $('view'); view?.addEventListener('pointerdown', (e) => { if (!(e.button > 0) && gaze.down(e.pointerId, e.clientX, e.clientY)) view.setPointerCapture?.(e.pointerId); });
-    for (const el of [view, zone]) if (el) { el.addEventListener('pointermove', (e) => gaze.move(e.pointerId, e.clientX, e.clientY)); for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, (e) => gaze.up(e.pointerId)); }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, drop);
+    // Looking around (gaze.js): a finger on the picture, moving the mouse freely over it, dragging with left or right button, or clicking to lock the mouse for endless 360° free look
+    const view = $('view'); this.view = view; this.mouse = { x: null, y: null, tap: null }; const M = this.mouse, locked = () => view && document.pointerLockElement === view;
+    view?.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.button !== 2) return;
+      const isMouse = e.pointerType === 'mouse' && !document.body.classList.contains('touch'), racing = document.body.dataset.screen === 'race';
+      M.tap = isMouse && e.button === 0 && racing && !locked() ? [e.pointerId, e.clientX, e.clientY] : null;
+      if (gaze.down(e.pointerId, e.clientX, e.clientY, locked() ? 0 : undefined) && !locked()) view.setPointerCapture?.(e.pointerId);
+    });
+    view?.addEventListener('pointermove', (e) => {
+      if (locked()) { if (e.pointerId === gaze.id) gaze.step(e.pointerId, e.movementX, e.movementY); else gaze.free(e.movementX, e.movementY, true); return; }
+      if (e.pointerId === gaze.id) { gaze.move(e.pointerId, e.clientX, e.clientY); M.x = e.clientX; M.y = e.clientY; return; }
+      if (e.pointerType !== 'mouse' || document.body.classList.contains('touch') || document.body.dataset.screen !== 'race') { M.x = M.y = null; return; }
+      if (M.x === null) { M.x = e.clientX; M.y = e.clientY; return; }
+      const dx = e.clientX - M.x, dy = e.clientY - M.y; M.x = e.clientX; M.y = e.clientY;
+      if (Math.hypot(dx, dy) < 650) gaze.free(dx, dy, false);
+    });
+    view?.addEventListener('pointerleave', () => { M.x = M.y = null; });
+    view?.addEventListener('pointerup', (e) => {
+      const t = M.tap; M.tap = null; gaze.up(e.pointerId);
+      if (t && t[0] === e.pointerId && !locked() && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 6 && document.body.dataset.screen === 'race') {
+        try { Promise.resolve(view.requestPointerLock?.()).catch(() => {}); } catch { /* pointer lock blocked */ }
+      }
+    });
+    for (const type of ['pointercancel', 'lostpointercapture']) view?.addEventListener(type, (e) => { M.tap = null; gaze.up(e.pointerId); });
+    document.addEventListener('pointerlockchange', () => { M.x = M.y = null; M.tap = null; if (!locked()) gaze.id = null; });
+    if (zone) { zone.addEventListener('pointermove', (e) => gaze.move(e.pointerId, e.clientX, e.clientY)); for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, (e) => gaze.up(e.pointerId)); }
     this.dropStick = () => { S.id = null; S.x = 0; knob.style.transform = ''; base.classList.remove('on'); base.style.left = base.style.top = ''; };
 
     this.pads = [['pedal-go', 'go'], ['pedal-brake', 'brake'], ['pad-use', 'use']].filter(([id]) => $(id));
@@ -96,14 +119,14 @@ export class Controls {
   }
   release(stickOnly) {
     this.dropStick();
-    if (!stickOnly) { this.held.clear(); this.spots.clear(); this.tricks.thumb = null; for (const [id] of this.pads) $(id).classList.remove('on'); }
+    if (!stickOnly) { this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = null; for (const [id] of this.pads) $(id).classList.remove('on'); }
   }
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();
     const gp = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = gp && Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0, b = (i) => gp?.buttons[i]?.value || 0;
     const brake = on('brake') || b(6) > 0.2 || b(1) > 0.5, bumper = b(4) > 0.5; if (bumper && !this.bumper) this.press('view'); this.bumper = bumper; const flag = b(8) > 0.5; if (flag && !this.flag) this.press('spawn'); this.flag = flag; const map = this.tricks.on ? 0 : (b(12) > 0.5) - (b(13) > 0.5); if (map && !this.map) this.press(map > 0 ? 'closer' : 'further'); this.map = map; /* on the ground the cross zooms the map while you explore, in the air it does tricks */
     return {
-      response: 14 * (settings.sensitivity / 100),
+      response: 14 * scale(settings.sensitivity),
       steer: bend(this.stick.x || ax, settings.sensitivity) || (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
       throttle: on('go') || (settings.autogo && !brake) ? 1 : Math.max(b(7), b(0)), brake, use: on('use') || b(2) > 0.5 || b(5) > 0.5 || (b(3) > 0.5 && !document.body.classList.contains('explore')), /* exploring, that one takes you back to try a jump again */ trick: this.tricks.take(gp), turn: this.tricks.turn, keep: this.tricks.keep,
     };

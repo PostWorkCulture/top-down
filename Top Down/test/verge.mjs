@@ -1,6 +1,6 @@
 // The ground beside the road (src/verge.js): you can ride off it and back on, it only slows you, and the country is drawn where the wheels are.
 import assert from 'node:assert/strict';
-import { MAPS, listed } from '../src/maps/index.js';
+import { MAPS } from '../src/maps/index.js';
 import { buildTrack } from '../src/track.js';
 import { Race, assist, makeCar, place, step } from '../src/sim.js';
 import { layout } from '../src/layouts.js';
@@ -18,7 +18,7 @@ for (const m of MAPS.filter((q) => q.data && (!only || only.includes(q.id)))) {
     assert(i < n && !T.gap[i] && !T.wild[i] && !T.bridge[i] && !T.closed[i] && !((T.cut[i] | T.drop[i]) & (s + 1)), `${name}: open where it should not be at ${T.u[i].toFixed(1)}`);
     const next = T.verge[((i + 1) % n) * 2 + s]; if (!T.wild[(i + 1) % n]) assert(Math.abs(next - v) < 0.4, `${name}: the room jumps from ${v.toFixed(1)} to ${next.toFixed(1)} at ${T.u[i].toFixed(1)}`);
   }
-  if (outdoors && listed(m)) assert(open / road > 0.41, `${name}: only ${Math.round((100 * open) / road)}% of the road on the ground is open`);
+  if (outdoors) assert(open / road > 0.41, `${name}: only ${Math.round((100 * open) / road)}% of the road on the ground is open`);
 
   // Off to one side at speed, everywhere: slower, no jolts, never put back, and home again as soon as you steer for it
   let runs = 0, worst = 0, back = 0, slowest = 99; const aim = (c, lat) => { const j = T.next(c.i, 6), d = Math.atan2(T.tz[j], T.tx[j]) + Math.max(-0.5, Math.min(0.5, (lat - c.lat) * 0.06)) - c.h; return Math.max(-1, Math.min(1, Math.atan2(Math.sin(d), Math.cos(d)) * 3)); }, solo = (i, side) => { const c = Object.assign(makeCar(0), { style: 13 }); place(T, c, i, side * 5, SPEED); c.invuln = 0; return c; };
@@ -43,7 +43,7 @@ for (const m of MAPS.filter((q) => q.data && (!only || only.includes(q.id)))) {
   assert.equal(R.free.reduce((a, b) => a + (b ? 1 : 0), 0), T.free.reduce((a, b) => a + (b ? 1 : 0), 0)); { const i = [...R.free.keys()].find((q) => R.verge[q * 2] > 3 && R.verge[q * 2 + 1] === 0); if (i !== undefined) { const x = R.x[i] - R.nx[i] * 11, z = R.z[i] - R.nz[i] * 11; let bi = 0, bd = 1e9; for (let q = 0; q < n; q++) { const d = (T.x[q] - x) ** 2 + (T.z[q] - z) ** 2; if (d < bd) { bd = d; bi = q; } } const lat = (x - T.x[bi]) * T.nx[bi] + (z - T.z[bi]) * T.nz[bi]; assert(T.free[bi] & (lat < 0 ? 1 : 2), `${name}: backwards, the open side is on the other side`); } }
 
   // The country is where the wheels are
-  let gap = 0, where = ''; if (outdoors && listed(m)) {
+  let gap = 0, where = ''; if (outdoors) {
     shelf.ground = null; const L = new Terrain(T, D); let sum = 0, k = 0, high = 0, stone = 0;
     for (let i = 0; i < n; i += 3) for (const s of [0, 1]) { const v = T.verge[i * 2 + s]; for (let a = T.limit[i] + 3; a < T.limit[i] + v - 1; a += 2.5) { const lat = a * (s ? 1 : -1), e = L.height(T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) - T.beside(i, lat); sum += Math.abs(e); k++; if (e > high) { high = e; where = `${T.u[i].toFixed(1)}, ${lat.toFixed(0)} out`; } gap = Math.max(gap, Math.abs(e)); assert(L.at(L.road, T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) < 14.4, `${name}: a tree could stand where you ride, at ${T.u[i].toFixed(1)}, ${lat.toFixed(0)} out`); if (T.land[i] !== 'sand') stone = Math.max(stone, a > T.limit[i] + 4 ? L.at(L.rock, T.x[i] + T.nx[i] * lat, T.z[i] + T.nz[i] * lat) : 0); } } assert(stone < 0.75, `${name}: bare rock (${stone.toFixed(2)}) where you ride`);
     console.log(`   the ground is drawn ${(sum / (k || 1)).toFixed(2)} from the wheels on average, ${high.toFixed(2)} too high at worst (${where}), ${gap.toFixed(2)} out at worst`); assert(sum / k < 0.2 && high < 1.3, `${name}: the wheels sink into the ground at ${where}`);

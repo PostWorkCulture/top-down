@@ -1,7 +1,7 @@
 // Riding round the island: no road to keep to, no laps, nobody to beat. The same bikes and cars, handling and tricks as in a race, on ground
 // that can go any way. Pure logic, no drawing. Roam stands in for Race (sim.js), so the camera, the sounds and the display need not know.
 import { PACE, SURF, TUNE, DRIVERS, DOTS, makeCar } from '../sim.js';
-import { BIKES, sink } from '../shape.js';
+import { sink } from '../shape.js';
 import { feel, sized, big } from '../size.js';
 import { handling } from '../stats.js';
 import { rollOver, settle, tumble } from '../crash.js';
@@ -38,19 +38,19 @@ export function surfaceAt(w, x, z, y) {
 export function step(w, sky, c, input, dt, traffic) {
   if (c.size !== 1 || c.sizeT > 0 || c.spare > 0) sized(c, dt); if (tumble(c, dt)) input = { ...input, steer: 0, throttle: 0, brake: false };
   const cs = Math.cos(c.h), sn = Math.sin(c.h); let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
-  const surf = SURF[c.surf], H = handling(c.style, true), bike = BIKES.has(c.style), [quick, hold, pull, fast] = feel(c);
+  const surf = SURF[c.surf], H = handling(c.style, true), [quick, hold, pull, fast] = feel(c);
   const top = TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), H.rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run;
   c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14)); c.invuln = Math.max(0, c.invuln - dt);
   if (!c.air) {
     c.aim = null; const turning = Math.abs(input.steer) > 0.5 && vf > 13;
     c.run = clamp(c.run + (Math.abs(c.yaw) < 0.4 && input.throttle > 0.5 && !input.brake && vf > 24 ? 0.75 : -1.8) * dt, 0, 1);
     c.drift = clamp(c.drift + (turning ? 2.1 : -3.2) * dt, 0, 1);
-    const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1); c.yaw += (target - c.yaw) * Math.min(1, dt * (bike ? 11 : 12));
+    const target = (c.daze > 0 ? 0.55 : 1) * c.steer * quick * (TUNE.turn + TUNE.driftTurn * c.drift) * clamp(vf / 9, -0.6, 1); c.yaw += (target - c.yaw) * Math.min(1, dt * 11);
     const grip = (c.daze > 0 ? 0.38 : 1) * (surf.grip < 1 ? surf.grip + (1 - surf.grip) * H.rough : surf.grip) * H.grip * hold * (TUNE.grip + (TUNE.driftGrip - TUNE.grip) * c.drift), before = Math.abs(vl);
     vl *= Math.exp(-grip * dt); vf += (before - Math.abs(vl)) * 0.42; const e = 1.4, gf = clamp((w.floor(c.x + cs * e, c.z + sn * e, c.y + 1) - w.floor(c.x - cs * e, c.z - sn * e, c.y + 1)) / (2 * e), -1.6, 1.6), gs = clamp((w.floor(c.x - sn * e, c.z + cs * e, c.y + 0.6) - w.floor(c.x + sn * e, c.z - cs * e, c.y + 0.6)) / (2 * e), -1.6, 1.6); c.rise = gf; c.side = gs;
     if (input.throttle < 0.1 && !input.brake) vf -= vf * 0.55 * dt;
     if (input.brake) vf -= (vf > 0 ? 34 : vf > -7 ? 16 : 0) * dt; else if (vf < top) vf += (TUNE.engine * H.engine * pull * (1 - (Math.max(0, vf) / top) ** 2) + (c.boost > 0 ? TUNE.boostPush * H.boost : 0) + 6 * c.run) * input.throttle * dt;
-    if (vf > top) vf -= (vf - top) * (gf < -0.06 ? RIDE.over : RIDE.flatOver) * dt; if (bike && c.flipT > 0) vf -= vf * 1.2 * dt;
+    if (vf > top) vf -= (vf - top) * (gf < -0.06 ? RIDE.over : RIDE.flatOver) * dt; if (c.flipT > 0) vf -= vf * 1.2 * dt;
     const pull2 = TUNE.gravity * RIDE.climb; vf -= pull2 * gf * dt; if (Math.abs(gs) > 0.12) vl -= pull2 * 0.8 * (gs - Math.sign(gs) * 0.12) * dt; // a gentle side slope does not pull you down it
   } else { c.yaw += (c.steer * 0.7 - c.yaw) * Math.min(1, dt * 3); if (c.aim !== null) c.h = wrap(c.h + wrap(c.aim - c.h) * Math.min(1, dt * 4.5)); }
   c.boost = Math.max(0, c.boost - dt); c.zoom = c.boost > 0 ? Math.max(0, c.zoom - dt) : 0; c.h = wrap(c.h + (c.yaw + c.twist) * dt); c.slip = c.air ? 0 : vl;
@@ -100,7 +100,7 @@ function land(w, sky, c, rise, vy, v) {
   if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) { // down a slope at its own angle: a push, and a boost that grows with each one in a row
     c.flow++; c.sweet = c.flow; const k = Math.min(1, long / 1.6); c.vx += (c.vx / (v || 1)) * 5 * k; c.vz += (c.vz / (v || 1)) * 5 * k; c.boost = Math.max(c.boost, 0.35 + 0.55 * k + 0.2 * Math.min(2, c.flow - 1));
   } else if (hard > RIDE.hard + soak) { const k = 1 - clamp((hard - RIDE.hard - soak) * 0.011, 0, 0.35); c.vx *= k; c.vz *= k; c.flow = 0; if (hard > RIDE.fall + soak && rollOver(c, c.steer < 0 ? -1 : 1, 8, -1, 'hard')) { c.crash = true; c.vx *= 0.6; c.vz *= 0.6; } }
-  c.hardness = hard; c.wasLong = long; if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) { c.tricked = { loops: c.loops + Math.round(Math.abs(c.loop) / 6.283), did: c.did, back: c.loop > 0 || c.loopV > 0 }; touchdown(sky, c, 0, true, true); } c.airT = 0; c.arc = null;
+  c.hardness = hard; c.wasLong = long; if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) c.tricked = touchdown(sky, c, 0, true, true); c.airT = 0; c.arc = null;
 }
 
 const T2 = { r: 0, x: 0, z: 0 }, spot = (l, k) => l[k] * 4096 + l[k + 1]; // a trunk, and where it stands as one number

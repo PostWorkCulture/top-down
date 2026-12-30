@@ -5,7 +5,7 @@
 // A hit pushes along the line of contact and turns both cars, depending on where it lands and what they weigh.
 
 import { flatten, weight } from './size.js';
-import { BIKES, touch } from './shape.js';
+import { touch } from './shape.js';
 import { further } from './jump.js';
 import { drop } from './tricks.js';
 
@@ -23,8 +23,8 @@ export const HIT = {
   over: 1.7, // this high above the road and the barrier no longer stops you
   push: 7, fence: 9, tyres: 12, wall: 24, // speed into a barrier, just after a hit, that takes you through it (or over a wall)
 };
-// By car: Trax, Mustwang, Le Mental, Stag, Scorpion, Juggernaut, Bonecrusher, Stonx, Neon, The Cops, Vicious, Apex, and the motorbikes Trixy, Roosta, Xero, Scrub, Klix, Bermo, Pinned, Helix, Goldie and Blackout
-export const MASS = [1, 1.1, 0.95, 1, 0.82, 1.4, 1.38, 1, 0.92, 1.12, 0.96, 0.8, 0.62, 0.66, 0.7, 0.66, 0.64, 0.58, 0.68, 0.7, 0.7, 0.66];
+// By bike: Trixy, Roosta, Xero, Scrub, Klix, Bermo, Pinned, Helix, Goldie and Blackout
+export const MASS = [0.62, 0.66, 0.7, 0.66, 0.64, 0.58, 0.68, 0.7, 0.7, 0.66];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 
 // How a rider comes off, by what went wrong: over a front or a back flip, in the middle of another trick, down far too hard, hit by somebody, into the far side of a gap, or down it.
@@ -37,10 +37,10 @@ function comeOff(c, why, dir, secs, dice = Math.random) {
 }
 // Did not make the jump. Into the far side: he sticks to it for a moment, like a fly, and is then put back. True if he has only just hit it
 export function smack(c) {
-  if (!BIKES.has(c.style) || c.smack || c.far) return false; comeOff(c, 'splat', c.id % 2 ? 1 : -1, HIT.splat); c.smack = HIT.splat; c.landed = Math.max(c.landed, 16); c.hit = Math.max(c.hit, 8); c.vx *= -0.08; c.vz *= -0.08; c.vy = 1; c.air = true; return true;
+  if (c.smack || c.far) return false; comeOff(c, 'splat', c.id % 2 ? 1 : -1, HIT.splat); c.smack = HIT.splat; c.landed = Math.max(c.landed, 16); c.hit = Math.max(c.hit, 8); c.vx *= -0.08; c.vz *= -0.08; c.vy = 1; c.air = true; return true;
 }
 // Down the gap, or off the edge: there is nothing under him
-export function plummet(c) { if (BIKES.has(c.style) && !c.flipT && !c.far && !c.sunk) comeOff(c, 'gap', c.id % 2 ? 1 : -1, HIT.drop); }
+export function plummet(c) { if (!c.flipT && !c.far && !c.sunk) comeOff(c, 'gap', c.id % 2 ? 1 : -1, HIT.drop); }
 
 export const fresh = () => ({ spill: 0, smack: 0, twist: 0, daze: 0, roll: 0, flipT: 0, flipL: 1, flipDir: 1, flipN: 1, firm: 0, knock: 0, knockBy: -1, out: 0, spared: 0, loose: -1, over: 0, airT: 0, flow: 0, sweet: 0, vault: 0, met: -1, metV: 0, metT: 0 });
 // over: flying outside the barrier. airT: how long it has been in the air. flow: perfect landings in a row. sweet: the same number, just after one, for the sound and the picture.
@@ -55,13 +55,11 @@ function blocked(c) { if (c.shield > 0) { c.shield = 0; c.guard = 0.7; c.popped 
 
 export { blocked as shielded };
 
-export const firmFor = (c) => (BIKES.has(c.style) ? 5 : 7); // how long after a fall before it can fall again
-// why: what went wrong, for a motorbike. See FALLS
+export const firmFor = () => 5; // how long after a fall before it can fall again
+// why: what went wrong. See FALLS
 export function rollOver(c, dir, power, by = -1, why = 'hit') {
   if (c.firm > 0 || c.flipT > 0 || c.out > 0 || blocked(c)) return false;
-  if (BIKES.has(c.style)) { comeOff(c, why, dir, HIT.down); c.firm = c.flipL + firmFor(c); c.flipped = { by }; return true; } // a motorbike does not roll: it goes down on its side and slides, its rider comes off, and then he gets back on
-  c.vy = Math.max(c.vy, 0) + clamp(4.6 + power * 0.22, 5, 9.5); c.air = true; c.flipDir = dir; c.flipN = power > 19 ? 2 : 1;
-  c.flipT = c.flipL = (2 * c.vy) / 24 + 0.22; c.firm = c.flipL + firmFor(c); c.boost = 0; c.spin = c.whirl = 0; c.flipped = { by }; return true;
+  comeOff(c, why, dir, HIT.down); c.firm = c.flipL + firmFor(c); c.flipped = { by }; return true; // goes down on its side and slides, its rider comes off, and then he gets back on
 }
 
 // Two cars that touch are moved apart. Returns where they touch and what they weigh, or null: they do not touch, one is off the course or well above
@@ -98,7 +96,7 @@ export function collide(cars) {
       const push = j / m, across = (-nx * Math.sin(c.h) + nz * Math.cos(c.h)) * s; // which way it was pushed, seen from the car
       if (rel >= c.hit) { c.hit = rel; c.by = o.id; } // by: who hit you, for the callouts
       c.daze = Math.max(c.daze, Math.min(0.55, push * 0.035)); if (push > HIT.push) { c.knock = 0.8; c.knockBy = o.id; }
-      if (push * (0.3 + 0.7 * Math.abs(across)) > HIT.flip * (c.id ? 1 : HIT.you) * (BIKES.has(c.style) ? HIT.bike : 1)) rollOver(c, Math.sign(across) || 1, push, o.id);
+      if (push * (0.3 + 0.7 * Math.abs(across)) > HIT.flip * (c.id ? 1 : HIT.you) * HIT.bike) rollOver(c, Math.sign(across) || 1, push, o.id);
     }
   }
 }
@@ -109,8 +107,8 @@ export function tumble(c, dt) {
   if (c.flipT <= 0) return false;
   c.flipT = Math.max(0, c.flipT - dt); c.roll = rolled(c); return true;
 }
-// How far over it is, part-way through a roll
-export function rolled(c) { const k = 1 - c.flipT / c.flipL; if (BIKES.has(c.style)) return c.flipT > 0 ? c.flipDir * HIT.lie * Math.min(1, k * 6, (1 - k) * 4) : 0; return c.flipT > 0 ? c.flipDir * c.flipN * TAU * (k * 0.8 + 0.2 * k * k * (3 - 2 * k)) : 0; }
+// How far over it is, part-way through a fall
+export function rolled(c) { const k = 1 - c.flipT / c.flipL; return c.flipT > 0 ? c.flipDir * HIT.lie * Math.min(1, k * 6, (1 - k) * 4) : 0; }
 
 // Open ground ends at a gateway. You have only missed it once you cross its line, so
 // until then a car well off to one side still counts as being on the open ground.
@@ -132,7 +130,7 @@ export function strayed(T, c, i, over) {
   if (gap >= 0) { // a ramp needs a run-up
     const J = T.jumpOf[gap], key = `${c.lap} jump ${J?.lip}`; c.tries = c.tried === key ? c.tries + 1 : 1; c.tried = key; // counted with falls into the gap, see respawn in sim.js
     if (J && c.tries > 3) back = T.next(J.land, 8); // three misses in a lap and you are let past
-    else { back = T.next(e, -34); for (let k = 0; k < 60 && !T.clear[back]; k++) back = T.next(back, -1); }
+    else { back = T.next(e, -34); for (let k = 0; k < 60 && back < T.n && !T.clear[back]; k++) back = T.next(back, -1); }
   }
   return back;
 }

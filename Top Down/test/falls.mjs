@@ -9,9 +9,8 @@ const T = buildTrack(MAPS.find((m) => m.id === 'canyon').data), bike = [...BIKES
   assert.deepEqual([...SPILLS].sort(), [...KINDS].sort()); for (const [why, all] of Object.entries(FALLS)) assert(all.length && all.every((k) => SPILLS.includes(k)), why); for (const k of KINDS) assert(LOOSE[GOES[k]], k); assert(new Set(Object.values(FALLS).flat()).size === SPILLS.length, 'one that never happens');
   const c = Object.assign(makeCar(0), { style: bike }); let last = -1; const seen = new Set(); for (let n = 0; n < 200; n++) { c.flipT = c.firm = 0; assert(rollOver(c, 1, 0)); assert(c.spill !== last, 'the same fall again'); last = c.spill; seen.add(last); } assert(seen.size === FALLS.hit.length);
 }
-{ // down, along the ground, and riding again. A car never comes off anything
+{ // down, along the ground, and riding again
   const c = Object.assign(makeCar(0), { style: bike }); place(T, c, 100, 0, 30); c.invuln = 0; rollOver(c, 1, 0, -1, 'front'); let t = 0; while (c.flipT > 0 && t < 5) { step(T, c, { ...idle, throttle: 1 }, dt); t += dt; } assert(Math.abs(t - HIT.down) < 0.05, `down for ${t}`); assert(c.speed > 3 && c.speed < 20 && c.firm > 3, `${c.speed}`); assert(!rollOver(c, 1, 0), 'not again straight away');
-  const d = makeCar(1); d.style = 0; assert(!smack(d)); plummet(d); assert(!d.flipT);
 }
 { // coming down hard off a jump costs speed, and never the rider: the longest drop there is, flat out
   const H = buildTrack(MAPS.find((m) => m.id === 'treehouse').data), jump = H.jumps.filter((q) => q.lip < H.n).sort((a, b) => H.y[b.lip] - H.y[b.land] - H.y[a.lip] + H.y[a.land])[0], c = Object.assign(makeCar(0), { style: bike }); place(H, c, jump.lip - 100, 0, 50); c.invuln = 0; let hard = 0, t = 0;
