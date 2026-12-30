@@ -5,7 +5,7 @@ import { Roam, CLASS, HOME, JUMP, SPOT, TIERS } from '../src/explore/ride.js';
 import { Traffic } from '../src/explore/traffic.js';
 import { makeSquare, PLANTS, TREE, RUNOUT } from '../src/explore/square.js';
 import { Chart } from '../src/explore/chart.js';
-import { dice, CELL, SIDE, SPAN, RIVER, coast } from '../src/explore/land.js';
+import { dice, CELL, SIDE, SPAN, RIVER, SKI, PIPE, CRATER, PLACES, coast } from '../src/explore/land.js';
 import { excuse, jibe, praise, stuntTitle, tierOf } from '../src/explore/words.js';
 import { rollOver } from '../src/crash.js';
 import { FELL } from '../src/ui/sayings.js';
@@ -82,6 +82,9 @@ for (const J of w.jumps) for (const time of [1.4, 2, 2.6, 3.4, 4.6]) { const e =
     [{ loops: 2, front: 1, backs: 1 }, 'Front Flip + Backflip!'],
     [{ loops: 1, front: 0, backs: 1, spinsL: 1, spinsR: 0, did: 1 << 3 }, 'Backflip + 360!'],
     [{ loops: 2, front: 2, backs: 0, spinsL: 0, spinsR: 2, did: 1 << 6 }, 'Double Front Flip + 720!'],
+    [{ loops: 2, front: 0, backs: 2, did: 1 << 2 }, 'Double Backflip + No hands!'],
+    [{ loops: 1, front: 1, backs: 0, spinsL: 1, did: (1 << 3) | (1 << 2) | (1 << 4) }, 'Front Flip + 360 + No hands + Whip!'],
+    [{ did: 1 << 1 }, 'Superman!'],
   ];
   for (const [tricked, want] of cases) {
     assert.equal(stuntTitle(tricked), want);
@@ -143,6 +146,45 @@ for (const M of w.mounds) for (let d = M.M.len; d < M.M.len + RUNOUT.small - 5; 
   for (const small of [1, 0]) for (const e of all[small].filter(alone).slice(0, 60)) { const flat = [-9, -6, -3, 0, 3].map((d) => w.ground(e[0] + d, e[1])); if (Math.max(...flat) - Math.min(...flat) > 1.6 || w.near48(e[0], e[1]).length) continue; Q.put(e[0] - 8, e[1], 0, 24); w.down.clear(); Q.news.length = c.hit = 0; let least = 99; tried++;
     for (let t = 0; t < 0.45; t += DT / 2) { Q.update(DT / 2, { steer: 0, throttle: 1, response: 14 }); least = Math.min(least, Math.hypot(c.vx, c.vz)); } const hit = Q.news.some((q) => q.type === 'felled' && q.x === e[0] && q.z === e[1]); if (small) { if (hit) { fell++; assert(c.hit < 3 && !(c.flipT > 0), 'a small tree hurt somebody'); assert(least > 20, `a small tree slowed him to ${least.toFixed(0)}`); } } else { assert(!hit, 'a big tree fell over'); if (least < 18 || c.hit > 3) held++; } }
   assert(fell > 8 && held > 3, `${fell} small ones fell and ${held} big ones held, of ${tried}`); w.down.clear(); console.log(`trees: ${fell} small ones knocked down at no cost, ${held} big ones stood`); }
+
+/* ---------- Downhill ski slope, long half-pipe, and compact volcano ---------- */
+{
+  const vol = PLACES.find((p) => p.id === 'volcano'), hot = w.jumps.find((q) => q.id === 'hot'), vRoad = w.roads.all.find((r) => r.id === 'volcano');
+  assert(vol && vol.a <= 200 && vol.b <= 200 && CRATER.r <= 180 && CRATER.hole <= 36, 'volcanic area should be compact');
+  assert(vRoad && Math.hypot(vRoad.x[vRoad.n - 1] - (hot.x - hot.c * hot.run), vRoad.z[vRoad.n - 1] - (hot.z - hot.sn * hot.run)) < 16, 'volcano road leads straight to the Hot Stuff run-up');
+
+  // Downhill ski slope: ride from summit start gate all the way to the valley base apron
+  const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player;
+  assert(w.ground(SKI.x, SKI.z0) - w.ground(SKI.x, SKI.z1) > 120, 'ski slope has a real mountain drop');
+  Q.pick = quick; Q.dress(); Q.put(SKI.x, SKI.z0 - 6, Math.PI / 2, 10); Q.news.length = 0;
+  let skiAirs = 0, wasAir = false;
+  for (let t = 0; t < 20 && c.z < SKI.z1; t += DT) {
+    const goalX = SKI.x + Math.sin(t * 1.2) * 7, turn = Math.atan2(18, goalX - c.x) - c.h;
+    Q.update(DT, { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(turn), Math.cos(turn)) * 2)), throttle: 1, response: 14 });
+    if (c.air && !wasAir) skiAirs++;
+    wasAir = c.air;
+    assert(!(c.flipT > 0), 'bailed on the ski slope');
+  }
+  assert(c.z >= SKI.z1 && skiAirs >= 3, `ski slope reached z=${c.z.toFixed(0)} with ${skiAirs} jumps`);
+
+  // Long half-pipe: carve from wall to wall doing air tricks, landing every single jump back inside the half-pipe
+  assert(PIPE.len >= 380 && w.ground(PIPE.x + PIPE.edge, PIPE.z0 + 100) - w.ground(PIPE.x, PIPE.z0 + 100) > 6, 'half-pipe is long with tall curved walls');
+  Q.put(PIPE.x, PIPE.z0 + 14, Math.PI / 2, 20); Q.news.length = 0;
+  let pipeJumps = 0, inPipeLands = 0, outPipeLands = 0, tricked = 0, side = -1; wasAir = false;
+  for (let t = 0; t < 40 && c.z < PIPE.z1 - 10; t += DT) {
+    const goalH = Math.PI / 2 + side * 0.9, off = Math.atan2(Math.sin(goalH - c.h), Math.cos(goalH - c.h));
+    Q.update(DT, { steer: c.air ? 0 : Math.max(-1, Math.min(1, off * 2.8)), throttle: 1, trick: c.air && c.airT > 0.08 && c.airT < 0.14 ? 3 : 0, response: 14 });
+    if (c.air && !wasAir) pipeJumps++;
+    if (!c.air && wasAir) {
+      if (Math.abs(c.x - PIPE.x) < PIPE.edge) inPipeLands++; else outPipeLands++;
+      side = c.x > PIPE.x ? -1 : 1;
+    }
+    wasAir = c.air;
+    for (const e of Q.news.splice(0)) if (e.tricked) tricked++;
+    assert(!(c.flipT > 0), 'bailed in the half-pipe');
+  }
+  assert(inPipeLands >= 4 && outPipeLands === 0 && tricked >= 3, `half-pipe: ${pipeJumps} jumps, ${inPipeLands} landed in pipe, ${outPipeLands} outside, ${tricked} tricked`);
+}
 
 let stuck = 0, metres = 0, flown = 0; const MINS = 2.5; for (let s = 1; s <= 8; s++) {
   const r = dice(s * 991), T = new Traffic(w.roads, 1), Q = new Roam({ n: 1 }, w, T, { store: null }), c = Q.player; Q.pick = GARAGE[s % GARAGE.length]; Q.dress(); Q.put(...(s === 1 ? HOME : [(r() - 0.5) * 1800, (r() - 0.5) * 1500, r() * 6.28]), 15); let steer = 0, hold = 0, use = false, x = c.x, z = c.z; Q.moved = false;

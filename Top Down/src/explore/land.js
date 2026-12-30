@@ -25,7 +25,7 @@ export const PLACES = [
   { id: 'airport', name: 'Chipping International', x: 860, z: 880, a: 460, b: 130, level: 8 },
   { id: 'quarry', name: 'The Quarry', x: -950, z: 330, a: 310, b: 230, level: 15 },
   { id: 'desert', name: 'Red Canyon', x: 1010, z: 60, a: 500, b: 560 },
-  { id: 'volcano', name: 'Mount Grumble', x: 1120, z: -830, a: 380, b: 380 },
+  { id: 'volcano', name: 'Mount Grumble', x: 1020, z: -740, a: 165, b: 165 },
   { id: 'snow', name: 'The Big Whites', x: -20, z: -960, a: 860, b: 400 },
   { id: 'forest', name: 'Tangle Wood', x: -1010, z: -380, a: 440, b: 330 },
   { id: 'farm', name: 'Lower Mudford', x: 0, z: -200, a: 620, b: 390 },
@@ -36,8 +36,15 @@ const inside = (p, x, z, soft = 0.25, wob = 0) => { const dx = (x - p.x) / p.a, 
 export function placeAt(x, z) { let best = null, most = 0.5; for (const p of PLACES) { const v = inside(p, x, z); if (v > most) { most = v; best = p; } } return best; }
 
 // Mountains: [x, z, how wide, how high]. The volcano is one of its own, with a hole in the top
-export const PEAKS = [[-430, -930, 330, 128], [-60, -1030, 370, 172], [330, -950, 340, 146], [620, -850, 230, 82], [-730, -850, 250, 84], [130, -1190, 300, 110], [-280, -1160, 280, 104]];
-export const CRATER = { x: 1120, z: -830, r: 345, h: 150, hole: 62, floor: 104 };
+export const PEAKS = [[-430, -930, 330, 128], [-60, -1030, 370, 172], [330, -950, 340, 146], [620, -850, 230, 82], [-730, -850, 250, 84], [130, -1190, 300, 110], [-280, -1160, 280, 104], [-470, -1090, 245, 148], [500, -1045, 245, 84]];
+export const CRATER = { x: 1020, z: -740, r: 145, h: 48, hole: 23, floor: 37 };
+// Downhill ski slope on the west peak of The Big Whites, and a long snow half-pipe on the east flank
+export const SKI = { x: -470, z0: -1082, z1: -660, y0: 148, y1: 13, w: 14, berm: 5, rollers: [-1008, -936] };
+export const PIPE = { x: 499.2, z0: -1008, z1: -552, len: 456, y0: 40, y1: 18, flat: 7.2, edge: 16.8, deck: 21.6, high: 7.8, lip: 14.2 };
+export function pipeWall(a) {
+  const e = Math.abs(a); if (e <= PIPE.flat) return 0; if (e >= PIPE.edge) return PIPE.high;
+  const u = (e - PIPE.flat) / (PIPE.edge - PIPE.flat); return PIPE.high * u * u * (0.68 + 0.32 * u);
+}
 // Flat-topped rocks in the desert: [x, z, how wide, how high above the desert]
 export const MESAS = [[1130, -300, 58, 30], [1330, -250, 52, 30], [610, 90, 40, 26], [1290, 330, 66, 34], [640, -190, 40, 26]];
 // Water runs along the river; the canyon is dry. path, half its width, the height of its bed, how far out its banks reach
@@ -63,11 +70,61 @@ export const lifted = (s) => (s >= DUNES ? 0 : shore(s) - lerp(-16, 3, smooth(-1
 export function coast(x, z) { const dx = x / 1540, dz = z / 1360; return (1 - Math.sqrt(dx * dx + dz * dz)) * 1300 + (vn(x * 0.0034 + 5, z * 0.0034) - 0.5) * 260 + (vn(x * 0.013, z * 0.013 + 3) - 0.5) * 60; }
 
 // What the last call to raw() found out on the way: how much of each kind of country is here
-export const W = { s: 0, town: 0, airport: 0, quarry: 0, desert: 0, forest: 0, farm: 0, snow: 0, volcano: 0, beach: 0, mesa: 0, canyon: 0, lava: 0, dune: 0 };
+export const W = { s: 0, town: 0, airport: 0, quarry: 0, desert: 0, forest: 0, farm: 0, snow: 0, volcano: 0, beach: 0, mesa: 0, canyon: 0, lava: 0, dune: 0, groomed: 0, pipe: 0 };
+function alpine(x, z, h, plain) {
+  // West mountain: wide groomed downhill ski piste from a broad summit crown down to the motorway apron
+  if (x > SKI.x - 66 && x < SKI.x + 60 && z > SKI.z0 - 76 && z < SKI.z1 + 26) {
+    const a = Math.abs(x - SKI.x), crown = 1 - smooth(SKI.z0 + 10, SKI.z0 + 60, z), wide = SKI.w + SKI.berm + crown * 14;
+    const along = (1 - smooth(SKI.z1, SKI.z1 + 22, z)) * smooth(SKI.z0 - 74, SKI.z0 - 26, z);
+    const w = along * (1 - smooth(wide, wide + 28, a));
+    if (w > 0.001) {
+      const u = clamp((z - SKI.z0) / (SKI.z1 - SKI.z0), 0, 1);
+      let y = lerp(SKI.y0, SKI.y1, u * u * (3 - 2 * u));
+      if (!plain) {
+        const inSlope = smooth(SKI.z0 + 6, SKI.z0 + 30, z) * (1 - smooth(SKI.z1 - 30, SKI.z1, z));
+        y += 2.2 * smooth(SKI.w - 3, SKI.w + 2.5, a) * (1 - smooth(SKI.w + 2.5, SKI.w + SKI.berm + 3, a)) * inSlope;
+        for (const rz of SKI.rollers) {
+          const d = z - rz;
+          if (d > -20 && d < 10) {
+            const up = d < 0 ? ((d + 20) / 20) ** 2 : 1 - smooth(0, 10, d);
+            y += 1.85 * up * (1 - smooth(SKI.w - 1, SKI.w + 3, a));
+          }
+        }
+        const g = along * (1 - smooth(wide - 1, wide + 5, a));
+        W.groomed = Math.max(W.groomed, g); W.snow = Math.max(W.snow, w);
+      }
+      h = lerp(h, y, w);
+    }
+  }
+  // East mountain: summit drop-in terrace and a 456 m snow half-pipe with curved transition walls and level side decks
+  if (x > PIPE.x - 56 && x < PIPE.x + 56 && z > PIPE.z0 - 134 && z < PIPE.z1 + 26) {
+    const a = Math.abs(x - PIPE.x), along = smooth(PIPE.z0 - 132, PIPE.z0 - 110, z) * (1 - smooth(PIPE.z1 + 2, PIPE.z1 + 22, z));
+    const w = along * (1 - smooth(PIPE.deck + 8, PIPE.deck + 30, a));
+    if (w > 0.001) {
+      let y;
+      if (z < PIPE.z0) {
+        const u = clamp((z - (PIPE.z0 - 98)) / 98, 0, 1);
+        y = lerp(PIPE.y0 + 11, PIPE.y0, u * u * (3 - 2 * u));
+      } else {
+        const d = clamp(z - PIPE.z0, 0, PIPE.len);
+        y = lerp(PIPE.y0, PIPE.y1, d / PIPE.len);
+      }
+      if (!plain) {
+        const wallOn = smooth(PIPE.z0 - 8, PIPE.z0 + 8, z) * (1 - smooth(PIPE.z1 - 12, PIPE.z1 + 6, z));
+        y += pipeWall(a) * wallOn;
+        const g = along * (1 - smooth(PIPE.deck + 5, PIPE.deck + 10, a));
+        W.groomed = Math.max(W.groomed, g); W.snow = Math.max(W.snow, w);
+        if (z >= PIPE.z0 - 4 && z <= PIPE.z1 + 4 && a <= PIPE.deck + 2) W.pipe = wallOn;
+      }
+      h = lerp(h, y, w);
+    }
+  }
+  return h;
+}
 // plain: without the river, the canyon and the small humps, which is what roads are laid on
 const islet = (x, z) => { for (const [a, b, r] of ISLETS) if ((x - a) * (x - a) + (z - b) * (z - b) < r * r * 1.4) return true; return false; };
 export function raw(x, z, plain = false) {
-  const s = (W.s = coast(x, z)); W.mesa = W.canyon = W.lava = W.dune = 0;
+  const s = (W.s = coast(x, z)); W.mesa = W.canyon = W.lava = W.dune = W.groomed = W.pipe = 0;
   if (s < -160 - STRAND && !islet(x, z)) { W.town = W.airport = W.quarry = W.desert = W.forest = W.farm = W.snow = W.volcano = 0; W.beach = 1; return -16; }
   const wob = (vn(x * 0.008 + 31, z * 0.008 + 7) - 0.5) * 0.22, town = (W.town = inside(P.town, x, z, 0.16)), airport = (W.airport = inside(P.airport, x, z, 0.16)), quarry = (W.quarry = inside(P.quarry, x, z, 0.2, wob)), desert = (W.desert = inside(P.desert, x, z, 0.16, wob)), forest = (W.forest = inside(P.forest, x, z, 0.2, wob)), snow = (W.snow = inside(P.snow, x, z, 0.12, wob)), volcano = (W.volcano = inside(P.volcano, x, z, 0.2, wob * 0.5)); W.farm = inside(P.farm, x, z, 0.2, wob);
   const land = smooth(70, 340, s), beach = (W.beach = 1 - smooth(50, 130, s + (z > 700 && !airport ? -70 * smooth(700, 800, z) : 0))), calm = Math.max(town, airport, quarry);
@@ -77,15 +134,16 @@ export function raw(x, z, plain = false) {
   if (desert > 0) { h = lerp(h, 46 + (vn(x * 0.006, z * 0.006 + 40) - 0.5) * 12, desert * smooth(40, 230, s)); }
   // Mountains: the highest of them wins, with ridges running down
   let m = 0; if (snow > 0 || z < -480) { for (let k = 0; k < PEAKS.length; k++) { const q = PEAKS[k], dx = x - q[0], dz = z - q[1], d2 = dx * dx + dz * dz; if (d2 > q[2] * q[2] * 1.3) continue; const t = 1 - (Math.sqrt(d2) + (vn(x * 0.011 + k * 9, z * 0.011) - 0.5) * 46) / q[2]; if (t <= 0) continue; const f = t < 1 ? t * t * (3 - 2 * t) : 1; m = Math.max(m, q[3] * f); } if (m > 0) h += m * smooth(0, 200, s); }
-  if (volcano > 0) { const dx = x - CRATER.x, dz = z - CRATER.z, d = Math.sqrt(dx * dx + dz * dz), e = d + (vn(x * 0.012, z * 0.012 + 60) - 0.5) * 30 * smooth(CRATER.hole + 20, CRATER.hole + 90, d), up = CRATER.h * Math.max(0, 1 - Math.max(0, e - CRATER.hole - 8) / (CRATER.r - CRATER.hole)) ** 1.35; h = Math.max(h, lerp(h, up + 6, volcano)); if (d < CRATER.hole) { const f = smooth(CRATER.hole, CRATER.hole - 20, d); h = lerp(h, CRATER.floor, f); W.lava = f; } }
+  if (volcano > 0) { const dx = x - CRATER.x, dz = z - CRATER.z, d = Math.sqrt(dx * dx + dz * dz), e = d + (vn(x * 0.014, z * 0.014 + 60) - 0.5) * 15 * smooth(CRATER.hole + 10, CRATER.hole + 55, d), up = CRATER.h * Math.max(0, 1 - Math.max(0, e - CRATER.hole - 6) / (CRATER.r - CRATER.hole)) ** 1.3; h = Math.max(h, lerp(h, up + 6, volcano)); if (d < CRATER.hole) { const f = smooth(CRATER.hole, CRATER.hole - 12, d); h = lerp(h, CRATER.floor, f); W.lava = f; } }
   if (town > 0) h = lerp(h, P.town.level, town); if (airport > 0) h = lerp(h, P.airport.level, airport); if (quarry > 0) h = lerp(h, P.quarry.level, quarry);
   for (let k = 0; k < ISLETS.length; k++) { const q = ISLETS[k], dx = x - q[0], dz = z - q[1], d2 = dx * dx + dz * dz; if (d2 < q[2] * q[2] * 1.4) { const f = 1 - smooth(0.35, 1.15, Math.sqrt(d2) / q[2] + (vn(x * 0.03, z * 0.03) - 0.5) * 0.3); h = Math.max(h, lerp(-9, q[3], f)); W.beach = Math.max(W.beach, f); } }
-  if (plain) return Math.max(h, s > 60 ? 2.6 : h);
+  if (plain) return Math.max(alpine(x, z, h, true), s > 60 ? 2.6 : h);
   // Flat rocks, dunes and humps
   if (desert > 0.2) for (let k = 0; k < MESAS.length; k++) { const q = MESAS[k], dx = x - q[0], dz = z - q[1], d = Math.sqrt(dx * dx + dz * dz) + (vn(x * 0.05, z * 0.05 + k) - 0.5) * 9; if (d > q[2] + 12) continue; const f = 1 - smooth(q[2], q[2] + 11, d); h = Math.max(h, lerp(h, 46 + q[3], f)); W.mesa = Math.max(W.mesa, f); }
   const sandy = Math.max(beach * smooth(20, 60, s), desert * 0.55 * smooth(0.5, 0.66, vn(x * 0.005 + 77, z * 0.005))) * (1 - airport) * (1 - town); if (sandy > 0.02) { const q = x * 0.052 + vn(x * 0.017, z * 0.017) * 5; h += sandy * (1 - Math.abs(Math.sin(q + z * 0.018))) * 3.6; W.dune = sandy; }
   const open = land * (1 - calm) * (1 - W.mesa) * (1 - W.lava), field = open * smooth(0.46, 0.66, vn(x * 0.0062 + 11, z * 0.0062 + 23)) * (1 - 0.55 * Math.max(snow, volcano)); // fields of humps, with easier ground between
   if (open > 0) h += (vn(x * 0.047 + 9, z * 0.047) - 0.5) * (1.3 * open + 7.4 * field);
+  h = alpine(x, z, h, false);
   if (quarry > 0.02) { const d = Math.hypot((x + 1110) / 1.15, z - 400) + (vn(x * 0.03, z * 0.03) - 0.5) * 12; if (d < 128) { const t = clamp((128 - d) / 58, 0, 1) * 3, step = Math.floor(t) + smooth(0.55, 1, t - Math.floor(t)); h -= step * 4.2 * quarry; } }
   if (x > 770 && z > -640) { const d = away(CSEG, x, z) + (vn(x * 0.028, z * 0.028 + 90) - 0.5) * 17, wide = CANYON.w; if (d < wide + CANYON.bank) { const f = 1 - smooth(wide, wide + CANYON.bank, d); if (h > CANYON.bed) h = lerp(h, CANYON.bed + (vn(x * 0.03, z * 0.03) - 0.5) * 5, f); W.canyon = f; } }
   if (x > -660 && x < -160 && z > -820) { const d = away(RSEG, x, z) + (vn(x * 0.03 + 4, z * 0.03) - 0.5) * 9; if (d < RIVER.w + RIVER.bank) h = Math.min(h, lerp(h, RIVER.bed, 1 - smooth(RIVER.w, RIVER.w + RIVER.bank, d))); }
@@ -106,6 +164,10 @@ export const ROADS = [
   { id: 'woods', kind: 'track', path: [[-1290, -430], [-1120, -330], [-960, -360], [-820, -240], [-840, -60], [-820, 80]] },
   { id: 'farm', kind: 'track', path: [[80, -110], [230, -90], [400, -160], [560, -120]] },
   { id: 'mud', kind: 'track', path: [[80, -110], [-120, -150], [-330, -100], [-440, -20], [-430, 150], [-380, 370]] },
+  { id: 'volcano', kind: 'track', path: [[1000, -528], [1016, -546], [1020, -566]] },
+  { id: 'piste', kind: 'track', path: [[-432, -612], [-424, -760], [-424, -940], [-442, -1065], [-462, -1096]] },
+  { id: 'skiout', kind: 'track', path: [[-470, -654], [-470, -615]] },
+  { id: 'pipe', kind: 'track', path: [[540, -500], [562, -660], [562, -880], [546, -1045], [508, -1108]] },
   ...[-210, -70, 70, 210].map((x) => ({ id: `ns${x}`, kind: 'street', path: x === 70 ? [[x, 290], [x, 380], [x, 470], [x, 560], [x, 658]] : [[x, 290], [x, 380], [x, 470]] })),
   ...[290, 380, 470].map((z) => ({ id: `ew${z}`, kind: 'street', path: [[-210, z], [-70, z], [70, z], [210, z]] })),
   { id: 'strip', kind: 'runway', path: [[470, 895], [700, 895], [960, 895], [1250, 895]] },

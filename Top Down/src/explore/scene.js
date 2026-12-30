@@ -131,7 +131,7 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
       const big = board.happen(e); if (big) at.moment(big, e); if (e.type === 'pad') { at.moment(0, e); const p = pads.map((o) => [o, Math.hypot(o.P.x - q.x, o.P.z - q.z)]).sort((a, b) => a[1] - b[1])[0][0]; p.u.uFront.value = 0; } if (e.type === 'missed' && !e.where) at.moment(-1, e);
     }
     for (const p of pads) { p.u.uFront.value = Math.min(999, p.u.uFront.value + dt * 62); p.glow.visible = p.u.uFront.value < 60; const near = Math.abs(p.P.x - q.x) < 420 && Math.abs(p.P.z - q.z) < 420; p.group.visible = near; }
-    if (Math.hypot(q.x - CRATER.x, q.z - CRATER.z) < 260 && Math.random() < dt * 14) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * CRATER.hole * 0.8; at.fx.emit('smoke', CRATER.x + Math.cos(a) * r, CRATER.floor + 3, CRATER.z + Math.sin(a) * r, 2, 5, 1, 2.2); }
+    if (Math.hypot(q.x - CRATER.x, q.z - CRATER.z) < CRATER.r + 75 && Math.random() < dt * 14) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * CRATER.hole * 0.8; at.fx.emit('smoke', CRATER.x + Math.cos(a) * r, CRATER.floor + 3, CRATER.z + Math.sin(a) * r, 2, 5, 1, 2.2); }
   };
   // The room the cars mirror is made from a picture of the ground near the start
   const R = 90; out.mirror = { n: 4, x: [HOME[0] - R, HOME[0] + R, HOME[0], HOME[0]], z: [HOME[1], HOME[1], HOME[1] - R, HOME[1] + R], y: [9, 9, 9, 9] }; return out;

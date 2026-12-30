@@ -6,7 +6,7 @@ import { feel, sized, big } from '../size.js';
 import { handling } from '../stats.js';
 import { rollOver, settle, tumble } from '../crash.js';
 import { drop, stunt, touchdown } from '../tricks.js';
-import { CRATER, W, raw, clamp } from './land.js';
+import { CRATER, PIPE, W, raw, clamp } from './land.js';
 import { RAMP, STEP } from './world.js';
 import { TREE } from './square.js';
 import { YARD } from './jumps.js';
@@ -58,11 +58,28 @@ export function step(w, sky, c, input, dt, traffic, mods = null) {
   if (c.air) {
     c.airT += dt; stunt(sky, c, input.trick || 0, dt, input.turn || 0, input.keep || 0);
     if (c.arc) { const k = Math.min(1, dt * 2.5), J = c.arc, off = (c.z - J.z) * J.c - (c.x - J.x) * J.sn, side = -c.vx * J.sn + c.vz * J.c, want = clamp(-off * 0.7, -4.5, 4.5), fix = (want - side) * k; c.vx -= J.sn * fix; c.vz += J.c * fix; } // off a big ramp: eased back over the line of the jump, so that a clean take-off comes down on the landing
+    if (c.pipe && c.z > PIPE.z0 + 4 && c.z < PIPE.z1 - 4) {
+      const a = c.x - PIPE.x, s = Math.sign(a) || c.pipe;
+      if (Math.abs(a) > PIPE.flat + 4.5 && c.vx * s > -2.4) c.vx += (-s * 3.4 - c.vx) * Math.min(1, dt * 6); // launched off a half-pipe wall: arcs back down onto the transition inside the pipe
+    }
   } else { c.vx = vf * cs - vl * sn; c.vz = vf * sn + vl * cs; }
-  leap(c, !!input.use, dt, mods?.hop || 1); c.x += c.vx * dt; c.z += c.vz * dt;
+  const inPipe = c.z > PIPE.z0 - 8 && c.z < PIPE.z1 + 8 && Math.abs(c.x - PIPE.x) < PIPE.edge + 2.4;
+  leap(c, !!input.use, dt, mods?.hop || 1, inPipe);
+  // Half-pipe vert coping: riding up either wall to the lip pops you vertically into the air and arcs you back onto the transition inside the pipe
+  if (!c.air && c.z > PIPE.z0 + 8 && c.z < PIPE.z1 - 12 && !(c.flipT > 0)) {
+    const a = c.x - PIPE.x, s = Math.sign(a), vOut = c.vx * s, sp = hyp(c.vx, c.vz);
+    if (Math.abs(a) >= PIPE.lip && Math.abs(a) <= PIPE.edge + 1.4 && vOut > 2.2 && sp > 11) {
+      const upV = clamp(14.2 + vOut * 0.48 + Math.max(0, c.vy) * 0.25 + (c.boost > 0 ? 2.2 : 0), 15.2, 24);
+      c.vx = -s * clamp(3.4 + vOut * 0.16, 3.4, 5.6);
+      if (Math.abs(c.vz) > 21) c.vz *= 0.78;
+      c.vy = Math.max(c.vy, upV); c.air = true; c.airT = 0; c.pipe = s;
+      c.aim = Math.atan2(c.vz, c.vx); c.from = { x: c.x, z: c.z, y: c.y };
+    }
+  }
+  c.x += c.vx * dt; c.z += c.vz * dt;
 
   // A cliff is a wall: a slope steeper than about 60 degrees stops you, on the ground and in the air
-  { const g = w.ground(c.x, c.z), lip = Math.max(was, c.y), up = Math.max(0.45, hyp(c.x - x0, c.z - z0) * 1.75); if (g > lip + up && !(w.floor(x0, z0, was + 0.5) > w.ground(x0, z0) + 0.5)) { const e = 1.3, gx = w.ground(x0 + e, z0) - w.ground(x0 - e, z0), gz = w.ground(x0, z0 + e) - w.ground(x0, z0 - e); let l = hyp(gx, gz), nx = -gx / (l || 1), nz = -gz / (l || 1); if (l < 0.4) { l = hyp(c.vx, c.vz) || 1; nx = -c.vx / l; nz = -c.vz / l; } c.x = x0; c.z = z0; push(c, [nx, nz, 0.02], dt, 0, 0); } }
+  { const g = w.ground(c.x, c.z), lip = Math.max(was, c.y), up = Math.max(0.45, hyp(c.x - x0, c.z - z0) * (inPipe ? 2.5 : 1.75)); if (g > lip + up && !(w.floor(x0, z0, was + 0.5) > w.ground(x0, z0) + 0.5)) { const e = 1.3, gx = w.ground(x0 + e, z0) - w.ground(x0 - e, z0), gz = w.ground(x0, z0 + e) - w.ground(x0, z0 - e); let l = hyp(gx, gz), nx = -gx / (l || 1), nz = -gz / (l || 1); if (l < 0.4) { l = hyp(c.vx, c.vz) || 1; nx = -c.vx / l; nz = -c.vz / l; } c.x = x0; c.z = z0; push(c, [nx, nz, 0.02], dt, 0, 0); } }
   // Buildings, ramps from the side, trees, parked and moving traffic
   bump(w, c, traffic, dt);
   c.speed = c.vx * c2 + c.vz * s2; const v = hyp(c.vx, c.vz);
@@ -71,8 +88,8 @@ export function step(w, sky, c, input, dt, traffic, mods = null) {
   const ground = w.floor(c.x, c.z, Math.max(was, c.y) + (c.air ? 0 : 0.4)), on = w.on; c.under = on; let vy = c.vy - TUNE.gravity * dt, y = c.y + vy * dt;
   if (y <= ground) {
     const going = (ground - w.floor(c.x - c.vx * 0.012, c.z - c.vz * 0.012, ground + 0.5)) / 0.012 * (w.on === on || (on !== 'bridge' && Math.abs(ground - was) < 0.5) ? 1 : 0), slope = v > 1 ? clamp(going / v, -3, 3) : 0; let rise = slope * v; // how fast the ground itself goes up or down the way you are going. The edge of a bridge is a kerb, not a ramp: you are up on it, and not thrown into the sky
-    if (c.air ? slope > 0.95 : slope > 1.4 && v > 14) { rise = Math.min(rise, 7); c.vx *= 0.35; c.vz *= 0.35; c.hit = Math.max(c.hit, v * 0.5); } // flown into the side of a hill, or ridden into the side of a ramp: that is a wall, and it does not throw you into the sky
-    if (c.air) land(w, sky, c, rise, vy, v, mods);
+    if (!inPipe && (c.air ? slope > 0.95 : slope > 1.4 && v > 14)) { rise = Math.min(rise, 7); c.vx *= 0.35; c.vz *= 0.35; c.hit = Math.max(c.hit, v * 0.5); } // flown into the side of a hill, or ridden into the side of a ramp: that is a wall, and it does not throw you into the sky
+    if (c.air) land(w, sky, c, rise, vy, v, mods, inPipe);
     vy = rise; y = ground; c.gap = 0;
   } else c.gap = y - ground;
   if (!c.air && c.gap > RIDE.travel && v > 6) { c.air = true; c.airT = 0; c.aim = Math.atan2(c.vz, c.vx); c.from = { x: c.x, z: c.z, y: c.y }; }
@@ -87,20 +104,29 @@ export function step(w, sky, c, input, dt, traffic, mods = null) {
 }
 
 // The jump button. It counts when it goes down, once, and holding it goes higher
-function leap(c, held, dt, mult = 1) {
+function leap(c, held, dt, mult = 1, inPipe = false) {
   c.asked = held && !c.pressed ? JUMP.early : Math.max(0, (c.asked || 0) - dt); c.pressed = held; if (c.flipT > 0) { c.asked = c.lift = 0; return; }
   if (c.asked > 0 && !c.sprung && (!c.air || c.airT < JUMP.late)) {
     c.weak = (1 - JUMP.slope * clamp(c.vy / JUMP.full, 0, 1)) * mult; c.vy = Math.max(c.vy, c.vy * 0.3) + JUMP.up * c.weak; c.asked = 0; c.lift = JUMP.hold; c.sprung = true; c.leapt = true; c.pitch += 0.14;
+    if (inPipe) { const a = c.x - PIPE.x, s = Math.sign(a); if (Math.abs(a) > PIPE.flat && c.vx * s > 1.5) { c.vx = -s * clamp(c.vx * s * 0.25, 2, 4.8); c.pipe = s; } }
     if (!c.air) { c.air = true; c.airT = 0; c.aim = Math.atan2(c.vz, c.vx); if (Math.hypot(c.vx, c.vz) < 3) c.aim = null; c.from = { x: c.x, z: c.z, y: c.y }; }
   } else if (c.lift > 0) { if (c.air && held) { const t = Math.min(dt, c.lift); c.vy += JUMP.more * c.weak * t; c.lift -= t; } else c.lift = 0; }
 }
 
-function land(w, sky, c, rise, vy, v, mods = null) {
-  const hard = Math.max(0, rise - vy), H = handling(c.style, true), soak = H.soak + (mods?.soak || 0), bMult = mods?.boost || 1, down = rise < -v * 0.12; c.landed = Math.max(c.landed, Math.min(hard, 34)); const long = c.airT; c.air = c.sprung = false; c.lift = 0; c.crash = false;
+function land(w, sky, c, rise, vy, v, mods = null, inPipe = false) {
+  const a = inPipe ? c.x - PIPE.x : 0, onWall = inPipe && Math.abs(a) > PIPE.flat * 0.7 && Math.abs(a) < PIPE.edge + 1;
+  const hard = Math.max(0, rise - vy) * (onWall ? 0.42 : 1), H = handling(c.style, true), soak = H.soak + (mods?.soak || 0), bMult = mods?.boost || 1, down = onWall || rise < -v * 0.12; c.landed = Math.max(c.landed, Math.min(hard, 34)); const long = c.airT; c.air = c.sprung = false; c.lift = 0; c.crash = false; c.pipe = 0;
   if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) { // down a slope at its own angle: a push, and a boost that grows with each one in a row
-    c.flow++; c.sweet = c.flow; const k = Math.min(1, long / 1.6); c.vx += (c.vx / (v || 1)) * 5 * k; c.vz += (c.vz / (v || 1)) * 5 * k; c.boost = Math.max(c.boost, (0.35 + 0.55 * k + 0.2 * Math.min(2, c.flow - 1)) * bMult);
+    c.flow++; c.sweet = c.flow; const k = Math.min(1, long / 1.6); if (!onWall) { c.vx += (c.vx / (v || 1)) * 5 * k; c.vz += (c.vz / (v || 1)) * 5 * k; } c.boost = Math.max(c.boost, (0.35 + 0.55 * k + 0.2 * Math.min(2, c.flow - 1)) * bMult);
   } else if (hard > RIDE.hard + soak) { const k = 1 - clamp((hard - RIDE.hard - soak) * 0.011, 0, 0.35); c.vx *= k; c.vz *= k; c.flow = 0; if (hard > RIDE.fall + soak && rollOver(c, c.steer < 0 ? -1 : 1, 8, -1, 'hard')) { c.crash = true; c.vx *= 0.6; c.vz *= 0.6; } }
   c.hardness = hard; c.wasLong = long; if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) c.tricked = touchdown(sky, c, 0, true, true); c.airT = 0; c.arc = null;
+  if (onWall && !(c.flipT > 0)) {
+    const s = Math.sign(a), u = clamp((Math.abs(a) - PIPE.flat) / (PIPE.edge - PIPE.flat), 0, 1);
+    const pump = clamp(Math.abs(vy) * (0.58 + 0.36 * u) + (c.boost > 0 ? 3.5 : 0), 10, 21.5);
+    if (-c.vx * s < pump) c.vx = -s * pump; // landing on the curved pipe transition channels your landing boost across to the opposite wall
+    if (Math.abs(c.vz) > 22) c.vz *= 0.82;
+    c.h = Math.atan2(c.vz, c.vx);
+  }
 }
 
 const T2 = { r: 0, x: 0, z: 0 }, spot = (l, k) => l[k] * 4096 + l[k + 1]; // a trunk, and where it stands as one number
@@ -126,7 +152,7 @@ function push(c, [nx, nz, deep], dt, mx, mz) {
 
 // Sets a rider down on the ground: everything it was doing is over
 export function setDown(w, c, x, z, h, speed) {
-  settle(c); drop(c); Object.assign(c, { x, z, h, y: w.ground(x, z), vx: Math.cos(h) * speed, vz: Math.sin(h) * speed, vy: 0, yaw: 0, steer: 0, drift: 0, boost: 0, spin: 0, whirl: 0, run: speed > 24 ? 0.5 : 0, air: false, airT: 0, gap: 0, arc: null, leap: null, hop: null, fell: 0, lost: 0, pitch: 0, tilt: 0, invuln: 0, stuck: 0, rise: 0, side: 0, speed, respawned: 1, look: 0, asked: 0, lift: 0, pressed: true, sprung: false, leapt: false, inWater: false, hx: x, hz: z, held: 0 }); c.surf = surfaceAt(w, x, z, c.y);
+  settle(c); drop(c); Object.assign(c, { x, z, h, y: w.ground(x, z), vx: Math.cos(h) * speed, vz: Math.sin(h) * speed, vy: 0, yaw: 0, steer: 0, drift: 0, boost: 0, spin: 0, whirl: 0, run: speed > 24 ? 0.5 : 0, air: false, airT: 0, gap: 0, arc: null, pipe: 0, leap: null, hop: null, fell: 0, lost: 0, pitch: 0, tilt: 0, invuln: 0, stuck: 0, rise: 0, side: 0, speed, respawned: 1, look: 0, asked: 0, lift: 0, pressed: true, sprung: false, leapt: false, inWater: false, hx: x, hz: z, held: 0 }); c.surf = surfaceAt(w, x, z, c.y);
 }
 
 /* ---------- One rider, the whole island ---------- */
@@ -204,7 +230,7 @@ export class Roam {
       if (nearLava || nearDeep) { this.warnCool = 7; this.news.push({ type: 'warn', what: nearLava ? 'lava' : 'water' }); }
     }
     // In deep, in the lava, or lost at sea
-    const sea = c.y < RIDE.deep && c.under !== 'bridge', hot = hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole - 9 && c.y < CRATER.floor + 2.6; c.inWater = !c.air && c.y < -0.25; if (c.inWater && !c.wasWet) c.entered = Math.max(c.entered, c.speed); c.wasWet = c.inWater;
+    const sea = c.y < RIDE.deep && c.under !== 'bridge', hot = hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole - 6 && c.y < CRATER.floor + 2.6; c.inWater = !c.air && c.y < -0.25; if (c.inWater && !c.wasWet) c.entered = Math.max(c.entered, c.speed); c.wasWet = c.inWater;
     if ((sea && !c.under) || hot || c.y < -12) { if (!hot) c.plunge = { x: c.x, z: c.z }; this.lost(hot ? 'lava' : 'water'); return; }
     // Now and then it notes where you are, for when you have to be put back
     this.noteT = (this.noteT || 0) + dt; if (!c.air && this.noteT > 0.3 && c.speed > 4 && Math.abs(c.rise) < 0.7 && c.y > 0.3 && !c.under && !(c.flipT > 0)) { this.noteT = 0; this.trail.push([c.x, c.z, c.h]); if (this.trail.length > 14) this.trail.shift(); }

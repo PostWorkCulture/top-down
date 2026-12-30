@@ -87,7 +87,7 @@ export class Atmosphere {
     const rx = () => (Math.random() - 0.5) * 44, rz = () => (Math.random() - 0.5) * 44;
     if (place === 'snow') {
       fx.emit('snow', q.x + rx(), q.y + 10 + Math.random() * 8, q.z + rz(), -2.5, -3.5, 1.2, 0.55);
-    } else if (place === 'volcano' || Math.hypot(q.x - CRATER.x, q.z - CRATER.z) < 340) {
+    } else if (place === 'volcano' || Math.hypot(q.x - CRATER.x, q.z - CRATER.z) < CRATER.r + 15) {
       if (Math.random() < 0.7) fx.emit('ember', q.x + rx(), q.y + 2 + Math.random() * 6, q.z + rz(), 1.2, 5.5, -0.8, 0.8);
     } else if (place === 'desert' && Math.random() < 0.45) {
       fx.emit('sand', q.x + rx(), q.y + 1.2, q.z + rz(), 4.5, 0.5, 1.5, 0.35);

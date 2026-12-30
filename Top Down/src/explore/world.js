@@ -1,6 +1,6 @@
 // The whole island as something to ride on: the land with its roads, the big jumps worked out, the small mounds, the buildings, and what is
 // under a car at any place and height. Pure logic, no drawing. The ground you ride on is the same net of triangles that is drawn.
-import { CELL, SIDE, SPAN, HALF, W, raw, coast, lifted, STRAND, DUNES, Roads, KINDS, RIVER, CANYON, CRATER, PLACES, smooth, lerp, clamp, dice, vn, riverAway, canyonAway } from './land.js';
+import { CELL, SIDE, SPAN, HALF, W, raw, coast, lifted, STRAND, DUNES, Roads, KINDS, RIVER, CANYON, CRATER, SKI, PIPE, PLACES, smooth, lerp, clamp, dice, vn, riverAway, canyonAway } from './land.js';
 import { GARAGES, JUMPS, THINGS, YARD } from './jumps.js';
 import { mound } from '../bmx.js';
 
@@ -68,12 +68,12 @@ export class World {
     // The ground: the run-up, room for the flight, and the landing hill
     const strip = (d0, d1, w, e, y, extra) => { const S = { x: J.x, z: J.z, c, sn, d0, d1, w, e, y, ...extra }, mid = (d0 + d1) / 2; file(this.strips, S, J.x + c * mid, J.z + sn * mid, Math.hypot((d1 - d0) / 2 + e, w + 34), HASH); return S; };
     const solid = Array.isArray(J.over), wide = solid ? Math.max(...J.over.map(([k]) => THINGS[k].w)) / 2 + 3 : 0;
-    strip(0.2, G, 13, 0, (d) => flight(J, J.least, d) - 4.5, { cut: true });
+    strip(0.2, G, J.intoPipe ? 6 : 13, 0, (d) => flight(J, J.least, d) - 4.5, { cut: true });
     if (solid) strip(1, G - 2, wide, 6, (d) => lerp(up(0), down(G), smooth(0, G, d)));
     if (J.pier) strip(4 - J.pier, 2, 8.5, 0, (d) => lerp(deck + 1, deck - 1.3, smooth(4 - J.pier, 20 - J.pier, d)), { cut: true }); // no dune comes up through the boards
-    if (!J.pier) strip(-J.run, 1, 9, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: 1, sand: J.strand });
-    if (!J.roof && J.id !== 'table') {
-      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 11, 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - 10, G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: 1, sand: J.strand });
+    if (!J.pier) strip(-J.run, 1, 9, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: J.piste ? 0 : 1, sand: J.strand });
+    if (!J.roof && J.id !== 'table' && !J.intoPipe) {
+      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (J.id === 'hot' ? 4 : hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 11, J.id === 'hot' ? 5 : 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - (J.id === 'hot' ? 4 : 10), G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: J.piste ? 0 : 1, sand: J.strand });
     }
     { const e = -(J.pier ? J.pier + 6 : Math.min(J.run - 6, L + 52)), a = c >= 0 ? -15 : 15; J.board = { x: J.x + c * e - sn * a, z: J.z + sn * e + c * a }; } // where its name stands
     // The ramp itself, and a building or a boat to land on
@@ -116,6 +116,8 @@ export class World {
   // Is there room here for something this big, clear of jumps, roads and other buildings?
   clear(x, z, r, road = 6) {
     const n = this.roads.near(x, z, this.q); if (n && n.d < n.R.half + r + road) return false;
+    if (Math.abs(x - SKI.x) < SKI.w + SKI.berm + 10 + r && z > SKI.z0 - 8 - r && z < SKI.z1 + 20 + r) return false;
+    if (Math.abs(x - PIPE.x) < PIPE.deck + 8 + r && z > PIPE.z0 - 16 - r && z < PIPE.z1 + 24 + r) return false;
     for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 40 - r && d < J.gap + J.flat + J.out + 50 + r && a < 13 + r) return false; }
     if (this.garages) for (const G of this.garages) if (Math.hypot(G.px - x, G.pz + 4 - z) < 15 + r) return false;
     for (const B of this.solids.get(key(x, z, HASH)) || NONE) if (Math.hypot(B.x - x, B.z - z) < Math.hypot(B.l, B.w) / 2 + r) return false; return true;
@@ -164,7 +166,7 @@ export class World {
     const r = dice(2025), KIND = ['table', 'table', 'double', 'double', 'triple', 'roll', 'low', 'whoops'], spots = this.mounds.map((Q) => [Q.x + Q.c * Q.M.len / 2, Q.z + Q.sn * Q.M.len / 2, Q.M.len / 2]);
     for (let k = 0; k < 5200 && this.mounds.length < 330; k++) {
       const x = (r() * 2 - 1) * 1350, z = (r() * 2 - 1) * 1200, h = Math.floor(r() * 24) * 15 * RAD, kind = KIND[Math.floor(r() * KIND.length)], size = [0.8, 1, 1, 1.3, 1.6][Math.floor(r() * 5)], more = kind === 'roll' ? 3 : r() < 0.45 ? 2 : 1, M = mound(kind, size), gap = kind === 'roll' || kind === 'whoops' ? 0 : 15 * size, long = (M.len + gap) * more, c = Math.cos(h), sn = Math.sin(h), mx = x + (c * long) / 2, mz = z + (sn * long) / 2;
-      const s = raw(mx, mz); if (s < 3.4 || W.s < 70 || W.town > 0.3 || W.airport > 0.3 || W.lava || W.canyon || W.mesa || W.quarry > 0.5) continue; if (spots.some(([a, b, q]) => (a - mx) ** 2 + (b - mz) ** 2 < (q + long / 2 + 16) ** 2)) continue;
+      const s = raw(mx, mz); if (s < 3.4 || W.s < 70 || W.town > 0.3 || W.airport > 0.3 || W.lava || W.canyon || W.mesa || W.quarry > 0.5 || W.groomed > 0.05) continue; if (spots.some(([a, b, q]) => (a - mx) ** 2 + (b - mz) ** 2 < (q + long / 2 + 16) ** 2)) continue;
       let ok = true, lo = 1e9, hi = -1e9; for (let d = -14; d <= long + 14 && ok; d += 9) for (const a of [-13, 0, 13]) { const px = x + c * d - sn * a, pz = z + sn * d + c * a, y = this.base(px, pz) - lifted(W.s); if (a === 0) { lo = Math.min(lo, y); hi = Math.max(hi, y); } if (y < 2 || W.canyon || W.mesa || !this.clear(px, pz, 6, 14) || once(px, pz)) { ok = false; break; } } if (!ok || (hi - lo) / long > 0.3 || this.blocked(x, z, c, sn, long)) continue;
       for (let i = 0; i < more; i++) this.heap(x + c * i * (M.len + gap), z + sn * i * (M.len + gap), h, kind, size); spots.push([mx, mz, long / 2]);
     }

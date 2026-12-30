@@ -1,10 +1,10 @@
 // Everything on the island that was built rather than grew: shops, houses, the church, planes, ramps, the boards that name the jumps, the bridges.
 // All made in code from the same kit as the tracks (shapes.js). In every model x runs along the way it faces and z across, with y 0 on the ground.
 import * as THREE from 'three';
-import { shape as S, rbox, ball, rod, ring, lathe, slab, grid, join, put, picture, HALF, TAU, range } from '../shapes.js';
+import { shape as S, rbox, ball, rod, ring, lathe, slab, tube, grid, join, put, picture, HALF, TAU, range } from '../shapes.js';
 import { THINGS } from './jumps.js';
 import { VEHICLES } from './traffic.js';
-import { STEP as GAP, clamp, dice } from './land.js';
+import { STEP as GAP, SKI, PIPE, CRATER, clamp, dice } from './land.js';
 
 export const GRADE = [0, 0x5b9a56, 0xefb23a, 0xe0762c, 0x3f78b5, 0xc9392b]; // easy, flat out, just the right speed, needs a boost, nobody has made it
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -104,8 +104,147 @@ export function* buildings(w, kit, uniforms) {
   }
   for (const Q of w.spots || []) if (Q.k === 'pitch') { const L = { c: 0xece7da, r: 0.8 }, l = Q.l, d = Q.w - 4, at = (list) => add(Q.x, Q.z, put(list, Q.x, Q.y + 0.07, Q.z, -Q.h)); at([...[-1, 1].flatMap((s) => [S(box(l, 0.05, 0.25), L, 0, 0, (s * d) / 2), S(box(0.25, 0.05, d), L, (s * l) / 2, 0, 0), S(box(0.25, 0.05, 26), L, s * (l / 2 - 12), 0, 0), S(box(12, 0.05, 0.25), L, s * (l / 2 - 6), 0, 13), S(box(12, 0.05, 0.25), L, s * (l / 2 - 6), 0, -13), ...[-1, 1].map((q) => S(rod(0.14, 3, 0.14, 8), L, (s * l) / 2, 1.5, q * 4)), S(rod(0.14, 8, 0.14, 8).rotateX(HALF), L, (s * l) / 2, 3, 0)]), S(box(0.25, 0.05, d), L, 0, 0, 0), S(ring(8, 0.13, 40, 4).rotateX(HALF), L)]); }
   for (const B of w.blocks) if (B.k === 'windmill') { const arm = new THREE.Mesh(join(...range(4, (k) => [S(box(0.3, 9, 0.3), WOOD, 0, 4.8, 0), S(box(1.9, 7, 0.1), { c: 0xece7da, r: 0.8 }, 0.95, 5.6, 0)].map((g) => g.rotateZ(k * HALF))), S(rod(0.7, 1, 0.5, 12).rotateX(HALF), DARK)), kit), turn = -B.h; arm.position.set(B.x + Math.sin(turn) * 4.6, B.y0 + 0.5 + THINGS.windmill.h - 3, B.z + Math.cos(turn) * 4.6); arm.rotation.set(0, turn, 0, 'YXZ'); arm.castShadow = true; arm.onBeforeRender = () => { arm.rotation.z = uniforms.uTime.value * 0.7; }; root.add(arm); }
+  landmarks(w, add, root, kit, uniforms);
   for (const [x, z, list] of bridges(w)) add(x, z, list); yield null;
   for (const list of bins.values()) { const m = new THREE.Mesh(join(...list), kit); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; root.add(m); yield null; } yield root; // the last thing it gives is everything together
+}
+
+/* ---------- Ski slope, half-pipe and volcano trail landmarks ---------- */
+function landmarks(w, add, root, kit, uniforms) {
+  const SNOW = { c: 0xf2f6fd, r: 0.75 }, RED = { c: 0xd42c24, r: 0.45 }, BLUE = { c: 0x1f62c8, r: 0.45 }, NET = { c: 0xe8641c, r: 0.7 }, EMBER = { c: 0xff5e18, e: 1.1 }, WARM = { c: 0xffcf82, e: 0.55 };
+  // 1. Downhill ski slope: open summit start pavilion, slalom gates, safety nets and an animated mountain gondola lift beside the piste
+  {
+    const sx = SKI.x, sz = SKI.z0 - 7, sy = w.ground(sx, sz);
+    add(sx, sz, put([
+      ...[-1, 1].flatMap((s) => [
+        S(box(0.85, 6.2, 0.85), WOOD, s * 9.2, 2.9, 0),
+        S(box(1.3, 1.1, 1.3), STONE, s * 9.2, 0.35, 0),
+        S(box(0.36, 0.5, 0.36), WARM, s * 8.5, 4.8, 0.35),
+      ]),
+      S(box(20.2, 1.1, 1.4), WOOD, 0, 6.1, 0),
+      S(box(18.6, 0.8, 1.52), { c: (x) => (Math.floor((x + 20) / 1.5) % 2 ? 0xf6f0e2 : 0xd42c24), r: 0.55 }, 0, 6.1, 0),
+      ...[-1, 1].map((s) => S(box(11.4, 0.42, 4.2).rotateZ(-s * 0.24), SNOW, s * 5.2, 7.65, 0)),
+    ], sx, sy, sz, 0));
+    let gate = 0;
+    for (let z = SKI.z0 + 18; z <= SKI.z1 - 18; z += 26, gate++) {
+      const look = gate % 2 ? BLUE : RED, wave = Math.sin(gate * 0.9) * 1.4;
+      for (const s of [-1, 1]) {
+        const x = SKI.x + s * 12.2 + wave, y = w.ground(x, z);
+        add(x, z, [
+          S(rod(0.06, 2.5, 0.06, 6), look, x - s * 0.45, y + 1.15, z),
+          S(rod(0.06, 2.5, 0.06, 6), look, x + s * 0.45, y + 1.15, z),
+          S(box(0.9, 0.55, 0.05), look, x, y + 1.95, z),
+        ]);
+      }
+      if (z > SKI.z0 + 50 && z < SKI.z1 - 70 && gate % 2 === 0) {
+        for (const s of [-1, 1]) {
+          const nx = SKI.x + s * 16.2, z2 = z + 11, y1 = w.ground(nx, z), y2 = w.ground(nx, z2), ym = (y1 + y2) / 2, slope = Math.atan2(y2 - y1, 11);
+          add(nx, z + 5.5, [
+            S(rod(0.07, 1.8, 0.07, 6), DARK, nx, y1 + 0.8, z),
+            S(rod(0.07, 1.8, 0.07, 6), DARK, nx, y2 + 0.8, z2),
+            S(box(0.06, 0.95, 11.2).rotateX(-slope), NET, nx, ym + 0.95, z + 5.5),
+          ]);
+        }
+      }
+    }
+    // Mountain gondola lift running up alongside the west side of the ski slope
+    const lx = SKI.x - 24, lz0 = SKI.z0 - 4, lz1 = SKI.z1 - 6, stops = 7, pts = [];
+    for (let k = 0; k < stops; k++) {
+      const f = k / (stops - 1), z = lz0 + (lz1 - lz0) * f, g = w.ground(lx, z), end = k === 0 || k === stops - 1, h = end ? 6.4 : 13.5;
+      pts.push(new THREE.Vector3(lx, g + h, z));
+      if (end) {
+        add(lx, z, put([
+          S(rbox(9.6, 8.6, 11, 0.3, 2), WOOD, 0, 1.0, 0),
+          S(rbox(11, 1.1, 12.4, 0.4, 2), SNOW, 0, 5.6, 0),
+          S(box(7.2, 2.6, 0.3), GLASS, 0, 2.9, k === 0 ? 5.45 : -5.45),
+        ], lx, g - 0.4, z, 0));
+      } else {
+        add(lx, z, put([
+          S(rod(0.62, h + 0.8, 0.42, 10), STEEL, 0, h / 2 - 0.4, 0),
+          S(rbox(7.8, 0.55, 0.8, 0.15, 1), STEEL, 0, h, 0),
+          ...[-3.3, 3.3].map((ox) => S(rod(0.55, 0.22, 0.55, 12).rotateZ(HALF), DARK, ox, h - 0.15, 0)),
+        ], lx, g, z, 0));
+      }
+    }
+    for (const s of [-3.3, 3.3]) {
+      const rope = pts.map((p) => [p.x + s, p.y - 0.15, p.z]);
+      add(lx, (lz0 + lz1) / 2, [S(tube(rope, 0.07, 42, 5), DARK)]);
+    }
+    const line = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2);
+    const gondola = join(
+      S(rbox(2.8, 2.4, 3.4, 0.5, 2), RED, 0, -3.7, 0),
+      S(rbox(2.86, 0.95, 3.46, 0.2, 2), GLASS, 0, -3.4, 0),
+      S(rbox(2.4, 0.38, 3.0, 0.18, 2), SNOW, 0, -2.4, 0),
+      S(rod(0.1, 2.3, 0.1, 6), STEEL, 0, -1.2, 0),
+    );
+    for (let k = 0; k < 6; k++) {
+      const cab = new THREE.Mesh(gondola, kit), v = new THREE.Vector3();
+      cab.castShadow = true;
+      cab.onBeforeRender = () => {
+        const f = (uniforms.uTime.value * 0.016 + k / 6) % 1, up = f < 0.5, q = up ? f * 2 : 2 - f * 2;
+        line.getPoint(0.03 + q * 0.94, v);
+        cab.position.set(v.x + (up ? -3.3 : 3.3), v.y, v.z);
+        cab.rotation.z = Math.sin(uniforms.uTime.value * 1.5 + k * 2) * 0.03;
+      };
+      root.add(cab);
+    }
+  }
+  // 2. Long snow half-pipe: red and blue coping rails all along both lips, side deck flags and twin festival towers at top and bottom
+  {
+    const seg = 12;
+    for (let z = PIPE.z0 + 6; z <= PIPE.z1 - 6 - seg; z += seg) {
+      for (const [s, look] of [[-1, BLUE], [1, RED]]) {
+        const x = PIPE.x + s * (PIPE.edge + 0.22), y1 = w.ground(x, z), y2 = w.ground(x, z + seg), slope = Math.atan2(y2 - y1, seg);
+        add(x, z + seg / 2, [S(box(0.36, 0.22, seg + 0.15).rotateX(-slope), look, x, (y1 + y2) / 2 + 0.1, z + seg / 2)]);
+      }
+    }
+    let idx = 0;
+    for (let z = PIPE.z0 + 14; z <= PIPE.z1 - 14; z += 36, idx++) {
+      const col = [0x1f62c8, 0xefb23a, 0xd42c24][idx % 3];
+      for (const s of [-1, 1]) {
+        const x = PIPE.x + s * (PIPE.deck - 0.5), y = w.ground(x, z);
+        const f = new THREE.Shape(); f.moveTo(0, 0.65); f.lineTo(-s * 2.4, 0); f.lineTo(0, -0.65);
+        add(x, z, [
+          S(rod(0.11, 5.4, 0.09, 8), WHITE, x, y + 2.5, z),
+          S(new THREE.ExtrudeGeometry(f, { depth: 0.06, bevelEnabled: false }), { c: col, r: 0.65 }, x, y + 4.4, z),
+        ]);
+      }
+    }
+    for (const z of [PIPE.z0 + 4, PIPE.z1 - 4]) {
+      for (const s of [-1, 1]) {
+        const x = PIPE.x + s * (PIPE.deck - 0.8), y = w.ground(x, z);
+        add(x, z, put([
+          S(box(1.1, 9.6, 1.1), STEEL, 0, 4.6, 0),
+          S(box(4.6, 1.0, 0.7).rotateZ(-s * 0.22), { c: (px) => (Math.floor((px + 10) / 0.9) % 2 ? 0xf6f0e2 : s < 0 ? 0x1f62c8 : 0xd42c24), r: 0.5 }, -s * 2.1, 8.9, 0),
+          S(box(0.45, 0.45, 0.45), WARM, -s * 0.6, 7.6, 0),
+        ], x, y, z, 0));
+      }
+    }
+  }
+  // 3. Mount Grumble volcano trail: glowing lava-stone entry beacons at the road turn-off and paired cinder-path guide posts up to Hot Stuff
+  {
+    const J = w.jumps.find((q) => q.id === 'hot');
+    if (J) {
+      for (const [x, z] of [[999, -540], [1024, -542]]) {
+        const y = w.ground(x, z);
+        add(x, z, [
+          S(rod(1.05, 4.2, 0.78, 10), { c: 0x2e292a, r: 0.95, g: 'crumb' }, x, y + 1.9, z),
+          S(rod(0.86, 0.45, 0.88, 10), { c: 0xf0641e, r: 0.6 }, x, y + 3.1, z),
+          S(ball(0.56, 12, 8), EMBER, x, y + 4.2, z),
+        ]);
+      }
+      for (let d = -J.run + 6; d <= -14; d += 22) {
+        for (const s of [-1, 1]) {
+          const x = J.x - J.sn * s * 10.6 + J.c * d, z = J.z + J.c * s * 10.6 + J.sn * d, y = w.ground(x, z);
+          add(x, z, [
+            S(rod(0.22, 1.9, 0.18, 8), { c: 0x2e292a, r: 0.9, g: 'crumb' }, x, y + 0.85, z),
+            S(box(0.46, 0.28, 0.46), WHITE, x, y + 1.35, z),
+            S(ball(0.24, 10, 8), EMBER, x, y + 1.9, z),
+          ]);
+        }
+      }
+    }
+  }
 }
 
 /* ---------- Bridges ---------- */

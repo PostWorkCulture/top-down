@@ -57,11 +57,13 @@ export const JUMPS = [
   { id: 'unlikely', name: 'The Unlikely', at: [1212, 462], deg: 51, gap: 372, s: 0.6, len: 40, run: 190, out: 60, try: 5, boost: [70, 130], over: 'most of the canyon' },
   // The Big Whites
   { id: 'ski', name: 'Ski Sunday', at: [-140, -742], deg: 90, gap: 134, s: 0.22, len: 26, hk: 0, run: 230, out: 60, try: 1, glide: 1, over: 'the ski slope' },
+  { id: 'blackrun', name: 'Black Run', at: [-470, -765], deg: 90, gap: 82, s: 0.22, len: 24, hk: 0, run: 115, out: 55, try: 1, piste: 1, over: 'the ski slope' },
+  { id: 'pipe', name: 'Pipe Dream', at: [499.2, -1022], deg: 90, gap: 44, s: 0.3, len: 20, hk: 0, run: 78, out: 30, try: 1, piste: 1, intoPipe: 1, over: 'the half pipe' },
   { id: 'cold', name: 'Cold Shoulder', at: [-380, -682], deg: 90, gap: 204, s: 0.36, len: 30, run: 170, out: 60, try: 2, boost: [55, 105], over: 'the motorway' },
   { id: 'room', name: 'Room Service', at: [330, -826], deg: 90, gap: 74, s: 0.16, len: 22, hk: 0, run: 60, out: 60, try: 1, over: [['chalet', 3]] },
   { id: 'chance', name: 'Not a Chance', at: [140, -1000], deg: 8, gap: 330, s: 0.6, len: 34, hk: 0, run: 60, out: 40, try: 5, over: 'two mountains' },
   // Mount Grumble
-  { id: 'hot', name: 'Hot Stuff', at: [1120, -830], deg: -90, gap: 148, s: 0.78, len: 34, hk: 0, glide: 1, run: 250, out: 60, try: 2, boost: [60, 120, 180], over: 'the volcano' },
+  { id: 'hot', name: 'Hot Stuff', at: [1020, -740], deg: -90, gap: 76, s: 0.37, len: 24, hk: 5, glide: 1, run: 134, out: 65, try: 1, over: 'the volcano' },
   // Sandy Bottom
   { id: 'cone', name: 'Ninety-Nine', at: [-90, 1090], deg: 0, gap: 46, s: 0.44, len: 20, run: 100, out: 60, try: 1, over: [['icecream', 8]] },
   { id: 'castle', name: 'Sandcastle', at: [440, 1090], deg: 180, gap: 74, s: 0.62, len: 26, run: 110, out: 60, try: 1, over: [['castle', 1]] },

@@ -23,23 +23,25 @@ export const JOBS = [
   { id: 'plane', kind: 'pizza', name: 'In-flight meal', at: [215, 505], to: ['terminal', 860, 790], who: 'Captain Flaps', where: 'the airport terminal', time: 32, pay: 50 },
   { id: 'site', kind: 'pizza', name: 'Site lunch', at: [-215, 400], to: ['digger', -800, 400], who: 'Big Dave', where: 'the diggers in the quarry', time: 28, pay: 50 },
   { id: 'piste', kind: 'pizza', name: 'Deep pan, deep snow', at: [-60, 262], to: ['chalet', 60, -700], who: 'Heidi', where: 'a chalet in the Big Whites', time: 42, pay: 80 },
-  { id: 'rim', kind: 'pizza', name: 'Extra hot', at: [215, 330], to: ['', 1120, -560], who: 'Professor Magma', where: 'the foot of Mount Grumble', time: 90, pay: 120 },
+  { id: 'rim', kind: 'pizza', name: 'Extra hot', at: [215, 330], to: ['', 1020, -525], who: 'Professor Magma', where: 'the foot of Mount Grumble', time: 90, pay: 120 },
   { id: 'hotrun', kind: 'pizza', name: 'Hot pursuit', heat: true, at: [-140, 485], to: ['', 260, 1080], who: 'Sunny Lou', where: 'Sandy Bottom beach', time: 50, pay: 110 },
 
   { id: 'five', kind: 'jumps', name: 'Five alive', at: [-180, -120], count: 5, least: 15, time: 75, pay: 40 },
   { id: 'dunes', kind: 'jumps', name: 'Dune hopper', at: [900, 120], count: 8, least: 15, time: 100, pay: 60 },
   { id: 'long', kind: 'jumps', name: 'Long shot', at: [640, 900], count: 1, least: 80, time: 120, pay: 70 },
   { id: 'three', kind: 'jumps', name: 'The big three', at: [205, 560], count: 3, named: true, time: 300, pay: 100 },
+  { id: 'alpine', kind: 'jumps', name: 'Summit piste', at: [-482, -1098], count: 3, least: 25, time: 90, pay: 85 },
 
   { id: 'flips', kind: 'tricks', name: 'Flip side', at: [135, 560], count: 3, trick: 'backflip', time: 120, pay: 50 },
   { id: 'super', kind: 'tricks', name: 'Cape not included', at: [-880, 300], count: 3, trick: 'superman', time: 120, pay: 60 },
   { id: 'combo', kind: 'tricks', name: 'Two for one', at: [760, -80], count: 3, combo: 2, time: 180, pay: 90 },
   { id: 'set', kind: 'tricks', name: 'The full set', at: [-120, -640], count: 5, different: true, time: 180, pay: 120 },
+  { id: 'piperun', kind: 'tricks', name: 'Half-pipe hero', at: [474, -1108], count: 4, different: true, time: 120, pay: 100 },
 
   { id: 'strand', kind: 'sprint', name: 'Strand sprint', at: [-260, 1180], gates: [[20, 1200], [320, 1180], [640, 1100]], count: 3, time: 55, pay: 70 },
   { id: 'quarryrun', kind: 'sprint', name: 'Quarry dash', at: [-740, 480], gates: [[-820, 190], [-1040, 120], [-1160, 360]], count: 3, time: 55, pay: 75 },
   { id: 'canyonrun', kind: 'sprint', name: 'Canyon express', at: [760, 290], gates: [[980, 260], [1160, 40], [1100, -210]], count: 3, time: 65, pay: 85 },
-  { id: 'volcanorun', kind: 'sprint', name: 'Volcano run', at: [580, -340], gates: [[750, -500], [830, -740], [1000, -480]], count: 3, time: 70, pay: 100 },
+  { id: 'volcanorun', kind: 'sprint', name: 'Volcano run', at: [580, -340], gates: [[750, -485], [855, -670], [1005, -510]], count: 3, time: 70, pay: 100 },
 ];
 
 export const money = (n) => `£${Math.round(n)}`;
