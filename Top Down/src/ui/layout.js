@@ -9,7 +9,7 @@ import { scale, unscale } from '../settings.js';
 const KEY = 'drift-hud', store = globalThis.localStorage, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SIZE = [0.5, 2], CLEAR = [0, 0.9]; // smallest and biggest, and how see-through
 export const ITEMS = [
-  { id: 'standing', name: 'Place and lap time', free: 'Jumps made', corner: true }, { id: 'gap', name: 'Gap to the next rider', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'pause', name: 'Pause' }, { id: 'full', name: 'Full screen' },
+  { id: 'standing', name: 'Place and lap time', free: 'Jumps made', corner: true }, { id: 'gap', name: 'Gap to the next rider', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'ba-strip', name: 'Jumps progress' }, { id: 'pause', name: 'Pause' }, { id: 'full', name: 'Full screen' },
   { id: 'spawn', name: 'Set a spawn point' }, { id: 'again', name: 'Back to it' }, // only while you explore
   { id: 'stick', name: 'Steering' }, { id: 'pedal-go', name: 'Go' }, { id: 'pedal-brake', name: 'Brake' }, { id: 'pad-use', name: 'Pickup', free: 'Jump' },
   { id: 'wow', name: 'Jump comments', pop: true }, { id: 'leap', name: 'The jump ahead', pop: true }, { id: 'pin-bar', name: 'Pinned waypoint', pop: true }, { id: 'shout', name: 'Start and finish', pop: true }, { id: 'note', name: 'Short messages', pop: true }, { id: 'tricks', name: 'Trick dial', pop: true }, { id: 'keys', name: 'Key reminders', pop: true },

@@ -20,7 +20,7 @@ import { verdict, missedIt } from './sayings.js';
 import { STATS, RATINGS } from '../stats.js';
 import { GROUPS, groupOf, inOrder } from '../maps/index.js';
 import { PICTURES } from './pictures.js';
-import { loadTrial, GOES } from '../trial.js';
+import { loadBigAir } from '../bigair/score.js';
 import { Prizes } from './prizes.js';
 import { drop } from '../reel.js';
 import { Lobby } from './lobby.js';
@@ -43,12 +43,12 @@ export class Menus {
   constructor(o) {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
     this.playable = inOrder(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
-    this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : sessionStorage.getItem('drift-mode') === 'trial' ? 'trial' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
+    this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : o.bigair ? 'bigair' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend);
     $('car-row').replaceChildren(...GARAGE.map((i, n) => {
       const S = o.styles[i], b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => { this.choose(n - GARAGE.indexOf(this.race.pick)); this.focus(); }; return b;
     }));
-    if (CUPS_ON) { document.querySelector('[data-do=tour]').hidden = false; document.querySelector('[data-do=trial]').classList.remove('wide'); } $('shelf').hidden = !CUPS_ON;
+    if (CUPS_ON) { document.querySelector('[data-do=tour]').hidden = false; document.querySelector('[data-do=bigair]')?.classList.remove('wide'); } $('shelf').hidden = !CUPS_ON;
     this.deal();
     $('cup-row').replaceChildren(...CUPS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cup'; b.tabIndex = -1; b.append(new Image(), document.createElement('span')); b.firstChild.alt = ''; b.firstChild.draggable = false; b.onclick = () => this.reach(i - this.shelf); return b; }));
     $('car-stats').innerHTML = STATS.map(([, label]) => `<div><dt>${label}</dt><dd>${'<i></i>'.repeat(5)}<span class="sr"></span></dd></div>`).join('');
@@ -104,7 +104,7 @@ export class Menus {
     }
   }
   go(name) { if (name === this.screen) return; this.chirp(true); // a second click on the way there: nothing more to do
-    if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help') this.cameFrom = this.screen; if (name === 'tracks' && this.mode === 'friend') this.track = Math.max(0, this.playable.indexOf(this.lobby.track)); if (name === 'tracks' && this.screen === 'cars' && this.free) { this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'explore') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.sail(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show({ cup: 'cups', friend: 'friend' }[this.mode] || 'tracks'), calm ? 0 : 330); return; } this.show(name); }
+    if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help' || (name === 'cars' && this.bigair)) this.cameFrom = this.screen; if (name === 'tracks' && this.mode === 'friend') this.track = Math.max(0, this.playable.indexOf(this.lobby.track)); if (name === 'tracks' && this.screen === 'cars' && this.free) { this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.bigair) { if (this.cameFrom === 'results') { paint(mapTheme(this.map)); this.begin(); } else this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'explore') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.sail(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'bigair') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.launchBigAir(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show({ cup: 'cups', friend: 'friend' }[this.mode] || 'tracks'), calm ? 0 : 330); return; } this.show(name); }
   act(what) {
     const S = this.screen; if (what !== 'prev' && what !== 'next' && what !== 'random') this.chirp(what === 'back' ? 'back' : true);
     if (what === 'prev' || what === 'next') { const d = what === 'prev' ? -1 : 1; if (S === 'cars') this.choose(d); if (S === 'tracks') this.seek(d); if (S === 'cups') this.reach(d); if (S === 'layout') { this.layout.pick(d); this.chirp(); } }
@@ -113,7 +113,7 @@ export class Menus {
     if (what === 'resume') this.resume();
     if (what === 'friend') this.lobby.open(); if (what === 'invite') this.lobby.invite(); if (what === 'bots') this.friend.set({ bots: !this.friend.room.bots }); if (what === 'duel') this.lobby.race(); if (what === 'roam') this.friend.roam(); if (what === 'meet' && this.race.pal?.stood) { this.race.beside(this.race.pal.stood); this.resume(); }
     if (what === 'solo') { this.mode = 'race'; this.show('cars'); }
-    if (what === 'trial') { this.mode = 'trial'; this.show('cars'); }
+    if (what === 'bigair') { this.mode = 'bigair'; this.show('cars'); }
     if (what === 'explore') { this.mode = 'explore'; this.show('cars'); }
     if (what === 'tour') { this.mode = 'cup'; this.shelf = CUPS.indexOf(current(this.progress)); this.show(this.progress.runs[CUPS[this.shelf].id] ? 'cups' : 'cars'); } // part-way through a cup? Straight back to it
     if (what === 'cup') this.enter();
@@ -136,9 +136,10 @@ export class Menus {
   }
   // Off to explore the island. It is another page load, like another track
   sail() { localStorage.setItem('drift-flood', JSON.stringify(mapTheme({ id: 'explore' }))); $('loading-text').textContent = 'Unfolding the map'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.explore() === false) { $('loading-text').textContent = 'There is no signal, and the island has not been visited on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show('cars'), 3200); } }, 260); }
+  launchBigAir() { localStorage.setItem('drift-flood', JSON.stringify(mapTheme({ id: 'bigair' }))); $('loading-text').textContent = 'Shaping the ramps'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.goBigAir() === false) { $('loading-text').textContent = 'There is no signal, and Big air has not been played on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show('cars'), 3200); } }, 260); }
   back() {
     const S = this.screen; if (this.shop) { this.resume(); return; }
-    if (this.free && (S === 'cars' || S === 'atlas' || S === 'friend')) this.show('paused'); else if (this.mode === 'friend' && (S === 'cars' || S === 'tracks')) this.show('friend'); else if (S === 'friend') { this.mode = 'race'; this.dress(); this.home(); }
+    if (this.bigair && S === 'cars') this.show(this.cameFrom === 'results' ? 'results' : 'paused'); else if (this.free && (S === 'cars' || S === 'atlas' || S === 'friend')) this.show('paused'); else if (this.mode === 'friend' && (S === 'cars' || S === 'tracks')) this.show('friend'); else if (S === 'friend') { this.mode = 'race'; this.dress(); this.home(); }
     else if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout' || S === 'keyboard') this.show('settings'); else if (S === 'records') this.show('title'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); } else if (S === 'reel') this.show('podium'); else if (S === 'board' && !this.prizes.at.result) this.show('cups'); else if (S === 'board' || S === 'podium') this.act('home');
   }
   focus() { const el = this.screen && $(this.screen); if (!el || (document.body.classList.contains('touch') && !document.body.classList.contains('pad'))) { document.activeElement?.blur?.(); return; } (el.querySelector('.btn.main') || el.querySelector(['records', 'settings', 'keyboard'].includes(this.screen) ? '.round' : '.btn, input'))?.focus({ preventScroll: true }); }
@@ -149,8 +150,8 @@ export class Menus {
   }
   fill(name) {
     if (name === 'friend') { paint(carTheme(this.style)); this.lobby.fill(); }
-    if (name === 'paused') { const { race } = this, p = race.player, pals = race.duel && !race.duel.alone, both = this.free && race.pal.here; paint(carTheme(this.style)); $('paused').querySelector('h2').textContent = pals ? 'Still racing' : both ? 'Still riding' : 'Paused'; $('paused').querySelector('[data-do=restart]').hidden = !!race.duel || !!this.free; for (const b of $('paused').querySelectorAll('.free')) b.hidden = !this.free; const solo = race.trial; for (const [what, a, b] of [['restart', 'Restart race', 'Start again'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = solo ? b : a;
-      if (this.free) $('paused').querySelector('[data-do=quit]').textContent = 'Quit'; $('paused-info').textContent = both ? 'Your friend is still riding, so the island carries on.' : this.free ? `${$('lap').textContent}. ${race.made} of ${race.w.jumps.length} jumps made.` : pals ? 'Your friend is still riding, so the race carries on.' : solo ? `Time trial. ${solo.target === null ? 'Finish a lap to set a time.' : `Go ${solo.go} of ${GOES}. The time to beat is ${clock(solo.target)}.`}` : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}.${overall(this.progress.runs[this.cup.cup.id])} ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
+    if (name === 'paused') { const { race } = this, p = race.player, pals = race.duel && !race.duel.alone, both = this.free && race.pal.here; paint(carTheme(this.style)); $('paused').querySelector('h2').textContent = pals ? 'Still racing' : both ? 'Still riding' : 'Paused'; $('paused').querySelector('[data-do=restart]').hidden = !!race.duel || !!this.free; for (const b of $('paused').querySelectorAll('.free')) b.hidden = this.bigair ? b.dataset.go !== 'cars' : !this.free; const ba = !!this.bigair; for (const [what, a, b] of [['restart', 'Restart race', 'Restart run'], ['quit', 'Quit race', 'Quit']]) document.querySelector(`#paused [data-do=${what}]`).textContent = ba ? b : a;
+      if (this.free) $('paused').querySelector('[data-do=quit]').textContent = 'Quit'; $('paused-info').textContent = both ? 'Your friend is still riding, so the island carries on.' : this.free ? `${$('lap').textContent}. ${race.made} of ${race.w.jumps.length} jumps made.` : ba ? `Big air. Jump ${Math.min(6, (race.jumpAt || 0) + 1)} of 6.${race.best ? ` Personal best ${race.best.best.toFixed(1)}/10.` : ''}` : pals ? 'Your friend is still riding, so the race carries on.' : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}.${overall(this.progress.runs[this.cup.cup.id])} ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
     if (name === 'title') { const c = CUPS.find((q) => this.progress.runs[q.id]), el = $('title-cup'); el.hidden = !c; el.previousElementSibling.textContent = c ? 'Continue cup' : 'Tournament'; if (c) el.textContent = `${c.name}, race ${this.progress.runs[c.id].length + 1} of ${c.races.length}`; }
     if (name === 'records') this.trophies();
     if (name === 'settings') { this.undo = null; this.switches(); }
@@ -186,7 +187,7 @@ export class Menus {
   // How to play: everything the keyboard and a controller can do
   controls() {
     const key = (...ids) => ids.map((id) => `<kbd>${keyName(chosen[id])}</kbd>`).join(''), is = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join(''), rows = [
-      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or a ramp', is('R'), 'Y'], ['Zoom the small map', `${is('+')} ${is('\u2212')}, or the wheel`, 'D-pad']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A', 'D', 'W', 'S')} up to three times, and hold on`, 'Right stick'], ['Look around', 'move or drag the mouse (click to lock)', ''], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
+      ['Steer', key('left', 'right'), 'Left stick'], ['Go', key('go'), 'A or right trigger'], ['Brake and reverse', key('brake'), 'B or left trigger'], ...(this.free ? [['Jump', key('use'), 'X or right bumper'], ['Set a spawn point', key('spawn'), 'Select'], ['Back to it, or a ramp', is('R'), 'Y'], ['Zoom the small map', `${is('+')} ${is('\u2212')}, or the wheel`, 'D-pad']] : this.bigair ? [['Jump', key('use'), 'X or right bumper']] : [['Use pickup', key('use'), 'X, Y or right bumper']]), ['Flips, in the air', `hold ${is('W')} or ${is('S')}, or the arrows if you ride with the letters`, 'Right stick'], ['Other tricks', `${is('A', 'D', 'W', 'S')} up to three times, and hold on`, 'Right stick'], ['Look around', 'move or drag the mouse (click to lock)', ''], ['Camera view', key('view'), 'Left bumper'], ['Pause', is('Esc'), 'Start'], ...(this.free ? [] : [['Restart the race', `hold ${is('R')}`, '']]), ['Sound on or off', is('M'), ''], ['Full screen', is('F'), ''],
     ];
     $('controls-list').innerHTML = `<thead><tr><td></td><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead><tbody>${rows.map(([what, k, pad]) => `<tr><th scope="row">${what}</th><td>${k}</td><td>${pad}</td></tr>`).join('')}</tbody>`;
   }
@@ -264,12 +265,12 @@ export class Menus {
     if (PICTURES[m.id]) { const im = new Image(); im.src = PICTURES[m.id]; im.alt = ''; im.draggable = false; b.append(im); } else { b.style.background = mapTheme(m).flood; b.innerHTML = this.art(m); }
     b.append(s, tag); b.onclick = () => this.pick(m); b.ondblclick = () => { this.pick(m); this.act('race'); }; return b;
   }
-  // How you have done, in the corner of each picture: your best finish, or your time in a time trial
+  // How you have done, in the corner of each picture: your best finish
   tags() {
-    const S = loadPlaces(), solo = this.mode === 'trial';
+    const S = loadPlaces();
     for (const b of this.cards) {
-      const m = this.playable.find((q) => q.id === b.dataset.map), G = solo && loadTrial(m.best || m.id), p = solo ? 0 : finishOf(S, m.id, rules.rivals), el = b.querySelector('em');
-      el.textContent = G ? clock(G.t) : p ? ORD[p - 1] : ''; el.classList.toggle('gold', solo ? !!G && !!S.beaten[m.id] : p === 1);
+      const m = this.playable.find((q) => q.id === b.dataset.map), p = finishOf(S, m.id, rules.rivals), el = b.querySelector('em');
+      el.textContent = p ? ORD[p - 1] : ''; el.classList.toggle('gold', p === 1);
     }
   }
   // Rivals and laps, on the way into a race
@@ -279,10 +280,8 @@ export class Menus {
     for (const b of this.cards) { const on = b.dataset.map === m.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) b.scrollIntoView({ block: 'nearest' }); }
     $('track-line').textContent = t.line; $('track-title').textContent = m.name; $('track-name').textContent = `${m.name}, ${L.name}`; $('track-art').innerHTML = this.art(m);
     this.tags(); const laps = lapsOn(m.data.laps); $('rule-rivals').lastElementChild.textContent = rivals().name; $('rule-laps').lastElementChild.textContent = laps; $('tracks').classList.toggle('solo', this.mode !== 'race');
-    const solo = this.mode === 'trial', G = solo && loadTrial(m.best || m.id); $('tracks').querySelector('.main').textContent = solo ? 'Start' : this.mode === 'friend' ? 'Choose' : 'Race';
-    const gs = G ? (G.style >= 12 && G.style < 22 ? G.style - 12 : G.style) : -1;
-    if (solo) $('track-facts').textContent = G ? `Your ghost did ${clock(G.t)}${GARAGE.includes(gs) ? ` on ${this.styles[gs].name}` : ''}. You get two goes to beat it.` : 'Set a time, then you get two goes to beat it.';
-    else $('track-facts').textContent = `${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` Record ${clock(R.lap.t)}, ${R.lap.name}.` : R.lap ? ' That is the record.' : ''}`;
+    $('tracks').querySelector('.main').textContent = this.mode === 'friend' ? 'Choose' : 'Race';
+    $('track-facts').textContent = `${Number.isFinite(best) ? `Your best lap is ${clock(best)}.` : 'No lap time yet, so any will do.'}${R.lap && R.lap.name !== 'You' ? ` Record ${clock(R.lap.t)}, ${R.lap.name}.` : R.lap ? ' That is the record.' : ''}`;
     if (hidden(m.data)) $('track-facts').textContent += ` Short cuts found: ${foundOn(m.data.id).length} of ${m.data.routes.length}.`;
   }
   // The track as a circuit diagram, drawn from the map itself. Short cuts are only hinted at.
@@ -369,12 +368,12 @@ export class Menus {
 
   /* ---------- Trophies and records ---------- */
   trophies() {
-    const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, solo = all.filter((m) => S.beaten[m.id] && loadTrial(m.best || m.id)).length;
+    const S = loadPlaces(), all = this.playable, won = all.filter((m) => topOf(S, m.id)?.place === 1).length, cups = CUPS.filter((c) => this.progress.best[c.id] === 1).length, ba = loadBigAir();
     if (CUPS_ON) { this.photos ||= cupPictures(this.renderer, this.env, this.noise); $('shelf').innerHTML = CUPS.map((c) => { const [word, shut] = this.standing(c), best = this.progress.best[c.id]; return `<li class="${best && best <= PASS ? '' : 'shut'}"><img src="${this.photos[c.id]}" alt=""><b>${c.name}</b><span>${best ? ORD[best - 1] : shut ? 'Locked' : word.startsWith('Race') ? word : 'Not won yet'}</span></li>`; }).join(''); }
-    this.said = `Won: ${CUPS_ON ? `${cups} of ${CUPS.length} cups and ` : ''}${won} of ${all.length} tracks. Time trials beaten: ${solo} of ${all.length}.`; $('tally').textContent = this.said;
-    $('time-rows').innerHTML = GROUPS.map((L) => `<tr class="grade"><th colspan="4" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => groupOf(m) === L).map((m) => {
-      const id = m.best || m.id, top = topOf(S, m.id), lap = loadRecords(id, parseFloat(localStorage.getItem(`drift-best-${id}`))).you.lap, G = loadTrial(id), gold = (on, text) => (on ? `<em class="gold">${text}</em>` : text);
-      return `<tr><th scope="row">${m.name}</th><td>${top ? `${gold(top.place === 1, ORD[top.place - 1])}<small>${top.who.name}</small>` : '-'}</td><td>${Number.isFinite(lap) ? clock(lap) : '-'}</td><td>${G ? gold(S.beaten[m.id], clock(G.t)) : '-'}</td></tr>`; }).join('')}`).join('');
+    this.said = `Won: ${CUPS_ON ? `${cups} of ${CUPS.length} cups and ` : ''}${won} of ${all.length} tracks. Big air best: ${ba ? `${ba.best.toFixed(1)}/10` : 'not set'}.`; $('tally').textContent = this.said;
+    $('time-rows').innerHTML = GROUPS.map((L) => `<tr class="grade"><th colspan="3" scope="rowgroup">${L.name}</th></tr>${all.filter((m) => groupOf(m) === L).map((m) => {
+      const id = m.best || m.id, top = topOf(S, m.id), lap = loadRecords(id, parseFloat(localStorage.getItem(`drift-best-${id}`))).you.lap, gold = (on, text) => (on ? `<em class="gold">${text}</em>` : text);
+      return `<tr><th scope="row">${m.name}</th><td>${top ? `${gold(top.place === 1, ORD[top.place - 1])}<small>${top.who.name}</small>` : '-'}</td><td>${Number.isFinite(lap) ? clock(lap) : '-'}</td></tr>`; }).join('')}`).join('');
     const w = $('wipe'); delete w.dataset.sure; w.textContent = 'Clear all progress'; w.disabled = !anything(); $('times').scrollTop = 0;
   }
   // The first press says what will go, the second does it.
@@ -386,7 +385,8 @@ export class Menus {
 
   /* ---------- Results ---------- */
   finish(race, best, record) {
-    if (race.trial) return this.tried(race.trial);
+    if (race.bigair) return this.judged(race);
+    $('judges').innerHTML = '';
     const pals = race.duel, p = race.player, at = race.order.indexOf(p); this.headline(race); const { bowled, animals, smashed, wrecked } = p, some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     this.sealed = false; $('results').classList.remove('told');
     $('head-a').textContent = 'Time'; $('head-b').textContent = this.cup ? 'Points' : 'Best lap'; this.wire('result-main', !this.cup ? 'Race again' : 'Leaderboard', 'do', 'again'); $('result-main').disabled = false; this.third(!this.cup && (!pals || (!!this.friend.room?.host && !pals.alone)));
@@ -410,14 +410,28 @@ export class Menus {
   // Changing track makes no sense in the middle of a cup
   third(on, text = 'Change track', kind = 'go', what = 'tracks') { $('result-other').hidden = !on; this.wire('result-other', text, kind, what); }
   wire(id, text, kind, what) { const b = $(id); b.textContent = text; delete b.dataset.go; delete b.dataset.do; b.dataset[kind] = what; }
-  // The end of a time trial. Beat the time and the next track is waiting; if not, another try is.
-  tried({ goes, target, set, won }) {
-    const best = goes.reduce((a, b) => (b.t < a.t ? b : a)), off = Math.max(0.01, Math.abs(best.by)).toFixed(2), n = this.playable.length, row = (at, name, t, by, me) => `<tr class="${me ? 'me' : ''}"><td>${at}</td><th scope="row">${name}</th><td>${clock(t)}</td><td>${by === null ? '' : `${by < 0 ? '-' : '+'}${Math.abs(by).toFixed(2)}`}</td></tr>`;
-    $('result-title').textContent = won ? 'You beat it' : missedIt(); $('result-crowd').textContent = won ? `${off} seconds faster than before.` : `You missed it by ${off} seconds.`; $('results').classList.add('told');
-    $('head-a').textContent = 'Time'; $('head-b').textContent = 'Gap'; this.rows = ''; $('result-rows').innerHTML = (set === null ? '' : row('', 'Lap to set the time', set, null)) + goes.map((g, i) => row(i + 1, ['First go', 'Second go'][i] || `Go ${i + 1}`, g.t, g.by, g === best)).join('');
-    $('result-records').innerHTML = `<tr><td></td><th scope="row">${won ? 'New time to beat' : 'Time to beat'}</th><td><span class="${won ? 'new' : ''}">${clock(won ? best.t : target)}</span></td><td></td></tr>`;
-    if (won) { this.track = (Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)) + 1) % n; this.wire('result-main', 'Next track', 'go', 'tracks'); this.third(true, 'Go again', 'do', 'again'); beaten(this.map.id); } else { this.track = Math.max(0, this.playable.findIndex((m) => m.id === this.map.id)); this.wire('result-main', 'Try again', 'do', 'again'); this.third(true); } $('result-main').disabled = false; // a race against a friend may have left it off
-    this.board = { theme: carTheme(this.style), text: clock(best.t), style: this.race.pick, party: won }; this.live = 0; this.sealed = true; this.curtain();
+  // End of a Big Air run: 3 judges' scorecards out of 10 and jump-by-jump breakdown.
+  judged(race) {
+    const V = race.verdict, S = race.saved;
+    $('result-title').textContent = V.title;
+    $('result-crowd').textContent = V.summary;
+    $('judges').innerHTML = V.cards.map((j) =>
+      `<div class="judge-card" style="--jcol:${j.color}"><div class="jhead"><span class="jrole">${j.role}</span><em class="jname">${j.name}</em></div><b>${j.score.toFixed(1)}<small>/10</small></b><p>${j.note}</p></div>`
+    ).join('');
+    $('results').classList.add('told');
+    $('head-a').textContent = 'Air';
+    $('head-b').textContent = 'Tricks';
+    this.rows = '';
+    $('result-rows').innerHTML = V.jumps.map((j) =>
+      `<tr class="${j.perfect && !j.fell ? 'me' : ''}"><td>${j.index + 1}</td><th scope="row">${j.name}<span class="ba-tag${j.huge ? ' huge' : ''}">${j.huge ? 'Huge' : 'Med'}</span></th><td>${j.dist ? `${j.dist} m` : '-'}</td><td>${j.label}</td></tr>`
+    ).join('');
+    const best = S?.best ?? V.total, beat = !!S?.beat;
+    $('result-records').innerHTML = `<tr><td></td><th scope="row">Final score</th><td></td><td>${V.total.toFixed(1)} / 10</td></tr><tr><td></td><th scope="row">${beat ? 'New personal best' : 'Personal best'}</th><td></td><td><span class="${beat ? 'new' : ''}">${best.toFixed(1)} / 10</span></td></tr>`;
+    this.wire('result-main', 'Run again', 'do', 'again');
+    $('result-main').disabled = false;
+    this.third(false);
+    this.board = { theme: carTheme(this.style), text: `${V.total.toFixed(1)}/10`, style: this.race.pick, party: V.total >= 7 };
+    this.live = 0; this.sealed = true; this.curtain();
   }
   // Compares with the records from before this race. Runs again once every car is home.
   settle() {

@@ -1,6 +1,6 @@
 # Top Down
 
-A top-down mini racer for desktop and mobile, made with three.js. Twelve tracks, ten motorbikes, races, time trials, races against a friend, and an open island to explore.
+A top-down mini racer for desktop and mobile, made with three.js. Twelve tracks, ten motorbikes, races, Big air jump runs judged out of 10, races against a friend, and an open island to explore.
 
 ## Run it
 

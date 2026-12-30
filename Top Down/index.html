@@ -56,7 +56,7 @@
       <button class="btn main wide" data-do="explore" type="button">Explore</button>
       <button class="btn main" data-do="solo" type="button">Race</button>
       <button class="btn main" data-do="tour" type="button" hidden><span>Tournament</span><small id="title-cup" hidden></small></button>
-      <button class="btn main" data-do="trial" type="button">Time trial</button>
+      <button class="btn main" data-do="bigair" type="button">Big air</button>
       <button class="btn main" data-do="friend" type="button">Race a friend</button>
       <button class="btn" data-go="records" type="button">Trophies</button>
       <button class="btn" data-go="help" type="button">How to play</button>
@@ -178,7 +178,7 @@
   </section>
 
   <section id="results" class="screen stage" aria-label="Results">
-    <header><h2 id="result-title"></h2><p id="result-crowd"></p></header>
+    <header><h2 id="result-title"></h2><p id="result-crowd"></p><div id="judges" aria-label="Judges scores"></div></header>
     <table id="result-table">
       <thead><tr><td></td><td></td><th scope="col" id="head-a">Time</th><th scope="col" id="head-b">Best lap</th></tr></thead>
       <tbody id="result-rows"></tbody>
@@ -214,7 +214,7 @@
     <header><button class="round" data-do="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14.500 6 8.500 12l6 6"/></svg></button><h2>Trophies</h2><button id="wipe" class="btn" data-do="wipe" type="button">Clear all progress</button></header>
     <ol id="shelf" aria-label="Cups"></ol>
     <p id="tally"></p>
-    <div id="times"><table><thead><tr><th scope="col">Track</th><th scope="col">Best finish</th><th scope="col">Best lap</th><th scope="col">Time trial</th></tr></thead><tbody id="time-rows"></tbody></table></div>
+    <div id="times"><table><thead><tr><th scope="col">Track</th><th scope="col">Best finish</th><th scope="col">Best lap</th></tr></thead><tbody id="time-rows"></tbody></table></div>
   </section>
 
   <div id="fps" hidden></div>

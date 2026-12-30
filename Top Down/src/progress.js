@@ -57,7 +57,7 @@ export function finishOf(S, id, who) { const all = RIVALS.slice(RIVALS.findIndex
 export function topOf(S, id) { let top = null; for (const r of RIVALS) { const p = S.best[id]?.[r.id]; if (p && !(top?.place < p)) top = { place: p, who: r }; } return top; }
 
 // Forgets every place, time, ghost and cup, and the jumps and challenges made on the island. Settings, your car and where things sit on screen stay.
-const MINE = /^drift-(records-|best-|trial-|cups$|places$|explore$|jobs$)/;
+const MINE = /^drift-(records-|best-|trial-|cups$|places$|explore$|jobs$|bigair$)/;
 const mine = (store) => Array.from({ length: store.length }, (_, i) => store.key(i)).filter((k) => MINE.test(k));
 export const anything = (store = globalThis.localStorage) => mine(store).length > 0;
 export function clearAll(store = globalThis.localStorage) { for (const k of mine(store)) store.removeItem(k); }

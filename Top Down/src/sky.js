@@ -7,6 +7,7 @@ const DAY = { low: 0xa6d2f2, top: 0x1458b8, puff: 0xffffff, cover: 0.52, stars: 
 export const SKIES = {
   island: DAY,
   explore: { ...DAY, haze: [195, 760, 0.9] },
+  bigair: { ...DAY, low: 0xf4c890, top: 0x1c64be, puff: 0xfff7e8, cover: 0.45, haze: [260, 920, 0.85] },
   jungle: { ...DAY, low: 0x9fd0bc, top: 0x2f7cb0, haze: [170, 420, 0.75] },
   alpine: { ...DAY, low: 0xc2dcf4, top: 0x2462ba, cover: 0.4 },
   canyon: { ...DAY, low: 0xf0b878, top: 0x3a86cc, puff: 0xfff0dc, cover: 0.3 },

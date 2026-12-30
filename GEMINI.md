@@ -22,7 +22,7 @@ Run all commands from inside `Top Down/`:
 |---|---|
 | `npm install` | Install Vite and Three.js dependencies |
 | `npm run dev` | Start local Vite dev server on `http://localhost:5189` (strict port, `--host`) |
-| `npm test` | Run the full 53-file Node test suite (also enforced by GitHub Actions CI) |
+| `npm test` | Run the full 55-file Node test suite (also enforced by GitHub Actions CI) |
 | `npm run build` | Build production bundle into `Top Down/dist` |
 | `npm run release` | Run `npm test` then build directly into `../play` (`--emptyOutDir`) |
 | `npm run play` | Preview the built `../play` bundle on `http://localhost:5188` |
@@ -39,7 +39,7 @@ Run all commands from inside `Top Down/`:
 
 ### URL Query Parameters (Dev & QA)
 
-- `?map=<id>` — Load any track directly (`island`, `breakfast`, `pool`, `garden`, `ultra`, `jungle`, `alpine`, `canyon`, `dipper`, `treehouse`, `volcano`, `moon`) or `explore`.
+- `?map=<id>` — Load any track directly (`island`, `breakfast`, `pool`, `garden`, `ultra`, `jungle`, `alpine`, `canyon`, `dipper`, `treehouse`, `volcano`, `moon`), `explore`, or `bigair`.
 - `?join=<code>&map=<id>` — Auto-join a P2P friend session.
 - `?q=high` or `?q=low` — Override quality tier (defaults to `low` on touch devices, `high` on desktop).
 - `?cars=lite` or `?cars=full` — Force low-poly mobile or full-detail bike geometry (`LITE` in `src/cars/kit.js`).
@@ -80,13 +80,14 @@ Top Down/ (repo root)
     ├── package.json           # Scripts & dependencies
     ├── public/                # PWA icons, manifest.webmanifest, sw.js (offline cache)
     ├── src/                   # Game source code
+    │   ├── bigair/            # Big Air mode: 6-jump course, physics, 3-judge scoring, stadium scene, HUD
     │   ├── cars/              # Procedural dirt-bike geometry, materials, wheels, kits
     │   ├── explore/           # Open-world island engine, biomes, jumps, traffic, police, jobs, crew
     │   ├── maps/              # Track layout data (12 tracks + index/groups)
     │   ├── scenes/            # Track 3D scene builders & custom landmarks
     │   ├── ui/                # Menus, showroom stage, podium, backdrops, themes, track thumbnails, fonts
     │   └── *.js / *.css       # Core simulation, rendering, audio, physics, networking
-    ├── test/                  # 53 automated Node.js verification scripts
+    ├── test/                  # 55 automated Node.js verification scripts
     └── tools/                 # measure.mjs (visual/perf benchmark) & tours.mjs (Explore pathfinder)
 ```
 
@@ -136,6 +137,15 @@ Top Down/ (repo root)
 - `src/link.js` — Server-less WebRTC P2P connection (`Link`) with ECDH/HKDF/AES-GCM encrypted signalling over two public MQTT WebSocket brokers (`VERSION = 37`).
 - `src/friend.js` — Room state, 5-letter no-vowel codes, clock sync, rematch/score tracking.
 - `src/duel.js` — Race state synchronization (25 Hz unreliable position packets + reliable event messages + host loose-object reconciliation).
+
+### Big Air Mode (`src/bigair/`)
+
+- `index.js` — `BIGAIR` map entry and `?map=bigair` URL check (`askedBigAir`).
+- `course.js` — 6-jump straight alpine course (`COURSE`: 3 Medium + 3 Huge jumps), continuous terrain height/slope/surface profile, and raked boost strips before Huge kickers.
+- `score.js` — 3-judge scoring (`JUDGES`: Mia · Style, Rex · Amplitude, Sloane · Execution), per-jump breakdown, and `drift-bigair` personal-best storage.
+- `run.js` — Headless `BigAir` simulation class implementing the `Race` interface (bike physics, Jump button, air tricks, bail recovery, autopilot).
+- `scene.js` — 3D Big Air stadium builder (sculpted ramps with gold Medium / red Huge lip stripes, trusses, start/finish gantries, spectator stands, Judges' Tower, fireworks, and altitude-aware Behind camera).
+- `board.js` & `bigair.css` — Live 6-jump progress strip (`#ba-strip`), landing callouts (`#wow`), and Judges' Scorecard styling on `#results`.
 
 ### Explore Island (`src/explore/`)
 
@@ -202,9 +212,9 @@ Breaking any of these causes subtle bugs or test failures:
 
 ## 8. Test Suite Overview (`Top Down/test/`)
 
-All 53 scripts run via `npm test` (headless Node.js, no browser required):
+All 55 scripts run via `npm test` (headless Node.js, no browser required):
 
 - **Bikes, Physics & Crashes:** `cars.mjs` (bike roster, stats, dirt handling, grid dressing), `shape.mjs` (bodywork bounds & non-clipping across all 12 tracks), `crash.mjs` (collisions, knockdowns, shields, breaches), `falls.mjs` (ragdoll stability & landing forgiveness), `tricks.mjs` (all tricks, flips, holds, combos, ghost/duel sync, 16-attribute shader check), `sizes.mjs`, `powers.mjs`, `squeeze.mjs`, `stuck.mjs`.
 - **Tracks, Jumps & AI:** `sim.mjs` (all tracks build & full AI race finishes), `player.mjs` (quick/average/slow player simulation), `jumps.mjs`, `bumps.mjs` (BMX jumps, hills, whoops, rolls, solid impacts), `camber.mjs`, `verge.mjs`, `routes.mjs` (shortcut risk/reward), `veil.mjs`, `clear.mjs`, `hints.mjs`, `steps.mjs`, `groups.mjs`, `play.mjs`, `gear.mjs`, `balls.mjs`, `marbles.mjs`, `gifts.mjs`, `missed.mjs`, `field.mjs`, `moments.mjs`, `callouts.mjs`.
-- **Explore Island:** `explore.mjs` (all 47 jumps, jump button, spawn point, water, chunk seams, robot roamers), `strand.mjs` (beach width & sand jumps), `crew.mjs` (roaming rider packs & garages), `jobs.mjs` (all 14 challenges & cash/fine economy), `police.mjs` (chase AI, stars, busted, off-road escape), `together.mjs` (co-op sync & error resilience).
+- **Big Air & Explore Island:** `bigair.mjs` (6-jump course geometry, all 10 bikes clearing/landing all jumps, 3-judge scoring & storage, menu/HUD wiring), `explore.mjs` (all 47 jumps, jump button, spawn point, water, chunk seams, robot roamers), `strand.mjs` (beach width & sand jumps), `crew.mjs` (roaming rider packs & garages), `jobs.mjs` (all 14 challenges & cash/fine economy), `police.mjs` (chase AI, stars, busted, off-road escape), `together.mjs` (co-op sync & error resilience).
 - **Multiplayer, UI, Audio & Storage:** `duel.mjs`, `link.mjs`, `audio.mjs`, `music.mjs`, `detail.mjs`, `drawn.mjs`, `layout.mjs`, `touch.mjs`, `keys.mjs`, `settings.mjs`, `fullscreen.mjs`, `records.mjs`, `trial.mjs`, `tournament.mjs`, `restart.mjs`, `store.mjs`, `offline.mjs`.

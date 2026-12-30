@@ -1,0 +1,62 @@
+/* Big Air mode: live jump progress bar, landing pop-up, and Judges' Scorecard on #results */
+.bigair :is(#gap, #keys, #held-key, #held, #minimap) { display: none !important; }
+.bigair #place i { opacity: .75; }
+.bigair #pads #pad-use { scale: var(--hs, 1); background: var(--gold); color: var(--ink); }
+
+/* 6-jump progress strip in top-right corner */
+#ba-strip { position: fixed; top: var(--t); right: calc(var(--r) + 3.8rem); display: flex; align-items: flex-end; gap: .32rem; padding: .42rem .6rem; border-radius: var(--rad); background: rgb(23 24 29 / .88); box-shadow: 0 0 0 .14rem rgb(246 240 226 / .2); z-index: 4; pointer-events: none; translate: var(--hx, 0) var(--hy, 0); scale: var(--hs, 1); opacity: var(--ho, 1); }
+#ba-strip i { display: grid; place-items: center; font-style: normal; width: 1.55rem; border-radius: .2rem; background: rgb(246 240 226 / .18); color: rgb(246 240 226 / .75); font: 700 .85rem/1 'Roboto Condensed', sans-serif; transition: background .2s, transform .2s; }
+#ba-strip i.med { height: 1.55rem; }
+#ba-strip i.huge { height: 2.35rem; background: rgb(224 90 43 / .35); color: #ffd7c2; }
+#ba-strip i.now { outline: .15rem solid var(--white); transform: translateY(-2px); }
+#ba-strip i.ok { background: #4a9d5c; color: var(--white); }
+#ba-strip i.gold { background: var(--gold); color: var(--ink); }
+#ba-strip i.bad { background: #c9392b; color: var(--white); }
+body:not([data-screen='race']) #ba-strip { opacity: 0 !important; }
+
+/* Landing callout banner (#wow styling shared with Explore when Big Air loads standalone) */
+.bigair #wow { position: fixed; left: 0; right: 0; width: max-content; max-width: 96vw; margin-inline: auto; translate: var(--hx, 0) var(--hy, 0); scale: var(--hs, 1); top: calc(var(--t) - .2rem); z-index: 5; display: grid; justify-items: center; text-align: center; pointer-events: none; opacity: 0; color: var(--white); font: 700 1.3rem/1.2 'Roboto Condensed', sans-serif; transition: opacity .28s; }
+.bigair #wow.show { opacity: var(--ho, 1); transition: none; }
+.bigair #wow b { font: 400 clamp(2.8rem, 10vmin, 6.2rem)/.95 var(--show); text-transform: uppercase; -webkit-text-stroke: .06em var(--ink); paint-order: stroke fill; stroke-linejoin: round; text-shadow: .03em .03em var(--ink); padding: 0 .18em .05em; rotate: -2deg; }
+.bigair #wow.t2 b { color: #ffe0a0; }
+.bigair #wow.t3 b { color: var(--gold); }
+.bigair #wow.bad b { color: #ff8e82; rotate: 2deg; }
+.bigair #wow em:empty, .bigair #wow p:empty, .bigair #wow span:empty, .bigair #wow strong:empty { display: none; }
+.bigair #wow p { background: linear-gradient(90deg, var(--c1) .3rem, var(--c2) 0 .6rem, var(--c3) 0) 0 0 / .9rem 100% no-repeat, var(--ink); border-radius: var(--rad); padding: .26rem .95rem .32rem 1.55rem; font-size: 1.3rem; margin-top: .2rem; }
+.bigair #wow span { background: var(--ink); padding: .12rem .85rem .28rem; border-radius: 0 0 var(--rad) var(--rad); font-weight: 500; font-size: 1.08rem; margin-top: -.16rem; }
+.bigair #wow strong { background: var(--gold); color: var(--ink); border-radius: var(--rad); padding: .18rem .85rem .24rem; margin-top: .34rem; font: 400 1.25rem/1.1 var(--solid); }
+body:not([data-screen='race']) .bigair #wow { opacity: 0 !important; transition: none; }
+
+/* Judges' Scorecard on #results */
+#judges { display: none; }
+.bigair #judges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-top: .7rem; width: 100%; max-width: 28rem; }
+.judge-card { background: var(--ink); color: var(--white); border-radius: var(--rad); padding: .48rem .52rem .55rem; border-top: .3rem solid var(--jcol, var(--gold)); box-shadow: 0 .4rem 1.1rem rgb(0 0 0 / .28); display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: .16rem; min-width: 0; }
+.judge-card .jhead { display: grid; gap: .04rem; }
+.judge-card .jrole { font: 700 .72rem/1.05 'Roboto Condensed', sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--jcol, var(--gold)); }
+.judge-card .jname { font: 500 .74rem/1.05 'Roboto Condensed', sans-serif; font-style: normal; opacity: .66; }
+.judge-card b { font: 400 clamp(1.8rem, 2.8vw, 2.3rem)/1 var(--solid); color: var(--white); margin-top: .08rem; }
+.judge-card b small { font: 700 .8rem/1 'Roboto Condensed', sans-serif; color: rgb(246 240 226 / .55); margin-left: .1rem; }
+.judge-card p { font: 500 .82rem/1.16 'Roboto Condensed', sans-serif; opacity: .86; margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-screen='results'] .judge-card { animation: jpop .42s var(--spring) backwards; }
+  [data-screen='results'] .judge-card:nth-child(2) { animation-delay: .12s; }
+  [data-screen='results'] .judge-card:nth-child(3) { animation-delay: .24s; }
+}
+@keyframes jpop { from { translate: 0 1rem; scale: .88; opacity: 0; } }
+
+/* Jump-size tags inside #result-table */
+.ba-tag { display: inline-block; font: 700 .72em/1 'Roboto Condensed', sans-serif; text-transform: uppercase; padding: .15em .42em; border-radius: .2rem; margin-left: .45em; vertical-align: middle; background: #e8e0cf; color: var(--ink); }
+.ba-tag.huge { background: #e05a2b; color: var(--white); }
+
+@media (max-aspect-ratio: 9 / 10) {
+  .bigair #judges { width: auto; max-width: none; gap: .45rem; }
+  .judge-card b { font-size: 1.85rem; }
+  .judge-card p { font-size: .8rem; }
+  #ba-strip { top: calc(var(--t) + 5.2rem); right: var(--r); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 9 / 10) {
+  .bigair #judges { width: 100%; max-width: 23rem; gap: .38rem; margin-top: .35rem; }
+  .judge-card { padding: .35rem .45rem; }
+  .judge-card b { font-size: 1.55rem; }
+  .judge-card p { display: none; }
+}
