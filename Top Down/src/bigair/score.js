@@ -16,14 +16,29 @@ export const JUDGES = [
   { id: 'exec', name: 'Sloane', role: 'Execution', color: '#3f8fd4' },
 ];
 
-// Human-readable trick summary for a single jump result
+const COUNT = ['', '', 'Double ', 'Triple ', 'Quadruple ', 'Quintuple '];
+const countWord = (n) => (n < COUNT.length ? COUNT[n] : `${n}\u00d7 `);
+
+// Human-readable summary listing ALL landed flips, spins (360/720/...), and tricks for a jump
 export function describeJump(j) {
   const bits = [];
-  if (j.flips > 0) {
-    const pre = ['', '', 'Double ', 'Triple ', 'Quad '][Math.min(4, j.flips)] || `${j.flips}x `;
-    bits.push(`${pre}${j.back ? 'backflip' : 'front flip'}`);
+  const hasDir = j.front !== undefined || j.backs !== undefined;
+  const front = hasDir ? j.front || 0 : (!j.back && j.flips) || 0;
+  const backs = hasDir ? j.backs || 0 : (j.back && j.flips) || 0;
+  if (front > 0) bits.push(`${countWord(front)}Front Flip`);
+  if (backs > 0) bits.push(`${countWord(backs)}Backflip`);
+  const spinsL = j.spinsL ?? (j.did & (1 << 3) ? 1 : 0);
+  const spinsR = j.spinsR ?? (j.did & (1 << 6) ? 1 : 0);
+  const spins = [spinsL, spinsR].filter((n) => n > 0).sort((a, b) => b - a);
+  for (const n of spins) bits.push(`${n * 360}`);
+  if (j.did) {
+    for (let k = 1; k < TRICKS.length; k++) {
+      if (k === 3 || k === 6) continue;
+      if (j.did & (1 << k)) bits.push(TRICKS[k].short || TRICKS[k].name);
+    }
+  } else if (j.tricks?.length) {
+    for (const name of j.tricks) if (name !== '360' || !spins.length) bits.push(name);
   }
-  if (j.tricks?.length) bits.push(...j.tricks);
   if (!bits.length) return j.fell ? 'Bailed' : j.cleared ? 'Clean air' : 'Short';
   return bits.join(' + ');
 }

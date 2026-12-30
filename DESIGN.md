@@ -77,8 +77,8 @@ In the air on mobile, a dedicated **trick stick** replaces the pedals; on deskto
 
 - **Flips:** Hold **Up** (frontflip) or **Down** (backflip) and release in time to land level. Cleaner landings and multiple rotations pay larger landing speed boosts (double flip needs ~1.6 s air; triple flip needs ~2.3 s).
 - **10 Named Tricks:** Push the stick 1–3 times in a direction:
-  - **Left:** 1× Whip (0.5 s), 2× 360 Left (0.7 s), 3× Triple tailwhip (0.9 s)
-  - **Right:** 1× No hands (0.55 s), 2× 360 Right (0.7 s), 3× Superman (0.9 s)
+  - **Left:** 1× 360 Left spin (0.7 s; hold for 720/1080), 2× Whip (0.5 s), 3× Triple tailwhip (0.9 s)
+  - **Right:** 1× 360 Right spin (0.7 s; hold for 720/1080), 2× No hands (0.55 s), 3× Superman (0.9 s)
   - **Up:** 2× Heel clicker (0.7 s), 3× Rider flip (0.9 s)
   - **Down:** 2× Lazy boy (0.7 s), 3× Bike flip (0.9 s)
 - **Holding & Linking:** Hold the final push to extend a pose or keep spinning for extra boost (turns red when it is time to let go). Link multiple tricks in one jump—or trigger a trick mid-flip—for a 1.25× combo multiplier (capped at 1.5 s boost). Across a row of jumps, trick boosts bank until the final landing so you do not overshoot the next ramp.

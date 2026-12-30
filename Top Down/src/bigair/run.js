@@ -344,6 +344,10 @@ export class BigAir {
     const did = !fell && tricked ? tricked.did || 0 : 0;
     const flips = !fell && tricked ? tricked.loops || 0 : 0;
     const back = !fell && tricked ? !!tricked.back : false;
+    const front = !fell && tricked ? (tricked.front ?? (!back ? flips : 0)) : 0;
+    const backs = !fell && tricked ? (tricked.backs ?? (back ? flips : 0)) : 0;
+    const spinsL = !fell && tricked ? (tricked.spinsL ?? (did & (1 << 3) ? 1 : 0)) : 0;
+    const spinsR = !fell && tricked ? (tricked.spinsR ?? (did & (1 << 6) ? 1 : 0)) : 0;
     const tricks = trickNames(did);
     const trickIds = [];
     for (let k = 1; k < TRICKS.length; k++) if (did & (1 << k)) trickIds.push(TRICKS[k].id);
@@ -353,7 +357,7 @@ export class BigAir {
       const entry = {
         index: J.index, name: J.name, size: J.size, huge: J.huge,
         cleared, dist: Math.round(dist), air: Math.round(air * 100) / 100, height: Math.round(Q.high * 10) / 10,
-        perfect: !fell && c.sweet > 0, fell, flips, back, tricks, trickIds, held: Math.round((Q.held || 0) * 100) / 100,
+        perfect: !fell && c.sweet > 0, fell, flips, back, front, backs, spinsL, spinsR, did, tricks, trickIds, held: Math.round((Q.held || 0) * 100) / 100,
       };
       entry.label = describeJump(entry);
       entry.points = scoreJump(entry, J);

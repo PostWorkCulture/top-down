@@ -20,9 +20,10 @@ export const CREW = [
 ];
 export const RING = { r: 6.2, v: 16.5, apart: 9, open: 18, long: 11, more: 9 }; // sliding round: how tight and how fast, how far from the middle each of them does it, and how much open ground that takes. For how many seconds, and how many more if you are there to see it
 export const NEAR = 300, GONE = 360; // this close to somebody they really ride, and beyond this they no longer do
-const KIN = 45, FAR = 60, MATE = 12; // you ride with them from this close. This far behind, they slow down for you. And for how many seconds they remember you
-const PACED = 34, COAST = 22; // how fast they go across country, and how fast they are moved along when nobody is near
+const KIN = 110, FAR = 85, MATE = 36, SEEK = 230, ALONE_T = 3.5; // riders spot you early, actively seek you out, and ride alongside you
+const PACED = 35, COAST = 24; // how fast they go across country, and how fast they are moved along when nobody is near
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, SLOT = [[8, 4.6], [6, -4.8], [0, 6], [-2, -6]]; // where each waits: metres on from the start of the run-up, and to the side. The middle is left free for you
+const WING = [[-8, 6.5], [-10, -6.5], [-16, 11], [-16, -11]]; // loose wingman formation when riding alongside you
 
 // Two bikes are never in the same place. share: how much of it the first one gives way
 export function nudge(p, q, share = 0.5) {
@@ -32,9 +33,9 @@ export function nudge(p, q, share = 0.5) {
 
 export class Crew {
   constructor(race, first) {
-    this.race = race; this.w = race.w; this.riders = []; this.remote = false; this.t = 0; this.met = false; let id = first;
+    this.race = race; this.w = race.w; this.riders = []; this.remote = false; this.t = 0; this.met = false; this.alone = 0; let id = first;
     this.packs = CREW.map((P) => {
-      const tour = P.tour.map((j, k) => { const J = Array.isArray(j) ? null : this.w.jumps.find((q) => q.id === j), S = J ? null : { x: j[0], z: j[1] }, l = TOURS[P.id][k], n = l.length / 2, x = l.filter((_, i) => !(i % 2)), z = l.filter((_, i) => i % 2), s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + hyp(x[i] - x[i - 1], z[i] - z[i - 1])); return { J, S, x, z, s, n, long: s[n - 1] }; }), pack = { id: P.id, tour, kin: 0, held: 0, slow: 0, off: 0, spun: 0, riders: [] };
+      const tour = P.tour.map((j, k) => { const J = Array.isArray(j) ? null : this.w.jumps.find((q) => q.id === j), S = J ? null : { x: j[0], z: j[1] }, l = TOURS[P.id][k], n = l.length / 2, x = l.filter((_, i) => !(i % 2)), z = l.filter((_, i) => i % 2), s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + hyp(x[i] - x[i - 1], z[i] - z[i - 1])); return { J, S, x, z, s, n, long: s[n - 1] }; }), pack = { id: P.id, tour, kin: 0, buddy: 0, who: null, held: 0, slow: 0, off: 0, spun: 0, riders: [] };
       for (const home of P.styles) { const c = Object.assign(makeCar(OWNER[home]), { id, who: OWNER[home], name: DRIVERS[OWNER[home]].name, called: DRIVERS[OWNER[home]].name, style: home, color: DOTS[home], gone: true, far: false }); id++; const r = { c, home, pack, n: pack.riders.length, leg: 0, k: 0, mode: 'ride', s: 0, live: false, lane: 0, side: 0, mood: 0, next: 0, dir: 1, flip: 0, stuck: 0, hop: 0, t: 0 }; pack.riders.push(r); this.riders.push(r); } return pack;
     });
     for (const P of this.packs) { const k = Math.floor(Math.random() * P.tour.length), f = 0.15 + Math.random() * 0.5; for (const r of P.riders) { r.leg = r.k = k; r.s = Math.max(0, P.tour[k].long * f - r.n * 7); r.lane = r.side = r.n % 2 ? 1.6 : -1.6; this.lay(r); } } this.dress(); // each lot somewhere else on its way every time, and riding
@@ -63,10 +64,53 @@ export class Crew {
   flows(r, us) { if (!this.close(r) || this.crossing(r.pack.tour[r.leg].J)) return false; return !(r.pack.kin > 0) || us.some((c) => c.speed > 9 && hyp(c.x - r.c.x, c.z - r.c.z) < 60); }
 
   /* ---------- Everybody, once a frame. dt: seconds in the game ---------- */
+  onLand(q) {
+    if (!q || q.gone || Math.abs(q.x) > 1520 || Math.abs(q.z) > 1420) return false;
+    const g = this.w.ground(q.x, q.z);
+    return g > 0.4 && q.y - g < 20;
+  }
+  // If you are riding solo on the island with no crew nearby, bring the nearest sleeping pack in from just outside view to ride with you
+  summon(us, dt) {
+    const q = us.find((c) => this.onLand(c) && c.speed > 4);
+    if (!q || this.t < 3) { this.alone = 0; return; }
+    let nearest = 1e9;
+    for (const r of this.riders) nearest = Math.min(nearest, hyp(q.x - r.c.x, q.z - r.c.z));
+    if (nearest < 175) { this.alone = 0; return; }
+    if ((this.alone += dt) < ALONE_T) return;
+    const idle = this.packs.filter((P) => P.riders.every((r) => !r.live))
+      .sort((a, b) => hyp(q.x - a.riders[0].c.x, q.z - a.riders[0].c.z) - hyp(q.x - b.riders[0].c.x, q.z - b.riders[0].c.z));
+    const P = idle[0]; if (!P) { this.alone = 0; return; }
+    const clear = (x, z) => {
+      if (Math.abs(x) > 1480 || Math.abs(z) > 1380) return false;
+      if (this.w.ground(x, z) < 1.2) return false;
+      if (hyp(x - CRATER.x, z - CRATER.z) < CRATER.hole + 28) return false;
+      for (const B of this.w.near48(x, z)) {
+        if (Math.abs((x - B.x) * B.c + (z - B.z) * B.sn) < B.l / 2 + 5 && Math.abs((z - B.z) * B.c - (x - B.x) * B.sn) < B.w / 2 + 5) return false;
+      }
+      return true;
+    };
+    const angles = [0.35, -0.35, 0.75, -0.75, 1.2, -1.2, 0, 1.7, -1.7, 2.3, -2.3, Math.PI];
+    let spot = null;
+    for (const off of angles) {
+      const a = q.h + off, dist = 165 + (Math.abs(off) < 0.8 ? 20 : 0);
+      const sx = q.x + Math.cos(a) * dist, sz = q.z + Math.sin(a) * dist;
+      if (clear(sx, sz)) { spot = [sx, sz]; break; }
+    }
+    this.alone = 0;
+    if (!spot) return;
+    const [sx, sz] = spot, aim = Math.atan2(q.z - sz, q.x - sx);
+    P.buddy = P.kin = MATE; P.who = q; P.held = P.off = P.spun = 0;
+    for (const r of P.riders) {
+      const side = (r.n - (P.riders.length - 1) * 0.5) * 6;
+      r.mode = 'ride'; r.stuck = 0; r.t = 0;
+      r.c.x = sx - Math.sin(aim) * side; r.c.z = sz + Math.cos(aim) * side; r.c.h = aim;
+      this.wake(r);
+    }
+  }
   update(dt) {
     this.t += dt; const { race } = this; if (this.remote) { race.pal.ride(dt); for (const F of race.pal.others) F.meet(race.player); if (!this.met && this.riders.some((r) => !r.c.gone && hyp(r.c.x - race.player.x, r.c.z - race.player.z) < KIN)) { this.met = true; race.news.push({ type: 'crew' }); } return; }
     const us = race.all.slice(0, 2).filter((c) => !c.gone);
-    this.us = us; for (const P of this.packs) this.lead(P, us, dt);
+    this.us = us; this.summon(us, dt); for (const P of this.packs) this.lead(P, us, dt);
     for (const r of this.riders) {
       const c = r.c; let d = 1e9; for (const q of us) d = Math.min(d, hyp(q.x - c.x, q.z - c.z));
       if (!r.live) { this.coast(r, dt); if (d < NEAR && this.free(r)) this.wake(r); } else if (d > GONE && !c.air && r.mode !== 'jump') this.sleep(r); else { const n = Math.max(1, Math.ceil(dt * 62)); for (let k = 0; k < n; k++) this.ride(r, dt / n); }
@@ -77,9 +121,30 @@ export class Crew {
   // What the whole lot of them is doing, and how they look after you
   lead(P, us, dt) {
     let near = 1e9, who = null; for (const q of us) for (const r of P.riders) { const d = hyp(q.x - r.c.x, q.z - r.c.z); if (d < near) { near = d; who = q; } }
-    if (near < KIN) { P.kin = MATE; if (!this.met && who === this.race.player && P.riders.some((r) => r.live)) { this.met = true; this.race.news.push({ type: 'crew' }); } } else P.kin = Math.max(0, P.kin - dt); P.slow = P.kin > 0 && near > FAR ? (near > 130 ? 2 : 1) : 0;
-    // Sliding about: they go on together, when they have had enough of it
-    const skid = P.riders.filter((r) => r.mode === 'skid'); if (skid.length) { P.spun += dt; const most = RING.long + (P.kin > 0 ? RING.more : 0); for (const r of skid) if (P.riders.some((q) => q.k > r.k) ? r.t > 3 : P.spun > most + r.n * 0.7 && this.close(r) || P.spun > most + 14) this.on(r); } else P.spun = 0;
+    const riding = who && this.onLand(who);
+    if (near < KIN) {
+      P.kin = MATE;
+      if (!this.met && who === this.race.player && P.riders.some((r) => r.live)) { this.met = true; this.race.news.push({ type: 'crew' }); }
+      if (riding && (who.speed > 4 || (P.buddy > 0 && near < 55))) { P.buddy = MATE; P.who = who; }
+    } else {
+      P.kin = Math.max(0, P.kin - dt);
+    }
+    if (P.buddy > 0) {
+      if (!riding || near > SEEK + 30) P.buddy = Math.max(0, P.buddy - dt * 3);
+      else if (who.speed > 4) { P.buddy = Math.max(P.buddy, MATE * 0.6); P.who = who; }
+      else P.buddy = Math.max(0, P.buddy - dt);
+      if (P.buddy <= 0) P.who = null;
+    } else if (riding && who.speed > 6 && near < SEEK && P.riders.some((r) => r.live && r.mode === 'ride')) {
+      // Spotting you riding nearby: peel off to seek you out and ride together!
+      P.buddy = MATE; P.kin = MATE; P.who = who;
+    }
+    P.slow = P.kin > 0 && near > FAR && P.buddy <= 0 ? (near > 130 ? 2 : 1) : 0;
+    // Sliding about: they go on together, or peel off right away to chase you if you ride past
+    const skid = P.riders.filter((r) => r.mode === 'skid'); if (skid.length) {
+      P.spun += dt; const most = RING.long + (P.kin > 0 ? RING.more : 0);
+      const chase = P.buddy > 0 && riding && near > 32 && who.speed > 8;
+      for (const r of skid) if (chase || (P.riders.some((q) => q.k > r.k) ? r.t > 3 : P.spun > most + r.n * 0.7 && this.close(r) || P.spun > most + 14)) this.on(r);
+    } else P.spun = 0;
     // Standing at a run-up: the last of them first, and at once if somebody is over already
     const wait = P.riders.filter((r) => r.mode === 'wait').sort((a, b) => a.k - b.k || a.n - b.n); if (!wait.length) { P.held = P.off = 0; return; } P.held += dt; if (P.off > 0) { P.off -= dt; return; } // the next one goes when the one before is well on its way
     const r = wait[0], { J } = P.tour[r.leg]; if (!P.riders.some((q) => q !== r && (q.k > r.k || (q.k === r.k && q.mode === 'jump')))) {
@@ -109,7 +174,38 @@ export class Crew {
   /* ---------- One of them, really riding ---------- */
   ride(r, dt) {
     const c = r.c, { race, w } = this, P = r.pack, L = P.tour[r.leg], { J, S } = L, cmd = { steer: 0, throttle: 0, brake: false, response: 9, manual: true, use: false, trick: 0, turn: 0 };
-    if (r.mode === 'ride') {
+    const buddy = r.mode === 'ride' && P.buddy > 0 && P.who && this.onLand(P.who);
+    if (buddy) {
+      // Actively seek out the player and ride alongside them in loose wingman formation
+      const q = P.who, v = Math.max(0, c.speed), [back, lat] = WING[r.n % WING.length];
+      const lead = q.speed > 8 ? 10 : 0, cs = Math.cos(q.h), sn = Math.sin(q.h);
+      const tx = q.x + cs * (back + lead) - sn * lat, tz = q.z + sn * (back + lead) + cs * lat;
+      const dist = hyp(tx - c.x, tz - c.z);
+      let turn = wrap(Math.atan2(tz - c.z, tx - c.x) - c.h);
+      // Smoothly steer around buildings, crater & water ahead
+      let dodge = 0;
+      const fx = Math.cos(c.h), fz = Math.sin(c.h);
+      for (const B of w.near48(c.x + fx * 12, c.z + fz * 12)) {
+        const bx = B.x - c.x, bz = B.z - c.z, on = bx * fx + bz * fz, side = bz * fx - bx * fz;
+        const reach = Math.max(B.l, B.w) * 0.52 + 4.5;
+        if (on > 0 && on < reach + 14 && Math.abs(side) < reach) dodge += side > 0 ? -0.9 : 0.9;
+      }
+      if (w.ground(c.x + fx * 16, c.z + fz * 16) < 0.3 || hyp(c.x + fx * 16 - CRATER.x, c.z + fz * 16 - CRATER.z) < CRATER.hole + 8) {
+        const gL = w.ground(c.x + Math.cos(c.h - 0.8) * 18, c.z + Math.sin(c.h - 0.8) * 18);
+        const gR = w.ground(c.x + Math.cos(c.h + 0.8) * 18, c.z + Math.sin(c.h + 0.8) * 18);
+        dodge += gR > gL ? 1.1 : -1.1;
+      }
+      for (const V of race.traffic?.near(c.x, c.z, 36) || []) {
+        const rx = V.x - c.x, rz = V.z - c.z, on = rx * fx + rz * fz;
+        if (on > -2 && on < 28 && Math.abs(V.y - c.y) < 3.5 && Math.abs(rz * fx - rx * fz) < 5) dodge += rz * fx - rx * fz > 0 ? -0.8 : 0.8;
+      }
+      const pace = dist > 32 ? PACED + 8 : dist > 12 ? Math.max(16, q.speed + 6) : Math.max(q.speed * 0.95, dist > 5 ? 8 : 0);
+      const most = clamp(pace * (1 - 0.45 * Math.min(1, Math.abs(turn))), 0, PACED + 8);
+      cmd.steer = clamp(turn * 2.2 + dodge, -1, 1);
+      cmd.throttle = dist < 6 && q.speed < 2 ? 0 : v < most ? 1 : 0.08;
+      cmd.brake = (dist < 7 && q.speed < 2 && v > 2) || v > most + 5;
+      cmd.response = 12;
+    } else if (r.mode === 'ride') {
       // Along the way: the nearest place on it from here on, and a look at what comes after that
       let s = r.s, least = 1e9; for (let q = r.s; q <= Math.min(L.long, r.s + 10); q += 1) { const [x, z] = this.point(L, q), d = (x - c.x) ** 2 + (z - c.z) ** 2; if (d < least) { least = d; s = q; } } r.s = s; const left = L.long - s, v = Math.max(0, c.speed), see = 7 + v * 0.42, flow = S || (left < 80 && this.flows(r, this.us)), last = !flow && left < see + 6, [px, pz, ph] = flow ? this.ahead(L, s + see) : this.point(L, s + see), [sx, sz] = S ? this.ring(r).map((v, i) => v + (i ? -Math.cos(ph) : Math.sin(ph)) * RING.r) : this.spot(r), near = hyp(sx - c.x, sz - c.z); // flow: over the jump, or into the circle, without stopping
       const wide = r.lane * clamp(left / 40, 0, 1), close = last || (S && left < 34), x = close ? sx : px - Math.sin(ph) * wide, z = close ? sz : pz + Math.cos(ph) * wide, turn = wrap(Math.atan2(z - c.z, x - c.x) - c.h), [, , h1] = this.ahead(L, s + 6), [, , h2] = this.ahead(L, s + 20 + v * 0.7), bend = Math.abs(wrap(h2 - h1)) + Math.abs(turn) * 0.6;
@@ -135,7 +231,7 @@ export class Crew {
     if (c.felled) { race.news.push(...c.felled); c.felled = null; } c.leapt = false; c.inWater = !c.air && c.y < -0.25; if (c.inWater && !c.wasWet) c.entered = Math.max(c.entered, c.speed); c.wasWet = c.inWater;
     // Lost in the deep or the lava, or getting nowhere: back on the way, a little further along
     const deep = (c.y < RIDE.deep && c.under !== 'bridge') || (hyp(c.x - CRATER.x, c.z - CRATER.z) < CRATER.hole && c.y < CRATER.floor + 3), held = r.mode === 'wait' || c.air || c.flipT > 0 || (r.mode === 'ride' && P.slow > 1); if (hyp(c.x - r.x, c.z - r.z) > 3 || held) { r.x = c.x; r.z = c.z; r.stuck = 0; } else r.stuck += dt;
-    if (deep || r.stuck > 2.6 || (r.mode === 'ride' && this.astray(r)) || (r.mode === 'jump' && r.t > 16)) this.help(r);
+    if (deep || r.stuck > (buddy ? 3.4 : 2.6) || (r.mode === 'ride' && !buddy && this.astray(r)) || (r.mode === 'jump' && r.t > 16)) this.help(r);
   }
   astray(r) { const [x, z] = this.point(r.pack.tour[r.leg], r.s), d = hyp(r.c.x - x, r.c.z - z); if (d < 16) r.joined = true; if (d > (r.joined ? 75 : 190)) return true; const n = r.c.air ? null : this.bridge(x, z); return !!n && r.c.y < n.y - 8; } // or fallen off a bridge
   help(r) { this.helped = (this.helped || 0) + 1; if (r.mode === 'jump') this.on(r); else r.s = Math.min(r.pack.tour[r.leg].long, r.s + 9); const [x, z, h] = this.point(r.pack.tour[r.leg], r.s); this.down(r, x, z, h, 9); r.c.invuln = 1.2; r.x = x; r.z = z; r.stuck = 0; }

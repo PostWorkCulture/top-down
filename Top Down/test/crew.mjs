@@ -49,6 +49,11 @@ assert(shows > 25, `they show off: ${shows} tricks`);
 { const Q = make(), G = Q.gang, c = Q.player; Object.assign(c, { x: 5000, z: 5000 }); const at = G.riders.map((r) => [r.c.x, r.c.z]), t0 = performance.now(); let far = 0; for (let t = 0; t < 240; t += 0.05) { Q.others(0.05); assert(G.riders.every((r) => !r.live && r.c.gone)); G.riders.forEach((r, k) => { far = Math.max(far, hyp(r.c.x - at[k][0], r.c.z - at[k][1])); }); } assert(far > 300, 'they get about when nobody is looking'); assert((performance.now() - t0) / 4800 < 2, 'at no cost');
   const r = G.riders.find((q) => q.mode === 'ride'); Object.assign(c, { x: r.c.x + NEAR - 60, z: r.c.z }); Q.others(DT); assert(r.live && !r.c.gone, 'and are really there when you come near'); Q.others(DT); assert(r.c.y > w.ground(r.c.x, r.c.z) - 0.3); }
 
+/* ---------- Riding out solo on the island: a crew seeks you out and rides alongside you ---------- */
+{ const Q = make(), G = Q.gang, c = Q.player; Q.put(HOME[0], HOME[1], -Math.PI / 2, 18); let closest = 1e9;
+  for (let t = 0; t < 18; t += DT) { Q.update(DT, { ...idle, throttle: 0.45 }); Q.others(DT); for (const r of G.riders) if (r.live) closest = Math.min(closest, hyp(r.c.x - c.x, r.c.z - c.z)); }
+  assert(closest < 65, `riders should seek you out and ride nearby (closest ${closest.toFixed(0)} m)`); }
+
 /* ---------- Garages ---------- */
 assert.equal(w.garages.length, GARAGES.length); for (const G of w.garages) {
   for (let x = -YARD.half; x <= YARD.half; x += 2) for (let z = -YARD.half; z <= YARD.half + 8; z += 2) { const l = w.trunks(G.px + x, G.pz + z); for (let k = 0; k < l.length; k += TREE) assert(hyp(l[k] - G.px - x, l[k + 1] - G.pz - z) > l[k + 3] + 1, `a tree in front of ${G.name}`); assert(Math.abs(w.ground(G.px + x, G.pz + Math.min(z, 6)) - G.y) < 0.6, `${G.name} is not level`); }

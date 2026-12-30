@@ -61,9 +61,10 @@ export class BigAirBoard {
       if (entry.fell) {
         this.shout({ title: bailed(), also: '', line: `${J.name} · ${entry.dist} m`, more: 'Bail deduction', news: '', tier: 0, bad: true });
       } else {
-        const tier = entry.flips >= 2 || (entry.flips > 0 && entry.tricks.length > 0) || (entry.huge && entry.tricks.length > 0) ? 3 : entry.huge || entry.tricks.length > 0 || entry.flips > 0 ? 2 : 1;
-        const headline = entry.flips >= 2 ? 'Mega Flip!' : entry.tricks.length > 0 && entry.flips > 0 ? 'Huge Combo!' : entry.huge ? 'Big Air!' : 'Nice Send!';
-        const moreBits = [entry.label, entry.perfect ? 'Perfect landing' : ''].filter(Boolean);
+        const hasStunts = (entry.flips || 0) > 0 || (entry.tricks?.length || 0) > 0;
+        const tier = entry.flips >= 2 || (entry.flips > 0 && entry.tricks.length > 0) || (entry.huge && entry.tricks.length > 0) ? 3 : entry.huge || hasStunts ? 2 : 1;
+        const headline = hasStunts ? `${entry.label}!` : entry.huge ? 'Big Air!' : 'Nice Send!';
+        const moreBits = [hasStunts ? (entry.huge ? 'Huge air' : '') : entry.label, entry.perfect ? 'Perfect landing' : ''].filter(Boolean);
         this.shout({ title: headline, also: '', line: `${J.name} · ${entry.dist} m · ${entry.air.toFixed(1)}s`, more: moreBits.join(' · '), news: `${entry.points.toFixed(1)} / 10`, tier, bad: false });
       }
     }

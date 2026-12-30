@@ -1,4 +1,5 @@
 // What is said about a jump. Pure logic: from what happened (ride.js) to the words that pop up (board.js).
+import { TRICKS } from '../tricks.js';
 import { TIERS } from './ride.js';
 import { bailed } from '../ui/sayings.js';
 
@@ -10,7 +11,7 @@ export const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple ', 'Quintuple '];
 const SPIN_L = 1 << 3, SPIN_R = 1 << 6;
 const countWord = (n) => (n < TIMES.length ? TIMES[n] : `${n}\u00d7 `);
 
-// Headline for landed spins (360!, 720!, 1080! per direction) and flips (Front Flip!, Double Front Flip!, Backflip!, Double Backflip!, ...)
+// Headline listing ALL landed flips, spins (360, 720, ...), and tricks (No hands, Whip, Superman, etc.)
 export function stuntTitle(t) {
   if (!t) return '';
   const hasDir = t.front !== undefined || t.backs !== undefined;
@@ -23,6 +24,11 @@ export function stuntTitle(t) {
   if (backs > 0) parts.push(`${countWord(backs)}Backflip`);
   const spins = [spinsL, spinsR].filter((n) => n > 0).sort((a, b) => b - a);
   for (const n of spins) parts.push(`${n * 360}`);
+  const did = t.did || 0;
+  for (let k = 1; k < TRICKS.length; k++) {
+    if (k === 3 || k === 6) continue; // spins already listed above with exact degrees
+    if (did & (1 << k)) parts.push(TRICKS[k].short || TRICKS[k].name);
+  }
   return parts.length ? `${parts.join(' + ')}!` : '';
 }
 
@@ -40,8 +46,8 @@ let turn = 0; const vary = (l) => (l.length ? l[turn % l.length] : '');
 // { title, also, line, more, tier } for a jump that came off, or null if it is not worth a word
 export function praise(e, made, all) {
   const tier = tierOf(e); if (tier < 0) return null; turn++;
-  const shout = stuntTitle(e.tricked), otherDid = (e.tricked?.did || 0) & ~(SPIN_L | SPIN_R);
-  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus', 'a police car'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', otherDid ? 'With a trick' : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
+  const shout = stuntTitle(e.tricked);
+  const line = e.J ? `${e.J.name}, ${Math.round(e.dist)} m` : `${Math.round(e.dist)} m`, bits = [crossed(e), e.off !== undefined ? `Bounced off ${['a car', 'a van', 'a lorry', 'a bus', 'a police car'][e.off]}` : '', e.perfect ? 'Perfect landing' : '', e.record ? 'Your longest yet' : ''].filter(Boolean);
   return { title: shout || vary(SAY[tier]), also: shout ? (tier >= 1 ? vary(SAY[tier]) : '') : vary(ALSO[tier]), line, more: bits.join('. '), news: e.first ? (made === all ? 'Every jump on the island. Take a bow.' : `New jump: ${made} of ${all}`) : '', tier };
 }
 // A few plain words when it did not

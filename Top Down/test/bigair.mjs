@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { COURSE, groundAt, profileY, surfaceAt } from '../src/bigair/course.js';
 import { BigAir } from '../src/bigair/run.js';
-import { JUDGES, judgeRun, loadBigAir, saveBigAir } from '../src/bigair/score.js';
+import { JUDGES, judgeRun, loadBigAir, saveBigAir, describeJump } from '../src/bigair/score.js';
+import { stuntTitle } from '../src/explore/words.js';
 import { STYLES } from '../src/cars/models.js';
 import '../src/synth.js';
 import { PLACES } from '../src/synth-moto.js';
@@ -100,5 +101,11 @@ for (let bike = 0; bike < STYLES.length; bike++) {
   clearAll(S);
   assert.equal(loadBigAir(S), null, 'clearAll removes Big Air score');
 }
+
+// 6. Combo pop-ups always list ALL landed flips, spins, and tricks
+assert.equal(stuntTitle({ loops: 2, front: 0, backs: 2, did: 1 << 2 }), 'Double Backflip + No hands!');
+assert.equal(stuntTitle({ loops: 1, front: 1, backs: 0, spinsL: 1, did: (1 << 3) | (1 << 2) | (1 << 4) }), 'Front Flip + 360 + No hands + Whip!');
+assert.equal(stuntTitle({ did: 1 << 1 }), 'Superman!');
+assert.equal(describeJump({ flips: 2, back: true, backs: 2, spinsL: 2, did: (1 << 3) | (1 << 2), cleared: true }), 'Double Backflip + 720 + No hands');
 
 console.log('bigair ok');

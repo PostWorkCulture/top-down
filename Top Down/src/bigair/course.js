@@ -123,17 +123,99 @@ export function segAt(s) {
   return segs[segs.length - 1];
 }
 
+// Lightweight deterministic 2D fractal noise (pure math, zero Three.js deps for headless tests)
+function hash2(ix, iz) {
+  const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function vnoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+export function hillNoise(x, z) {
+  return vnoise(x * 0.014, z * 0.014) * 0.56 + vnoise(x * 0.033 + 11.7, z * 0.033 - 5.3) * 0.30 + vnoise(x * 0.078 - 3.1, z * 0.078 + 8.9) * 0.14;
+}
+
+// Smooth baseline slope of the mountain valley (follows the downhill line without individual kicker spikes)
+export function valleyY(s) {
+  const { startY, finishY, finishS } = COURSE;
+  const t = clamp(s / finishS, 0, 1);
+  return startY + (finishY - startY) * t;
+}
+
+// Deep transverse canyon/ravine carve underneath open gaps (returns metres to carve downward)
+export function gorgeCarve(s, ax) {
+  let carve = 0;
+  for (const J of COURSE.jumps) {
+    if (J.table) continue;
+    const mid = (J.lipS + J.landStart) * 0.5, halfGap = J.gap * 0.5;
+    const d = Math.abs(s - mid);
+    if (d > halfGap + 18) continue;
+    const along = 1 - smooth((d - halfGap * 0.52) / (halfGap * 0.48 + 14));
+    const across = 1 - smooth((ax - 62) / 72);
+    const depth = J.id === 'canyon' ? 28 : J.huge ? 21 : 11;
+    carve = Math.max(carve, depth * along * across);
+  }
+  return carve;
+}
+
 // Full 3D terrain height at world (x, z), where s = -z
-// Runway center (|x| <= HALF) is flat across; flanks rise gently into stadium berms and scenic mountain sides
+// Runway center (|x| <= HALF) is flat across for pure jump physics.
+// Outside HALF: motocross earth berm -> clean festival/spectator terrace -> towering alpine canyon ridges & backdrop peaks.
 export function groundAt(x, z) {
-  const s = -z, base = profileY(s), ax = Math.abs(x);
-  if (ax <= HALF) return base;
+  const s = -z, runY = profileY(s), ax = Math.abs(x);
+  if (ax <= HALF) return runY;
+
+  const seg = segAt(s), n = hillNoise(x, z);
   const out = ax - HALF;
-  // Soft containment berm right outside runway, then rising alpine amphitheatre hills
-  const berm = Math.min(out, 4) * 0.48;
-  const hill = out > 4 ? ((out - 4) ** 1.25) * 0.22 + Math.sin(s * 0.017 + (x > 0 ? 1.2 : 3.9)) * Math.min(9, (out - 4) * 0.14) : 0;
-  // Keep chasm gaps visually carved across the runway width too
-  return base + berm + hill;
+
+  // Natural valley floor that stays gently below kickers so mega-ramps & trestles stand tall above the hillside
+  const refY = seg.kind === 'kicker'
+    ? seg.y0 + (seg.y1 - seg.y0) * 0.18
+    : seg.kind === 'gap'
+      ? Math.min(runY, seg.floorY)
+      : runY;
+
+  // 1. Trackside motocross containment berm (12..15.8m) then clean terraced meadow (15.8..40m)
+  const bermFade = seg.kind === 'gap' ? 0 : 1;
+  const bermH = bermFade * 1.55 * Math.sin(clamp(out / 3.8, 0, 1) * Math.PI);
+  const baseBlend = smooth(out / 14);
+  let y = runY + (refY - runY) * baseBlend + bermH;
+
+  // 2. Terraced spectator shelf (16..42m) stays calm & level-ish so grandstands, chalets & tents sit solidly
+  const arenaOpen = smooth((s - (COURSE.finishS - 40)) / 50);
+  const shelfEnd = 36 + arenaOpen * 22;
+  const terraceUndulate = (n - 0.5) * 3.8 * smooth((out - 5) / 14);
+  y += terraceUndulate;
+
+  // 3. Dramatic alpine canyon walls & mountain ridges beyond the spectator terrace (40..240m)
+  if (out > shelfEnd) {
+    const w = out - shelfEnd;
+    const ridge = Math.pow(w / 95, 1.48) * 78;
+    const crag = (n - 0.32) * Math.min(34, w * 0.36);
+    const strata = Math.sin(w * 0.11 + n * 4.5) * Math.min(4.2, w * 0.06);
+    y += ridge + crag + strata;
+  }
+
+  // 4. Transverse canyon gorges carved cleanly across the valley beneath open jumps
+  y -= gorgeCarve(s, ax) * smooth((out - 1.5) / 9);
+
+  // 5. Towering alpine mountain amphitheatre rising behind the Finish Stadium (s > finishS + 95)
+  if (s > COURSE.finishS + 95) {
+    const back = s - (COURSE.finishS + 95);
+    const bowl = Math.pow(back / 110, 1.52) * 115 + (n - 0.25) * Math.min(42, back * 0.42);
+    y += bowl;
+  }
+
+  // 6. Gentle summit shoulder behind the start gate (s < -18)
+  if (s < -18) {
+    const behind = -18 - s;
+    y += Math.pow(behind / 75, 1.4) * 38 + (n - 0.4) * Math.min(14, behind * 0.22);
+  }
+
+  return y;
 }
 
 // Surface type at world (x, z)

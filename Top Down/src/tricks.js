@@ -17,12 +17,12 @@ import { rollOver } from './crash.js';
 // way: which way to push the stick, and how many times. time: how long it takes, in race seconds. at: how far into it it waits for as long as it is held, and round: how long each further turn takes, for one that goes round. worth: seconds of boost. Most flights last between 1 and 1.4
 export const TRICKS = [null,
   { id: 'superman', name: 'Superman', way: 'right', taps: 3, time: 0.9, at: 0.6, worth: 0.7 },
-  { id: 'nohands', name: 'No hands', way: 'right', taps: 1, time: 0.55, at: 0.6, worth: 0.35 },
-  { id: 'spin', name: '360', way: 'left', taps: 2, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 },
-  { id: 'whip', name: 'Whip', way: 'left', taps: 1, time: 0.5, at: 0.6, worth: 0.3 },
+  { id: 'nohands', name: 'No hands', way: 'right', taps: 2, time: 0.55, at: 0.6, worth: 0.35 },
+  { id: 'spin', name: '360', way: 'left', taps: 1, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 },
+  { id: 'whip', name: 'Whip', way: 'left', taps: 2, time: 0.5, at: 0.6, worth: 0.3 },
   // The big ones: they take most of a flight, and pay more than one flip but less than two
   { id: 'tailwhip', name: 'Triple tailwhip', short: 'Tailwhip', way: 'left', taps: 3, time: 0.9, at: 0.5, round: 0.197, worth: 0.7 }, // the frame and the back wheel go three times round the steering, while the rider holds the bars still and flies above
-  { id: 'spin', name: '360', way: 'right', taps: 2, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 }, // the same as to the left, but it goes round to the right
+  { id: 'spin', name: '360', way: 'right', taps: 1, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 }, // the same as to the left, but it goes round to the right
   // Up and down. Once is a flip, so these begin at twice
   { id: 'clicker', name: 'Heel clicker', way: 'up', taps: 2, time: 0.7, at: 0.6, worth: 0.45 }, // feet up over the bars, to click his heels in front of them
   { id: 'riderflip', name: 'Rider flip', way: 'up', taps: 3, time: 0.9, at: 0.5, round: 0.548, worth: 0.7 }, // lets go and turns a somersault of his own above the bike
@@ -30,7 +30,7 @@ export const TRICKS = [null,
   { id: 'bikeflip', name: 'Bike flip', way: 'down', taps: 3, time: 0.9, at: 0.5, round: 0.548, worth: 0.7 }, // hangs in the air while the bike goes once round without him
 ];
 export const WAYS = { up: 1, right: 2, down: 3, left: 4 };
-export const SIDE = { 1: [0, 7, 8], 2: [2, 6, 1], 3: [0, 9, 10], 4: [4, 3, 5] }; // pushed up, right, down or left: the trick for once, for twice and for three times. 0: none, as once up or down is a flip
+export const SIDE = { 1: [0, 7, 8], 2: [6, 2, 1], 3: [0, 9, 10], 4: [3, 4, 5] }; // pushed up, right, down or left: once left/right is a 360 spin, twice is Whip/No hands, three times is the big one. 0: none, as once up or down is a flip
 // Whether k is what one more push makes of the trick being done, soon enough after the last push
 export const grows = (c, k) => { const S = c.trick && c.trickT + c.heldT < TRICK.twice && SIDE[WAYS[TRICKS[k].way]], at = S ? S.indexOf(c.trick) : -1; return at >= 0 && S[at + 1] === k; };
 // Three pushes take a while, so a big one counts from the push before: how far into it you are as it starts
