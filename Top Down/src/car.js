@@ -8,6 +8,7 @@ import { Art, HEIGHT } from './cars/art.js';
 import { STYLES } from './cars/models.js';
 import { wheelGeometry } from './cars/wheels.js';
 import { sparkle } from './flake.js';
+import { soilOf } from './fx.js';
 import { poseOf } from './tricks.js';
 import { GARAGE } from './shape.js';
 
@@ -46,7 +47,7 @@ function material(envMap, two = false) {
   // spinning parts have turned, turbo (0 to 1), flame (0 to 1). uLean: whip of loose parts, x and z. uRide: how much of each of the rider's two trick poses, see cars/bikes.js.
   // uBody: how far the rider has sat down, and how far the right and the left foot are out. uSusp: how far a motorbike's forks are pushed in, and how far its back wheel has swung up.
   // uApart: 1 while the bike and its rider part company. uFrame: where all but the front end of the bike goes then, and uBone: where each of the rider's bones does.
-  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() }, uSusp: { value: new THREE.Vector2() }, uBody: { value: new THREE.Vector3() }, uApart: { value: 0 }, uFrame: { value: new THREE.Matrix4() }, uBone: { value: BONES.map(() => new THREE.Matrix4()) } };
+  m.userData = { uArt: { value: blank }, uFin: { value: blank }, uFlop: { value: new THREE.Color(1, 1, 1) }, uMix: { value: new THREE.Vector4(0, 0, 1.25, 1) }, uBrake: { value: 2 }, uBase: { value: 0 }, uBump: { value: blank }, uPaint: { value: new THREE.Vector2(0, 0.03) }, uAnim: { value: new THREE.Vector4() }, uLean: { value: new THREE.Vector2() }, uRide: { value: new THREE.Vector2() }, uSusp: { value: new THREE.Vector2() }, uBody: { value: new THREE.Vector3() }, uApart: { value: 0 }, uFrame: { value: new THREE.Matrix4() }, uBone: { value: BONES.map(() => new THREE.Matrix4()) }, uSoil: { value: new THREE.Color(0.055, 0.032, 0.015) }, uDust: { value: new THREE.Color(0.13, 0.08, 0.046) }, uHeader: { value: 0 } };
   if (two) m.userData.shadow = shadowOf(m.userData);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.userData);
@@ -55,13 +56,18 @@ function material(envMap, two = false) {
       #ifdef RIDER // not for the wheels: with the place of each wheel as well it would be more than a graphics card takes (16), and none would be drawn
         ${RIDING}
       #endif
-      attribute float aHot, aDim; varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim; uniform vec2 uLean, uSusp;`)
+      attribute float aHot, aDim; varying float vHot, vAo; varying float vMud; varying vec4 vFx; varying vec3 vP, vNo; uniform vec4 uAnim, uMix; uniform vec2 uLean, uSusp;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       #ifdef USE_INSTANCING_COLOR
         if (aFx.x < .2) vColor.rgb = color;
       #endif`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-      vFx = aFx; vHot = aHot; vP = position; vNo = normal; vAo = 1. - aDim;
+      vFx = aFx; vP = position; vNo = normal; vAo = 1. - aDim;
+      #ifdef RIDER
+        vHot = aHot; vMud = uMix.y;
+      #else
+        vHot = fract(aHot) / .99; vMud = floor(aHot) * .01;
+      #endif
       float mk = floor(aMove.w + .01); mat3 turn = mat3(1.);
       if (mk > .5 && mk < 3.5) { float c = cos(uAnim.y), s = sin(uAnim.y); turn = mk < 1.5 ? mat3(1.,0.,0., 0.,c,s, 0.,-s,c) : mk < 2.5 ? mat3(c,0.,-s, 0.,1.,0., s,0.,c) : mat3(c,s,0., -s,c,0., 0.,0.,1.); }
       if (mk > 5.5 && mk < 6.5) { float a = (fract(aMove.w) - .5) * 4.2 * uAnim.z, c = cos(a), s = sin(a); turn = mat3(c,0.,s, 0.,1.,0., -s,0.,c); }
@@ -77,7 +83,8 @@ function material(envMap, two = false) {
       #ifdef RIDER
         ${POSED}
       #endif
-      if (mk > 7.5) transformed += aMove.xyz * uSusp.y; // what goes up and down with a motorbike's back wheel, and with its front one
+      if (mk > 8.5) { float sl = (fract(aMove.w) - .5) * 4.; transformed += vec3(aMove.xy * uSusp.y + vec2(cos(sl), sin(sl)) * (aMove.z * (fract(uAnim.y * 2.3873) - .5)), 0.); }
+      else if (mk > 7.5) transformed += aMove.xyz * uSusp.y; // what goes up and down with a motorbike's back wheel, and with its front one
       else if (mk > 6.5) transformed += aMove.xyz * uSusp.x;
       else if (mk > 5.5) transformed += aMove.xyz * uAnim.z;
       else if (mk > 4.5) { float ph = fract(aMove.w) * 40.; transformed += aMove.xyz * uAnim.w * (.8 + .16*sin(uAnim.x*61. + ph) + .1*sin(uAnim.x*97. + ph*2.3)); }
@@ -87,7 +94,7 @@ function material(envMap, two = false) {
         ${MOVED}
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vHot, vAo; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin, uBump; uniform vec3 uFlop; uniform vec4 uMix, uAnim; uniform float uBrake, uBase; uniform vec2 uPaint;
+      varying float vHot, vAo, vMud; varying vec4 vFx; varying vec3 vP, vNo; uniform sampler2D uArt, uFin, uBump; uniform vec3 uFlop, uSoil, uDust; uniform vec4 uMix, uAnim; uniform float uBrake, uBase, uHeader; uniform vec2 uPaint;
       float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ return n3(p)*.55 + n3(p*2.1)*.27 + n3(p*4.3)*.18; }`)
@@ -107,26 +114,36 @@ function material(envMap, two = false) {
         }
         // Woven carbon: on parts marked for it, and wherever the artwork calls for carbon.
         if (vFx.x > .5 ? abs(fin.g - .25) < .05 && abs(fin.r - .4) < .06 : vFx.x > .4) { vec2 q = (a.y > a.x && a.y > a.z ? vP.xz : a.x > a.z ? vP.zy : vP.xy) * 31.; q = vec2(q.x + q.y, q.x - q.y); vec2 c = floor(q), f = abs(fract(q) - .5); diffuseColor.rgb *= mix(1., .45 + 2.2 * (mod(c.x + c.y, 2.) < .5 ? .5 - f.y : .5 - f.x), smoothstep(.016, .006, pxl)); }
-        if (uMix.y > 0. && vFx.y < .5 && fin.b < .1) { // chips, rust and dust, heavier low down
-          float f1 = fb(vP*5.2 + 7.), f2 = fb(vP*vec3(13.,3.5,13.) + 3.), low = smoothstep(1.1, .3, vP.y), k = mix(.78, .55, uMix.y);
-          worn = smoothstep(k, k + .07, f1*.6 + f2*.4 + low*.12) * step(.06, fin.r);
-          diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .7 + .5*f2, uMix.y), mix(vec3(.05,.03,.022), vec3(.17,.075,.036), n3(vP*24.)), worn * (vFx.w > .7 ? .4 : .85));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15,.12,.092), smoothstep(.8, .2, vP.y) * (.1 + .6*f2) * uMix.y);
-          fin = vec3(mix(fin.r, .85, max(worn, low*.4*uMix.y)), fin.g * (1. - worn*.8), 0.);
+        if (vMud > .001 && vFx.y < .5 && fin.b < .1) { // track-matched wet mud clods and dry roost dust, heavier low down and in tyre treads
+          #ifdef RIDER
+            float f1 = fb(vP * 5.6 + 7.), f2 = fb(vP * vec3(15., 4.5, 15.) + 3.), low = smoothstep(1.38, .22, vP.y), under = clamp(-n.y * .48 + .4, 0., .9);
+            float clod = smoothstep(.54 - low * .38, .63 - low * .34, f1 * .58 + f2 * .42 + under * .16) * clamp(low * 1.2, 0., 1.) * vMud;
+            float dust = smoothstep(1.5, .25, vP.y) * (.1 + .26 * f1) * vMud;
+          #else
+            float rr = length(vP.xy), f1 = fb(vP * 11. + 5.), f2 = fb(vP * 26. + 2.), rimMask = smoothstep(.27, .38, rr);
+            float clod = smoothstep(.52 - rimMask * .34, .62 - rimMask * .3, f1 * .58 + f2 * .42) * rimMask * vMud;
+            float dust = rimMask * (.14 + .32 * f1) * vMud;
+          #endif
+          diffuseColor.rgb = mix(diffuseColor.rgb, uDust, clamp(dust * .42, 0., .55));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(uSoil * .45, uSoil * 1.05, f2), clamp(clod * .95, 0., .96));
+          worn = clamp(max(clod, dust * .4), 0., 1.);
+          fin = vec3(mix(fin.r, mix(.24, .72, f2), clod), fin.g * (1. - clod * .92), 0.);
+          fin.r = mix(fin.r, .88, clamp(dust * .38, 0., .48) * (1. - clod));
         }
-        if (vFx.y > 2.5) diffuseColor.rgb *= vFx.y > 4.5 ? 0. : .3;
+        if (vFx.y > 2.5 && vFx.y < 5.5) diffuseColor.rgb *= vFx.y > 4.5 ? 0. : .3;
         if (inner > .5) { diffuseColor.rgb = vec3(.014, .014, .016); fin = vec3(.9, 0., 0.); hgt = .5; } }`)
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       if (inner < .5) {
         vec2 dH = vec2(dFdx(hgt), dFdy(hgt)) * uPaint.y;
         if (abs(dH.x) + abs(dH.y) > 0.) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); clearcoatNormal = normal; }
-        // Flecks of metal under the lacquer, each catching the light its own way. Too fine to show from the race camera.
-        float fl = uPaint.x * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * (1. - fin.b) * (1. - worn) * smoothstep(.02, .006, pxl);
+        // Flecks of metal under the lacquer on genuine metallic paint only (never on matte plastics, vinyl decals or cloth).
+        float fl = uPaint.x * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * step(.15, fin.g) * (1. - fin.b) * (1. - worn) * smoothstep(.02, .006, pxl);
         if (fl > 0.) { vec3 c = floor(vP * 240.); normal = normalize(normal + (vec3(h3(c), h3(c + 17.3), h3(c + 31.7)) - .5) * fl); }
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fin.r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = fin.g;')
       .replace('#include <emissivemap_fragment>', `
-        if (vFx.y > 4.5) totalEmissiveRadiance += vColor.rgb * 3.4;
+        if (vFx.y > 5.5) { float ph = clamp(vFx.y - 6., 0., 1.) * uHeader; totalEmissiveRadiance += mix(vec3(1.1, .12, .008), vec3(2.4, .68, .08), ph) * ph; }
+        else if (vFx.y > 4.5) totalEmissiveRadiance += vColor.rgb * 3.4;
         else if (vFx.y > 3.5) totalEmissiveRadiance += vColor.rgb * (.35 + 3.4 * uAnim.w);
         else if (vFx.y > 2.5) totalEmissiveRadiance += vColor.rgb * uMix.z;
         else if (vFx.y > 1.5) totalEmissiveRadiance += vec3(1.,.09,.05) * uBrake;
@@ -140,12 +157,12 @@ function material(envMap, two = false) {
       .replace('#include <aomap_fragment>', `{ float ao = clamp(vAo, 0., 1.); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1., ao, .35);
         reflectedLight.indirectSpecular *= computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), ao, material.roughness);
         clearcoatSpecularIndirect *= computeSpecularOcclusion(saturate(dot(geometryClearcoatNormal, geometryViewDir)), ao, material.clearcoatRoughness); }`)
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.4, vFx.x) * (1. - inner) * uMix.w * (1. - worn) * (fin.r < .06 ? .3 : fin.r > .5 ? .15 : 1.);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= step(.35, vFx.x) * (1. - inner) * uMix.w * (1. - worn) * (fin.r < .06 ? (vFx.x < .42 ? 1. : .3) : fin.r > .5 ? .15 : 1.);')
       // Keep sunlit paint just under the glow threshold, so only lamps, flames and the odd glint bloom.
       .replace('#include <opaque_fragment>', `{ vec3 lit = max(outgoingLight - totalEmissiveRadiance, 0.); float l = max(lit.r, max(lit.g, lit.b)), k = l > .72 ? .72 + (1. - exp(-(l - .72) * .85)) * .62 : l; outgoingLight = lit * (k / max(l, .001)) + totalEmissiveRadiance; }
       #include <opaque_fragment>`);
-    // Sparkle that shows from the race camera (flake.js): on painted panels only, as strong as the style's flake.
-    sparkle(s, 'vP', 'uPaint.x / .06 * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * (1. - fin.b) * (1. - worn) * (1. - inner)', 'diffuseColor.rgb');
+    // Sparkle that shows from the race camera (flake.js): on genuine metallic painted panels only, never on matte plastic, vinyl or coal-black trim.
+    sparkle(s, 'vP', 'uPaint.x / .06 * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * step(.15, fin.g) * smoothstep(.015, .08, dot(diffuseColor.rgb, vec3(.333))) * (1. - fin.b) * (1. - worn) * (1. - inner)', 'diffuseColor.rgb');
   };
   return m;
 }
@@ -287,6 +304,26 @@ export class Fleet {
       D.update(dt, d, W, (x, z) => y0 + sx * clamp(x - px, -4, 4) + sz * clamp(z - pz, -4, 4), c.vx, c.vz, fx.uBone.value); fx.uApart.value = 1; F.identity(); if (D.thud) { this.thuds.push([px, y0, pz, D.thud]); D.thud = 0; }
     }
     M.gear = (M.gear + dt * (5 + Math.abs(c.speed) * 0.35 + M.turbo * 16)) % TAU;
+    { // progressive track-matched mud & roost splatter, plus exhaust port thermal glow under throttle & boost
+      const clean = c.posed || (!c.lap && !(c.lapTime > 0.08) && Math.abs(c.speed || 0) < 0.5 && c.mud === undefined);
+      if (clean) { M.mud = 0; M.header = 0; }
+      else {
+        const loose = !c.air && !c.inWater && c.surf && !['tarmac', 'vinyl', 'paper', 'enamel', 'ice'].includes(c.surf);
+        if (c.inWater) M.mud = (M.mud || 0) * Math.exp(-2.2 * dt);
+        else if (loose && dt > 0) {
+          const kick = Math.min(1.4, Math.abs(c.speed) / 28) * (1 + Math.min(1, Math.abs(c.slip || 0) / 10) * 0.6);
+          M.mud = Math.min(1, (M.mud || 0) + dt * 0.045 * kick + (c.landed > 5 ? 0.05 : 0));
+          const [wet, dry] = soilOf(c.surf), blend = Math.min(1, dt * 4);
+          M.wet ? M.wet.lerp(this.k.setRGB(...wet), blend) : (M.wet = new THREE.Color(...wet));
+          M.dry ? M.dry.lerp(this.k.setRGB(...dry), blend) : (M.dry = new THREE.Color(...dry));
+        }
+        if (c.mud !== undefined) { M.mud = c.mud; if (!M.wet) { const [wet, dry] = soilOf(c.surf || 'dirt'); M.wet = new THREE.Color(...wet); M.dry = new THREE.Color(...dry); } }
+        const load = S.motor === 'volt' ? 0 : Math.min(1, (Math.abs(c.speed) / 34) * 0.72 + M.turbo * 0.55 + (M.acc > 4 ? 0.22 : 0));
+        M.header = (M.header || 0) + (load - (M.header || 0)) * Math.min(1, dt * (load > (M.header || 0) ? 2.4 : 1.1));
+      }
+      fx.uMix.value.y = M.mud || 0; fx.uHeader.value = M.header || 0;
+      if (M.wet) { fx.uSoil.value.copy(M.wet); fx.uDust.value.copy(M.dry); }
+    }
     fx.uAnim.value.set(M.t % 600, M.gear, M.turbo, Math.max(M.turbo, M.pop * (1 - M.turbo))); fx.uLean.value.set(M.leanX, M.leanZ);
     fx.uBrake.value = M.acc < -8 ? 6 : 1.9;
     root.visible = !c.gone && !(c.invuln > 0 && Math.sin(c.invuln * 32) > 0.35);
@@ -306,7 +343,7 @@ export class Fleet {
         this.v.applyEuler(body.rotation).add(body.position);
       }
       this.b.compose(this.v, this.q, this.s.set(w.r * 2, w.r * 2, w.w).multiplyScalar(hide));
-      if (apart && k) this.b.premultiply(F); /* the back wheel goes with the frame */ wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = M.hot; wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
+      if (apart && k) this.b.premultiply(F); /* the back wheel goes with the frame */ wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = Math.round((M.mud || 0) * 100) + Math.min(0.985, M.hot * 0.985); if (M.wet) { wheels.material.userData.uSoil.value.copy(M.wet); wheels.material.userData.uDust.value.copy(M.dry); } wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
     }
   }
   dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); for (const M of this.models) { M.body.material.dispose(); M.body.customDepthMaterial?.dispose(); } for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }

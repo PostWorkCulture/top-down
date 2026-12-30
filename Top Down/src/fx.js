@@ -135,6 +135,15 @@ const MARK = { ink: [[0.012, 0.03, 0.26], 0.75], sawdust: [[0.3, 0.17, 0.07], 0.
 // Earth is not brown everywhere: a track can say what colour its dust and the wheel marks in it are, with earth: { dust: [r, g, b], mark: [r, g, b] }
 const EARTH = { dust: KIND.dirt.c, mark: MARK.dirt[0] };
 export const earth = (own) => { KIND.dirt.c = own?.dust || EARTH.dust; MARK.dirt[0] = own?.mark || EARTH.mark; };
+// Linear RGB [wet clod, dry dust] for progressive mud and roost on bikes and tyres (see car.js)
+export function soilOf(surf) {
+  if (surf === 'snow' || surf === 'deep' || surf === 'frost') return [[0.58, 0.64, 0.72], [0.82, 0.86, 0.92]];
+  if (surf === 'sand') return [[0.18, 0.12, 0.06], [0.42, 0.30, 0.17]];
+  if (surf === 'sawdust' || surf === 'crumb') return [[0.20, 0.11, 0.045], [0.42, 0.26, 0.12]];
+  if (surf === 'mud') return [[0.022, 0.013, 0.007], [0.075, 0.046, 0.025]];
+  const m = MARK.dirt[0], d = KIND.dirt.c;
+  return [[Math.min(0.45, m[0] * 1.1 + 0.008), Math.min(0.45, m[1] * 1.1 + 0.005), Math.min(0.45, m[2] * 1.1 + 0.003)], [Math.min(0.65, d[0] * 0.42), Math.min(0.65, d[1] * 0.42), Math.min(0.65, d[2] * 0.42)]];
+}
 
 // Decides what each car kicks up this frame.
 export function carEffects(c, fx, skids, dt) {

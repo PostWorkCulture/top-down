@@ -46,8 +46,8 @@ export class Art {
   groove(pts, w = 0.06, lift = 0.1) { for (let k = 0; k < 4; k++) this.relief((g) => { g.lineWidth = w * (1 - k * 0.22); trace(g, pts); g.stroke(); }, 0.5 - ((0.5 - lift) * (k + 1)) / 4); return this; } // in steps, so the sides slope
   // Panel gap: a dark groove with a thin catch-light beside it.
   seam(...pts) { return this.line(pts, 0.02, 0x030304, [0.9, 0, 0]).groove(pts); }
-  text(s, x, y, size, c, { rot = 0, wide = 1 } = {}) {
-    return this.paint((g) => { g.save(); g.translate(x, y); g.scale((this.flip[0] * size * wide) / 72, (this.flip[1] * size) / 72); g.rotate(rot); g.font = "italic 700 100px 'Roboto Condensed', Impact, sans-serif"; g.textAlign = 'center'; g.fillText(s, 0, 36); g.restore(); }, c);
+  text(s, x, y, size, c, { rot = 0, wide = 1, m = [0.28, 0, 0] } = {}) {
+    return this.paint((g) => { g.save(); g.translate(x, y); g.scale((this.flip[0] * size * wide) / 72, (this.flip[1] * size) / 72); g.rotate(rot); g.font = "italic 700 100px 'Roboto Condensed', Impact, sans-serif"; g.textAlign = 'center'; g.fillText(s, 0, 36); g.restore(); }, c, m);
   }
   mesh(x0, y0, x1, y1, step, w, c) { // grille: crossed bars standing in a hollow
     const h = y1 - y0, hole = (g) => g.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), h);

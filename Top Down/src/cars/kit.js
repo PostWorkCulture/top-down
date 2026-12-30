@@ -78,8 +78,9 @@ export const MOVE = {
     return [x * c - z * s - x, lift * Math.hypot(x, z), x * s + z * c - z, 6.5 + turn / 4.2];
   },
   // On a motorbike, what goes up and down with a wheel and not with the rest of it (see `sus` in car.js). front: slides along the forks, which
-  // point [ux, uy] from the axle. rear: swings about the pivot of the swinging arm. Each point is told how far it moves for one unit of travel
+  // point [ux, uy] from the axle. rear: swings about the pivot of the swinging arm. chain: swings with the arm and marches along `slope` by `step`.
   front: (ux, uy) => [ux, uy, 0, 7], rear: (px, py) => (v) => [v.y - py, px - v.x, 0, 8],
+  chain: (px, py, step, slope) => (v) => [v.y - py, px - v.x, step, 9.5 + slope / 4],
   // A part held at both ends, such as a spring: all of `move` at a, none of it at b, and stretched in between
   stretch: (move, a, b) => (v) => { const d = [b[0] - a[0], b[1] - a[1]], k = 1 - Math.max(0, Math.min(1, ((v.x - a[0]) * d[0] + (v.y - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]))), m = typeof move === 'function' ? move({ x: a[0], y: a[1], z: 0 }) : move; return [m[0] * k, m[1] * k, m[2] * k, m[3]]; },
 };
@@ -90,15 +91,17 @@ export const MOVE = {
 export class Kit {
   constructor() { this.list = []; }
   add(geo, { c = 0xffffff, paint = 0, light = 0, rough = 0.6, metal = 0, crease = 0.6, move = null } = {}) {
-    const v = new THREE.Vector3(), C = new THREE.Color(c);
+    const v = new THREE.Vector3(), C = new THREE.Color(typeof c === 'function' ? 0xffffff : c), cf = typeof c === 'function', lf = typeof light === 'function', mf = typeof move === 'function';
     for (let g of Array.isArray(geo) ? geo.flat(3) : [geo]) {
       g = g.index ? g.toNonIndexed() : g;
       for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
       g = toCreasedNormals(g, crease);
       const n = g.attributes.position.count, col = new Float32Array(n * 3), fx = new Float32Array(n * 4), mv = new Float32Array(n * 4);
       for (let i = 0; i < n; i++) {
-        col.set([C.r, C.g, C.b], i * 3); fx.set([paint, light, rough, metal], i * 4);
-        if (move) mv.set(typeof move === 'function' ? move(v.fromBufferAttribute(g.attributes.position, i)) : move, i * 4);
+        if (cf || lf || mf) v.fromBufferAttribute(g.attributes.position, i);
+        if (cf) C.set(c(v));
+        col.set([C.r, C.g, C.b], i * 3); fx.set([paint, lf ? light(v) : light, rough, metal], i * 4);
+        if (move) mv.set(mf ? move(v) : move, i * 4);
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 4)); g.setAttribute('aMove', new THREE.BufferAttribute(mv, 4));
       this.list.push(g);
