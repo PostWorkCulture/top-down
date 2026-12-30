@@ -12,8 +12,9 @@ export class PoliceBoard {
   }
   happen(e, at) {
     const B = this.board;
-    if (e.what === 'start') { B.note(`Shake them off and win ${money(FUZZ.pay)}. Get penned in and lose it`); at?.sound.one('thump', 0.3, 0, 1.1); }
-    if (e.what === 'won') { B.shout({ title: 'You lost the fuzz!', also: '', line: `${e.most} star${e.most > 1 ? 's' : ''}, gone in ${Math.round(e.took)} s`, more: '', news: `${money(e.pay)} earned`, tier: 2 }); B.wow.classList.add('under'); this.jobs?.cash(true); at?.sound.one('whoosh', 0.12, 0, 1.5); }
+    if (e.what === 'start') { B.note(`Shake them off for ${money(FUZZ.pay)}+ (more stars & jumps pay extra). Get penned in and lose ${money(FUZZ.pay)}`); at?.sound.one('thump', 0.3, 0, 1.1); }
+    if (e.what === 'shook') { B.note(`Shook the fuzz over ${e.J.name}! +${money(e.bonus)} escape bonus`); at?.sound.one('whoosh', 0.14, 0, 1.45); }
+    if (e.what === 'won') { B.shout({ title: 'You lost the fuzz!', also: e.jumped ? `Cleared ${e.jumped} big jump${e.jumped > 1 ? 's' : ''}` : '', line: `${e.most} star${e.most > 1 ? 's' : ''}, gone in ${Math.round(e.took)} s`, more: '', news: `${money(e.pay)} earned`, tier: 2 }); B.wow.classList.add('under'); this.jobs?.cash(true); at?.sound.one('whoosh', 0.12, 0, 1.5); }
     if (e.what === 'busted') { B.shout({ title: 'BUSTED', also: '', line: e.paid ? 'They penned you in' : 'They penned you in, and you had no cash to lose', more: '', news: e.paid ? `${money(e.paid)} lost` : '', tier: 0 }); B.wow.className = 'show bad under busted'; this.jobs?.cash(false); at?.sound.one('thump', 0.3, 0, 0.9); }
     if (e.what === 'lift') B.note('They lost you, but not on the bike. No cash for that one');
   }
@@ -22,7 +23,7 @@ export class PoliceBoard {
     if (say !== this.shown) { if (!!this.shown !== on) { this.el.classList.toggle('on', on); document.body.classList.toggle('hunted', on); } this.shown = say; if (on) { [...this.el.children].slice(0, STARS).forEach((s, k) => { const c = k < lit ? 'lit' : k < lit + fading ? 'lit fading' : ''; if (s.getAttribute('class') !== c) s.setAttribute('class', c); }); this.el.setAttribute('aria-label', `${lit + fading} of ${STARS} stars`); } }
     const held = police.held; if (held !== this.full) { this.full = held; this.el.classList.toggle('shut', held > 0.04); this.bar.lastChild.style.scale = `${held} 1`; }
     // The siren: as loud as the nearest one is near, and further back in the mix once you know they are there
-    let near = 0; if (live) for (const V of police.on) near = Math.max(near, 1 - Math.hypot(V.x - focus.x, V.z - focus.z) / 130); sound.around('siren', Math.max(0, near) ** 1.4 * (police.hunt?.t < 6 ? 1 : 0.6), 1);
+    let near = 0; if (live) for (const V of police.on) near = Math.max(near, 1 - Math.hypot(V.x - focus.x, V.z - focus.z) / 130); sound.around('siren', Math.max(0, near) ** 1.4 * (police.hunt?.t < 6 ? 1 : 0.6), 1 + (lit + fading >= 5 ? 0.08 : 0));
   }
 }
 

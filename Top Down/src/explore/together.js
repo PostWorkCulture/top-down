@@ -71,9 +71,16 @@ export class Together extends Far {
   }
   // left: for good. lost: the line went dead, and it is looking for them
   gone({ left = false, lost = false } = {}) { this.told = this.at = this.stood = null; this.fetch = false; if (!this.here) return; this.here = false; this.c.gone = true; for (const F of this.others) F.told = F.at = null; this.race.gang?.leave(false); this.race.news.push({ type: 'friend', left, lost }); if (left) this.met = false; this.change?.(); }
-  // One of the big jumps came off: they hear of it, and you of theirs
+  // One of the big jumps came off, a challenge started/finished, or police gave chase: they hear of it, and you of theirs
   made(e) { if (this.here) this.send({ t: 'e', e: 'made', n: this.race.w.jumps.indexOf(e.J), d: Math.round(e.dist) }); }
-  message(m) { const J = m.e === 'made' && Number.isInteger(m.n) ? this.race.w.jumps[m.n] : null; if (!this.here || !J || !(m.d > 0 && m.d < 2000)) return; this.race.gang?.cheer(this.c); this.race.news.push({ type: 'friend', made: J, dist: Math.round(m.d) }); }
+  job(what, id) { if (this.here && typeof id === 'string') this.send({ t: 'e', e: what === 'won' ? 'wonJob' : 'job', id }); }
+  fuzz() { if (this.here) this.send({ t: 'e', e: 'fuzz' }); }
+  message(m) {
+    if (!this.here || !m || typeof m !== 'object') return;
+    if (m.e === 'made') { const J = Number.isInteger(m.n) ? this.race.w.jumps[m.n] : null; if (!J || !(m.d > 0 && m.d < 2000)) return; this.race.gang?.cheer(this.c); this.race.news.push({ type: 'friend', made: J, dist: Math.round(m.d) }); return; }
+    if ((m.e === 'job' || m.e === 'wonJob') && typeof m.id === 'string') { const P = this.race.jobs?.pads?.find((p) => p.J.id === m.id); if (!P) return; this.race.news.push({ type: 'friend', [m.e]: P.J.name, jobId: P.J.id }); return; }
+    if (m.e === 'fuzz') { this.race.news.push({ type: 'friend', fuzz: true }); }
+  }
 
   // The riders, on the side that only sees them. Without news for a while they are somewhere else
   ride(dt) { const now = this.now(); for (const F of this.others) { const old = F.told ? now - F.told.when : 1e9; F.c.gone = old > 1200; if (F.c.gone) { F.at = null; if (F.told) { F.told = null; F.c.air = F.c.inWater = false; } continue; } F.show(dt, now); } }

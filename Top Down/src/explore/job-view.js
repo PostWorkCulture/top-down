@@ -24,6 +24,10 @@ const ICON = {
     g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 34, -0.2, 4.5); g.stroke(); const a = 4.5, x = Math.cos(a) * 34, y = Math.sin(a) * 34;
     g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); g.beginPath(); g.moveTo(22, 0); g.lineTo(-10, -20); g.lineTo(-10, 20); g.closePath(); g.fill(); g.restore();
   },
+  sprint(g) {
+    g.lineWidth = 11; g.beginPath(); g.moveTo(-26, 44); g.lineTo(-26, -42); g.stroke();
+    g.beginPath(); g.moveTo(-24, -40); g.lineTo(36, -18); g.lineTo(-24, 4); g.closePath(); g.fill();
+  },
 };
 // The picture painted on the ground. goal: where a pizza goes, a ring of arrows in place of the icon
 const paint = (kind, goal) => picture(256, 256, (g) => {
@@ -65,11 +69,18 @@ export class JobView {
   constructor(w, kit, jobs) {
     this.jobs = jobs; this.root = new THREE.Group(); this.t = 0; this.mats = []; this.pads = []; const beam = fade(), flat = (map) => { const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }); this.mats.push(m); return m; };
     const light = (c) => new THREE.MeshBasicMaterial({ map: beam, color: c, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-    const floors = {}, goals = {}, lights = {}; for (const k of Object.keys(KINDS)) { floors[k] = flat(paint(k)); lights[k] = light(KINDS[k].colour); } goals.pizza = flat(paint('pizza', true));
+    const floors = {}, goals = {}, lights = {}; for (const k of Object.keys(KINDS)) { floors[k] = flat(paint(k)); lights[k] = light(KINDS[k].colour); } goals.pizza = flat(paint('pizza', true)); goals.sprint = flat(paint('sprint', true));
     const lamp = (x, z, y, r, h, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 6, 1, true), mat); m.position.set(x, y + h / 2 + 0.05, z); m.renderOrder = 0.7; return m; };
     const print = new THREE.MeshStandardMaterial({ map: lid(), roughness: 0.85 }); this.box = new THREE.Group(); this.box.matrixAutoUpdate = false; this.box.visible = false; const on = pizzaBox(kit, print, true); on.position.set(BOX.x, BOX.y, 0); on.rotation.z = -0.1; this.box.add(on); this.bike = null;
     for (const P of jobs.pads) {
-      const k = P.J.kind, g = new THREE.Group(), disc = new THREE.Mesh(drape(w, P.x, P.z, P.y, HEX.r / EDGE), floors[k]); disc.renderOrder = 0.6; disc.frustumCulled = false; g.add(disc, lamp(P.x, P.z, P.y, HEX.r, 1.5, lights[k])); this.root.add(g); const o = { P, g, goal: null, thanks: 0 }; this.pads.push(o);
+      const k = P.J.kind, g = new THREE.Group(), disc = new THREE.Mesh(drape(w, P.x, P.z, P.y, HEX.r / EDGE), floors[k]); disc.renderOrder = 0.6; disc.frustumCulled = false; g.add(disc, lamp(P.x, P.z, P.y, HEX.r, 1.5, lights[k])); this.root.add(g); const o = { P, g, goal: null, gates: null, thanks: 0 }; this.pads.push(o);
+      if (P.gates) {
+        o.gates = P.gates.map((G) => {
+          const mg = new THREE.Group(), sheet = new THREE.Mesh(drape(w, G.x, G.z, G.y, HEX.mark / EDGE), goals.sprint);
+          sheet.renderOrder = 0.6; sheet.frustumCulled = false;
+          mg.add(sheet, lamp(G.x, G.z, G.y, HEX.mark, 9, lights.sprint)); mg.visible = false; this.root.add(mg); return mg;
+        });
+      }
       if (!P.to) continue; const T = P.to, G = (o.goal = new THREE.Group()), mark = (o.mark = new THREE.Group()), sheet = new THREE.Mesh(drape(w, T.x, T.z, T.y, HEX.mark / EDGE), goals.pizza); sheet.renderOrder = 0.6; sheet.frustumCulled = false; mark.add(sheet, lamp(T.x, T.z, T.y, HEX.mark, 7, lights[k]));
       const [body, arm] = person(...(WEAR[P.J.id] || WEAR.barn)), man = (o.man = new THREE.Group()), a = new THREE.Mesh(body, kit), b = (o.arm = new THREE.Mesh(arm, kit)), got = (o.got = pizzaBox(kit, print)); a.castShadow = b.castShadow = true; b.position.set(0.37, 1.42, 0); got.position.set(0.1, 1.12, 0.52); got.rotation.x = 0.12; got.visible = false; man.add(a, b, got); man.scale.setScalar(1.9);
       o.feet = w.floor(T.man.x, T.man.z, T.y + 1.5); man.position.set(T.man.x, o.feet, T.man.z); man.rotation.y = Math.PI / 2 - T.h; G.add(mark, man); G.visible = false; this.root.add(G);
@@ -83,7 +94,9 @@ export class JobView {
     this.t += dt; const on = this.jobs.job, beat = 0.82 + 0.18 * Math.sin(this.t * 3.2); for (const m of this.mats) m.opacity = beat;
     if (M && this.bike !== M.body) { this.bike = M.body; M.body.add(this.box); } this.box.visible = !!on && on.J.kind === 'pizza'; if (this.box.visible && M) this.box.matrix.copy(M.body.material.userData.uFrame.value);
     for (const o of this.pads) {
-      const P = o.P; o.g.visible = Math.abs(P.x - q.x) < SEEN && Math.abs(P.z - q.z) < SEEN; if (!o.goal) continue;
+      const P = o.P; o.g.visible = Math.abs(P.x - q.x) < SEEN && Math.abs(P.z - q.z) < SEEN;
+      if (o.gates) o.gates.forEach((mg, i) => { mg.visible = !!on && on.P === P && i === on.n; });
+      if (!o.goal) continue;
       const going = !!on && on.P === P, T = P.to; if (going) o.thanks = 0; else o.thanks = Math.max(0, o.thanks - dt); const has = o.thanks > 0;
       o.goal.visible = (going || has) && Math.abs(T.x - q.x) < SEEN * 1.6 && Math.abs(T.z - q.z) < SEEN * 1.6; if (!o.goal.visible) continue;
       o.mark.visible = going; o.got.visible = has; o.man.position.y = o.feet + (has ? Math.abs(Math.sin(this.t * 9)) * 0.22 * Math.min(1, o.thanks / 2) : 0); // a little hop of joy

@@ -21,7 +21,8 @@ export class Trail {
   // air it stays put. Going backwards or hardly at all, it goes by the bike. While you are off the bike it waits
   turn(q, dt) {
     const v = Math.hypot(q.vx, q.vz), off = wrap(Math.atan2(q.vz, q.vx) - q.h), dir = q.h + (q.air && v > 3 ? off : Math.abs(off) < 2 ? off * clamp((v - 4) / 10, 0, 1) : 0), to = wrap(Math.atan2(-Math.cos(dir), -Math.sin(dir)) - this.yaw);
-    if (this.fresh) { this.fresh = false; this.yaw = wrap(this.yaw + to); } else if (!(q.flipT > 0)) this.yaw = wrap(this.yaw + clamp(to * (1 - Math.exp(-TRAIL.ease * dt)), -TRAIL.most * dt, TRAIL.most * dt)); return this.yaw;
+    const snap = Math.abs(to) > 1.1 ? 1.55 : 1; // ramps up faster on sharp 180-degree or reverse turns while staying under TRAIL.most
+    if (this.fresh) { this.fresh = false; this.yaw = wrap(this.yaw + to); } else if (!(q.flipT > 0)) this.yaw = wrap(this.yaw + clamp(to * (1 - Math.exp(-TRAIL.ease * snap * dt)), -TRAIL.most * dt, TRAIL.most * dt)); return this.yaw;
   }
   // A step across the island as the camera sees it, [away from it, to the right], and back again
   split(x, z) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return [-x * s - z * c, x * c - z * s]; }

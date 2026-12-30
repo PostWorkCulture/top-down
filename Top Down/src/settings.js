@@ -24,6 +24,8 @@ export const OPTIONS = [
   { key: 'graphics', group: 'Screen', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'auto' }, // what each one draws: detail.js
   { key: 'blur', group: 'Screen', label: 'Lens blur', type: 'range', min: 0, max: 10, step: 1, start: 10 },
   { key: 'fps', group: 'Screen', label: 'Show frame rate', type: 'toggle', start: false },
+  { key: 'islandTime', group: 'Explore', label: 'Island time', type: 'choice', choices: [['day', 'Day'], ['sunset', 'Golden hour'], ['night', 'Night'], ['cycle', 'Cycle']], start: 'day' },
+  { key: 'islandTraffic', group: 'Explore', label: 'Island traffic', type: 'choice', choices: [['normal', 'Normal'], ['light', 'Light']], start: 'normal' },
   { key: 'vibrate', group: 'Driving', label: 'Vibration', type: 'toggle', touchOnly: true, start: true },
 ];
 

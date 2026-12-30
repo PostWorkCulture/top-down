@@ -49,6 +49,12 @@ for (const P of jobs.pads.filter((p) => p.to)) {
   while (t < P.J.time + 5 && !out) { R.update(DT, { steer: Math.max(-1, Math.min(1, wrap(Math.atan2(T.z - c.z, T.x - c.x) - c.h) * 2)), throttle: 1, response: 14 }); t += DT; out = news().find((e) => e.what === 'won' || e.what === 'lost') || null; }
   assert(out && out.what === 'won', `${P.J.id}: the robot ${out ? `lost it (${out.why})` : 'never got there'} after ${t.toFixed(0)} s of ${P.J.time}, ${hyp(c.x - T.x, c.z - T.z).toFixed(0)} m short`); assert(out.took < P.J.time * 0.8, `${P.J.id}: ${out.took} s of ${P.J.time} leaves a person no room`);
 }
+// Sprints: a robot riding gate-to-gate finishes every sprint run in time
+for (const P of jobs.pads.filter((p) => p.gates)) {
+  R.pick = 5; R.dress(); take(P.J.id, Math.atan2(P.gates[0].z - P.z, P.gates[0].x - P.x)); let t = 0, out = null;
+  while (t < P.J.time + 5 && !out) { const G = P.gates[jobs.job?.n || 0] || P.gates.at(-1); R.update(DT, { steer: Math.max(-1, Math.min(1, wrap(Math.atan2(G.z - c.z, G.x - c.x) - c.h) * 2)), throttle: 1, response: 14 }); t += DT; out = news().find((e) => e.what === 'won' || e.what === 'lost') || null; }
+  assert(out && out.what === 'won', `${P.J.id}: sprint robot ${out ? `lost it (${out.why})` : 'never finished'} after ${t.toFixed(0)} s of ${P.J.time}`);
+}
 // No lifts, and no dawdling
 { const P = take('barn'); R.put(P.to.x + 12, P.to.z, 0, 0); R.update(DT, still); const n = news(); assert(n.some((e) => e.what === 'lost' && e.why === 'lift') && !jobs.job, 'a pizza can be carried there by the map'); }
 { const P = take('barn'); let t = 0; while (jobs.job && t < P.J.time + 2) { R.update(DT, still); t += DT; } const n = news(); assert(n.some((e) => e.what === 'lost' && e.why === 'late'), 'the clock never runs out'); assert(Math.abs(t - P.J.time) < 0.5, `ran out after ${t.toFixed(1)} s of ${P.J.time}`); }

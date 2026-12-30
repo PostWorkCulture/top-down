@@ -21,6 +21,12 @@ import { Police } from './police.js';
 import { PoliceView } from './police-view.js';
 import { PoliceBoard } from './police-board.js';
 import { garages } from './garage-view.js';
+import { Shop } from './shop.js';
+import { ShopBoard } from './shop-board.js';
+import { Beacon } from './beacon.js';
+import { WorldLife } from './world-life.js';
+import { Atmosphere } from './atmosphere.js';
+import { settings } from '../settings.js';
 import { BASE, over, past } from '../gaze.js';
 import { isBehind, lead } from '../view.js';
 import { Trail, TRAIL } from './trail.js';
@@ -29,9 +35,9 @@ export const look = { room: 'sky', background: 0x2b7f92, exposure: 1.02, env: 0.
 const next = () => new Promise((r) => setTimeout(r)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export async function build({ T, noise, uniforms, quality, touch, renderer, along }) {
-  const w = new World(), kit = kitMaterial(noise), root = new THREE.Group(), traffic = new Traffic(w.roads, touch ? 0.6 : 1); await next();
+  const w = new World(), kit = kitMaterial(noise), root = new THREE.Group(), lightTraffic = settings.islandTraffic === 'light', traffic = new Traffic(w.roads, (touch ? 0.6 : 1) * (lightTraffic ? 0.5 : 1)); await next();
   const ground = new Ground(w, { noise, uniforms, quality, kit, touch }); ground.renderer = renderer; w.trunks = (x, z) => ground.trunks(x, z);
-  const race = new Roam(T, w, traffic, { gang: true }), c = race.player; race.pal = new Together(race); race.jobs = new Jobs(race); const police = (race.police = new Police(race, traffic)); race.play = new Race(T, { autopilot: true, field: 1, crowd: 0 }).play; // nothing is ever put on this track: the rest of the game only asks what is there
+  const race = new Roam(T, w, traffic, { gang: true }), c = race.player; race.pal = new Together(race); race.jobs = new Jobs(race); race.kit = new Shop(race.jobs); const police = (race.police = new Police(race, traffic)); race.play = new Race(T, { autopilot: true, field: 1, crowd: 0 }).play; // nothing is ever put on this track: the rest of the game only asks what is there
   ground.see(HOME[0], HOME[1], [HOME[0] - 200, HOME[0] + 200, HOME[1] - 200, HOME[1] + 200]); let built = null, n = 0; for (const g of buildings(w, kit, uniforms)) { built = g || built; if (++n % 3 === 0) { ground.take(4); along?.(0.26 + 0.1 * Math.min(1, n / 90)); await next(); } } const sign = boards(w);
   root.add(ground.root, built, decks(w, roadMaterial(noise, true)), sign.mesh, new THREE.Mesh(sign.posts, kit), shopSigns(w), garages(w));
   await ground.fill((f) => along?.(0.36 + 0.04 * f));
@@ -47,10 +53,11 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
     fleets.forEach((F, k) => { F.m.count = n[k]; F.m.visible = n[k] > 0; F.m.instanceMatrix.needsUpdate = F.m.instanceColor.needsUpdate = true; });
   }
 
-  const spot = new Spot(w, kit); root.add(spot.root); const jobView = new JobView(w, kit, race.jobs); const policeView = new PoliceView(police); root.add(jobView.root, policeView.root);
-  const board = new Board(w, race), out = { parts: [root], free: true, race, world: w, ground, traffic, board, far: 1100, sky: race.sky, models: { mat: kit, kinds: ground.kinds }, height: (x, z) => w.ground(x, z), stand: () => false, sea: (x, z) => w.ground(x, z) < -0.3, dress: () => [new THREE.Group()] };
+  const spot = new Spot(w, kit); root.add(spot.root); const jobView = new JobView(w, kit, race.jobs); const policeView = new PoliceView(police); const beacon = new Beacon(w); const life = new WorldLife(w, kit); const atmosphere = new Atmosphere(settings.islandTime); root.add(jobView.root, policeView.root, beacon.root, life.root, atmosphere.root);
+  const board = new Board(w, race), out = { parts: [root], free: true, race, world: w, ground, traffic, board, atmosphere, far: 1100, sky: race.sky, models: { mat: kit, kinds: ground.kinds }, height: (x, z) => w.ground(x, z), stand: () => false, sea: (x, z) => w.ground(x, z) < -0.3, dress: () => [new THREE.Group()] };
   ground.charted = (q) => board.picture(q); if (ground.chart) board.picture(ground.chart); // the picture for the maps, made last of all
-  const jobBoard = new JobBoard(race.jobs, board), policeBoard = new PoliceBoard(police, board, jobBoard);
+  const jobBoard = new JobBoard(race.jobs, board), policeBoard = new PoliceBoard(police, board, jobBoard), shopBoard = new ShopBoard(race.kit, jobBoard);
+  out.shopBoard = shopBoard;
   out.under = (q, x, z) => w.floor(x, z, q.y + 1); // for a rider who has come off
   out.below = (q) => { const y = w.floor(q.x, q.z, q.y); return [y, 0]; }; // for the shadow straight under you
 
@@ -100,7 +107,29 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
     else { looked -= dt; if (looked <= 0) { looked = 0.08; const B = sight(camera, q), J = q.leap || race.near, soon = [[B[0] - 40, B[1] + 40, B[2] - 40, B[3] + 40]]; if (J) { const d = J.gap + 20, x = J.x + J.c * d, z = J.z + J.sn * d, m = J.gap / 2, a = J.x + J.c * m, b = J.z + J.sn * m, r = 90 + J.gap * 0.3; soon.unshift([a - r, a + r, b - r, b + r], [x - 130, x + 130, z - 130, z + 110]); } ground.see(q.x, q.z, B, soon); } ground.take(4); }
     high = camera.position.y - w.ground(focus.x, focus.z); ground.rider.value.set(q.x, q.y + 1, q.z); ground.update(focus, camera, high, dt, low); drive(); rustled -= dt;
     if (spot.on !== race.spot) { spot.set(race.spot); ground.clear(race.spot); if (race.spot) for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.283; at.fx.emit('dirt', race.spot.x + Math.cos(a) * 2.4, race.spot.y + 0.2, race.spot.z + Math.sin(a) * 2.4, Math.cos(a) * 4, 1.8, Math.sin(a) * 4, 0.7); } } spot.update(dt); jobView.update(dt, q, at.fleet?.models[q.id]); jobBoard.update(dt, q);
-    for (const e of race.news.splice(0)) { if (e.type === 'job') { jobBoard.happen(e, at); jobView.happen(e); continue; } if (e.type === 'fuzz') { policeBoard.happen(e, at); continue; } if (e.type === 'friend') { board.friend(e); if (e.here) sound.one('whoosh', 0.12, 0, 1.2); continue; } if (e.type === 'crew') { board.crew(); continue; } if (e.type === 'garage') { if (e.fast) board.note('To change bike, stop in the box', e.G.name); else if (away > 0 || !at.live) race.shop = null; /* not while the ground is still being laid: it asks again */ else { sound.one('thump', 0.3, 0, 1.2); out.garage?.(e.G); } continue; } if (e.type === 'made') { race.pal.made(e); race.gang.cheer(); } if (e.type === 'spot') { board.planted(e); if (!e.no) sound.one('thump', race.spot ? 0.4 : 0.22, 0, race.spot ? 1.15 : 1.5); continue; } if (e.type === 'felled') { ground.fell(e); const kind = PLANTS[Math.floor(e.id / 8192)], bit = kind.startsWith('fir') ? 'snow' : 'leaf'; for (let k = 0; k < 16; k++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; at.fx.emit(bit, e.x, e.y + 0.6 + Math.random() * 3, e.z, e.nx * e.v * 0.35 + Math.cos(a) * s, 2 + Math.random() * 4, e.nz * e.v * 0.35 + Math.sin(a) * s, 0.9); } if (at.live && rustled <= 0) { rustled = 0.09; sound.veil('leaves', 0.6, 0); } continue; } if (e.type === 'leapt') { sound.one('whoosh', 0.07, 0, 1.35); for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283; at.fx.emit('dirt', q.x, q.y + 0.2, q.z, q.vx * 0.3 + Math.cos(a) * 5, 1.4, q.vz * 0.3 + Math.sin(a) * 5, 0.7); } continue; } const big = board.happen(e); if (big) at.moment(big, e); if (e.type === 'pad') { at.moment(0, e); const p = pads.map((o) => [o, Math.hypot(o.P.x - q.x, o.P.z - q.z)]).sort((a, b) => a[1] - b[1])[0][0]; p.u.uFront.value = 0; } if (e.type === 'missed' && !e.where) at.moment(-1, e); }
+    if (beacon.target !== board.pinned) beacon.set(board.pinned); beacon.update(dt); life.update(dt, at.fx, q); atmosphere.update(dt, at, q);
+    shopBoard.sound = sound;
+    // Active Garage Shop flair trails (Neon Trail & Gold Smoke)
+    if (race.kit.active('neon') && (q.boost > 0 || q.air) && Math.random() < dt * 26) at.fx.emit('neon', q.x, q.y + 0.7, q.z, -q.vx * 0.15, 1.2, -q.vz * 0.15, 0.85);
+    if (race.kit.active('smoke') && !q.air && q.drift > 0.35 && q.speed > 10 && Math.random() < dt * 22) at.fx.emit('turbo', q.x - Math.cos(q.h) * 1.1, q.y + 0.3, q.z - Math.sin(q.h) * 1.1, -q.vx * 0.1, 0.8, -q.vz * 0.1, 0.7);
+    for (const e of race.news.splice(0)) {
+      if (e.type === 'job') { jobBoard.happen(e, at); jobView.happen(e); if (e.what === 'start' || e.what === 'won') race.pal.job(e.what, e.J?.id); continue; }
+      if (e.type === 'fuzz') { policeBoard.happen(e, at); if (e.what === 'start') race.pal.fuzz(); continue; }
+      if (e.type === 'warn') { board.note(e.what === 'lava' ? 'Watch the lava!' : 'Deep water ahead!'); at.fx.emit(e.what === 'lava' ? 'ember' : 'spray', q.x + Math.cos(q.h) * 8, q.y + 1, q.z + Math.sin(q.h) * 8, 0, 3, 0, 0.9); continue; }
+      if (e.type === 'friend') { board.friend(e); if (e.here) sound.one('whoosh', 0.12, 0, 1.2); continue; }
+      if (e.type === 'crew') { board.crew(); continue; }
+      if (e.type === 'garage') { if (e.fast) board.note('Slow down to enter the garage & shop', e.G.name); else if (away > 0 || !at.live) race.shop = null; /* not while the ground is still being laid: it asks again */ else { sound.one('thump', 0.3, 0, 1.2); out.garage?.(e.G); } continue; }
+      if (e.type === 'made') {
+        race.pal.made(e); race.gang.cheer();
+        if (board.pinned?.id === e.J.id) board.clearPin();
+        if (race.kit.active('fireworks')) for (let k = 0; k < 24; k++) { const a = (k / 24) * 6.283, s = 5 + Math.random() * 8; at.fx.emit(k % 3 ? `star${k % 4}` : `paper${k % 5}`, q.x, q.y + 1.5, q.z, Math.cos(a) * s, 8 + Math.random() * 7, Math.sin(a) * s, 1.1); }
+        if (race.kit.active('horn')) { sound.one('whoosh', 0.18, 0, 1.65); race.gang.cheer(); }
+      }
+      if (e.type === 'spot') { board.planted(e); if (!e.no) sound.one('thump', race.spot ? 0.4 : 0.22, 0, race.spot ? 1.15 : 1.5); continue; }
+      if (e.type === 'felled') { ground.fell(e); const kind = PLANTS[Math.floor(e.id / 8192)], bit = kind.startsWith('fir') ? 'snow' : 'leaf'; for (let k = 0; k < 16; k++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; at.fx.emit(bit, e.x, e.y + 0.6 + Math.random() * 3, e.z, e.nx * e.v * 0.35 + Math.cos(a) * s, 2 + Math.random() * 4, e.nz * e.v * 0.35 + Math.sin(a) * s, 0.9); } if (at.live && rustled <= 0) { rustled = 0.09; sound.veil('leaves', 0.6, 0); } continue; }
+      if (e.type === 'leapt') { sound.one('whoosh', 0.07, 0, 1.35); for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283; at.fx.emit('dirt', q.x, q.y + 0.2, q.z, q.vx * 0.3 + Math.cos(a) * 5, 1.4, q.vz * 0.3 + Math.sin(a) * 5, 0.7); } continue; }
+      const big = board.happen(e); if (big) at.moment(big, e); if (e.type === 'pad') { at.moment(0, e); const p = pads.map((o) => [o, Math.hypot(o.P.x - q.x, o.P.z - q.z)]).sort((a, b) => a[1] - b[1])[0][0]; p.u.uFront.value = 0; } if (e.type === 'missed' && !e.where) at.moment(-1, e);
+    }
     for (const p of pads) { p.u.uFront.value = Math.min(999, p.u.uFront.value + dt * 62); p.glow.visible = p.u.uFront.value < 60; const near = Math.abs(p.P.x - q.x) < 420 && Math.abs(p.P.z - q.z) < 420; p.group.visible = near; }
     if (Math.hypot(q.x - CRATER.x, q.z - CRATER.z) < 260 && Math.random() < dt * 14) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * CRATER.hole * 0.8; at.fx.emit('smoke', CRATER.x + Math.cos(a) * r, CRATER.floor + 3, CRATER.z + Math.sin(a) * r, 2, 5, 1, 2.2); }
   };

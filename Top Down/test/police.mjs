@@ -5,7 +5,7 @@ import { World } from '../src/explore/world.js';
 import { Roam, HOME } from '../src/explore/ride.js';
 import { Traffic } from '../src/explore/traffic.js';
 import { Jobs } from '../src/explore/jobs.js';
-import { Police, FUZZ } from '../src/explore/police.js';
+import { Police, FUZZ, payout } from '../src/explore/police.js';
 
 const DT = 1 / 60, hyp = Math.hypot, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), still = { steer: 0, throttle: 0, response: 14 };
 const shelf = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; }, w = new World();
@@ -57,8 +57,15 @@ function flee(G, how, seed) {
   }
   return { t, top, falls, mean: sum * DT / t, end: G.said.at(-1).what };
 }
+{ // trigger() starts a chase, and clearing a named jump shakes nearby cars for a bonus
+  const G = make(), { P, c } = G; P.trigger(); assert(P.hunt && P.on.length >= 1, 'trigger starts a chase');
+  const V = P.on[0]; V.x = c.x + 25; V.z = c.z; V.y = c.y;
+  P.jumped(w.jumps[0]); assert(V.dazed >= 2 && P.hunt.jumped === 1, 'jump shakes nearby police');
+  assert(G.R.news.some((e) => e.type === 'fuzz' && e.what === 'shook' && e.bonus === FUZZ.jumpBonus), 'shook event emitted');
+  assert.equal(payout(6, 1), FUZZ.pay + 4 * FUZZ.starPay + FUZZ.jumpBonus, 'payout scales with stars and jump bonus');
+}
 for (const [how, n] of [['road', 7], ['country', 7]]) {
-  const got = []; for (let s = 0; s < n; s++) { const G = make(); ram(G, G.P.cars[s]); const r = flee(G, how, s + 1); got.push(r); if (r.end === 'won') { assert.equal(G.R.jobs.cash, FUZZ.pay); assert.equal(JSON.parse(G.store.getItem('drift-jobs')).cash, FUZZ.pay); } assert(G.worst < 68, `a police car at ${G.worst.toFixed(0)} m a second`); }
+  const got = []; for (let s = 0; s < n; s++) { const G = make(); ram(G, G.P.cars[s]); const r = flee(G, how, s + 1); got.push(r); if (r.end === 'won') { const want = G.said.at(-1).pay; assert(want >= FUZZ.pay && want === payout(G.said.at(-1).most, G.said.at(-1).jumped)); assert.equal(G.R.jobs.cash, want); assert.equal(JSON.parse(G.store.getItem('drift-jobs')).cash, want); } assert(G.worst < 68, `a police car at ${G.worst.toFixed(0)} m a second`); }
   console.log(`${how}: ${got.map((r) => `${r.end} ${r.t.toFixed(0)} s (top ${r.top}, mean ${r.mean.toFixed(1)}, ${r.falls} falls)`).join('; ')}`); G_CHECK(how, got);
 }
 function G_CHECK(how, got) { const won = got.filter((r) => r.end === 'won'); assert(won.length >= got.length - 2, `${how}: only ${won.length} of ${got.length} got away`); assert(got.some((r) => r.top >= 5)); for (const r of won) assert(r.t > 8 && r.t < 130, `${how}: lost them in ${r.t.toFixed(0)} s`); }

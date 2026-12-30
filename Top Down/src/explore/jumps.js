@@ -76,7 +76,7 @@ export const JUMPS = [
 
 // Garages, where you can change your bike: [name, x, z], each put on the nearest good place to there, north of a road and with its doors to the south, where you can see them
 export const GARAGES = [['Spoke Too Soon', 40, 585], ['Chain Reaction', 90, -120], ['Wheelie Good', -770, 120], ['Cold Start', 160, -590], ['Burnt Clutch', 640, 60], ['Brake Dance', 470, 960]];
-export const YARD = { ahead: 11.5, half: 4.2, slow: 15 }; // the painted box in front of one: how far from the middle of the building, half as wide as it is, and how slowly you have to come in
+export const YARD = { ahead: 11.5, half: 4.5, slow: 22 }; // the painted box in front of one: how far from the middle of the building, half as wide as it is, and how slowly you have to come in
 
 // What stands in the gaps and round the island: how long (along the way you fly), how wide and how high each is, and how many metres one row takes
 export const THINGS = {

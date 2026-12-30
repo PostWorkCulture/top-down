@@ -6,6 +6,7 @@ export const KINDS = {
   pizza: { name: 'Pizza run', colour: 0xe8503c },
   jumps: { name: 'Jump challenge', colour: 0x2f9be8 },
   tricks: { name: 'Trick challenge', colour: 0xa85cf0 },
+  sprint: { name: 'Sprint run', colour: 0x38c980 },
 };
 // r: how big a hexagon is, corner to middle. reach: how near its middle you must come. there: the same for where a pizza goes.
 // offer: seconds the card stays up, and far: or until you are this far away. again: what one pays the second time and after. fine: how much of what it would have paid you lose if you fail or give up.
@@ -23,6 +24,7 @@ export const JOBS = [
   { id: 'site', kind: 'pizza', name: 'Site lunch', at: [-215, 400], to: ['digger', -800, 400], who: 'Big Dave', where: 'the diggers in the quarry', time: 28, pay: 50 },
   { id: 'piste', kind: 'pizza', name: 'Deep pan, deep snow', at: [-60, 262], to: ['chalet', 60, -700], who: 'Heidi', where: 'a chalet in the Big Whites', time: 42, pay: 80 },
   { id: 'rim', kind: 'pizza', name: 'Extra hot', at: [215, 330], to: ['', 1120, -560], who: 'Professor Magma', where: 'the foot of Mount Grumble', time: 90, pay: 120 },
+  { id: 'hotrun', kind: 'pizza', name: 'Hot pursuit', heat: true, at: [-140, 485], to: ['', 260, 1080], who: 'Sunny Lou', where: 'Sandy Bottom beach', time: 50, pay: 110 },
 
   { id: 'five', kind: 'jumps', name: 'Five alive', at: [-180, -120], count: 5, least: 15, time: 75, pay: 40 },
   { id: 'dunes', kind: 'jumps', name: 'Dune hopper', at: [900, 120], count: 8, least: 15, time: 100, pay: 60 },
@@ -33,6 +35,11 @@ export const JOBS = [
   { id: 'super', kind: 'tricks', name: 'Cape not included', at: [-880, 300], count: 3, trick: 'superman', time: 120, pay: 60 },
   { id: 'combo', kind: 'tricks', name: 'Two for one', at: [760, -80], count: 3, combo: 2, time: 180, pay: 90 },
   { id: 'set', kind: 'tricks', name: 'The full set', at: [-120, -640], count: 5, different: true, time: 180, pay: 120 },
+
+  { id: 'strand', kind: 'sprint', name: 'Strand sprint', at: [-260, 1180], gates: [[20, 1200], [320, 1180], [640, 1100]], count: 3, time: 55, pay: 70 },
+  { id: 'quarryrun', kind: 'sprint', name: 'Quarry dash', at: [-740, 480], gates: [[-820, 190], [-1040, 120], [-1160, 360]], count: 3, time: 55, pay: 75 },
+  { id: 'canyonrun', kind: 'sprint', name: 'Canyon express', at: [760, 290], gates: [[980, 260], [1160, 40], [1100, -210]], count: 3, time: 65, pay: 85 },
+  { id: 'volcanorun', kind: 'sprint', name: 'Volcano run', at: [580, -340], gates: [[750, -500], [830, -740], [1000, -480]], count: 3, time: 70, pay: 100 },
 ];
 
 export const money = (n) => `£${Math.round(n)}`;
@@ -52,11 +59,12 @@ export function settle(w, x, z, r = 4, far = 90, keep = []) {
 // What its card says: { kind, title, line, meta }
 export function brief(P) {
   const J = P.J, name = KINDS[J.kind].name, T = J.trick && J.trick !== 'backflip' ? TRICKS.find((t) => t && t.id === J.trick) : null, s = J.count > 1 ? 's' : '';
-  const line = J.kind === 'pizza' ? `One hot pizza for ${J.who} at ${J.where}.`
+  const line = J.kind === 'pizza' ? `One hot pizza for ${J.who} at ${J.where}.${J.heat ? ' Police will chase!' : ''}`
+    : J.kind === 'sprint' ? `Hit all ${J.count} checkpoint gates before time runs out.`
     : J.kind === 'jumps' ? (J.named ? `Make ${J.count} different big jumps, the ones with a name.` : J.count > 1 ? `Land ${J.count} jumps of ${J.least} m or more.` : `Land one jump of ${J.least} m or more.`)
     : J.combo ? `Land ${J.combo} tricks in one jump, ${J.count} times.` : J.different ? `Land ${J.count} different tricks.` : `Land ${J.count} ${T ? `${T.short || T.name}${s}` : `backflip${s}`}.`;
   const time = J.time >= 120 ? `${Math.round(J.time / 60)} minutes` : `${J.time} seconds`;
-  return { kind: name, title: J.name, line, meta: J.kind === 'pizza' ? `${Math.round(P.far / 10) * 10} m in ${time}` : `In ${time}` };
+  return { kind: name, title: J.name, line, meta: J.kind === 'pizza' || J.kind === 'sprint' ? `${Math.round(P.far / 10) * 10} m in ${time}` : `In ${time}` };
 }
 
 export class Jobs {
@@ -64,8 +72,14 @@ export class Jobs {
     this.roam = roam; this.w = roam.w; this.store = store; this.kept = this.load(); this.offer = null; this.job = null; this.inside = null; this.clock = 0;
     const keep = (this.w.garages || []).map((G) => ({ x: G.px, z: G.pz, r: HEX.yard })); this.pads = [];
     for (const J of JOBS) { const at = settle(this.w, J.at[0], J.at[1], 4, 90, keep); if (!at) continue; const P = { J, ...at, to: null, far: 0 }; keep.push({ x: at.x, z: at.z, r: HEX.apart }); this.pads.push(P); }
-    for (const P of this.pads) if (P.J.kind === 'pizza') { P.to = this.customer(P.J.to, keep); if (P.to) { P.far = hyp(P.to.x - P.x, P.to.z - P.z); keep.push({ x: P.to.x, z: P.to.z, r: HEX.apart }); } }
-    this.pads = this.pads.filter((P) => P.J.kind !== 'pizza' || P.to);
+    for (const P of this.pads) {
+      if (P.J.kind === 'pizza') { P.to = this.customer(P.J.to, keep); if (P.to) { P.far = hyp(P.to.x - P.x, P.to.z - P.z); keep.push({ x: P.to.x, z: P.to.z, r: HEX.apart }); } }
+      if (P.J.kind === 'sprint') {
+        P.gates = []; let px = P.x, pz = P.z;
+        for (const [gx, gz] of P.J.gates || []) { const at = settle(this.w, gx, gz, 5, 110, keep); if (!at) { P.gates = null; break; } P.gates.push(at); P.far += hyp(at.x - px, at.z - pz); px = at.x; pz = at.z; keep.push({ x: at.x, z: at.z, r: HEX.apart }); }
+      }
+    }
+    this.pads = this.pads.filter((P) => (P.J.kind !== 'pizza' || P.to) && (P.J.kind !== 'sprint' || (P.gates && P.gates.length === P.J.count)));
   }
   // Where a customer waits: beside the nearest building of that kind, facing whoever comes from the town. man: where they stand, at the edge of
   // the hexagon and out of the line you ride in on. Every pizza has one: a run with nobody to give it to is not offered at all
@@ -96,6 +110,7 @@ export class Jobs {
     const O = this.offer; if (O) { if (on === O.P) O.t = HEX.offer; else O.t -= secs; if (O.t <= 0 || hyp(c.x - O.P.x, c.z - O.P.z) > HEX.far) this.pass(); }
     const Q = this.job; if (!Q) return; const J = Q.J;
     if (J.kind === 'pizza') { if (moved > HEX.lift) return this.lose('lift'); const T = Q.P.to; Q.away = hyp(c.x - T.x, c.z - T.z); if (Q.away < HEX.there && Math.abs(c.y - T.y) < 4) return this.win(); }
+    if (J.kind === 'sprint') { if (moved > HEX.lift) return this.lose('lift'); const G = Q.P.gates[Q.n]; if (G) { Q.away = hyp(c.x - G.x, c.z - G.z); if (Q.away < HEX.there + 2 && Math.abs(c.y - G.y) < 5) { this.count(1); if (!this.job) return; } } }
     Q.left -= secs; if (Q.left <= 0) this.lose('late');
   }
   // Came down from a jump: base is what ride.js knows about it
@@ -112,8 +127,14 @@ export class Jobs {
   made(B) { const Q = this.job; if (Q && Q.J.named && !Q.got.has(B.id)) { Q.got.add(B.id); this.count(1); } }
   count(n) { const Q = this.job; if (!Q || n <= 0) return; Q.n = Math.min(Q.J.count, Q.n + n); if (Q.n >= Q.J.count) this.win(); else this.tell('count', { J: Q.J, n: Q.n }); }
 
-  // The card: taken, or not
-  start() { const O = this.offer; if (!O || this.job) return false; this.offer = null; const J = O.P.J; this.job = { P: O.P, J, left: J.time, n: 0, got: new Set(), away: O.P.far }; this.tell('start', { P: O.P, J }); return true; }
+  // The card: taken, or not. Direct start by id is also supported for co-op invites
+  start(byId = null) {
+    const P = byId ? this.pads.find((q) => q.J.id === byId) : this.offer?.P;
+    if (!P || this.job) return false; this.offer = null; const J = P.J;
+    this.job = { P, J, left: J.time, n: 0, got: new Set(), away: P.far };
+    if (J.heat) this.roam.police?.trigger();
+    this.tell('start', { P, J }); return true;
+  }
   pass() { if (!this.offer) return; this.offer = null; this.tell('gone'); }
   quit() { if (this.job) this.lose('quit'); }
   win() {

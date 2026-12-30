@@ -115,7 +115,7 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(35, 1, 8, 420);
   const sunDir = new THREE.Vector3(...L0.sunDir).normalize();
   const uniforms = { uTime: { value: 0 }, uSun: { value: sunDir }, uWake: { value: null }, uWakeBox: { value: new THREE.Vector4() } };
-  scene.add(new THREE.HemisphereLight(...L0.hemi));
+  const hemi = new THREE.HemisphereLight(...L0.hemi); scene.add(hemi);
   const sun = new THREE.DirectionalLight(...L0.sun);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); // apply() sets how fine
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2;
@@ -203,7 +203,7 @@ async function boot() {
   if (free) land.garage = (G) => { if (state === 'race' && !paused) setPaused(true, G); };
   // shop: the garage you have stopped at (explore/garage-view.js), where you go straight to the bikes. You leave it facing the road
   function setPaused(p, shop = null) {
-    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; paused = p; controls.gaze.id = null; if (p) controls.release(); document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
+    if (!p && ui.shop) race.put(ui.shop.px, ui.shop.pz, Math.PI / 2, 0); ui.shop = shop; if (shop) document.body.dataset.garage = shop.id; else delete document.body.dataset.garage; if (free) { land.shopBoard?.setOpen(false); if (p) land.shopBoard?.render(); } paused = p; controls.gaze.id = null; if (p) controls.release(); document.body.classList.toggle('paused', p); ui.show(shop ? 'cars' : p ? 'paused' : null); if (p) sound.update(race, false, focus, 0, 0); }
   // A time trial takes everybody else off the track, and a race against a friend (G, see friend.js) all but a few.
   function alone(on, G = null) {
     race.alone(on); race.duel = G ? duel : null; if (G) duel.begin(G, friend.room.host); setSeed(G ? G.seed : 0); race.crew(G ? duel.size : on ? 1 : race.all.length); race.trial = on ? trial : null; trial.reset(); if (on && !trial.best) unbeaten(MAP.id); ghost.hide(); document.body.classList.toggle('trial', on); race.reset();
@@ -250,6 +250,7 @@ async function boot() {
     if (key === 'help') setHelp(value / 10); if (key === 'autogo') document.body.classList.toggle('autogo', value);
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'graphics' && !params.has('level')) { detail.set(value); apply(); }
+    if (key === 'islandTime' && free) land.atmosphere?.setMode(value);
     if (key === 'blur') apply();
     if (key === 'view') viewMove = 1.6;
   });
@@ -500,7 +501,7 @@ async function boot() {
       if (state === 'menu' && race.cars.every((c) => c.finished)) { race.reset(); race.count = 0; }
       uniforms.uTime.value += dt;
       if (!T.dry || wake.pool) wake.update(race.cars, focus, dt); events(dt, secs);
-      land.update(dt, { focus, fx, fleet, wake, race, play, camera, sound, live: state === 'race' && !paused, snap: snapCamera, moment });
+      land.update(dt, { focus, fx, fleet, wake, race, play, camera, sound, scene, sun, hemi, sky, uniforms, live: state === 'race' && !paused, snap: snapCamera, moment });
       below.update(race.cars, dt); fx.update(dt); breaks.update(dt); moveCamera(dt); if (race.trial) ghost.update(dt, trial.over ? null : trial, race.player); if (!free) calls.update(secs); playView.update(dt, focus); things.update(dt, race, focus); veils.update(dt, race.cars); if (state === 'race' && race.human(race.player)) scout(race.player); hints?.update(race.player, state === 'race', dt);
       gradeT += ((race.player.boost > 0 && state === 'race' ? 1 : 0) - gradeT) * Math.min(1, dt * 8); final.uniforms.uBoost.value = gradeT * 0.45 + calls.jolt * 2.4 * (settings.shake / 10);
     }

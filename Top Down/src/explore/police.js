@@ -15,7 +15,8 @@ import { SURF } from '../sim.js';
 // keen: until when they are quicker the further they are behind, and by how much at most, so that it does not end before it has begun.
 // dazed: seconds the one you hit needs to get going. come: when the other two turn up, and from how far. nick: penned in for this many seconds and you are busted, which costs
 // what losing them would have paid. pen: how many of them it takes, all this near to you, or only one if you go slower than `slow`. Never in the first `grace` seconds. rest: afterwards they leave you alone for a moment. lift: put down further away than this in one go (the map, a spawn point) and it does not count
-export const FUZZ = { cars: 3, close: 26, loose: 33, far: 120, blind: 60, lose: 4, again: 45, top: 50, rough: 0.84, tired: [30, 80, 0.2], keen: [30, 0.2], dazed: 0.6, come: [1.2, 2.6], from: [70, 140], nick: 3, pen: 2, near: 15, slow: 4.5, grace: 8, rest: 4, lift: 80, pay: 80 };
+export const FUZZ = { cars: 3, close: 26, loose: 33, far: 120, blind: 60, lose: 4, again: 45, top: 50, rough: 0.84, tired: [30, 80, 0.2], keen: [30, 0.2], dazed: 0.6, come: [1.2, 2.6], from: [70, 140], nick: 3, pen: 2, near: 15, slow: 4.5, grace: 8, rest: 4, lift: 80, pay: 80, starPay: 25, jumpBonus: 40 };
+export const payout = (most, jumped = 0) => FUZZ.pay + Math.max(0, (most || 0) - 2) * FUZZ.starPay + (jumped || 0) * FUZZ.jumpBonus;
 // Parked: [which road, how far along it, which way it faces]. And driving about: which lane of the traffic
 const POSTS = [['ns70', 0.72, 1], ['ew290', 0.2, -1], ['east', 0.55, 1], ['air', 0.5, -1], ['shore', 0.45, 1], ['desert', 0.3, -1], ['north', 0.4, 1], ['west', 0.5, -1]], BEATS = ['ring0', 'ring2', 'north', 'desert', 'block11'];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot, D = VEHICLES.police, CRUMB = 5, KEEP = 160;
@@ -53,7 +54,23 @@ export class Police {
   // Somebody rode into one of them, or came down on top of it (traffic.js)
   hit(V, c) {
     if (c !== this.roam.player || V.mode === 'chase' || V.gone || (!this.hunt && this.cool > 0)) return;
-    if (!this.hunt) { this.hunt = { t: 0, due: 0, most: 0, held: 0 }; this.path.length = 0; this.first = 0; this.crumb(c); this.tell('start'); } if (this.on.length < FUZZ.cars) this.take(V, FUZZ.dazed);
+    if (!this.hunt) { this.hunt = { t: 0, due: 0, most: 0, held: 0, jumped: 0 }; this.path.length = 0; this.first = 0; this.crumb(c); this.tell('start'); } if (this.on.length < FUZZ.cars) this.take(V, FUZZ.dazed);
+  }
+  // Trigger a chase directly (e.g. a Hot Pursuit pizza challenge)
+  trigger() {
+    if (this.hunt) return;
+    const c = this.roam.player;
+    this.hunt = { t: 0, due: 0, most: 0, held: 0, jumped: 0 }; this.path.length = 0; this.first = 0; this.crumb(c);
+    const V = this.cars.find((q) => q.mode === 'gone') || this.cars.find((q) => q.mode === 'post');
+    if (V) { if (V.mode === 'gone') this.send(V); else this.take(V, 0.3); }
+    this.tell('start');
+  }
+  // Clearing a named jump while chased shakes nearby pursuing cars and earns a bonus
+  jumped(J) {
+    if (!this.hunt || !this.on.length) return;
+    const c = this.roam.player; let shook = 0;
+    for (const V of this.on) if (hyp(V.x - c.x, V.z - c.z) < 145) { V.dazed = Math.max(V.dazed || 0, 2.5); V.away += 1.8; shook++; }
+    if (shook) { this.hunt.jumped++; this.tell('shook', { J, bonus: FUZZ.jumpBonus }); }
   }
   take(V, dazed = 0) {
     if (V.mode === 'beat') { this.traffic.leave(V); V.m = V.h; } this.loose(V); const slot = [0, 1, -1].find((s) => !this.on.some((q) => q.slot === s)) ?? 0; Object.assign(V, { mode: 'chase', gone: false, slot, away: 0, close: false, sees: true, eye: 0, at: 0, dazed, back: 0, jam: 0, look: 0, quick: 1, vy: 0, air: false }); V.v = Math.min(V.v, 6);
@@ -80,7 +97,7 @@ export class Police {
       if (V.mode !== 'chase' && V.mode !== 'lost') continue; const d = hyp(V.x - c.x, V.z - c.z); if (V.mode === 'lost') { if (d < FUZZ.again && V.sees && this.on.length < FUZZ.cars) this.take(V); continue; }
       V.close = d < (V.close ? FUZZ.loose : FUZZ.close); V.away = d > FUZZ.far ? V.away + dt : d > FUZZ.blind && !V.sees ? V.away + dt / 2 : Math.max(0, V.away - 3 * dt); if (V.away > FUZZ.lose) { V.mode = 'lost'; V.close = false; }
     }
-    const S = this.stars; Q.most = Math.max(Q.most, S.lit + S.fading); if (Q.due >= FUZZ.come.length && !this.on.length) { const pay = FUZZ.pay; this.stop(); roamPay(this.roam, pay); this.tell('won', { pay, most: Q.most, took: Q.t }); return; }
+    const S = this.stars; Q.most = Math.max(Q.most, S.lit + S.fading); if (Q.due >= FUZZ.come.length && !this.on.length) { const pay = payout(Q.most, Q.jumped); this.stop(); roamPay(this.roam, pay); this.tell('won', { pay, most: Q.most, jumped: Q.jumped, took: Q.t }); return; }
     const near = this.on.filter((V) => hyp(V.x - c.x, V.z - c.z) < FUZZ.near && Math.abs(V.y - c.y) < 5).length, shut = Q.t > FUZZ.grace && !(c.flipT > 0) && !c.air && near >= (hyp(c.vx, c.vz) < FUZZ.slow ? 1 : FUZZ.pen); // not while you are in the air or off the bike
     Q.held = shut ? Q.held + dt : Math.max(0, Q.held - 2 * dt); if (Q.held > FUZZ.nick) { const paid = this.roam.jobs?.fine(FUZZ.pay) || 0; this.stop(); this.tell('busted', { paid }); }
   }
@@ -116,7 +133,7 @@ export class Police {
     let want = 0;
     if (chase && !V.dazed) {
       const down = c.flipT > 0, v = hyp(c.vx, c.vz), lead = V.sees ? Math.min(0.7, d / 70) : 0, cs = Math.cos(c.h), sn = Math.sin(c.h), back = down ? 0 : 3.5, side = V.slot * (down ? 7 : 4.6), x = V.to ? V.to[0] : c.x + c.vx * lead - cs * back - sn * side, z = V.to ? V.to[1] : c.z + c.vz * lead - sn * back + cs * side, turn = wrap(Math.atan2(z - V.z, x - V.x) - V.h);
-      const [t0, t1, less] = FUZZ.tired, T = this.hunt?.t || 0; want = FUZZ.top * V.quick * (1 - less * clamp((T - t0) / (t1 - t0), 0, 1)) * (1 + FUZZ.keen[1] * clamp((d - 20) / 40, 0, 1) * clamp((FUZZ.keen[0] - T) / 8, 0, 1)); if (V.sees && d < 42) want = Math.min(want, Math.max(0, v + (d - (down || v < 5 ? 10 : 6)) * 0.5)); want *= 1 - 0.62 * clamp((Math.abs(turn) - 0.2) / 1.2, 0, 1); if (d > 14 || v > 8) want = Math.max(want, 7); // beside you rather than through you
+      const [t0, t1, less] = FUZZ.tired, T = this.hunt?.t || 0, heat = (this.hunt?.most || 0) >= 5 && V.road ? 1.06 : 1; want = FUZZ.top * heat * V.quick * (1 - less * clamp((T - t0) / (t1 - t0), 0, 1)) * (1 + FUZZ.keen[1] * clamp((d - 20) / 40, 0, 1) * clamp((FUZZ.keen[0] - T) / 8, 0, 1)); if (V.sees && d < 42) want = Math.min(want, Math.max(0, v + (d - (down || v < 5 ? 10 : 6)) * 0.5)); want *= 1 - 0.62 * clamp((Math.abs(turn) - 0.2) / 1.2, 0, 1); if (d > 14 || v > 8) want = Math.max(want, 7); // beside you rather than through you
       if (V.back > 0) { V.back -= dt; want = -8; } if (!V.air) V.h = wrap(V.h + clamp(turn * 4, -2.5, 2.5) * clamp(Math.abs(V.v) / 8, 0, 1) * (V.back > 0 ? -1 : 1) * dt);
     }
     if (!V.air) V.v += clamp(want - V.v, -(chase ? 34 : 15) * dt, 21 * dt * (V.road ? 1 : 0.85)); V.m = wrap(V.m + wrap(V.h - V.m) * (V.air ? 0 : Math.min(1, dt * (V.road ? 6 : 3.6)))); // it slides a little, more off the road

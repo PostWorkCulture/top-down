@@ -12,7 +12,7 @@ export const ITEMS = [
   { id: 'standing', name: 'Place and lap time', free: 'Jumps made', corner: true }, { id: 'gap', name: 'Gap to the next rider', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'pause', name: 'Pause' }, { id: 'full', name: 'Full screen' },
   { id: 'spawn', name: 'Set a spawn point' }, { id: 'again', name: 'Back to it' }, // only while you explore
   { id: 'stick', name: 'Steering' }, { id: 'pedal-go', name: 'Go' }, { id: 'pedal-brake', name: 'Brake' }, { id: 'pad-use', name: 'Pickup', free: 'Jump' },
-  { id: 'wow', name: 'Jump comments', pop: true }, { id: 'leap', name: 'The jump ahead', pop: true }, { id: 'shout', name: 'Start and finish', pop: true }, { id: 'note', name: 'Short messages', pop: true }, { id: 'tricks', name: 'Trick dial', pop: true }, { id: 'keys', name: 'Key reminders', pop: true },
+  { id: 'wow', name: 'Jump comments', pop: true }, { id: 'leap', name: 'The jump ahead', pop: true }, { id: 'pin-bar', name: 'Pinned waypoint', pop: true }, { id: 'shout', name: 'Start and finish', pop: true }, { id: 'note', name: 'Short messages', pop: true }, { id: 'tricks', name: 'Trick dial', pop: true }, { id: 'keys', name: 'Key reminders', pop: true },
 ]; // corner: grows from its top left, as its words change length. free: what it is while you explore. pop: only there now and then
 // Words at the side of the screen line up with it, and are kept narrow enough to leave the middle free (see style.css)
 export const sideOf = (x) => (x === null ? '' : x < 0.3 ? 'left' : x > 0.7 ? 'right' : 'mid');
@@ -20,6 +20,7 @@ export const sideOf = (x) => (x === null ? '' : x < 0.3 ? 'left' : x > 0.7 ? 'ri
 const SAY = {
   wow(el) { ['Big air', 'That was aces', 'Rush Hour, 71 m', 'Over the motorway. Perfect landing', 'New jump: 1 of 47'].forEach((t, k) => { el.children[k].textContent = t; }); el.className = 't2'; },
   leap(el) { if (el.querySelector('b').textContent) return; const [b, s] = el.firstChild.children, [band, needle] = el.children[1].children; b.textContent = 'Rush Hour'; s.textContent = 'Easy'; el.lastChild.textContent = '48 m over the motorway'; el.style.setProperty('--grade', '#5b9a56'); band.style.left = '20%'; band.style.right = '0'; needle.style.left = '44%'; },
+  'pin-bar'(el) { const [b, em] = [el.querySelector('b'), el.querySelector('em')]; if (b && !b.textContent) b.textContent = 'Jumbo'; if (em && !em.textContent) em.textContent = '340 m'; },
   shout(el) { el.firstElementChild.textContent = 'Go'; el.className = 'go'; },
   note(el, free) { el.textContent = free ? 'Rush Hour: 4 m short. So close' : document.body.classList.contains('touch') ? 'Close view' : 'Hold R to restart'; },
 };

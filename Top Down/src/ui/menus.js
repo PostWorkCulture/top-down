@@ -155,7 +155,7 @@ export class Menus {
     if (name === 'records') this.trophies();
     if (name === 'settings') { this.undo = null; this.switches(); }
     if (name === 'keyboard') this.keyboard(); if (name === 'help') this.controls();
-    if (name === 'cars') this.car(); if (name === 'atlas') this.free.board.open((J) => { this.race.travel(J); this.resume(); });
+    if (name === 'cars') { this.car(); this.free?.shopBoard?.render(); } if (name === 'atlas') this.free.board.open((J) => { this.race.travel(J); this.resume(); }, () => this.resume());
     if (name === 'layout') this.layout.begin();
     if (name === 'tracks') this.map_();
     if (name === 'cups') this.cup_();
