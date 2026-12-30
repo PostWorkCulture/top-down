@@ -1,7 +1,7 @@
 // The lists that describe the bikes must agree, and no grid may hold the same bike or colour twice.
 import assert from 'node:assert/strict';
 const { STYLES } = await import('../src/cars/models.js'), { DRIVERS, FIELD, OWNER, DOTS, Race } = await import('../src/sim.js'), { MASS } = await import('../src/crash.js'), { ENGINES } = await import('../src/synth.js'), { CARS } = await import('../src/ui/theme.js'), { RATINGS } = await import('../src/stats.js'), { BACKDROPS } = await import('../src/ui/backdrops.js');
-const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { BIKES, GARAGE } = await import('../src/shape.js');
+const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { BIKES, GARAGE, LINEUP } = await import('../src/shape.js');
 STYLES.forEach((S, k) => assert.equal(!!S.bike, BIKES.has(k), `${S.name}: drawn as a motorbike, or ridden as one, but not both`));
 assert.equal(BIKES.size, STYLES.length, 'every selectable vehicle is a motorbike');
 { // a bike leans into a bend, and is level in the air however it was turning as it left the ground: only a trick you ask for lays it over
@@ -29,6 +29,7 @@ for (let pick = 0; pick < STYLES.length; pick++) for (let turn = 0; turn < 4096;
 }
 assert.equal(seen.size, STYLES.length, 'every bike turns up among the others'); assert.equal(who.size, DRIVERS.length, 'every driver gets a turn');
 assert(GARAGE.length === STYLES.length && GARAGE.every((k) => STYLES[k] && BIKES.has(k)) && new Set(GARAGE).size === GARAGE.length, 'the menu offers every bike once');
+assert.deepEqual(LINEUP.map((k) => STYLES[k].name), ['Goldie', 'Xero', 'Blackout', 'Klix', 'Trixy', 'Scrub', 'Bermo', 'Pinned', 'Helix', 'Roosta'], 'menu bike picker order');
 for (let pick = 0; pick < STYLES.length; pick++) { // and a race runs with each one picked
   const r = new Race(race.T || buildTrack(MAPS.find((m) => m.data).data)); Object.assign(r, { pick, turn: pick % 8 }); r.dress(); r.count = 0; const from = r.player.i; for (let k = 0; k < 120 * 8; k++) r.update(1 / 120, { steer: 0, throttle: 1, brake: false, use: k > 480 && !!r.player.item });
   assert(r.cars.every((c) => Number.isFinite(c.x + c.y + c.z + c.vx)), `${STYLES[pick].name}: the race went wrong`); assert(r.player.i !== from, `${STYLES[pick].name} did not move`);

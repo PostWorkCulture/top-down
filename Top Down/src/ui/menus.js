@@ -5,7 +5,7 @@ import { toggleFull, needsHomeScreen } from '../fullscreen.js';
 import { buildTrack } from '../track.js';
 import { foundOn, hidden } from '../veil.js';
 import { Stage } from './stage.js';
-import { GARAGE } from '../shape.js';
+import { LINEUP } from '../shape.js';
 import { OPTIONS, settings, change, reset, onChange } from '../settings.js';
 import { ICONS, NAME } from './icons.js';
 import { loadRecords, loadFor, saveFor, beat, playOut } from '../records.js';
@@ -45,8 +45,8 @@ export class Menus {
     this.playable = inOrder(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : o.bigair ? 'bigair' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
     this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend);
-    $('car-row').replaceChildren(...GARAGE.map((i, n) => {
-      const S = o.styles[i], b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => { this.choose(n - GARAGE.indexOf(this.race.pick)); this.focus(); }; return b;
+    $('car-row').replaceChildren(...LINEUP.map((i, n) => {
+      const S = o.styles[i], b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => { this.choose(n - LINEUP.indexOf(this.race.pick)); this.focus(); }; return b;
     }));
     if (CUPS_ON) { document.querySelector('[data-do=tour]').hidden = false; document.querySelector('[data-do=bigair]')?.classList.remove('wide'); } $('shelf').hidden = !CUPS_ON;
     this.deal();
@@ -228,12 +228,12 @@ export class Menus {
   car() {
     const S = this.style, t = carTheme(S); paint(t); $('car-name').textContent = S.name; $('cars').querySelector('h2').textContent = this.shop ? this.shop.name : 'Choose your bike';
     [...$('car-stats').children].forEach((d, i) => { const v = RATINGS[this.race.pick][STATS[i][0]]; d.querySelectorAll('i').forEach((q, k) => q.classList.toggle('on', k < v)); d.querySelector('.sr').textContent = `${v} out of 5`; });
-    const at = GARAGE.indexOf(this.race.pick); [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === at)); $('car-row').children[at]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const at = LINEUP.indexOf(this.race.pick); [...$('car-row').children].forEach((b, i) => b.classList.toggle('on', i === at)); $('car-row').children[at]?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   choose(d) { if (!d || this.screen !== 'cars') return; this.pickCar(d); this.dress(); this.car(); this.look(); this.chirp(); }
   // Rolls the dice for a car or a track. Never the one already showing, and none comes up twice until all have been up.
   random() {
-    const S = this.screen, car = S === 'cars', all = [...(car ? GARAGE : this.playable).keys()], at = car ? GARAGE.indexOf(this.race.pick) : this.track; if ((!car && S !== 'tracks') || all.length < 2) return;
+    const S = this.screen, car = S === 'cars', all = [...(car ? LINEUP : this.playable).keys()], at = car ? LINEUP.indexOf(this.race.pick) : this.track; if ((!car && S !== 'tracks') || all.length < 2) return;
     let bag = (this.bags[S] || []).filter((i) => i !== at); if (!bag.length) bag = all.filter((i) => i !== at);
     const [i] = bag.splice(Math.floor(Math.random() * bag.length), 1); this.bags[S] = bag; if (car) this.choose(i - at); else this.seek(i - at);
     if (!calm) $(S).querySelector('.dice svg').animate([{ transform: 'none' }, { transform: 'translateY(-45%) rotate(230deg) scale(1.12)', offset: 0.45 }, { transform: 'rotate(360deg)' }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' });

@@ -9,7 +9,7 @@ import { DRIVERS, FIELD, PACE, Race, setHelp } from './sim.js';
 import { makeNoiseTexture, noiseData } from './noise.js';
 import { Fleet, STYLES, portraits, prepare } from './car.js';
 import { LITE } from './cars/kit.js';
-import { GARAGE } from './shape.js';
+import { LINEUP } from './shape.js';
 import { floorAt } from './tricks.js';
 import { Ready } from './ready.js';
 import { Awake, again, offline } from './phone.js';
@@ -81,7 +81,7 @@ if (params.has('join')) { friend.join(params.get('join'), params.get('map')); hi
 const playable = MAPS.filter((m) => m.data); forget(playable); restretch(); const onMenu = inOrder(playable), exploring = friend.room ? friend.room.map === EXPLORE.id : asked(), bigairing = !friend.room && !exploring && askedBigAir(), cup = CUPS_ON && !friend.room && !exploring && !bigairing ? taking(loadCups()) : null, CUP = playable.some((m) => m.id === cup?.map) ? cup : null;
 setViewMode(exploring || bigairing);
 const MAP = (exploring && EXPLORE) || (bigairing && BIGAIR) || playable.find((m) => m.id === (CUP?.map || friend.room?.map || params.get('map'))) || onMenu.find((m) => m.id === localStorage.getItem('drift-map')) || onMenu[0], COURSE = `${MAP.best || MAP.id}${CUP?.record || ''}`; // COURSE: what records are kept under
-const savedBike = () => { const n = parseInt(localStorage.getItem('drift-car'), 10), k = n >= 12 && n < 22 ? n - 12 : n; return GARAGE.includes(k) ? k : GARAGE[0]; };
+const savedBike = () => { const n = parseInt(localStorage.getItem('drift-car'), 10), k = n >= 12 && n < 22 ? n - 12 : n; return LINEUP.includes(k) ? k : LINEUP[0]; };
 friend.car = savedBike();
 friend.map = MAP.id; friend.connect(); addEventListener('pagehide', () => friend.away());
 $('loading-text').textContent = friend.room ? friend.room.go && !exploring ? 'Getting the track ready for you both' : `${friend.room.host ? '' : 'Joining your friend. '}${MAP.wait}` : CUP ? `${CUP.cup.name}, race ${CUP.n + 1} of ${CUP.cup.races.length}.${overall(loadCups().runs[CUP.cup.id])} ${MAP.wait}` : MAP.wait;
@@ -260,7 +260,7 @@ async function boot() {
 
   // Everything there is to draw is here now. Its shaders are built together, and meanwhile the cars nobody is driving yet are put together for the menu.
   orderly(renderer, scene); ready.scene(scene); ready.passes(world.steps.concat(bloom.steps)); ready.passes([world.lastQuad.material, final.quad.material], true);
-  for (const [n, k] of GARAGE.entries()) { prepare(k); along(0.5 + (0.15 * n) / GARAGE.length); await next(); } // what is put away is not built: nobody drives it
+  for (const [n, k] of LINEUP.entries()) { prepare(k); along(0.5 + (0.15 * n) / LINEUP.length); await next(); } // what is put away is not built: nobody drives it
   await ready.done((share) => along(0.65 + 0.2 * share));
   { // the cars mirror the track's own room (room.js), made from a picture of the track alone
     const others = scene.children.filter((o) => !o.isLight && !land.parts.includes(o) && !dressing.includes(o) && o.visible); others.forEach((o) => { o.visible = false; }); fleet.mirror(room.make(scene, L0, land.mirror || base, MAP.id)); others.forEach((o) => { o.visible = true; });
@@ -272,7 +272,7 @@ async function boot() {
   ui = new Menus({
     friend, layout: new Layout(hud, calls), renderer, env: scene.environment, noise, race, map: MAP, cup: CUP, course: COURSE, maps: MAPS, styles: STYLES, pics: pics.map((b) => b && URL.createObjectURL(b)), sound, begin, home,
     resume: () => setPaused(false), stop: () => state === 'race' && setPaused(true),
-    pickCar(d) { const n = GARAGE.length; race.pick = GARAGE[(((GARAGE.indexOf(race.pick) + d) % n) + n) % n]; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
+    pickCar(d) { const n = LINEUP.length; race.pick = LINEUP[(((LINEUP.indexOf(race.pick) + d) % n) + n) % n]; race.dress(); localStorage.setItem('drift-car', race.pick); friend.wear(race.pick); },
     // Another map means loading the page again. It goes straight into the race. What draws it is fetched first: with no signal, and a track that is not
     // kept on this device, the game would not open again until there was one. False: it stays where it is.
     async pickMap(id) {
