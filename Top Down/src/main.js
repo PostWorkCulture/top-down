@@ -475,12 +475,12 @@ async function boot() {
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     const both = live() && state !== 'menu', hidden = ui.covers && state === 'done' && !both; if (both && !friend.joined && now - lostAt > 8000) parted(); const pals = !!pal?.here && state === 'race'; // nobody can stop the island for the other
     if (paused && !both && !pals && state === 'race' && (Math.abs(share - wanted(true, race.count)) > 0.002 || viewMove > 0)) { viewMove = Math.max(0, viewMove - dt); moveCamera(dt); } // you see the view you choose while you choose it
-    awake.update(); if (hidden && !bigair) playOut(race); advance(both ? shared(raw) : (paused && !pals) || hidden || (ui.covers && state === 'menu') ? 0 : dt * ui.pace); if (both) duel.tick(raw); if (pal && friend.joined && friend.link.synced && friend.them.map === MAP.id && state === 'race') pal.tick(raw); ui.update(dt);
+    awake.update(); if (hidden && !bigair) playOut(race); advance(both ? shared(raw) : (paused && !pals) || hidden || state === 'menu' ? 0 : dt * ui.pace); if (both) duel.tick(raw); if (pal && friend.joined && friend.link.synced && friend.them.map === MAP.id && state === 'race') pal.tick(raw); ui.update(dt);
     if (told !== null && race.cars[1].finished) { const won = race.order.indexOf(race.player) < race.order.indexOf(race.cars[1]); if (won !== told) { friend.result(won, told); ui.recount(race); } told = null; }
     if (changed) { changed = false; apply(); } // only now: a change of size wipes the picture, and after drawing it the screen would flash
     draw(); score.play(mood(), state === 'race' && !paused ? Math.max(0, Math.min(1, ((sound.aloft || 0) - 0.55) / 0.7)) : 0); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
     crawl = raw >= 0.2 && raw < 1.5 ? crawl + 1 : 0; // one long wait is no fault of the picture, but one after another is
-    if ((raw < 0.2 || crawl > 3) && !document.hidden && !ui.covers) { gaps.push(raw * 1000); span += raw; if (crawl ? gaps.length > 3 : span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
+    if ((raw < 0.2 || crawl > 3) && !document.hidden && !ui.covers && state !== 'menu') { gaps.push(raw * 1000); span += raw; if (crawl ? gaps.length > 3 : span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
     requestAnimationFrame(frame);
   }
   // Tells detail.js how the last half second went, and draws more or less if it says so.
@@ -517,6 +517,7 @@ async function boot() {
   function draw() {
     const now = performance.now(); if (now - shadowAt >= E.shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
     if (ui.covers) { ui.render(); return; }
+    if (state === 'menu') return;
     split.update(); renderer.info.reset(); composer.render(); if (!free && !bigair) hud.update(race, state !== 'menu', camera); else if (free) { if ($('tag').hidden === pal.here) $('tag').hidden = !pal.here; if (pal.here) hud.tag(pal.c, camera); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
