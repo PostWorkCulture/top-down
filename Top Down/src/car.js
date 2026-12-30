@@ -294,16 +294,18 @@ export class Fleet {
       const L = LOOSE[GOES[kind]](d, c.flipDir, c.roll || 0), mid = this.v.set(0, 0.95 * Math.abs(Math.sin((L.nose || 0) / 2)), 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += L.roll - (c.roll || 0); root.rotation.y += L.yaw || 0; root.rotation.z += L.nose || 0;
       root.position.y += (L.hop || 0) - 0.3 * z * (Math.abs(Math.sin(c.roll || 0)) - Math.abs(Math.sin(L.roll))); root.position.sub(this.v.set(0, 0.95 * Math.abs(Math.sin((L.nose || 0) / 2)), 0).multiply(root.scale).applyEuler(root.rotation));
     }
-    { // sat on its springs, so that both tyres stay on the ground
-      const f = S.wheels[0], r = S.wheels[1], wb = f.x - r.x; body.rotation.set(M.roll + Math.sin(M.t * 47) * 0.006 * idle, 0, (M.sr - M.sf) / wb);
-      body.position.y = (M.sf * r.x - M.sr * f.x) / wb + Math.sin(M.t * 61) * 0.007 * idle; fx.uSusp.value.set(M.sf / S.axis[1], M.sr / (S.pivot[0] - r.x));
+    let sprungY = 0, sprungPitch = 0;
+    { // sat on its springs, so that both tyres stay planted on the ground while only the sprung frame hums subtly at idle
+      const f = S.wheels[0], r = S.wheels[1], wb = f.x - r.x; sprungPitch = (M.sr - M.sf) / wb; sprungY = (M.sf * r.x - M.sr * f.x) / wb;
+      body.rotation.set(M.roll + Math.sin(M.t * 37) * 0.0038 * idle, 0, sprungPitch);
+      body.position.y = sprungY + Math.sin(M.t * 49) * 0.004 * idle; fx.uSusp.value.set(M.sf / S.axis[1], M.sr / (S.pivot[0] - r.x));
     }
     if (falling) { // and so does its rider (see ragdoll.js), who is back on by the end
       root.updateMatrix(); body.updateMatrix(); const D = (M.doll ||= new Doll(riderOf(S.rider).rest)), W = this.u.multiplyMatrices(root.matrix, body.matrix); if (flung) D.start(kind, W, c.vx, c.vy, c.vz, c.flipDir, apart ? this.joints : null);
       const px = D.p[0].x, pz = D.p[0].z, at = (x, z) => { const y = this.floor ? this.floor(c, x, z) : c.y; return y > -900 ? y : -1e4; }, y0 = at(px, pz), sx = clamp(at(px + 1, pz) - y0, -3, 3), sz = clamp(at(px, pz + 1) - y0, -3, 3); // the ground under him, taken as flat but for its slope
       D.update(dt, d, W, (x, z) => y0 + sx * clamp(x - px, -4, 4) + sz * clamp(z - pz, -4, 4), c.vx, c.vz, fx.uBone.value); fx.uApart.value = 1; F.identity(); if (D.thud) { this.thuds.push([px, y0, pz, D.thud]); D.thud = 0; }
     }
-    M.gear = (M.gear + dt * (5 + Math.abs(c.speed) * 0.35 + M.turbo * 16)) % TAU;
+    M.gear = ((M.gear + dt * (c.speed * 0.55 + M.turbo * 14)) % TAU + TAU) % TAU;
     { // progressive track-matched mud & roost splatter, plus exhaust port thermal glow under throttle & boost
       const clean = c.posed || (!c.lap && !(c.lapTime > 0.08) && Math.abs(c.speed || 0) < 0.5 && c.mud === undefined);
       if (clean) { M.mud = 0; M.header = 0; }
@@ -338,9 +340,9 @@ export class Fleet {
       const [wheels, slot] = M.slots[k], w = S.wheels[k], hot = wheels.geometry.attributes.aHot; // a motorbike steers by leaning: its front wheel stays in line with its forks
       this.q.setFromEuler(this.e.set(0, 0, (M.spin / (w.r * SIZE * (S.big || 1))) % TAU));
       this.v.set(w.x, w.r, 0);
-      { // where its springs have put it
+      { // where its springs have put it (planted on the floor, unaffected by engine idle hum)
         const u = fx.uSusp.value; if (k) { this.v.x += u.y * (w.r - S.pivot[1]); this.v.y += u.y * (S.pivot[0] - w.x); } else { this.v.x += S.axis[0] * u.x; this.v.y += S.axis[1] * u.x; }
-        this.v.applyEuler(body.rotation).add(body.position);
+        this.v.applyEuler(this.e.set(M.roll, 0, sprungPitch, 'XYZ')); this.v.y += sprungY; this.e.order = 'YZX';
       }
       this.b.compose(this.v, this.q, this.s.set(w.r * 2, w.r * 2, w.w).multiplyScalar(hide));
       if (apart && k) this.b.premultiply(F); /* the back wheel goes with the frame */ wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = Math.round((M.mud || 0) * 100) + Math.min(0.985, M.hot * 0.985); if (M.wet) { wheels.material.userData.uSoil.value.copy(M.wet); wheels.material.userData.uDust.value.copy(M.dry); } wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;

@@ -353,7 +353,7 @@ function paintLivery(g, kind, a, b, o) {
 
 const dirt = (o) => bike({
   // Polymer motocross plastics use glossy clearcoat without discrete glitter flakes (only liquid-metal Pinned & Goldie set flake > 0)
-  finish: [0.24, 0.08, 0], flake: 0, mix: [0.20, 0, 1.25, 0.94], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : 1.6, ...o,
+  finish: [0.24, 0.08, 0], flake: 0, mix: [0.20, 0, 1.25, 0.94], tyre: 'dirt', wheelie: 0.42, shake: o.motor === 'volt' ? 0 : o.motor === 'two' ? 0.38 : 0.32, ...o,
   big: BIG * (o.size || 1), pivot: [-0.29, 0.52], head: [0.5, 1.27], rider: STAND,
   wheels: [{ x: 0.955, r: 0.452, w: 0.43, z: 0, tyre: 'dirtFront' }, { x: -0.85, r: 0.422, w: 0.66, z: 0 }],
   art(A) {

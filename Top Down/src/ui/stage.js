@@ -71,7 +71,7 @@ export class Stage {
     if (this.home && !this.leaving && !instant) { const o = this.fleet.models[0]; Object.assign(this.old, this.now); this.outT = 0; this.outX = this.now.x; this.fleet.models[0] = this.fleet.models[1]; this.fleet.models[1] = o; }
     else if (instant || !this.home) this.outT = 9;
     this.home = style !== null; this.leaving = false; this.t = 0; this.spin = 0; this.drag = 0; this.idle = 0;
-    if (style !== null) { Object.assign(this.now, parked(), { style, x: -16 }); }
+    if (style !== null) { const v0 = 48 / IN, m0 = this.fleet.models[0]; Object.assign(this.now, parked(), { style, x: -16, speed: v0 }); m0.lastV = v0; m0.acc = 0; m0.pop = 0; }
   }
   // The car sets off with its turbo lit.
   launch() { if (!this.home || this.leaving) return; Object.assign(this.old, this.now); const m = this.fleet.models; [m[0], m[1]] = [m[1], m[0]]; this.outT = 0; this.outX = this.now.x; this.leaving = true; }
@@ -104,7 +104,7 @@ export class Stage {
     this.u.uWipe.value = Math.min(1, ease(Math.min(1, this.wipe / WIPE)) * 0.35 + (this.wipe / WIPE) * 0.65);
     const c = this.now, o = this.old, F = this.fleet;
     if (this.home && !this.leaving) {
-      const k = Math.min(1, this.t / IN), x = -16 * (1 - ease(k)); c.speed = dt > 0 ? (x - c.x) / dt : 0; c.x = x;
+      const k = Math.min(1, this.t / IN), x = -16 * (1 - ease(k)); c.speed = k < 1 ? (48 / IN) * (1 - k) ** 2 : 0; c.x = x;
       c.steer += ((k >= 1 ? 0.55 : 0) - c.steer) * Math.min(1, dt * 7);
       if (k >= 1) { if (this.idle > 0.15) { this.drag *= Math.exp(-3 * dt); this.spin += this.drag; } if (this.idle > 2.5 || this.party) this.spin += dt * (this.party ? 0.7 : 0.28) * Math.min(1, this.party ? this.t - IN : this.idle - 2.5); }
       c.h = this.spin; c.boost = this.party && this.t % 3.4 > 2.6 ? 1 : 0;
