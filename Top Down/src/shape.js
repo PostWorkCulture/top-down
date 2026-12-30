@@ -5,9 +5,10 @@ import { press } from './wild.js';
 // By bike, in the order of STYLES: how far it reaches in front of its middle, behind it, and to each side, with room to lean.
 // test/shape.mjs builds every bike and checks that it fits inside these.
 export const FOOT = [[2.47, 2.3, 1], [2.47, 2.3, 1], [2.47, 2.3, 1], [2.4, 2.23, 1], [2.4, 2.23, 1], [2.28, 2.12, 0.95], [2.4, 2.23, 1], [2.4, 2.23, 1], [2.47, 2.3, 1], [2.4, 2.23, 1]];
-// Every selectable vehicle is a motorbike. GARAGE is what the menu offers, in its order.
+// Every selectable vehicle is a motorbike. GARAGE is what the menu offers, in its order:
+// Goldie, Xero, Blackout, Klix, Trixy, Scrub, Bermo, Pinned, Helix, Roosta.
 export const BIKES = new Set(FOOT.map((_, k) => k));
-export const GARAGE = FOOT.map((_, k) => k);
+export const GARAGE = [8, 2, 9, 4, 0, 3, 5, 6, 7, 1];
 const ROUND = 0.5; // how rounded its corners are
 
 // Where the inner side of the barriers is drawn, measured from the middle of the road. Where the road is wider they move out with it.
