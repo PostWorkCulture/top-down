@@ -24,10 +24,6 @@ html, body { height: 100%; overflow: hidden; background: var(--flood); overscrol
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* ---------- Clean MX title backdrop (replaces live 3D race behind the top menu) ---------- */
-#title-bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .24s, visibility 0s .24s; }
-[data-state='menu']:not([data-screen='cars']):not([data-screen='tracks']):not([data-screen='cups']):not([data-screen='results']):not([data-screen='board']):not([data-screen='reel']):not([data-screen='podium']) #title-bg { opacity: 1; visibility: visible; transition: opacity .18s; }
-
 /* ---------- The sweep: a big curve of colour with three livery stripes along its edge ---------- */
 #sweep {
   position: fixed; inset: 0; pointer-events: none; transition: --sx .56s var(--glide), --sy .56s var(--glide), --sr .56s;
@@ -76,8 +72,8 @@ em { font-style: normal; } .gold { background: var(--gold) !important; color: va
 .page header { display: flex; align-items: center; gap: 1rem; } .page > * { flex: none; }
 #title { gap: 2.6rem; padding-bottom: 6vh; } #title nav { grid-template-columns: repeat(6, 1fr); width: 27rem; gap: .5rem; } #title .btn { grid-column: span 2; padding-inline: .4em; } #title .btn.main { font-size: 2.1rem; padding: .5em .8em .56em; grid-column: 1 / -1; justify-content: space-between; } #title .btn small { font: 700 .56em/1 'Roboto Condensed', sans-serif; } #go-full { position: absolute; right: var(--r); top: var(--t); }
 #paused-info { font-size: 1.25rem; margin-top: -1.1rem; } #paused-view { grid-column: 1 / -1; grid-template-columns: 1fr auto; font-size: 1.25rem; } #paused-view output { grid-column: 2; }
-#title-car { position: fixed; pointer-events: none; width: min(44vw, 38rem); left: max(48vw, calc(max(5vw, 1.8rem) + 27.5rem)); bottom: 3vh; opacity: 0; transform: translate(-24vw, -12vh) scale(.84); filter: drop-shadow(0 1.2rem .8rem rgb(23 24 29 / .35)); transition: opacity .15s, transform 0s .2s; }
-[data-screen='title'] #title-car { opacity: 1; transform: none; transition: opacity .12s, transform .75s cubic-bezier(.1, .9, .25, 1.04); }
+/* Hide legacy 2D title bike portrait: the real 3D bike + standing rider + garage renders on #view */
+#title-car { display: none; }
 
 #settings, #help, #keyboard { gap: 1.1rem; } #settings h2, #help h2, #keyboard h2 { font-size: 3rem; } #keyboard header, #key-rows, #keys-say { width: min(30rem, 90vw); max-width: none; } #keys-reset { margin-left: auto; font-size: 1.05rem; } #key-rows { margin-left: -.75rem; } #keyboard .btn.opt { grid-template-columns: 1fr auto; align-items: center; } #keyboard .opt kbd { font-size: 1rem; margin: 0; } #keyboard .waiting { background: var(--white); color: var(--ink); } #keyboard .waiting kbd { background: var(--ink); color: var(--white); } #keys-say { min-height: 2.7em; } #keyboard h2 { white-space: nowrap; }
 .touch .keyboard-only { display: none !important; } .lead { font-size: 1.2rem; max-width: 22rem; }

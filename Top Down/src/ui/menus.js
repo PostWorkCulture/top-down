@@ -26,7 +26,7 @@ import { drop } from '../reel.js';
 import { Lobby } from './lobby.js';
 import { watchTaps } from './taps.js';
 import { nextView, viewName } from '../view.js';
-import { TitleBg } from './title-bg.js';
+import { TitleScene } from './title-scene.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,7 +45,7 @@ export class Menus {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
     this.playable = inOrder(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : o.bigair ? 'bigair' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
-    this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend); this.titleBg = new TitleBg($('title-bg'));
+    this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend); this.titleScene = new TitleScene(o.renderer, o.env);
     $('car-row').replaceChildren(...LINEUP.map((i, n) => {
       const S = o.styles[i], b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => { this.choose(n - LINEUP.indexOf(this.race.pick)); this.focus(); }; return b;
     }));
@@ -56,7 +56,7 @@ export class Menus {
     watchTaps(document);
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do]'); if (b && this.screen) { this.sound.start(); if (b.dataset.go) this.go(b.dataset.go); else this.act(b.dataset.do); } });
     addEventListener('keydown', (e) => this.key(e), true);
-    addEventListener('resize', () => { this.sweep(this.at, true); this.look(true); this.titleBg.resize(); });
+    addEventListener('resize', () => { this.sweep(this.at, true); this.look(true); this.titleScene.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); });
     document.addEventListener('fullscreenchange', () => this.switches());
     const v = $('view'), swipe = { id: null };
     for (const el of [$('cars'), $('tracks'), $('cups')]) {
@@ -147,7 +147,7 @@ export class Menus {
 
   /* ---------- What each screen shows ---------- */
   dress() { // the menus take on the colours of your car
-    const t = carTheme(this.style); paint(t); ['s1', 's2', 's3'].forEach((k, i) => document.documentElement.style.setProperty(`--c${i + 1}`, t[k])); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t)); this.titleBg.refresh();
+    const t = carTheme(this.style); paint(t); ['s1', 's2', 's3'].forEach((k, i) => document.documentElement.style.setProperty(`--c${i + 1}`, t[k])); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t)); this.titleScene.setStyle(this.race.pick, t);
   }
   fill(name) {
     if (name === 'friend') { paint(carTheme(this.style)); this.lobby.fill(); }
@@ -484,9 +484,9 @@ export class Menus {
   }
   update(dt) {
     this.gamepad(); if (this.on) this.stage.update(dt);
-    else this.titleBg.update(dt, document.body.dataset.state === 'menu');
     if (this.live) { this.live += dt; if (this.live > 0.25) { this.live = this.race.cars.every((c) => c.finished) ? 0 : 0.01; this.table(); if (!this.live) { this.settle(); this.seal(); } } }
     this.prizes.update(dt); if (this.cup && this.sealed && this.screen === 'results' && document.body.dataset.screen === 'results' && (this.held += dt) > READ) this.show('board');
   }
   render() { this.stage.render(); }
+  renderTitle() { this.titleScene.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); this.titleScene.render(); }
 }
