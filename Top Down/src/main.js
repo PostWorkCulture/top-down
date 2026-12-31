@@ -348,7 +348,7 @@ async function boot() {
     camera.position.set(ex + sx, ey + lift + sy, ez);
     camera.lookAt(focus.x + sx, focus.y + sy, focus.z);
     if (T.tilt && settings.shake > 0) { const L = T.tilt; tipped += ((focus.y > L.floor - 1 ? 1 : 0) - tipped) * (1 - Math.exp(-4 * dt)); camera.rotateZ((L.x * south - L.z * east) * tipped * 0.085); camera.rotateX((L.z * south + L.x * east) * tipped * 0.032); } // the whole table tilts, see Tilt in hazards.js. Not while you are down below it
-    const S = Math.ceil((D * 0.98) / 8) * 8; // shadow box: it grows in steps and moves in whole dots, so shadow edges do not crawl
+    const S = Math.min(104, Math.ceil((D * 0.98) / 8) * 8); // shadow box: grows in steps, capped so big jumps keep crisp shadows without pulling distant chunks into the shadow pass
     if (sun.shadow.camera.right !== S) { Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 10, far: 10 + RANGE }); sun.shadow.camera.updateProjectionMatrix(); soft.fit(S); }
     const tx = (2 * S) / QUALITY.shadow * 8, at = sun.target.position.set(focus.x - 8 * east, Math.round(focus.y), focus.z - 8 * south), a = at.dot(sunX), b = at.dot(sunY); // eight dots of the shadow map: one dot of the smallest picture soft.js makes
     at.addScaledVector(sunX, Math.round(a / tx) * tx - a).addScaledVector(sunY, Math.round(b / tx) * tx - b);
@@ -412,7 +412,15 @@ async function boot() {
   function events(dt, secs) {
     const p = race.player; if (state === 'race' && !free) { calls.events(secs, play.events); if (CUP) ui.prizes.spot(secs, play.events); }
     race.cars.forEach((c) => {
-      if (c.gone && c.hid) return; c.hid = c.gone; fleet.update(c.id, c, dt); if (c.gone) return;
+      if (c.gone && c.hid) return; c.hid = c.gone;
+      const farBike = free && c.id > 0 && !c.gone && (Math.abs(c.x - focus.x) > 360 || Math.abs(c.z - focus.z) > 360);
+      if (farBike) {
+        const M = fleet.models[c.id];
+        if (!M.hidFar) { M.hidFar = true; M.root.visible = false; if (M.slots) for (const [w, s] of M.slots) { w.setMatrixAt(s, fleet.b.makeScale(0, 0, 0)); w.instanceMatrix.needsUpdate = true; } }
+        return;
+      }
+      if (fleet.models[c.id].hidFar) fleet.models[c.id].hidFar = false;
+      fleet.update(c.id, c, dt); if (c.gone) return;
       const near = Math.abs(c.x - focus.x) < 75 && Math.abs(c.z - focus.z) < 75;
       for (const [x, y, z, v] of fleet.thuds.splice(0)) if (near) for (let k = 0; k < Math.min(12, 3 + v * 0.7); k++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 4; fx.emit('dirt', x, y + 0.2, z, c.vx * 0.3 + Math.cos(a) * s, 1.5 + Math.random() * 2.5, c.vz * 0.3 + Math.sin(a) * s, 0.8); } // a rider hits the ground
       if (near) carEffects(c, fx, skids, dt);
@@ -477,7 +485,7 @@ async function boot() {
     if (paused && !both && !pals && state === 'race' && (Math.abs(share - wanted(true, race.count)) > 0.002 || viewMove > 0)) { viewMove = Math.max(0, viewMove - dt); moveCamera(dt); } // you see the view you choose while you choose it
     awake.update(); if (hidden && !bigair) playOut(race); advance(both ? shared(raw) : (paused && !pals) || hidden || state === 'menu' ? 0 : dt * ui.pace); if (both) duel.tick(raw); if (pal && friend.joined && friend.link.synced && friend.them.map === MAP.id && state === 'race') pal.tick(raw); ui.update(dt);
     if (told !== null && race.cars[1].finished) { const won = race.order.indexOf(race.player) < race.order.indexOf(race.cars[1]); if (won !== told) { friend.result(won, told); ui.recount(race); } told = null; }
-    if (changed) { changed = false; apply(); } // only now: a change of size wipes the picture, and after drawing it the screen would flash
+    if (changed && !race.player.air) { changed = false; apply(); } // only on the ground: resizing MSAA render targets mid-jump stalls the GPU and hides tricks
     draw(); score.play(mood(), state === 'race' && !paused ? Math.max(0, Math.min(1, ((sound.aloft || 0) - 0.55) / 0.7)) : 0); if (CUP && !paused && !ui.covers && (state === 'race' || state === 'done')) ui.prizes.shoot(renderer.domElement, raw); // for the highlights
     crawl = raw >= 0.2 && raw < 1.5 ? crawl + 1 : 0; // one long wait is no fault of the picture, but one after another is
     if ((raw < 0.2 || crawl > 3) && !document.hidden && !ui.covers && state !== 'menu') { gaps.push(raw * 1000); span += raw; if (crawl ? gaps.length > 3 : span >= 0.5 && gaps.length >= 20) judge(); } else { gaps.length = 0; span = 0; }
@@ -514,11 +522,11 @@ async function boot() {
     if (on) { for (const G of play.groups) crowd = Math.max(crowd, 1 - Math.hypot(G.x - focus.x, G.z - focus.z) / 75); if (land.sea) for (const [a, b] of [[0, 0], [38, 0], [-38, 0], [0, 38], [0, -38]]) if (land.sea(focus.x + a, focus.z + b)) sea += 0.25; }
     sound.update(race, on, focus, secs, throttle, crowd, Math.min(1, sea), things.near);
   }
-  function draw() {
+  function draw(bench = false) {
     const now = performance.now(); if (now - shadowAt >= E.shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
-    if (ui.covers) { ui.render(); return; }
-    if (state === 'menu') return;
-    split.update(); renderer.info.reset(); composer.render(); if (!free && !bigair) hud.update(race, state !== 'menu', camera); else if (free) { if ($('tag').hidden === pal.here) $('tag').hidden = !pal.here; if (pal.here) hud.tag(pal.c, camera); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
+    if (!bench && ui.covers) { ui.render(); return; }
+    if (!bench && state === 'menu') { ui.renderTitle?.(); return; }
+    split.update(); renderer.info.reset(); composer.render(); if (!free && !bigair) hud.update(race, state !== 'menu', camera); else if (free && !bench) { if ($('tag').hidden === pal.here) $('tag').hidden = !pal.here; if (pal.here) hud.tag(pal.c, camera); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();
   window.__game = { look: L0, composer, T, race, play, camera, focus, stats, renderer, scene, land, advance, draw, begin, controls, world, sun, soft, flakes, dust, bloom, ui, hud, calls, wake, fleet, sound, score, things, setLevel, apply, detail, lens, room, get level() { return detail.tier; }, get state() { return state; }, jump(u) { let i = 0; while (T.u[i] < u) i++; race.cars.forEach((c, k) => { c.i = c.safe = (i + k * 4) % T.n; const q = c.i; c.x = T.x[q]; c.z = T.z[q]; c.y = T.y[q]; c.h = Math.atan2(T.tz[q], T.tx[q]); c.vx = T.tx[q] * 25; c.vz = T.tz[q] * 25; c.air = false; }); snapCamera(); } };
@@ -534,14 +542,14 @@ async function boot() {
   const gl = renderer.getContext(), px = new Uint8Array(4), info = gl.getExtension('WEBGL_debug_renderer_info'), full = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
   gpu = (full.match(/ANGLE \([^,]*, ([^(,]*(?:\((?:TM|R)\)[^(,]*)*)/)?.[1] || full || 'unknown graphics').trim();
   $('gpu-tip').hidden = touch || !/Radeon\(TM\) (Vega \d+ )?Graphics|Intel|SwiftShader|Basic Render/i.test(full);
-  const time = () => { let t = 0; for (let k = 0; k < 4; k++) { if (k === 1) t = performance.now(); renderer.shadowMap.needsUpdate = true; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / 3; };
+  const time = () => { let t = 0; for (let k = 0; k < 4; k++) { if (k === 1) t = performance.now(); renderer.shadowMap.needsUpdate = true; draw(true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t) / 3; };
   // Laptop graphics need a moment to wake up, and a browser that has only just opened needs longer: keep drawing until two timings in a row agree.
   for (let t = performance.now(), was = 0, ms = time(); performance.now() - t < (detail.resumed ? 0 : touch ? 1200 : 2500) && (performance.now() - t < 350 || Math.abs(ms - was) > 0.08 * ms);) { was = ms; ms = time(); }
   // The screen's own pace: with everything loaded and nothing being drawn, frames arrive on the screen's beat. A quarter of a second of them.
   if (!document.hidden) detail.known = await new Promise((done) => { const g = []; let was = 0; const end = setTimeout(() => done(0), 600), beat = (t) => { if (was) g.push(t - was); was = t; if (g.length < 20) requestAnimationFrame(beat); else { clearTimeout(end); g.sort((a, b) => a - b); const hz = 1000 / g[10]; done(hz > 24 && hz < 500 ? hz : 0); } }; requestAnimationFrame(beat); });
   // Timed this way a frame takes longer than it will in the race (the shadows are redrawn every time, and the card is
   // made to finish before the next). So a frame may take a little more than the screen's beat, within limits.
-  stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 17.5 : Math.max(7.8, Math.min(14, 1250 / (detail.known || 160)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
+  stats.bench = detail.bench(() => { apply(); return time(); }, touch ? 17.5 : Math.max(11.5, Math.min(15, 1450 / (detail.known || 120)))); apply(); if (detail.ultra) detail.rest(6); // the first frames after loading are late whatever is drawn
   draw(); sound.prepare({ indoors: !!T.dry, place: map.id, styles: race.cars.map((c) => c.style), extra: [map.id, ...[...(map.hazards || []), ...(map.smash || [])].map((q) => q.kind)] }); score.prepare(map.id);
   if (spent) return; friend.loaded(); if (free || bigair) { sessionStorage.removeItem('drift-go'); begin(); if (free && friend.room && !friend.room.host) setTimeout(() => { if (!pal.met && !friend.gone) land.board.note('Looking for your friend'); }, 1200); } else if (state === 'race') { /* the friend was already waiting */ } else if (friend.room?.go) setTimeout(() => { if (state === 'menu' && ui.screen === 'loading') ui.show('friend'); }, 15000); else if (friend.room) ui.show('friend');
   else if (arrived() && CUP) begin(); else if (sessionStorage.getItem('drift-go') === MAP.id) { sessionStorage.removeItem('drift-go'); begin(); } else ui.show('title');

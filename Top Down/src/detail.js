@@ -20,7 +20,7 @@
 // stands on it. soft: shadows are sharp where things touch and softer further off. flake: the car paint sparkles in the light. dust: specks of dust float in the sun where a room has windows. budget: the most pixels
 // drawn on this tier when the setting holds it still.
 export const TIERS = [
-  { ao: true, bloom: true, lens: true, mirror: true, soft: true, flake: true, dust: true, grass: 1, samples: 4, shadowGap: 11, budget: 3.6e6 },
+  { ao: true, bloom: true, lens: true, mirror: true, soft: true, flake: true, dust: true, grass: 1, samples: 4, shadowGap: 16, budget: 3.6e6 },
   { ao: true, bloom: true, lens: true, mirror: true, soft: true, flake: true, dust: true, grass: 0.7, samples: 4, shadowGap: 14, budget: 2.1e6 },
   { ao: false, bloom: true, lens: false, grass: 0.5, samples: 2, shadowGap: 22, budget: 1.5e6 },
   { ao: false, bloom: false, lens: false, grass: 0.36, samples: 2, shadowGap: 32, budget: 1.0e6 },
