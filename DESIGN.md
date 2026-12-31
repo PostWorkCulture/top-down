@@ -19,7 +19,7 @@ Every design choice for **Top Down**: vision, game modes, bikes, controls, camer
 
 | Mode | Description | Key Rules |
 |---|---|---|
-| **Explore** | Free-roam ~3.0 × 2.8 km open island (`src/explore/`) | No road rules, no laps, no finish line. 47 named jumps, ~70 beach sand jumps, 6 garages, 5 roaming rider packs, 14 cash challenges, police chases, custom spawn point, and optional co-op with a friend. |
+| **Explore** | Free-roam ~3.0 × 2.8 km open island (`src/explore/`) | No road rules, no laps, no finish line. 48+ wide named jumps, ~85 beach sand jumps, alpine downhill ski slope & 456 m half-pipe, 6 garages + Garage Shop (9 items), 5 independent roaming rider packs, 21 cash challenges, scaling police chases, day-night cycle, map waypoints/beacons, custom spawn point, and optional co-op with a friend. |
 | **Race** | Single race on any of the 12 active tracks | 6 riders on the grid (you + 5 computer rivals). Selectable rival difficulty (**Relaxed**, **Normal**, **Ruthless**) and custom lap counts (`1, 2, 3, 4, 5, 7, 10`, or track default). |
 | **Big Air** | Solo 6-jump stunt run judged out of 10 (`src/bigair/`) | 1 rider on a straight alpine jump line mixing **Medium** and **Huge** jumps (Warm-Up Table, Ridge Kicker, Canyon Mega, Step-Down Bowl, Skyline Launch, Colossal Finale) with raked boost strips before the mega ramps. Press **Jump** at the lip and throw flips/tricks in mid-air; 3 judges (**Mia · Style**, **Rex · Amplitude**, **Sloane · Execution**) score your run out of **10.0** at the end, saving your personal best (`drift-bigair`). |
 | **Race a Friend** | Peer-to-peer multiplayer (no central server) | Share a 5-letter code or invite link. Host picks track, optional 4 computer rivals, or switches to **Explore Together** on the open island. Loser starts ahead next race. |
@@ -52,7 +52,9 @@ Ratings run from **1 to 5** (3 is average), and every bike's five stats (**Speed
 
 - **9 Drivers:** `You`, `Turbo Tina`, `Sidewind`, `Bubbles`, `Citrus`, `Marmalade`, `Minty`, `Grapes`, `Skipper`.
 - **Distinctness:** Every bike has a unique map dot colour (`DOTS`). Drivers who own two visually similar bikes (**Skipper**: Roosta white / Pinned silver; **Citrus**: Bermo yellow / Goldie gold) bring only one per race so lookalikes never share a grid.
-- **Scale & Animation:** Bikes are drawn at 1.5× model scale so they read clearly from the overhead camera. They lean into bends, level themselves automatically upon leaving a jump lip (only deliberate tricks tilt them in mid-air), compress forks and rear swingarm over bumps/landings, and animate riders standing on pegs, sitting forward in turns, extending their inside leg, performing air tricks, and separating into full skeletal ragdolls on falls.
+- **Scale & Animation:** Bikes are drawn at 1.5× model scale so they read clearly from the overhead camera. They lean into bends, level themselves automatically upon leaving a jump lip (only deliberate tricks tilt them in mid-air), compress forks and rear swingarm over bumps/landings, accumulate dynamic mud/exhaust heat, and animate riders standing on pegs, sitting forward in turns, extending their inside leg, performing air tricks, and separating into full skeletal ragdolls on falls.
+- **Bike Picker & Showroom (`LINEUP` in `src/shape.js`, `src/ui/stage.js`):** The bike picker displays bikes in curated visual order (**Goldie, Xero, Blackout, Klix** first; **Roosta** last) without changing internal physics indices `0..9`. Showroom previews feature bespoke AAA works detail, studio floor reflections, clean visors, subtle idle engine hum with planted tyres, names raised above the helmet, and a centred 5-row stats card.
+- **Top Menu (`src/ui/title-scene.js`):** Displays three real 3D bikes racing away in formation over a clean studio gradient instead of a noisy live race preview.
 
 ---
 
@@ -73,7 +75,7 @@ Ratings run from **1 to 5** (3 is average), and every bike's five stats (**Speed
 
 ### Air Tricks & Flips (`src/tricks.js`)
 
-In the air on mobile, a dedicated **trick stick** replaces the pedals; on desktop/gamepad, dedicated trick controls apply without interrupting driving inputs.
+In the air on mobile, a clean arrow-only **trick stick** (no instruction words) replaces the pedals alongside a pop-up **PRO** button on the left; on desktop/gamepad, dedicated trick controls apply without interrupting driving inputs. Landed trick pop-ups always list every trick and flip in the combo (including spin degrees such as `360!`/`720!` and named multi-flips like `Double Flip + No Hands`).
 
 - **Flips:** Hold **Up** (frontflip) or **Down** (backflip) and release in time to land level. Cleaner landings and multiple rotations pay larger landing speed boosts (double flip needs ~1.6 s air; triple flip needs ~2.3 s).
 - **12 Base Tricks:** Push the trick stick 1–3 times in a direction (quick-tapping Up or Down fires a single trick while holding Up or Down flips):
@@ -173,26 +175,31 @@ Full track-by-track design notes and history live in `MAPS.md`.
 
 An unscripted ~3.0 × 2.8 km island (`src/explore/`) built procedurally from mathematical terrain functions (`land.js`).
 
-- **Biomes & Landmarks:** Town streets, farms & barns, woods, snow mountains (Big Whites), volcano crater (Mount Grumble), desert dunes & red canyon, quarry, international airport with jets/hangars, river, ponds, pier, islets, and a ~100 m wide flat coastal beach (**The Strand**).
+- **Biomes & Landmarks:** Town streets, farms & barns, woods, snow mountains (Big Whites) with a mountain downhill ski slope and 456 m half-pipe, shrunk volcano crater (Mount Grumble) with cleared jump path, desert dunes & Red Canyon (with extra canyon jumps & exits), quarry, international airport with jets/hangars, river, ponds, pier, islets, living wildlife/world details (`world-life.js`), and a ~100 m wide flat coastal beach (**The Strand**).
+- **Time of Day & Atmosphere (`atmosphere.js`):** Selectable **Day**, **Sunset** (golden hour), **Night** (with dynamic bike headlight), or **Cycle** (smooth 240-second full day/sunset/night rotation) plus subtle biome weather particles.
 - **Jumps:**
-  - **48 Named Jumps** (`jumps.js`) with wide 19.5 m ramps (50% wider than classic tracks; `Pipe Dream` stays 13 m to fit the half-pipe), colour-coded on roadside signboards by difficulty: **1 Green** (Easy), **2 Gold** (Flat out), **3 Orange** (Exact speed), **4 Blue** (Needs boost arrows), **5 Red** (Impossible / never made).
-  - **~85 Beach Sand Jumps** in rows along the strand (plus 4 named strand jumps) made of darker packed sand, plus 200+ wide inland dirt mounds.
+  - **48+ Named Jumps** (`jumps.js`) with wide 19.5 m ramps (50% wider than classic tracks; `Pipe Dream` stays 13 m to fit the half-pipe), clearer roadside signboards colour-coded by difficulty: **1 Green** (Easy), **2 Gold** (Flat out), **3 Orange** (Exact speed), **4 Blue** (Needs boost arrows), **5 Red** (Impossible / never made).
+  - **~85 Beach Sand Jumps** (doubled height) in rows along the strand (plus 4 named strand jumps) made of darker packed sand, plus 200+ wide inland dirt mounds.
   - **Jump Button (`Space` / `X` / phone button):** Tap for a quick hop, hold up to 0.22 s for extra lift, or time at ramp lips for extra distance—tuned so Tier 5 jumps stay strictly impossible.
   - **Clean Runouts:** Trees and buildings automatically stay 165 m clear after named jump landings and 55 m after small mounds.
-- **Destructibles & Water:** Shallow water (river, ponds, coastal shelf) is rideable with splashes; water deeper than 1.5 m resets you. Three in five trees (visibly smaller) and all cacti knock down cleanly on contact at zero speed cost.
+- **Destructibles, Low-Speed Bumps & Water:** Shallow water (river, ponds, coastal shelf) is rideable with splashes; water deeper than 1.5 m resets you. Small trees (which vanish cleanly when knocked down) and all cacti knock over at zero speed cost, and low-speed collisions feel soft and forgiving.
 - **Riders to Find (`crew.js`):** 5 roaming packs (9 riders total) ride across the island and drop by near you independently (up to 3 at a time). When visiting, each rider does their own thing around you—hitting nearby jumps, spinning donuts, cruising close by, or occasionally following you over 1–2 jumps (at most one follower at a time)—while actively yielding out of your lane, then heading off after a few actions before returning later.
-- **Garages (`garage-view.js`):** 6 roadside workshops marked with spanner icons on the map. Roll slowly into the painted front box to open the bike selector and swap bikes on the fly.
-- **Hexagon Challenges & Cash (`jobs.js`):** 14 glowing ground hexagons across three types:
-  - **6 Pizza Runs** (timed deliveries to landmarks; fast-travelling >80 m fails the run).
-  - **4 Jump Challenges** (land N jumps ≥15 m, an 80 m mega-jump, or 3 different named jumps).
-  - **4 Trick Challenges** (backflips, Supermans, multi-trick combos, or 5 different tricks).
+- **Garages & Garage Shop (`garage-view.js`, `shop.js`, `shop-board.js`):** 6 roadside workshops marked with spanner icons on the map. Roll slowly into the painted front box to swap bikes or open the **Garage Shop** (`drift-shop`), spending earned island cash on 9 toggleable items:
+  - **Upgrades:** Soft Shocks (£120), Quick Hop (£150), Turbo Tank (£180), Off-Road Knobbies (£200).
+  - **Flair:** Party Horn (£60), Gold Smoke (£80), Landing Fireworks (£90), Neon Trail (£110).
+  - **Map Convenience:** Map Drop (£250 — tap anywhere on the big map to fast-travel there).
+- **Hexagon Challenges & Cash (`jobs.js`):** 21 glowing ground hexagons across four types (£1,605 total first-time payout):
+  - **7 Pizza Runs** (timed deliveries to landmarks; fast-travelling >80 m fails the run).
+  - **5 Jump Challenges** (land N jumps ≥15 m, mega-jumps, or different named jumps).
+  - **5 Trick Challenges** (backflips, Supermans, multi-trick combos, or varied tricks).
+  - **4 Sprint Runs** (timed point-to-point bursts across the island).
   - **Economy:** Full £ payout on first win, 25% on repeat completions, and a **25% fine** of potential payout on failure, quit, or fast-travel (cash never drops below £0).
-- **Police Chases (`police.js`):** 8 parked patrol cars (`POSTS`) and 5 cruising patrol cars (`BEATS`). Bumping one triggers a 3-car pursuit with up to **6 wanted stars** (1 per chasing car + 1 per close car). Police are faster on tarmac (`top: 50`), slower off-road (`0.84×`), and tire after 30 s. Escape all 3 for 4 s to earn **£80**. Get penned in (2 cars within 15 m for 3 s, or 1 car if nearly stopped, after an 8 s grace period) and you are **BUSTED**, losing **£80** (capped at your cash).
-- **Navigation, Maps & Spawn Point:**
+- **Police Chases (`police.js`):** 8 parked patrol cars (`POSTS`) and 5 cruising patrol cars (`BEATS`). Bumping one triggers a scaling pursuit with up to **6 wanted stars** (1 per chasing car + 1 per close car). Police are faster on tarmac (`top: 50`), slower off-road (`0.84×`), and tire after 30 s. Escape all chasers for 4 s to earn **£80**. Get penned in (2 cars within 15 m for 3 s, or 1 car if nearly stopped, after an 8 s grace period) and you are **BUSTED**, losing **£80** (capped at your cash).
+- **Navigation, Maps, Waypoints & Spawn Point:**
   - **Minimap:** Rotates with camera heading; 5 zoom levels.
-  - **Atlas (Big Map):** North-up view with fast travel and 3 saved visibility filters (**Jumps**, **Challenges**, **Points of interest**). Essential markers (you, friend, spawn flag, active pizza target, chasing police) are never hidden.
+  - **Atlas (Big Map):** North-up view with fast travel (to jumps, or anywhere once **Map Drop** is bought), custom map waypoints with 3D sky **Beacons** (`beacon.js`), and 3 saved visibility filters (**Jumps**, **Challenges**, **Points of interest**). Essential markers (you, friend, spawn flag, active pizza/sprint target, chasing police) are never hidden.
   - **Spawn Point (`Q` / flag):** Drop anywhere dry/safe (remembers position, heading, and speed). Tap `R` / reset arrow to snap right back for repeated jump attempts; tap `Q` on top of it or fast-travel to pick it up.
-- **Explore Together (`together.js`):** Seamless drop-in co-op with a friend; host simulates roaming rider packs while each player has local traffic, challenges, and spawn points.
+- **Explore Together (`together.js`):** Seamless drop-in co-op with a friend; host simulates roaming rider packs and co-op social cues while each player has local traffic, challenges, shop upgrades, and spawn points.
 
 ---
 

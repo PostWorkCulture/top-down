@@ -1,6 +1,12 @@
 # Top Down — Project & Technical Reference (`GEMINI.md`)
 
-All operational, architectural, engineering, testing, and release details for **Top Down**. For game design choices (bikes, modes, track rules, Explore gameplay, visuals, and audio direction), see `DESIGN.md` (and `MAPS.md` / `LIGHT.md` for detailed per-track and lighting specs).
+All operational, architectural, engineering, testing, and release details for **Top Down**.
+
+**Master Files (Read First on Every Session):**
+- `GEMINI.md` *(this file)* — Technical architecture, commands, invariants, testing, and release workflow.
+- `DESIGN.md` — Complete game design document (modes, bikes, controls, tricks, camera, tracks, Explore island, visuals, audio).
+- `CHANGELOG.md` — Chronological log of every feature, tuning change, and bug fix built.
+- `MAPS.md` / `MAPS-NEXT.md` & `LIGHT.md` — Per-track design history and lighting specifications.
 
 ---
 
@@ -22,7 +28,7 @@ Run all commands from inside `Top Down/`:
 |---|---|
 | `npm install` | Install Vite and Three.js dependencies |
 | `npm run dev` | Start local Vite dev server on `http://localhost:5189` (strict port, `--host`) |
-| `npm test` | Run the full 55-file Node test suite (also enforced by GitHub Actions CI) |
+| `npm test` | Run the full 56-file Node test suite (also enforced by GitHub Actions CI) |
 | `npm run build` | Build production bundle into `Top Down/dist` |
 | `npm run release` | Run `npm test` then build directly into `../play` (`--emptyOutDir`) |
 | `npm run play` | Preview the built `../play` bundle on `http://localhost:5188` |
@@ -56,10 +62,11 @@ Run all commands from inside `Top Down/`:
 
 Because multiple people/sessions work in this repo:
 
-1. **Test and release to `play/` first:** Run `npm run release` inside `Top Down/` (runs `npm test` and builds to `play/`). Only push if all tests pass.
-2. **Stage only files you changed:** `git add <files>`, then `git commit -m "What changed" -- <files>`.
-3. **Never** run `git add -A`, never switch branches, never `git reset`, never `git stash`, and never force-push.
-4. **Push & monitor CI:** `git push origin main`, then `gh run watch`. GitHub Actions runs the entire test suite; the live GitHub Pages site updates only if all tests pass.
+1. **Keep master files current:** Whenever a feature, physics change, or design choice lands, update `GEMINI.md`, `DESIGN.md`, and `CHANGELOG.md` in the same commit.
+2. **Test and release to `play/` first:** Run `npm run release` inside `Top Down/` (runs `npm test` and builds to `play/`). Only push if all tests pass.
+3. **Stage only files you changed:** `git add <files>`, then `git commit -m "What changed" -- <files>`.
+4. **Never** run `git add -A`, never switch branches, never `git reset`, never `git stash`, and never force-push.
+5. **Push & monitor CI:** `git push origin main`, then `gh run watch`. GitHub Actions runs the entire test suite; the live GitHub Pages site updates only if all tests pass.
 
 ---
 
@@ -67,6 +74,7 @@ Because multiple people/sessions work in this repo:
 
 ```text
 Top Down/ (repo root)
+├── CHANGELOG.md               # Chronological log of every feature, change, and fix
 ├── DESIGN.md                  # Game design document (all design choices)
 ├── GEMINI.md                  # Technical, architecture, and workflow guide (this file)
 ├── README.md                  # Quick-start and release overview
@@ -87,7 +95,7 @@ Top Down/ (repo root)
     │   ├── scenes/            # Track 3D scene builders & custom landmarks
     │   ├── ui/                # Menus, showroom stage, podium, backdrops, themes, track thumbnails, fonts
     │   └── *.js / *.css       # Core simulation, rendering, audio, physics, networking
-    ├── test/                  # 55 automated Node.js verification scripts
+    ├── test/                  # 56 automated Node.js verification scripts
     └── tools/                 # measure.mjs (visual/perf benchmark) & tours.mjs (Explore pathfinder)
 ```
 
@@ -134,7 +142,7 @@ Top Down/ (repo root)
 
 ### Multiplayer
 
-- `src/link.js` — Server-less WebRTC P2P connection (`Link`) with ECDH/HKDF/AES-GCM encrypted signalling over two public MQTT WebSocket brokers (`VERSION = 37`).
+- `src/link.js` — Server-less WebRTC P2P connection (`Link`) with ECDH/HKDF/AES-GCM encrypted signalling over two public MQTT WebSocket brokers (`VERSION = 46`).
 - `src/friend.js` — Room state, 5-letter no-vowel codes, clock sync, rematch/score tracking.
 - `src/duel.js` — Race state synchronization (25 Hz unreliable position packets + reliable event messages + host loose-object reconciliation).
 
@@ -142,29 +150,31 @@ Top Down/ (repo root)
 
 - `index.js` — `BIGAIR` map entry and `?map=bigair` URL check (`askedBigAir`).
 - `course.js` — 6-jump straight alpine course (`COURSE`: 3 Medium + 3 Huge jumps), continuous terrain height/slope/surface profile, and raked boost strips before Huge kickers.
-- `score.js` — 3-judge scoring (`JUDGES`: Mia · Style, Rex · Amplitude, Sloane · Execution), per-jump breakdown, and `drift-bigair` personal-best storage.
-- `run.js` — Headless `BigAir` simulation class implementing the `Race` interface (bike physics, Jump button, air tricks, bail recovery, autopilot).
-- `scene.js` — 3D Big Air stadium builder (sculpted ramps with gold Medium / red Huge lip stripes, trusses, start/finish gantries, spectator stands, Judges' Tower, fireworks, and altitude-aware Behind camera).
-- `board.js` & `bigair.css` — Live 6-jump progress strip (`#ba-strip`), landing callouts (`#wow`), and Judges' Scorecard styling on `#results`.
+- `score.js` — 3-judge scoring (`JUDGES`: Mia · Style, Rex · Amplitude, Sloane · Execution), full trick combo breakdown, and `drift-bigair` personal-best storage.
+- `run.js` — Headless `BigAir` simulation class implementing the `Race` interface (bike physics, Jump button, Base + Pro air tricks, bail recovery, autopilot).
+- `scene.js`, `terrain.js`, `ramps.js`, `arena.js` — AAA 3D Big Air alpine stadium builder (sculpted terrain, detailed ramps with gold Medium / red Huge lip stripes & trusses, gantries, spectator stands, Judges' Tower, fireworks, and altitude-aware Behind camera).
+- `board.js` & `bigair.css` — Live 6-jump progress strip (`#ba-strip`), full-combo landing callouts (`#wow`), and Judges' Scorecard styling on `#results`.
 
 ### Explore Island (`src/explore/`)
 
-- `index.js`, `land.js`, `world.js`, `jumps.js`, `models.js` — Procedural island terrain, roads, buildings, AI vehicles (cars/vans/lorries/buses/police), 47 named jumps, 6 garages, and beach strand.
-- `square.js`, `square-worker.js`, `ground-view.js`, `scene.js`, `garage-view.js`, `spot.js` — Chunked streaming terrain/foliage generation and rendering.
-- `ride.js` — Free-roam physics (`step`, `Roam`, jump button `JUMP`, spawn point `SPOT`).
+- `index.js`, `land.js`, `world.js`, `jumps.js`, `models.js` — Procedural island terrain (including alpine downhill ski slope, 456 m half-pipe, shrunk volcano with clear jump path, Red Canyon jumps & exits, wide coastal beach), roads, buildings, AI vehicles, 48+ named wide jumps (19.5 m ramps; Pipe Dream 13 m), knockable vanishing trees, 6 garages, and beach strand.
+- `square.js`, `square-worker.js`, `ground-view.js`, `scene.js`, `garage-view.js`, `spot.js` — Chunked streaming terrain/foliage generation and rendering (with bounded streaming queue to prevent unrendered ground or frame stalls).
+- `atmosphere.js`, `world-life.js`, `beacon.js` — Time-of-day cycle (Day / Sunset / Night / 240 s Cycle with night headlight & biome weather), living island wildlife/props, and map waypoint beacons.
+- `shop.js` & `shop-board.js` — Garage Shop (`drift-shop`) with 9 purchasable/toggleable items (4 riding upgrades, 4 visual/audio flairs, and Map Drop anywhere fast-travel).
+- `ride.js` — Free-roam physics (`step`, `Roam`, jump button `JUMP`, spawn point `SPOT`, softer low-speed bumps, self-centering steering).
 - `trail.js` — Behind-the-rider camera controller.
-- `crew.js` & `tours.js` — 5 roaming rider packs with precomputed cross-country tours.
+- `crew.js` & `tours.js` — 5 roaming packs (9 independent riders) with precomputed cross-country tours; riders independently drop by near the player (up to 3 visitors, max 1 occasional jump follower), yield out of the player's lane, and leave after 2–4 actions before returning later.
 - `traffic.js` — Island road traffic (~110 cars desktop, ~70 phone).
-- `jobs.js`, `job-view.js`, `job-board.js`, `jobs.css` — 14 hexagon challenges and £ cash system.
-- `police.js`, `police-view.js`, `police-board.js`, `police.css` — Parked/patrolling police, chase AI, wanted stars, and BUSTED logic.
-- `board.js`, `chart.js`, `words.js`, `explore.css` — Minimap, north-up atlas with filters, and jump/bail callouts.
-- `together.js` — Drop-in P2P Explore co-op and host-managed rider sync.
+- `jobs.js`, `job-view.js`, `job-board.js`, `jobs.css` — 21 hexagon challenges (7 pizza, 5 jumps, 5 tricks, 4 sprint) and £ cash system.
+- `police.js`, `police-view.js`, `police-board.js`, `police.css` — Parked/patrolling scaling police, chase AI, wanted stars, and BUSTED logic.
+- `board.js`, `chart.js`, `words.js`, `explore.css` — Minimap, north-up atlas with filters/waypoints/Map Drop, and full-combo jump/trick/bail callouts.
+- `together.js` — Drop-in P2P Explore co-op and host-managed rider/social sync.
 
 ### UI & Controls
 
-- `src/controls.js`, `src/keys.js`, `src/trick-pad.js`, `src/fullscreen.js` — Keyboard, gamepad, touch sticks, trick stick, gaze swipe, fullscreen.
+- `src/controls.js`, `src/keys.js`, `src/trick-pad.js`, `src/fullscreen.js` — Keyboard, gamepad, smooth touch sticks, arrow-only trick stick + mobile PRO trick modifier button, gaze swipe, fullscreen.
 - `src/hud.js`, `src/callouts.js`, `src/callouts-view.js`, `src/ui/layout.js` — In-race HUD, callouts, and drag-to-customise HUD editor.
-- `src/ui/menus.js`, `src/ui/stage.js`, `src/ui/podium.js`, `src/ui/prizes.js`, `src/ui/lobby.js`, `src/ui/theme.js`, `src/ui/backdrops.js`, `src/ui/cups.js`, `src/ui/icons.js`, `src/ui/pictures.js`, `src/ui/sayings.js`, `src/ui/taps.js` — Menus, 3D bike showroom, podium, and themes.
+- `src/ui/menus.js`, `src/ui/title-scene.js`, `src/ui/stage.js`, `src/ui/podium.js`, `src/ui/prizes.js`, `src/ui/lobby.js`, `src/ui/theme.js`, `src/ui/backdrops.js`, `src/ui/cups.js`, `src/ui/icons.js`, `src/ui/pictures.js`, `src/ui/sayings.js`, `src/ui/taps.js` — Menus, 3-bike studio top-menu scene (`title-scene.js`), interactive 3D bike showroom with reflections & idle hum, podium, and themes.
 
 ---
 
@@ -172,8 +182,8 @@ Top Down/ (repo root)
 
 Breaking any of these causes subtle bugs or test failures:
 
-1. **Keep the 10-bike index order identical everywhere:** `STYLES` (`src/cars/mx.js` via `models.js`), `FOOT` (`src/shape.js`), `OWNER` & `DOTS` (`src/sim.js`), `MASS` (`src/crash.js`), `CARS`/`ROUGH`/`SOAK` (`src/stats.js`), and `ENGINES` (`src/synth.js`) all index `0..9` in the exact same order. `test/cars.mjs` and `test/shape.mjs` enforce this.
-2. **Raise `VERSION` in `src/link.js`:** Increment `VERSION` (currently `37`) whenever network packets, vehicle indices, tracks, or race physics change so mismatched builds cannot connect. Any new synced rider state must also be added to `src/duel.js` and `src/explore/together.js`. Use `src/luck.js` instead of `Math.random()` for shared race hazards.
+1. **Keep the 10-bike index order identical everywhere:** `STYLES` (`src/cars/mx.js` via `models.js`), `FOOT` (`src/shape.js`), `OWNER` & `DOTS` (`src/sim.js`), `MASS` (`src/crash.js`), `CARS`/`ROUGH`/`SOAK` (`src/stats.js`), and `ENGINES` (`src/synth.js`) all index `0..9` in the exact same order. `test/cars.mjs` and `test/shape.mjs` enforce this. Menu display order uses a separate `LINEUP` array (`src/shape.js`) so Goldie, Xero, Blackout, and Klix appear first and Roosta last without disturbing `GARAGE` physics indices.
+2. **Raise `VERSION` in `src/link.js`:** Increment `VERSION` (currently `46`) whenever network packets, vehicle indices, tracks, or race physics change so mismatched builds cannot connect. Any new synced rider state must also be added to `src/duel.js` and `src/explore/together.js`. Use `src/luck.js` instead of `Math.random()` for shared race hazards.
 3. **16-attribute GPU vertex limit (`src/car.js`):** Bike body geometry uses up to 16 vertex attributes (including 8 rider pose/bone attributes under `#ifdef RIDER`). Instanced wheels omit `#ifdef RIDER` to stay under 16—exceeding 16 silently drops the entire mesh. Checked by `test/tricks.mjs`.
 4. **Regenerate Explore tours after terrain/layout edits:** After moving any Explore jump, building, or road, run `node tools/tours.mjs` (rewrites `src/explore/tours.js`), then verify with `node test/crew.mjs`, `node test/explore.mjs`, and `node test/police.mjs`.
 5. **Adding a new track checklist:**
@@ -212,9 +222,9 @@ Breaking any of these causes subtle bugs or test failures:
 
 ## 8. Test Suite Overview (`Top Down/test/`)
 
-All 55 scripts run via `npm test` (headless Node.js, no browser required):
+All 56 scripts run via `npm test` (headless Node.js, no browser required):
 
 - **Bikes, Physics & Crashes:** `cars.mjs` (bike roster, stats, dirt handling, grid dressing), `shape.mjs` (bodywork bounds & non-clipping across all 12 tracks), `crash.mjs` (collisions, knockdowns, shields, breaches), `falls.mjs` (ragdoll stability & landing forgiveness), `tricks.mjs` (all tricks, flips, holds, combos, ghost/duel sync, 16-attribute shader check), `sizes.mjs`, `powers.mjs`, `squeeze.mjs`, `stuck.mjs`.
 - **Tracks, Jumps & AI:** `sim.mjs` (all tracks build & full AI race finishes), `player.mjs` (quick/average/slow player simulation), `jumps.mjs`, `bumps.mjs` (BMX jumps, hills, whoops, rolls, solid impacts), `camber.mjs`, `verge.mjs`, `routes.mjs` (shortcut risk/reward), `veil.mjs`, `clear.mjs`, `hints.mjs`, `steps.mjs`, `groups.mjs`, `play.mjs`, `gear.mjs`, `balls.mjs`, `marbles.mjs`, `gifts.mjs`, `missed.mjs`, `field.mjs`, `moments.mjs`, `callouts.mjs`.
-- **Big Air & Explore Island:** `bigair.mjs` (6-jump course geometry, all 10 bikes clearing/landing all jumps, 3-judge scoring & storage, menu/HUD wiring), `explore.mjs` (all 47 jumps, jump button, spawn point, water, chunk seams, robot roamers), `strand.mjs` (beach width & sand jumps), `crew.mjs` (roaming rider packs & garages), `jobs.mjs` (all 14 challenges & cash/fine economy), `police.mjs` (chase AI, stars, busted, off-road escape), `together.mjs` (co-op sync & error resilience).
+- **Big Air & Explore Island:** `bigair.mjs` (6-jump course geometry, all 10 bikes clearing/landing all jumps, 3-judge scoring & storage, menu/HUD wiring), `explore.mjs` (all 48+ jumps, half-pipe/ski slope, Red Canyon jumps, knockable trees, jump button, spawn point, water, chunk seams, robot roamers), `strand.mjs` (beach width & sand jumps), `crew.mjs` (independent roaming rider packs & garages), `jobs.mjs` (all 21 challenges & cash/fine economy), `police.mjs` (chase AI, stars, busted, off-road escape), `shop.mjs` (all 9 Garage Shop items, upgrades, flair toggles, Map Drop, scorecard & co-op social), `together.mjs` (co-op sync & error resilience).
 - **Multiplayer, UI, Audio & Storage:** `duel.mjs`, `link.mjs`, `audio.mjs`, `music.mjs`, `detail.mjs`, `drawn.mjs`, `layout.mjs`, `touch.mjs`, `keys.mjs`, `settings.mjs`, `fullscreen.mjs`, `records.mjs`, `trial.mjs`, `tournament.mjs`, `restart.mjs`, `store.mjs`, `offline.mjs`.
