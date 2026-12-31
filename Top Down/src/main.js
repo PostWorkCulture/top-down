@@ -428,7 +428,7 @@ async function boot() {
       if (near && c.zoom > 0 && c.boost > 0) for (const s of [-0.7, 0.7]) if (Math.random() < dt * 60) fx.emit('flame', c.x - Math.cos(c.h) * 2.9 - Math.sin(c.h) * s, c.y + 0.6, c.z - Math.sin(c.h) * 2.9 + Math.cos(c.h) * s, c.vx * 0.45, 0.5, c.vz * 0.45, 1.5); // a long flame from each exhaust
       if (near && !c.air && (c.flipT > 0 || (c.daze > 0.2 && c.speed > 12)) && Math.random() < dt * 70) fx.emit('spark', c.x, c.y + 0.4, c.z, c.vx * 0.4, 2, c.vz * 0.4); // metal on the road
       if (c === p && state === 'race') {
-        if (c.hit > 4) { shake = Math.min(1.4, c.hit * 0.06); sound.hit(c.hit); buzz(Math.min(60, c.hit * 3)); }
+        if (c.hit > 5) { sound.hit(c.hit); if (c.hit > 9) { const h = Math.min(1, (c.hit - 9) / 22); shake = Math.max(shake, h * h * 1.35 + h * 0.15); buzz(Math.min(60, 10 + h * 50)); } }
         if (c.landed > 5) { shake = Math.max(shake, Math.min(1.25, c.landed * 0.05)); if (!wrecked(c)) sound.land(c.landed); buzz(c.landed > 20 ? 60 : 25); }
         if (c.sweet) { // a perfect landing: dust off the wheels, a rush of air that rises with each one in a row, and the boost
           punch = 1; buzz(18); sound.one('whoosh', 0.14, 0, 1.15 + 0.12 * Math.min(4, c.sweet)); for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283; fx.emit(k % 3 ? 'smoke' : 'turbo', c.x, c.y + 0.3, c.z, c.vx * 0.35 + Math.cos(a) * 8, 1.5, c.vz * 0.35 + Math.sin(a) * 8, 0.8); }

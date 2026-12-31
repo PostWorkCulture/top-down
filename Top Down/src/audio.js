@@ -188,9 +188,11 @@ export class Sound {
   hit(v, k = 1, pan = 0, mine = true) {
     const kind = mine ? 'hit' : 'hit2', last = this.at[kind] ?? -9, hard = this.hard?.[kind] ?? 0, now = this.x?.currentTime ?? 0; if (now - last < 0.3 && v < hard * 1.3) return; // two cars leaning on each other are one hit, not ten
     if (!this.ready(kind, 0.05)) return; (this.hard ??= {})[kind] = v; const rate = 0.92 + Math.random() * 0.18, far = mine ? 0 : clamp(1 - k, 0, 0.8);
-    if (v < 8) this.play(this.b.fender, (0.14 + v * 0.045) * k, rate, pan, 0.06, far);
-    else if (v < 17) this.play(this.b.crash, (0.34 + v * 0.024) * k, rate, pan, 0.1, far);
-    else { this.play(this.b.wreck, Math.min(0.95, 0.5 + v * 0.016) * k, rate, pan, 0.16, far); if (mine) this.dip(0.3, 0.3); if (this.near > 0.25) this.play(this.b.gasp, 0.5 * this.near, 1, 0, 0.4); }
+    if (v < 5) return; // gentle low-speed brush: stay quiet
+    if (v < 10) this.play(this.b.thump, (0.06 + (v - 5) * 0.028) * k, 0.85 + Math.random() * 0.16, pan, 0.02, Math.max(far, 0.35));
+    else if (v < 16) this.play(this.b.fender, (0.18 + (v - 10) * 0.032) * k, rate, pan, 0.06, far);
+    else if (v < 22) this.play(this.b.crash, (0.36 + (v - 16) * 0.03) * k, rate, pan, 0.1, far);
+    else { this.play(this.b.wreck, Math.min(0.95, 0.52 + (v - 22) * 0.018) * k, rate, pan, 0.16, far); if (mine) this.dip(0.3, 0.3); if (this.near > 0.25) this.play(this.b.gasp, 0.5 * this.near, 1, 0, 0.4); }
   }
   // v is how hard you came down: a hop is under 10, a big jump 20 to 45. With a jump every few seconds this is the sound you hear most, so it is all
   // earth and springs, and people beside the track only cheer the big ones

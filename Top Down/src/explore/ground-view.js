@@ -224,14 +224,18 @@ export class Ground {
     if (q.roads) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.roads.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.roads.nor, 4, true)); G.setAttribute('aRoad', new THREE.BufferAttribute(q.roads.info, 4)); const m = new THREE.Mesh(G, this.road); m.receiveShadow = true; m.renderOrder = 0.5; g.add(m); }
     const bufs = {}; q.plants.forEach((M, i) => { const id = PLANTS[i], P = this.kinds[id]; if (!M.length || !P) return; const buf = (bufs[i] = new THREE.InstancedBufferAttribute(M, 16)), rock = id === 'rock' || id === 'redrock'; let ball0 = null; for (const [geo, mat, cast] of [[P.leaves, P.mat, !rock], [P.wood, P.bark, false]]) if (geo) { const m = new THREE.InstancedMesh(geo, mat, 0); m.instanceMatrix = buf; m.count = M.length / 16; if (ball0) m.boundingSphere = ball0; else { m.computeBoundingSphere(); ball0 = m.boundingSphere; } m.castShadow = cast; m.receiveShadow = true; g.add(m); } });
     g.traverse((o) => { o.matrixAutoUpdate = false; }); this.root.add(g); this.squares.set(k, { a: q.a, b: q.b, g, trunks: q.trunks, net: q.net, seed: q.seed, bufs }); this.paint(q);
-    if (this.w.down.size) for (const l of q.trunks) for (let t = 0; t < l.length; t += TREE) { const e = this.w.down.get(l[t] * 4096 + l[t + 1]); if (e) this.lay({ id: l[t + 5], bufs, nx: e[0], nz: e[1] }, LAID); } // knocked down before you went away
+    if (this.w.down.size) for (const l of q.trunks) for (let t = 0; t < l.length; t += TREE) { const e = this.w.down.get(l[t] * 4096 + l[t + 1]); if (e) this.lay({ id: l[t + 5], bufs, nx: e[0], nz: e[1] }, LAID, 0); } // knocked down before you went away: already vanished
   }
-  // Tips a tree over by this much, about the foot of its trunk
-  lay(F, a) {
-    const buf = F.bufs[Math.floor(F.id / 8192)], o = (F.id % 8192) * 16; if (!buf) return; F.was ||= buf.array.slice(o, o + 16); const [x, y, z] = [F.was[12], F.was[13], F.was[14]];
-    R0.makeRotationAxis(AX.set(F.nz, 0, -F.nx), a).multiply(R1.fromArray(F.was).setPosition(0, 0, 0)).setPosition(x, y + 0.25 * Math.sin(a), z).toArray(buf.array, o); buf.addUpdateRange(o, 16); buf.needsUpdate = true;
+  // Tips a tree over by this much about the foot of its trunk, then shrinks and hides it when s drops to 0
+  lay(F, a, s = 1, sink = 0) {
+    const buf = F.bufs[Math.floor(F.id / 8192)], o = (F.id % 8192) * 16; if (!buf) return; F.was ||= buf.array.slice(o, o + 16);
+    if (s <= 0) { buf.array.fill(0, o, o + 15); buf.array[o + 15] = 1; buf.addUpdateRange(o, 16); buf.needsUpdate = true; return; }
+    const [x, y, z] = [F.was[12], F.was[13], F.was[14]];
+    R0.makeRotationAxis(AX.set(F.nz, 0, -F.nx), a).multiply(R1.fromArray(F.was).setPosition(0, 0, 0));
+    if (s < 1) { R0.elements[0] *= s; R0.elements[1] *= s; R0.elements[2] *= s; R0.elements[4] *= s; R0.elements[5] *= s; R0.elements[6] *= s; R0.elements[8] *= s; R0.elements[9] *= s; R0.elements[10] *= s; }
+    R0.setPosition(x, y + 0.25 * Math.sin(a) - sink, z).toArray(buf.array, o); buf.addUpdateRange(o, 16); buf.needsUpdate = true;
   }
-  fell(e) { const q = this.squares.get(key(Math.floor(e.x / SPAN), Math.floor(e.z / SPAN))); if (q) this.falling.push({ ...e, bufs: q.bufs, a: 0, spin: 1.2 + Math.min(4, e.v * 0.09) }); }
+  fell(e) { const q = this.squares.get(key(Math.floor(e.x / SPAN), Math.floor(e.z / SPAN))); if (q) this.falling.push({ ...e, bufs: q.bufs, a: 0, spin: 1.2 + Math.min(4, e.v * 0.09), wait: 2.6, fade: 0 }); }
   // Its heights and what grows there, for the water and the grass
   paint(q) {
     this.owner.set(((q.b % WRAP) + WRAP) % WRAP * WRAP + ((q.a % WRAP) + WRAP) % WRAP, key(q.a, q.b));
@@ -257,6 +261,6 @@ export class Ground {
   // No grass where a spawn point is painted
   clear(at) { if (at) this.grass.U.uMark.value.set(at.x, at.z, 3.5); else this.grass.U.uMark.value.z = 0; }
   trunks(x, z) { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), q = this.squares.get(key(a, b)); return q ? q.trunks[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))] : null; }
-  update(focus, camera, high, dt = 0) { for (const F of this.falling) { F.spin += (2 + 9 * Math.sin(F.a)) * dt; F.a += F.spin * dt; if (F.a > LAID) { F.a = LAID; F.spin = F.spin > 2.4 ? -F.spin * 0.22 : 0; F.done = !F.spin; } this.lay(F, F.a); } if (this.falling.some((F) => F.done)) this.falling = this.falling.filter((F) => !F.done); if (this.farHole) this.farHole.value = this.missing ? 0 : 160; this.sea.position.set(focus.x, 0, focus.z); { const x = focus.x - camera.position.x, z = focus.z - camera.position.z, l = 8 / (Math.hypot(x, z) || 1); this.grass.U.uMid.value.set(focus.x + x * l, focus.z + z * l); } /* a little ahead, whichever way you look */ this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 76) / 48)); this.grass.visible = high < 126; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < CRATER.r + 240; }
+  update(focus, camera, high, dt = 0) { for (const F of this.falling) { if (F.a < LAID || F.spin) { F.spin += (2 + 9 * Math.sin(F.a)) * dt; F.a += F.spin * dt; if (F.a > LAID) { F.a = LAID; F.spin = F.spin > 2.4 ? -F.spin * 0.22 : 0; } this.lay(F, F.a); } else if (F.wait > 0) { F.wait -= dt; } else { F.fade += dt / 0.65; if (F.fade >= 1) { this.lay(F, LAID, 0); F.done = true; } else this.lay(F, LAID, 1 - F.fade * F.fade, F.fade * 0.8); } } if (this.falling.some((F) => F.done)) this.falling = this.falling.filter((F) => !F.done); if (this.farHole) this.farHole.value = this.missing ? 0 : 160; this.sea.position.set(focus.x, 0, focus.z); { const x = focus.x - camera.position.x, z = focus.z - camera.position.z, l = 8 / (Math.hypot(x, z) || 1); this.grass.U.uMid.value.set(focus.x + x * l, focus.z + z * l); } /* a little ahead, whichever way you look */ this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 76) / 48)); this.grass.visible = high < 126; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < CRATER.r + 240; }
 }
 export { FULL };

@@ -10,6 +10,13 @@ export const RAMP = 9.75; // half as wide as a ramp (19.5 m full width)
 // The sand jumps on the strand. rows: how far inland each row lies, and which way round the island it runs. sets: what stands in a row, and how big.
 // room: how many metres of bare sand between one set and the next, at least and at most
 export const SAND = { lift: 2.2, rows: [[40, 1], [6, -1], [-28, 1]], room: [55, 130], sets: [[['table'], 1.25], [['double', 'double'], 1.1], [['roll', 'roll', 'roll', 'roll'], 1.3], [['table', 'roll', 'roll', 'table'], 1], [['triple'], 1.2], [['whoops', 'table'], 1.1], [['low', 'low', 'low'], 1.3], [['double'], 1.25], [['roll', 'roll', 'table'], 1.1], [['table', 'table'], 1], [['table'], 1.6]] };
+// Four wide, gentle dirt trails climbing out of Red Canyon onto the desert rim (from [x0, z0] on the floor to [x1, z1] at the top)
+export const CANYON_EXITS = [
+  { id: 'canyon-nw', name: 'Way Up ↑', from: [845, -530], to: [720, -530], w: 12 },
+  { id: 'canyon-ne', name: 'Way Up ↑', from: [900, -410], to: [1025, -465], w: 12 },
+  { id: 'canyon-me', name: 'Way Up ↑', from: [898, 108], to: [1060, 92], w: 12 },
+  { id: 'canyon-sw', name: 'Way Up ↑', from: [1065, 360], to: [965, 515], w: 12 },
+];
 const key = (x, z, s) => (Math.floor(x / s) + 400) * 1000 + Math.floor(z / s) + 400;
 const smax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 const file = (map, o, x, z, r, s) => { for (let a = Math.floor((x - r) / s); a <= Math.floor((x + r) / s); a++) for (let b = Math.floor((z - r) / s); b <= Math.floor((z + r) / s); b++) { const k = (a + 400) * 1000 + b + 400, l = map.get(k); if (l) l.push(o); else map.set(k, [o]); } };
@@ -26,6 +33,7 @@ export class World {
     this.jumps = JUMPS.filter((J) => !J.strand).map((J, n) => this.solve(J, n)); for (const J of this.jumps) this.furnish(J);
     this.build(); this.garages = []; this.workshops(); this.scatterMounds();
     for (const o of JUMPS.filter((J) => J.strand)) { const J = this.solve(o, this.jumps.length); this.jumps.push(J); this.furnish(J); } this.sandJumps(); // the strand last of all, so that nothing inland had to make room for it: they are the last in the list
+    this.canyonWork(); // canyon floor jumps and gentle exit trails back up to the rim
     this.pads = this.jumps.flatMap((J) => (J.boost || []).map((d) => ({ x: J.x - J.c * d, z: J.z - J.sn * d, h: J.h, J })));
   }
 
@@ -201,6 +209,36 @@ export class World {
       }
     }
     return this.mounds.length - from;
+  }
+
+  /* ---------- Red Canyon: dirt jumps along the floor and gentle exit trails back up ---------- */
+  canyonWork() {
+    this.canyonExits = [];
+    for (const E of CANYON_EXITS) {
+      const [x0, z0] = E.from, [x1, z1] = E.to, L = Math.hypot(x1 - x0, z1 - z0), c = (x1 - x0) / L, sn = (z1 - z0) / L;
+      const y0 = this.base(x0, z0), y1 = this.base(x1, z1), w = E.w || 12, e = 20;
+      const S = { x: x0, z: z0, c, sn, d0: 0, d1: L, w, e, dirt: 1, y: (d) => { const t = clamp(d / L, 0, 1); return lerp(y0, y1, t * 0.72 + t * t * (3 - 2 * t) * 0.28); } };
+      file(this.strips, S, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(L / 2 + e, w + 36), HASH);
+      const side = c >= 0 ? -16 : 16; // sign right beside the mouth of the exit trail on the canyon floor
+      this.canyonExits.push({ ...E, L, c, sn, y0, y1, sign: { x: x0 + c * 6 - sn * side, z: z0 + sn * 6 + c * side } });
+    }
+    // Motocross dirt jump lines along the 72 m wide canyon floor, clear of the bridge and exit trail mouths
+    const lines = [
+      [856, -535, 64, ['table'], 1.15, 1.45],
+      [924, -270, 96, ['table'], 1.25, 1.5],
+      [865, -75, 76, ['roll', 'roll', 'table'], 1.15, 1.4],
+      [885, 25, 77, ['double'], 1.2, 1.45],
+      [970, 288, 37, ['table'], 1.25, 1.5],
+      [1115, 398, 34, ['double', 'table'], 1.2, 1.45],
+      [1260, 494, 34, ['triple'], 1.25, 1.5],
+      [1345, 526, 214, ['table'], 1.2, 1.45],
+      [1170, 412, 214, ['double'], 1.2, 1.45],
+    ];
+    this.canyonMounds = [];
+    for (const [x, z, deg, kinds, size, lift] of lines) {
+      const h = deg * RAD, c = Math.cos(h), sn = Math.sin(h); let d = 0;
+      for (const k of kinds) { const Q = this.heap(x + c * d, z + sn * d, h, k, size, lift); Q.canyon = true; this.canyonMounds.push(Q); d += Q.M.len + (k === 'roll' ? 0 : 15 * size); }
+    }
   }
 
   /* ---------- What is under you ---------- */

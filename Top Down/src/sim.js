@@ -244,7 +244,7 @@ export function step(T, c, input, dt) {
       c.x -= ox * fix; c.z -= oz * fix; c.lat = side * (most + push - fix);
       if (vn > 0) {
         const back = 1.35 + (T.map.bounce ? T.map.bounce - 0.35 : 0); c.vx -= ox * vn * back; c.vz -= oz * vn * back; if (T.map.bounce && vn > 7) c.bounced = vn;
-        const keep = 1 - clamp(vn * (T.map.bounce ? 0.004 : 0.008), 0, 0.3); // (a third less than when the middle of the car was what touched: bodywork touches sooner, so faster into the wall, and the same mistake should cost the same)
+        const keep = 1 - clamp(Math.max(0, vn - 2.5) * (T.map.bounce ? 0.004 : 0.008), 0, 0.3); // (a third less than when the middle of the car was what touched: bodywork touches sooner, so faster into the wall, and the same mistake should cost the same)
         c.vx *= keep; c.vz *= keep;
         if (vn > 3) { c.hit = Math.max(c.hit, vn); c.scrape = { i, side, v: vn }; }
         // Nudge the nose along the wall so you never get wedged.
@@ -275,7 +275,7 @@ export function step(T, c, input, dt) {
     }
     // Slide off round the nearest end, so nobody is left pushing against it.
     const e = Math.sign(S.wall ? T.tx[i] * tx + T.tz[i] * tz : S.r ? cs * tx + sn * tz : (c.x - S.x) * tx + (c.z - S.z) * tz) || 1; if (vn > -8) { c.vx += tx * e * 26 * dt; c.vz += tz * e * 26 * dt; }
-    c.vx -= p[0] * vn * 1.35; c.vz -= p[1] * vn * 1.35; if (vn < -3) c.hit = Math.max(c.hit, -vn);
+    const back = 1.18 + 0.17 * clamp((-vn - 3) / 10, 0, 1); c.vx -= p[0] * vn * back; c.vz -= p[1] * vn * back; if (vn < -3) c.hit = Math.max(c.hit, -vn);
     const turn = wrap(Math.atan2(p[0], -p[1]) - c.h), way = S.wall ? wrap(Math.atan2(tz * e, tx * e) - c.h) : Math.abs(turn) < Math.PI / 2 ? turn : wrap(turn + Math.PI); c.h = wrap(c.h + way * clamp(-vn * 0.03, S.wall ? 0.06 : 0.03, 0.35)); // glance off along its side
   }
 

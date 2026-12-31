@@ -139,13 +139,50 @@ for (const J of w.jumps) { const end = J.gap + J.flat + 165; for (const B of w.b
   for (let d = J.gap; d < end; d += 5) for (const a of [-10, -5, 0, 5, 10]) { const l = w.trunks(J.x + J.c * d - J.sn * a, J.z + J.sn * d + J.c * a); for (let k = 0; k < l.length; k += TREE) { const dx = l[k] - J.x, dz = l[k + 1] - J.z, e = dx * J.c + dz * J.sn; assert(!(e > J.gap && e < end && Math.abs(dz * J.c - dx * J.sn) < 12), `a tree in the way after ${J.name}`); } } }
 for (const M of w.mounds) for (let d = M.M.len; d < M.M.len + RUNOUT.small - 5; d += 5) { const x = M.x + M.c * d, z = M.z + M.sn * d, l = w.trunks(x, z); for (const B of w.near48(x, z)) { const dx = x - B.x, dz = z - B.z; assert(!(Math.abs(dx * B.c + dz * B.sn) < B.l / 2 && Math.abs(dz * B.c - dx * B.sn) < B.w / 2), `a ${B.k} in the way after a small jump at ${M.x.toFixed(0)}, ${M.z.toFixed(0)}`); } for (let k = 0; k < l.length; k += TREE) assert(Math.hypot(l[k] - x, l[k + 1] - z) > 5, `a tree in the way after a small jump at ${M.x.toFixed(0)}, ${M.z.toFixed(0)}`); }
 
-/* ---------- Small trees fall over, big ones stop you ---------- */
-{ const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player, all = [[], []]; for (let a = -10; a < 8; a++) for (let b = -7; b < 6; b++) { const l = w.trunks((a + 0.5) * SPAN, (b + 0.5) * SPAN); for (let k = 0; k < l.length; k += TREE) all[l[k + 4]].push(l.slice(k, k + TREE)); }
-  assert(all[1].length > 60 && all[0].length > 30 && all[1].length > all[0].length, `${all[1].length} small and ${all[0].length} big`); let fell = 0, held = 0, tried = 0;
-  const alone = (e) => [...all[0], ...all[1]].filter((q) => Math.hypot(q[0] - e[0], q[1] - e[1]) < 13).every((q) => q[0] === e[0] && q[1] === e[1]);
-  for (const small of [1, 0]) for (const e of all[small].filter(alone).slice(0, 60)) { const flat = [-9, -6, -3, 0, 3].map((d) => w.ground(e[0] + d, e[1])); if (Math.max(...flat) - Math.min(...flat) > 1.6 || w.near48(e[0], e[1]).length) continue; Q.put(e[0] - 8, e[1], 0, 24); w.down.clear(); Q.news.length = c.hit = 0; let least = 99; tried++;
-    for (let t = 0; t < 0.45; t += DT / 2) { Q.update(DT / 2, { steer: 0, throttle: 1, response: 14 }); least = Math.min(least, Math.hypot(c.vx, c.vz)); } const hit = Q.news.some((q) => q.type === 'felled' && q.x === e[0] && q.z === e[1]); if (small) { if (hit) { fell++; assert(c.hit < 3 && !(c.flipT > 0), 'a small tree hurt somebody'); assert(least > 20, `a small tree slowed him to ${least.toFixed(0)}`); } } else { assert(!hit, 'a big tree fell over'); if (least < 18 || c.hit > 3) held++; } }
-  assert(fell > 8 && held > 3, `${fell} small ones fell and ${held} big ones held, of ${tried}`); w.down.clear(); console.log(`trees: ${fell} small ones knocked down at no cost, ${held} big ones stood`); }
+/* ---------- All trees fall over (never throw you off); rocks stay solid ---------- */
+{ const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player, all = [[], [], []]; for (let a = -10; a < 8; a++) for (let b = -7; b < 6; b++) { const l = w.trunks((a + 0.5) * SPAN, (b + 0.5) * SPAN); for (let k = 0; k < l.length; k += TREE) all[l[k + 4]].push(l.slice(k, k + TREE)); }
+  assert(all[1].length > 60 && all[2].length > 20 && all[0].length > 5, `${all[1].length} small, ${all[2].length} big, ${all[0].length} rocks`); let fellSmall = 0, fellBig = 0, held = 0, tried = 0;
+  const flatList = [...all[0], ...all[1], ...all[2]], alone = (e) => flatList.filter((q) => Math.hypot(q[0] - e[0], q[1] - e[1]) < 13).every((q) => q[0] === e[0] && q[1] === e[1]);
+  for (const kind of [1, 2, 0]) for (const e of all[kind].filter(alone).slice(0, 60)) { const flat = [-9, -6, -3, 0, 3].map((d) => w.ground(e[0] + d, e[1])); if (Math.max(...flat) - Math.min(...flat) > 1.6 || w.near48(e[0], e[1]).length) continue; Q.put(e[0] - 8, e[1], 0, 24); w.down.clear(); Q.news.length = c.hit = 0; let least = 99; tried++;
+    for (let t = 0; t < 0.45; t += DT / 2) { Q.update(DT / 2, { steer: 0, throttle: 1, response: 14 }); least = Math.min(least, Math.hypot(c.vx, c.vz)); } const hit = Q.news.some((q) => q.type === 'felled' && q.x === e[0] && q.z === e[1]);
+    if (kind > 0) { if (hit) { if (kind === 1) fellSmall++; else fellBig++; assert(c.hit < 3 && !(c.flipT > 0), `a ${kind === 2 ? 'big' : 'small'} tree hurt or threw off the rider`); assert(least > 18, `a tree slowed him too much to ${least.toFixed(0)}`); } }
+    else { assert(!hit, 'a rock fell over'); if (least < 18 || c.hit > 3) held++; } }
+  assert(fellSmall > 8 && fellBig > 5 && held > 1, `${fellSmall} small & ${fellBig} big trees fell, ${held} rocks held, of ${tried}`); w.down.clear(); console.log(`trees: ${fellSmall} small + ${fellBig} big trees knocked down with no fall, ${held} rocks stood`); }
+
+/* ---------- Red Canyon: floor jumps and gentle exit trails back up to the rim ---------- */
+{
+  assert(w.canyonMounds.length >= 10, `only ${w.canyonMounds.length} jumps in the canyon`);
+  assert(w.canyonExits.length >= 3, `only ${w.canyonExits.length} exits out of the canyon`);
+  const Q = new Roam({ n: 1 }, w, null, { store: null }), c = Q.player;
+  // Ride over canyon floor jumps and confirm clean air without bailing
+  let canyonAirs = 0;
+  for (const M of w.canyonMounds.slice(0, 6)) {
+    Q.pick = quick; Q.dress(); Q.put(M.x - M.c * 32, M.z - M.sn * 32, M.h, 24); Q.news.length = 0;
+    let aired = false;
+    for (let t = 0; t < 4.5; t += DT) {
+      const off = Math.atan2(Math.sin(M.h - c.h), Math.cos(M.h - c.h));
+      Q.update(DT, { steer: Math.max(-1, Math.min(1, off * 2)), throttle: 1, response: 14 });
+      if (c.air && c.airT > 0.25) aired = true;
+      assert(!(c.flipT > 0), `bailed on canyon jump at ${M.x.toFixed(0)}, ${M.z.toFixed(0)}`);
+    }
+    if (aired) canyonAirs++;
+  }
+  assert(canyonAirs >= 4, `only ${canyonAirs} canyon floor jumps gave clean air`);
+  // Climb every canyon exit trail from the canyon floor up onto the desert rim
+  for (const E of w.canyonExits) {
+    const h = Math.atan2(E.sn, E.c);
+    Q.pick = quick; Q.dress(); Q.put(E.from[0] - E.c * 14, E.from[1] - E.sn * 14, h, 14); Q.news.length = 0;
+    const startY = c.y;
+    for (let t = 0; t < 16; t += DT) {
+      const gx = E.to[0] + E.c * 18, gz = E.to[1] + E.sn * 18, goal = Math.atan2(gz - c.z, gx - c.x), off = Math.atan2(Math.sin(goal - c.h), Math.cos(goal - c.h));
+      Q.update(DT, { steer: Math.max(-1, Math.min(1, off * 2.5)), throttle: 1, response: 14 });
+      assert(!(c.flipT > 0), `bailed climbing canyon exit ${E.id}`);
+      if (Math.hypot(c.x - E.to[0], c.z - E.to[1]) < 16 && c.y > E.y1 - 4) break;
+    }
+    assert(c.y > startY + 12 && c.y >= E.y1 - 5, `canyon exit ${E.id} only reached y=${c.y.toFixed(1)} (target ${E.y1.toFixed(1)})`);
+  }
+  console.log(`canyon: ${w.canyonMounds.length} floor jumps (${canyonAirs} tested for air), ${w.canyonExits.length} rim exits climbed cleanly`);
+}
 
 /* ---------- Downhill ski slope, long half-pipe, and compact volcano ---------- */
 {

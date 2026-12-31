@@ -5,7 +5,7 @@ import { CELL, SIDE, SPAN, STEP as GAP, KINDS, W, dice, smooth, clamp, vn } from
 const N = SIDE + 1, M = N + 2;
 export const PLANTS = ['greenA', 'greenB', 'tealA', 'pineA', 'pineB', 'firA', 'firB', 'cactusA', 'cactusB', 'cactusC', 'bush', 'bushT', 'rock', 'redrock', 'palmA'];
 const K = Object.fromEntries(PLANTS.map((k, i) => [k, i])), TRUNK = { greenA: 0.55, greenB: 0.55, tealA: 0.55, pineA: 0.5, pineB: 0.5, firA: 0.5, firB: 0.5, cactusA: 0.7, cactusB: 0.6, rock: 1.15, redrock: 1.15, palmA: 0.45 };
-// What is in one entry of a square's list of trunks: x, z, y, how thick, 1 for a tree small enough to knock down, and which one it is (its kind * 8192 + its number)
+// What is in one entry of a square's list of trunks: x, z, y, how thick, 1 for a small tree/cactus, 2 for a big tree (all knock down), 0 for a solid rock, and which one it is (its kind * 8192 + its number)
 export const TREE = 6;
 export const RUNOUT = { big: 170, small: 60 }; // nothing grows this far past where you come down, straight on: after the named jumps, and after the small ones
 export const KEEP = { tree: 0.75, snow: 0.5 }; // how many of the trees there would be room for are there: fewer, so that you can see where you are going, and fewest in the snow
@@ -44,14 +44,14 @@ export function makeSquare(w, a, b) {
     low = Math.min(low, h); high = Math.max(high, h); pos[o * 3] = x; pos[o * 3 + 1] = h; pos[o * 3 + 2] = z; nor[o * 4] = (gx / l) * 127; nor[o * 4 + 1] = 127 / l; nor[o * 4 + 2] = (gz / l) * 127;
     if (h < -15.5) { bio[o * 4 + 1] = 255; continue; }
     const W = L; look(g); if (W.farm >= 0.5) hasFarm = true; const worn = Math.max(W.worn, W.road === 1 ? 1 : 0), piste = W.groomed, dry = 1 - Math.max(W.desert, W.volcano, W.quarry), wide = W.beach * smooth(12, 5, h) * (1 - W.town) * (1 - W.airport); let rock = smooth(0.62, 1.02, steep) * (h > 0.4 ? 1 : 0) * (1 - piste), snow = Math.max(piste, Math.max(W.snow, smooth(96, 116, h) * (1 - W.volcano)) * smooth(1.05, 0.7, steep)) * (h > 1.5 ? 1 : 0);
-    if (worn > 0.4 && steep < 1.1) rock *= 0.25; if (W.firm > 0.02) rock = 0; if (W.canyon > 0.35 && W.canyon < 0.97) rock = Math.max(rock, 0.8); if (W.mesa > 0.2 && W.mesa < 0.97) rock = Math.max(rock, 0.9);
+    if (W.canyon > 0.35 && W.canyon < 0.97) rock = Math.max(rock, 0.8); if (W.mesa > 0.2 && W.mesa < 0.97) rock = Math.max(rock, 0.9); if (worn > 0.4 && steep < 1.1) rock *= 0.2; if (W.firm > 0.02) rock = 0;
     const bare = worn * (1 - W.firm) * (1 - piste); let dirt = Math.max(bare * (1 - snow * 0.75), W.quarry * smooth(0.75, 0.95, W.quarry), W.volcano, W.desert * (1 - W.dune)), sand = Math.max(1 - smooth(0.7, 2, h), wide > 0.35 ? wide : 0, W.desert * W.dune, W.firm); if (bare > 0.4) sand *= 0.35;
     bio[o * 4] = snow * 255; bio[o * 4 + 1] = clamp(sand, 0, 1) * 255; bio[o * 4 + 2] = clamp(dirt, 0, 1) * 255; bio[o * 4 + 3] = clamp(rock, 0, 1) * 255;
     tint[o * 4] = clamp(Math.max(W.desert, W.canyon) * (1 - snow), 0, 1) * 255; tint[o * 4 + 1] = clamp(W.volcano * 1.4 - 0.2, 0, 1) * (1 - smooth(0.25, 0.75, worn) * 0.76) * 255; const plough = W.farm * (1 - W.town) * (1 - W.snow) * smooth(0.55, 0.8, W.farm) * (worn > 0.3 ? 0 : 1) * smooth(0.45, 0.25, steep); tint[o * 4 + 2] = plough * 255; tint[o * 4 + 3] = W.airport > 0.9 && z > 822 && z < 874 && x > 700 ? 255 : clamp(W.firm, 0, 1) * 90; // 255: the apron of the airport. Up to 90: the packed sand of a sand jump
     if (i < SIDE && j < SIDE) { const s = (j * SIDE + i) * 4, F = plough > 0.5 ? field(x, z) : null, grow = dry * (1 - snow) * (1 - smooth(0.1, 0.5, worn)) * (1 - rock) * (sand > 0.35 ? 0 : 1) * smooth(0.8, 1.8, h) * (W.road ? 0 : 1) * (tint[o * 4 + 3] ? 0 : 1); seed[s] = grow * (F && F.crop === 2 ? 0 : 1) * 255; seed[s + 1] = F && F.crop === 1 ? 255 : 0; seed[s + 2] = F && F.crop === 3 ? 255 : 0; seed[s + 3] = W.town * 255; }
   }
   const plants = PLANTS.map(() => []), trunks = [], r = dice((a + 500) * 7919 + (b + 500) * 104729);
-  const y0 = (x, z) => w.ground(x, z), add = (k, x, z, s, sink = 0, turn = r() * 6.283) => { const y = y0(x, z), l = plants[K[k]]; if (TRUNK[k]) trunks.push(x, z, y, TRUNK[k] * s, k.includes('rock') || (s > SMALL && !k.includes('cactus')) ? 0 : 1, K[k] * 8192 + l.length / 5); l.push(x, y - sink, z, s, turn); };
+  const y0 = (x, z) => w.ground(x, z), add = (k, x, z, s, sink = 0, turn = r() * 6.283) => { const y = y0(x, z), l = plants[K[k]]; if (TRUNK[k]) trunks.push(x, z, y, TRUNK[k] * s, k.includes('rock') ? 0 : s > SMALL && !k.includes('cactus') ? 2 : 1, K[k] * 8192 + l.length / 5); l.push(x, y - sink, z, s, turn); };
   if (high > 0.5) {
     const near = w.jumps.filter((J) => { const end = J.gap + J.flat + Math.max(J.out + 45, RUNOUT.big), mid = (end - J.run - 45) / 2, far = (end + J.run + 45) / 2 + 14 + 68; return Math.hypot(J.x + J.c * mid - x0 - SPAN / 2, J.z + J.sn * mid - z0 - SPAN / 2) < far; });
     const S = 5.4, C = Math.round(SPAN / S);

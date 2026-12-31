@@ -263,10 +263,11 @@ export function decks(w, mat) {
 
 /* ---------- Boards with the names of the jumps, and shop signs ---------- */
 export function boards(w) {
-  const C = 4, W = 512, H = 220, rows = Math.ceil(w.jumps.length / C), fit = (g, text, maxW, start, min = 30) => { let s = start; do { g.font = `${s}px "Rubik Solid", "Arial Black", sans-serif`; if (g.measureText(text).width <= maxW) return s; s -= 3; } while (s > min); return min; };
+  const all = [...w.jumps, ...(w.canyonExits || []).map((E) => ({ name: E.name, try: 1, c: E.c, sn: E.sn, board: E.sign }))];
+  const C = 4, W = 512, H = 220, rows = Math.ceil(all.length / C), fit = (g, text, maxW, start, min = 30) => { let s = start; do { g.font = `${s}px "Rubik Solid", "Arial Black", sans-serif`; if (g.measureText(text).width <= maxW) return s; s -= 3; } while (s > min); return min; };
   const split = (words) => { if (words.length < 2) return null; let best = 1, diff = 1e9; for (let i = 1; i < words.length; i++) { const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if (d < diff) { diff = d; best = i; } } return [words.slice(0, best).join(' '), words.slice(best).join(' ')]; };
   const tex = picture(C * W, rows * H, (g) => {
-    w.jumps.forEach((J, k) => {
+    all.forEach((J, k) => {
       const x = (k % C) * W, y = Math.floor(k / C) * H, col = `#${GRADE[J.try].toString(16).padStart(6, '0')}`, name = J.name.toUpperCase(), pad = 44, band = 34, midY = y + (H - band) / 2 + 4;
       g.fillStyle = '#17181d'; g.fillRect(x, y, W, H); g.fillStyle = '#f8f4e8'; g.fillRect(x + 9, y + 9, W - 18, H - 18); g.fillStyle = col; g.fillRect(x + 9, y + H - band - 9, W - 18, band);
       g.fillStyle = '#17181d'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -276,7 +277,7 @@ export function boards(w) {
     });
   });
   tex.anisotropy = 8;
-  const pos = [], uv = [], nor = [], idx = [], posts = []; w.jumps.forEach((J, k) => { // turned to whoever comes up the run-up, beside it, and the same on the back
+  const pos = [], uv = [], nor = [], idx = [], posts = []; all.forEach((J, k) => { // turned to whoever comes up the run-up, beside it, and the same on the back
     const { x, z } = J.board, y = w.ground(x, z) + 4.2, wide = 7.0, tall = 2.6, lean = 0.24, o = pos.length / 3, u = (k % C) / C, v = 1 - Math.floor(k / C) / rows;
     for (const s of [1, -1]) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const a = i * wide * s, b = j * tall * Math.sin(lean) - 0.1 * s; pos.push(x - J.sn * a + J.c * b, y + j * tall * Math.cos(lean) + 0.4, z + J.c * a + J.sn * b); uv.push(u + (i > 0 ? 1 : 0) / C, v - (j > 0 ? 0 : 1) / rows); nor.push(-J.c * s * Math.cos(lean), s * Math.sin(lean), -J.sn * s * Math.cos(lean)); } const q = o + (s < 0 ? 4 : 0); idx.push(q, q + 1, q + 2, q, q + 2, q + 3); } posts.push([x, y, z, wide, J.c, J.sn]);
   });
