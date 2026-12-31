@@ -115,7 +115,7 @@ export class TrickPad {
   key(k) {
     if (!this.on) return false;
     if (k === ' ') { this.pad = false; this.altKey = true; this.el?.classList.toggle('pro', this.alt); return true; }
-    const n = trickKey(k, this.hand); if (n) { this.pad = false; if (!this.alt && (n === 1 || n === 3)) this.keyWay = n; this.keyHeld = n; this.push(n, this.alt); const d = [[0, 0], [0, -FAR * 0.7], [FAR * 0.7, 0], [0, FAR * 0.7], [-FAR * 0.7, 0]][n]; this.slide(d[0], d[1]); } return n > 0;
+    const n = trickKey(k, this.hand); if (n) { this.pad = false; this.keyHeld = n; this.push(n, this.alt); if (n === 1 || n === 3) this.keyWay = !this.alt && this.taps === 1 ? n : 0; const d = [[0, 0], [0, -FAR * 0.7], [FAR * 0.7, 0], [0, FAR * 0.7], [-FAR * 0.7, 0]][n]; this.slide(d[0], d[1]); } return n > 0;
   }
   letGo(k) {
     if (k === ' ') { this.altKey = false; this.el?.classList.toggle('pro', this.alt); return; }

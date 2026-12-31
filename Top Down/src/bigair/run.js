@@ -249,8 +249,10 @@ export class BigAir {
       const going = (ground - groundAt(c.x - c.vx * 0.012, c.z - c.vz * 0.012)) / 0.012;
       const slope = v > 1 ? clamp(going / v, -2.5, 2.5) : 0;
       let rise = slope * v;
+      if (c.air ? slope > 0.95 : slope > 1.4 && v > 14) { rise = Math.min(rise, 7); c.vx *= 0.35; c.vz *= 0.35; c.hit = Math.max(c.hit, v * 0.5); }
       if (c.air) {
         this.landBike(c, rise, vy, v);
+        if (c.crash || c.flipT > 0) rise = Math.min(rise, 4);
       }
       vy = rise; y = ground; c.gap = 0;
     } else {
@@ -279,8 +281,15 @@ export class BigAir {
     const hard = Math.max(0, rise - vy), H = handling(c.style, true), soak = H.soak;
     const down = rise < -v * 0.12, long = c.airT;
     c.landed = Math.max(c.landed, Math.min(hard, 34));
-    c.air = c.sprung = false; c.lift = 0; c.crash = false;
-    if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) {
+    c.air = c.sprung = false; c.lift = 0; c.crash = false; c.fluffed = false;
+    const heldBefore = c.heldT || 0;
+    if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) {
+      c.tricked = touchdown(this.sky, c, 0, true, true);
+      if (c.tricked) c.tricked.held = heldBefore;
+    }
+    if (c.fluffed) {
+      c.flow = 0;
+    } else if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) {
       c.flow++; c.sweet = c.flow;
       const k = Math.min(1, long / 1.5);
       c.vx += (c.vx / (v || 1)) * 4.5 * k;
@@ -293,11 +302,6 @@ export class BigAir {
         c.crash = true; c.vx *= 0.6; c.vz *= 0.6;
       }
     }
-    const heldBefore = c.heldT || 0;
-    if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) {
-      c.tricked = touchdown(this.sky, c, 0, true, true);
-      if (c.tricked) c.tricked.held = heldBefore;
-    }
     c.airT = 0;
   }
 
@@ -305,7 +309,7 @@ export class BigAir {
     const s = -c.z, v = Math.hypot(c.vx, c.vz);
     let J = null;
     for (const q of COURSE.jumps) {
-      if (s >= q.lipS - 12 && s <= q.lipS + 10) { J = q; break; }
+      if (s >= q.kickStart - 4 && s <= q.lipS + 10) { J = q; break; }
     }
     c.leap = J;
     c.hop = { s0: s, x0: c.x, z0: c.z, y0: c.y, v, t: 0, high: 0, held: 0, fell: false, J };

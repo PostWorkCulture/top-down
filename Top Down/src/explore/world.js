@@ -219,6 +219,10 @@ export class World {
       const y0 = this.base(x0, z0), y1 = this.base(x1, z1), w = E.w || 12, e = 20;
       const S = { x: x0, z: z0, c, sn, d0: 0, d1: L, w, e, dirt: 1, y: (d) => { const t = clamp(d / L, 0, 1); return lerp(y0, y1, t * 0.72 + t * t * (3 - 2 * t) * 0.28); } };
       file(this.strips, S, (x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(L / 2 + e, w + 36), HASH);
+      // Remove any scattered mound whose footprint overlaps this exit trail so it never walls off the ramp
+      const hits = (Q) => [0, 0.5, 1].some((f) => { const dx = Q.x + Q.c * Q.M.len * f - x0, dz = Q.z + Q.sn * Q.M.len * f - z0, d = dx * c + dz * sn, a = Math.abs(dz * c - dx * sn); return d >= -20 && d <= L + 20 && a <= w + 24; });
+      const bad = new Set(this.mounds.filter(hits));
+      if (bad.size) { this.mounds = this.mounds.filter((Q) => !bad.has(Q)); for (const map of [this.heaps, this.outs]) for (const [k, list] of map) { const kept = list.filter((Q) => !bad.has(Q)); if (kept.length) map.set(k, kept); else map.delete(k); } }
       const side = c >= 0 ? -16 : 16; // sign right beside the mouth of the exit trail on the canyon floor
       this.canyonExits.push({ ...E, L, c, sn, y0, y1, sign: { x: x0 + c * 6 - sn * side, z: z0 + sn * 6 + c * side } });
     }

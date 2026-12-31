@@ -59,7 +59,7 @@ export const JUMPS = [
   { id: 'ski', name: 'Ski Sunday', at: [-140, -742], deg: 90, gap: 134, s: 0.22, len: 26, hk: 0, run: 230, out: 60, try: 1, glide: 1, over: 'the ski slope' },
   { id: 'blackrun', name: 'Black Run', at: [-470, -765], deg: 90, gap: 82, s: 0.22, len: 24, hk: 0, run: 115, out: 55, try: 1, piste: 1, over: 'the ski slope' },
   { id: 'pipe', name: 'Pipe Dream', at: [499.2, -1022], deg: 90, gap: 44, s: 0.3, len: 20, hk: 0, run: 78, out: 30, try: 1, piste: 1, intoPipe: 1, over: 'the half pipe' },
-  { id: 'cold', name: 'Cold Shoulder', at: [-380, -682], deg: 90, gap: 204, s: 0.36, len: 30, run: 170, out: 60, try: 2, boost: [55, 105], over: 'the motorway' },
+  { id: 'cold', name: 'Cold Shoulder', at: [-380, -682], deg: 90, gap: 204, s: 0.36, len: 30, hk: 11, flat: 0, q: 0.34, run: 170, out: 60, try: 2, glide: 1, boost: [55, 105], over: 'the motorway' },
   { id: 'room', name: 'Room Service', at: [330, -826], deg: 90, gap: 74, s: 0.16, len: 22, hk: 0, run: 60, out: 60, try: 1, over: [['chalet', 3]] },
   { id: 'chance', name: 'Not a Chance', at: [140, -1000], deg: 8, gap: 330, s: 0.6, len: 34, hk: 0, run: 60, out: 40, try: 5, over: 'two mountains' },
   // Mount Grumble

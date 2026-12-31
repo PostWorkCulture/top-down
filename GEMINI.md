@@ -142,7 +142,7 @@ Top Down/ (repo root)
 
 ### Multiplayer
 
-- `src/link.js` — Server-less WebRTC P2P connection (`Link`) with ECDH/HKDF/AES-GCM encrypted signalling over two public MQTT WebSocket brokers (`VERSION = 46`).
+- `src/link.js` — Server-less WebRTC P2P connection (`Link`) with ECDH/HKDF/AES-GCM encrypted signalling over two public MQTT WebSocket brokers (`VERSION = 47`).
 - `src/friend.js` — Room state, 5-letter no-vowel codes, clock sync, rematch/score tracking.
 - `src/duel.js` — Race state synchronization (25 Hz unreliable position packets + reliable event messages + host loose-object reconciliation).
 
@@ -183,7 +183,7 @@ Top Down/ (repo root)
 Breaking any of these causes subtle bugs or test failures:
 
 1. **Keep the 10-bike index order identical everywhere:** `STYLES` (`src/cars/mx.js` via `models.js`), `FOOT` (`src/shape.js`), `OWNER` & `DOTS` (`src/sim.js`), `MASS` (`src/crash.js`), `CARS`/`ROUGH`/`SOAK` (`src/stats.js`), and `ENGINES` (`src/synth.js`) all index `0..9` in the exact same order. `test/cars.mjs` and `test/shape.mjs` enforce this. Menu display order uses a separate `LINEUP` array (`src/shape.js`) so Goldie, Xero, Blackout, and Klix appear first and Roosta last without disturbing `GARAGE` physics indices.
-2. **Raise `VERSION` in `src/link.js`:** Increment `VERSION` (currently `46`) whenever network packets, vehicle indices, tracks, or race physics change so mismatched builds cannot connect. Any new synced rider state must also be added to `src/duel.js` and `src/explore/together.js`. Use `src/luck.js` instead of `Math.random()` for shared race hazards.
+2. **Raise `VERSION` in `src/link.js`:** Increment `VERSION` (currently `47`) whenever network packets, vehicle indices, tracks, or race physics change so mismatched builds cannot connect. Any new synced rider state must also be added to `src/duel.js` and `src/explore/together.js`. Use `src/luck.js` instead of `Math.random()` for shared race hazards.
 3. **16-attribute GPU vertex limit (`src/car.js`):** Bike body geometry uses up to 16 vertex attributes (including 8 rider pose/bone attributes under `#ifdef RIDER`). Instanced wheels omit `#ifdef RIDER` to stay under 16—exceeding 16 silently drops the entire mesh. Checked by `test/tricks.mjs`.
 4. **Regenerate Explore tours after terrain/layout edits:** After moving any Explore jump, building, or road, run `node tools/tours.mjs` (rewrites `src/explore/tours.js`), then verify with `node test/crew.mjs`, `node test/explore.mjs`, and `node test/police.mjs`.
 5. **Adding a new track checklist:**

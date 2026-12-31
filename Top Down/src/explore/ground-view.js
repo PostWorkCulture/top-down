@@ -181,6 +181,8 @@ export class Ground {
         };
         wkr.onerror = () => {
           if (slot.key !== null) this.inflight.delete(slot.key);
+          if (slot.coord) this.queue.unshift(slot.coord);
+          slot.key = null; slot.coord = null;
           this.workers = this.workers.filter((s) => s !== slot); this.dispatch(); this.wake?.();
         };
         this.workers.push(slot);
@@ -193,7 +195,7 @@ export class Ground {
       let next = null;
       while (this.queue.length && !next) { const q = this.queue.shift(), k = key(q[0], q[1]); if (!this.squares.has(k) && !this.came.has(k) && !this.inflight.has(k)) next = [q[0], q[1], k]; }
       if (!next) break;
-      slot.busy = true; slot.key = next[2]; this.inflight.add(next[2]); slot.w.postMessage([[next[0], next[1]]]);
+      slot.busy = true; slot.key = next[2]; slot.coord = [next[0], next[1]]; this.inflight.add(next[2]); slot.w.postMessage([[next[0], next[1]]]);
     }
   }
 
@@ -246,16 +248,17 @@ export class Ground {
     this.hTex.needsUpdate = true; this.renderer.copyTextureToTexture(this.hTex, this.heights, null, this.paintAt);
     this.sTex.image.data = q.seed; this.sTex.needsUpdate = true; this.renderer.copyTextureToTexture(this.sTex, this.seeds, null, this.paintAt);
   }
-  drop(k) { const q = this.squares.get(k); this.squares.delete(k); this.root.remove(q.g); q.g.traverse((o) => { if (o.isInstancedMesh) { o.dispose(); } else if (o.isMesh) o.geometry.dispose(); }); }
+  drop(k) { const q = this.squares.get(k); this.squares.delete(k); this.root.remove(q.g); q.g.traverse((o) => { if (o.isInstancedMesh) { o.dispose(); } else if (o.isMesh) { if (o.geometry.index === this.index) o.geometry.setIndex(null); o.geometry.dispose(); } }); }
 
   // Which squares can be seen, those under you first. x, z: where you are. box: [x0, x1, z0, z1]. soon: more such boxes, for what will be seen in a moment
   see(x, z, box, soon = []) {
     const [x0, x1, z0, z1] = box.map((v) => v / SPAN).map(Math.floor), want = [], wantKeys = new Set(); this.box = box; for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) { want.push([a, b, Math.hypot((a + 0.5) * SPAN - x, (b + 0.5) * SPAN - z)]); wantKeys.add(key(a, b)); } want.sort((p, q) => p[2] - q[2]); this.want = want; this.wantKeys = wantKeys; let repainted = 0; for (const [a, b] of want) { const q = this.squares.get(key(a, b)); if (q && this.owner.get(((b % WRAP) + WRAP) % WRAP * WRAP + ((a % WRAP) + WRAP) % WRAP) !== key(a, b)) { this.paint(q); if (++repainted >= 2) break; } }
-    const need = [], needKeys = new Set(); for (const e of want) { const k = key(e[0], e[1]); if (!this.squares.has(k)) { need.push(e); needKeys.add(k); } } this.missing = need.length;
-    for (const q of soon) { const [p0, p1, r0, r1] = q.map((v) => Math.floor(v / SPAN)), l = []; for (let b = r0; b <= r1; b++) for (let a = p0; a <= p1; a++) { const k = key(a, b); if (!this.squares.has(k) && !needKeys.has(k)) { needKeys.add(k); l.push([a, b, Math.hypot((a + 0.5) * SPAN - (q[0] + q[1]) / 2, (b + 0.5) * SPAN - (q[2] + q[3]) / 2)]); } } need.push(...l.sort((p, e) => p[2] - e[2])); }
+    const need = [], needKeys = new Set(), keepKeys = new Set(wantKeys); for (const e of want) { const k = key(e[0], e[1]); if (!this.squares.has(k)) { need.push(e); needKeys.add(k); } } this.missing = need.length;
+    let room = Math.max(0, this.most - keepKeys.size);
+    for (const q of soon) { const [p0, p1, r0, r1] = q.map((v) => Math.floor(v / SPAN)), l = []; for (let b = r0; b <= r1; b++) for (let a = p0; a <= p1; a++) { const k = key(a, b); if (!keepKeys.has(k)) l.push([a, b, Math.hypot((a + 0.5) * SPAN - (q[0] + q[1]) / 2, (b + 0.5) * SPAN - (q[2] + q[3]) / 2), k]); } l.sort((p, e) => p[2] - e[2]); for (const [a, b, d, k] of l) { if (room <= 0) break; keepKeys.add(k); room--; if (!this.squares.has(k) && !needKeys.has(k)) { needKeys.add(k); need.push([a, b, d]); } } }
     for (const k of this.came.keys()) if (!needKeys.has(k)) this.came.delete(k); // drop stale squares that scrolled out of sight before installation
     this.queue = need.filter(([a, b]) => { const k = key(a, b); return !this.came.has(k) && !this.inflight.has(k); }); this.dispatch();
-    if (this.squares.size > this.most) { const far = [...this.squares].map(([k, q]) => [k, Math.max(Math.abs((q.a + 0.5) * SPAN - x), Math.abs((q.b + 0.5) * SPAN - z))]).filter(([k]) => !wantKeys.has(k)).sort((p, q) => q[1] - p[1]); for (const [k] of far.slice(0, this.squares.size - this.most)) this.drop(k); }
+    if (this.squares.size > this.most) { const far = [...this.squares].map(([k, q]) => [k, Math.max(Math.abs((q.a + 0.5) * SPAN - x), Math.abs((q.b + 0.5) * SPAN - z))]).filter(([k]) => !keepKeys.has(k)).sort((p, q) => q[1] - p[1]); for (const [k] of far.slice(0, this.squares.size - this.most)) this.drop(k); }
   }
   // Takes in what has come, nearest first, never leaving the ground under the rider unrendered. most: max distant squares per frame
   take(most = 4, rx = null, rz = null) {

@@ -65,7 +65,7 @@ export class Detail {
   // The screen: how many pixels the game's picture covers on it, and for a phone how many points. A window made bigger or smaller keeps its share.
   screen(own, points = own / DOTS ** 2) {
     this.points = Math.max(1, points); const share = this.pixels / this.own; this.roof *= Math.max(1, own) / this.own; this.own = Math.max(1, own);
-    this.pixels = this.mode === 'auto' ? clamp(share * this.own, this.low(), this.top) : this.ultra ? clamp(share * this.own, this.own, Math.min(bigger(this.own), this.roof)) : this.touch ? this.high() : Math.min(this.own, this.tier > 0 ? TIERS[this.tier].budget : Infinity);
+    this.pixels = this.mode === 'auto' ? clamp(share * this.own, this.trial ? this.own * 0.15 : this.low(), this.top) : this.ultra ? clamp(share * this.own, this.own, Math.min(bigger(this.own), this.roof)) : this.touch ? this.high() : Math.min(this.own, this.tier > 0 ? TIERS[this.tier].budget : Infinity);
     return this;
   }
   // mode: 'auto', 'ultra', a name from FIXED, or a tier's number (for testing: that tier, at the old sizes).

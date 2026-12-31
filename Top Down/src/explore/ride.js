@@ -73,7 +73,7 @@ export function step(w, sky, c, input, dt, traffic, mods = null) {
       const upV = clamp(14.2 + vOut * 0.48 + Math.max(0, c.vy) * 0.25 + (c.boost > 0 ? 2.2 : 0), 15.2, 24);
       c.vx = -s * clamp(3.4 + vOut * 0.16, 3.4, 5.6);
       if (Math.abs(c.vz) > 21) c.vz *= 0.78;
-      c.vy = Math.max(c.vy, upV); c.air = true; c.airT = 0; c.pipe = s;
+      c.vy = upV; c.air = true; c.airT = 0; c.pipe = s;
       c.aim = Math.atan2(c.vz, c.vx); c.from = { x: c.x, z: c.z, y: c.y };
     }
   }

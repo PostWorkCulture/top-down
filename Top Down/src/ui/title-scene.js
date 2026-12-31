@@ -128,9 +128,11 @@ export class TitleScene {
   }
 
   resize(w, h, dpr) {
-    if (this.w === w && this.h === h && this.dpr === dpr) return;
-    this.w = w; this.h = h; this.dpr = dpr;
-    const W = Math.max(4, Math.round(w * dpr)), H = Math.max(4, Math.round(h * dpr));
+    if (!(w > 0 && h > 0)) return;
+    const cap = Math.min(dpr, Math.sqrt(3.2e6 / Math.max(1, w * h)));
+    if (this.w === w && this.h === h && Math.abs(this.dpr - cap) < 0.01) return;
+    this.w = w; this.h = h; this.dpr = cap;
+    const W = Math.max(4, Math.round(w * cap)), H = Math.max(4, Math.round(h * cap));
     this.rt.setSize(W, H);
     this.mirror.setSize(Math.max(4, W >> 1), Math.max(4, H >> 1));
   }

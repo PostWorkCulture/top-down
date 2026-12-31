@@ -16,6 +16,7 @@ import { GARAGE } from './shape.js';
 // one mesh, moving parts included, and every wheel of one type is drawn together.
 export { STYLES };
 const SIZE = 1.1; // of the drawn car, against the units it was designed in
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 const shapes = [], panes = [], arts = [];
 const tyreOf = (S, w) => w.tyre || S.tyre; // a motorbike's front wheel is not its back one: a brake disc on the other side, and no sprocket
@@ -231,11 +232,13 @@ export class Fleet {
   mirror(envMap) { for (const m of [this.clear, ...this.models.map((M) => M.body.material), ...Object.values(this.wheels).map((w) => w.material)]) if (m) m.envMap = envMap; }
   // Gives each car its place among the wheels that share its tyres.
   sort() {
+    const kept = this.models.map((M) => (M.root.visible && M.slots?.length ? M.slots.map(([w, s]) => { const m = new THREE.Matrix4(); w.getMatrixAt(s, m); return m; }) : null));
     const n = Object.fromEntries(Object.keys(this.wheels).map((k) => [k, 0]));
-    for (const M of this.models) if (M.style >= 0) {
-      const S = STYLES[M.style]; M.slots = [];
-      for (const q of S.wheels) { const type = tyreOf(S, q), w = this.wheels[type]; w.setColorAt(n[type], this.k.set(S.rim)); w.instanceColor.needsUpdate = true; M.slots.push([w, n[type]++]); }
-    }
+    this.models.forEach((M, i) => {
+      if (M.style < 0) return;
+      const S = STYLES[M.style], old = kept[i]; M.slots = [];
+      S.wheels.forEach((q, k) => { const type = tyreOf(S, q), w = this.wheels[type], idx = n[type]++; w.setColorAt(idx, this.k.set(S.rim)); w.instanceColor.needsUpdate = true; w.setMatrixAt(idx, old?.[k] || ZERO); w.instanceMatrix.needsUpdate = true; M.slots.push([w, idx]); });
+    });
     for (const type in n) this.wheels[type].count = n[type];
   }
   update(i, c, dt) {
