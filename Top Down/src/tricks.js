@@ -23,10 +23,10 @@ export const TRICKS = [null,
   // The big ones: they take most of a flight, and pay more than one flip but less than two
   { id: 'tailwhip', name: 'Triple tailwhip', short: 'Tailwhip', way: 'left', taps: 3, time: 0.9, at: 0.5, round: 0.197, worth: 0.7 }, // the frame and the back wheel go three times round the steering, while the rider holds the bars still and flies above
   { id: 'spin', name: '360', way: 'right', taps: 1, time: 0.7, at: 0.5, round: 0.467, worth: 0.45 }, // the same as to the left, but it goes round to the right
-  // Up and down. Once is a flip, so these begin at twice
-  { id: 'clicker', name: 'Heel clicker', way: 'up', taps: 2, time: 0.7, at: 0.6, worth: 0.45 }, // feet up over the bars, to click his heels in front of them
+  // Up and down. Holding does a flip; a quick single tap does Lazy boy (up) or Heel clicker (down), twice does Kiss of death / Seat grab, three times does the big one
+  { id: 'clicker', name: 'Heel clicker', way: 'down', taps: 1, time: 0.66, at: 0.6, worth: 0.45 }, // feet up over the bars, to click his heels in front of them
   { id: 'riderflip', name: 'Rider flip', way: 'up', taps: 3, time: 0.9, at: 0.5, round: 0.548, worth: 0.7 }, // lets go and turns a somersault of his own above the bike
-  { id: 'lazyboy', name: 'Lazy boy', way: 'down', taps: 2, time: 0.7, at: 0.6, worth: 0.45 }, // flat on his back along the seat, hands behind his head, feet up on the bars
+  { id: 'lazyboy', name: 'Lazy boy', way: 'up', taps: 1, time: 0.66, at: 0.6, worth: 0.45 }, // flat on his back along the seat, hands behind his head, feet up on the bars
   { id: 'bikeflip', name: 'Bike flip', way: 'down', taps: 3, time: 0.9, at: 0.5, round: 0.548, worth: 0.7 }, // hangs in the air while the bike goes once round without him
   // Pro / extra tricks: hold Space (or the mobile PRO button) + push the trick stick
   { id: 'barrel', name: 'Barrel roll', way: 'left', taps: 1, alt: true, time: 0.72, at: 0.5, round: 0.48, worth: 0.48 }, // full 360° roll to the left
@@ -35,16 +35,18 @@ export const TRICKS = [null,
   { id: 'barrel', name: 'Barrel roll', way: 'right', taps: 1, alt: true, time: 0.72, at: 0.5, round: 0.48, worth: 0.48 }, // full 360° roll to the right
   { id: 'cancan', name: 'Can-can', way: 'right', taps: 2, alt: true, time: 0.62, at: 0.6, worth: 0.44 }, // both legs kicked straight out to the side of the bike
   { id: 'hart', name: 'Hart attack', way: 'right', taps: 3, alt: true, time: 0.88, at: 0.55, worth: 0.75 }, // one hand on the seat, legs kicked sky-high, free arm reaching up
-  { id: 'kiss', name: 'Kiss of death', way: 'up', taps: 1, alt: true, time: 0.64, at: 0.6, worth: 0.46 }, // steep nose-down vertical stretch over the handlebars
+  { id: 'kiss', name: 'Kiss of death', way: 'up', taps: 2, time: 0.64, at: 0.6, worth: 0.46 }, // steep nose-down vertical stretch over the handlebars
   { id: 'tsunami', name: 'Tsunami', way: 'up', taps: 2, alt: true, time: 0.74, at: 0.6, worth: 0.49 }, // full vertical handstand arched high over the front wheel
   { id: 'varial', name: 'Body varial', way: 'up', taps: 3, alt: true, time: 0.9, at: 0.5, round: 0.54, worth: 0.76 }, // leaps above the seat and spins 360° horizontally in mid-air
-  { id: 'seatgrab', name: 'Seat grab', way: 'down', taps: 1, alt: true, time: 0.62, at: 0.6, worth: 0.44 }, // one hand on bars, one hand gripping the seat, legs trailing
+  { id: 'seatgrab', name: 'Seat grab', way: 'down', taps: 2, time: 0.62, at: 0.6, worth: 0.44 }, // one hand on bars, one hand gripping the seat, legs trailing
   { id: 'cliffhanger', name: 'Cliffhanger', way: 'down', taps: 2, alt: true, time: 0.74, at: 0.6, worth: 0.49 }, // boots hooked under the bars, arms flung wide to the sky
   { id: 'surf', name: 'Bike surf', way: 'down', taps: 3, alt: true, time: 0.86, at: 0.55, worth: 0.74 }, // standing tall right on top of the seat surfing the bike
+  { id: 'cordova', name: 'Cordova', way: 'up', taps: 1, alt: true, time: 0.66, at: 0.6, worth: 0.47 }, // hands on bars, boots hooked under bars, arched upside-down facing the sky
+  { id: 'rocksolid', name: 'Rock solid', way: 'down', taps: 1, alt: true, time: 0.68, at: 0.6, worth: 0.48 }, // full no-handed horizontal flight hovering above the bike
 ];
 export const WAYS = { up: 1, right: 2, down: 3, left: 4 };
-export const SIDE = { 1: [0, 7, 8], 2: [6, 2, 1], 3: [0, 9, 10], 4: [3, 4, 5] }; // pushed up, right, down or left: once left/right is a 360 spin, twice is Whip/No hands, three times is the big one. 0: none, as once up or down is a flip
-export const ALT_SIDE = { 1: [17, 18, 19], 2: [14, 15, 16], 3: [20, 21, 22], 4: [11, 12, 13] }; // while holding Space / PRO button: 1, 2 or 3 pushes in any direction
+export const SIDE = { 1: [9, 17, 8], 2: [6, 2, 1], 3: [7, 20, 10], 4: [3, 4, 5] }; // up: quick-tap Lazy boy (hold = Front flip), 2x Kiss of death, 3x Rider flip. down: quick-tap Heel clicker (hold = Backflip), 2x Seat grab, 3x Bike flip. left/right: 360, Whip/No hands, big trick
+export const ALT_SIDE = { 1: [23, 18, 19], 2: [14, 15, 16], 3: [24, 21, 22], 4: [11, 12, 13] }; // while holding Space / PRO button: 1, 2 or 3 pushes in any direction
 export const bankOf = (alt) => (alt ? ALT_SIDE : SIDE);
 // Whether k is what one more push makes of the trick being done, soon enough after the last push
 export const grows = (c, k) => { const S = c.trick && c.trickT + c.heldT < TRICK.twice && bankOf(TRICKS[k].alt)[WAYS[TRICKS[k].way]], at = S ? S.indexOf(c.trick) : -1; return at >= 0 && S[at + 1] === k; };
@@ -94,7 +96,7 @@ export function later(c, age) { const q = TRICKS[c.trick]; if (!q) { c.trick = 0
 // Every step in the air. want: the trick asked for, 0 for none. turn: -1 while up is held, 1 while down is. keep: the trick whose push is still being held
 export function stunt(T, c, want, dt, turn = 0, keep = 0) {
   if (!flying(c)) { if (c.trick || c.loop || c.loopV || c.loops) drop(c); return; }
-  if (want && TRICKS[want]) { if (grows(c, want)) { const t = ahead(c, want); start(T, c, want); c.trickT = t; } else if (want !== c.trick) c.queued = want; if (Math.abs(c.loop) + c.loopV ** 2 / (2 * FLIP.stop) > (TRICKS[want].alt || SIDE[WAYS[TRICKS[want].way]][0] ? FLIP.meant : FLIP.back) /* the first of two taps up or down is a flip hardly begun: it finds its way back */ && toLevel(c) / FLIP.rate + 0.05 < airLeft(T, c)) c.carry = true; }
+  if (want && TRICKS[want]) { if (grows(c, want)) { const t = ahead(c, want); start(T, c, want); c.trickT = t; } else if (want !== c.trick) c.queued = want; const verticalBase = !TRICKS[want].alt && (TRICKS[want].way === 'up' || TRICKS[want].way === 'down'); if (Math.abs(c.loop) + c.loopV ** 2 / (2 * FLIP.stop) > (verticalBase ? FLIP.back : FLIP.meant) /* a quick tap up or down starts a tiny tilt that levels back out, not a flip */ && toLevel(c) / FLIP.rate + 0.05 < airLeft(T, c)) c.carry = true; }
   goRound(T, c, turn, dt); if (!c.trick && c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); }
   if (!c.trick) return; goOn(c, keep === c.trick && !c.queued, dt);
   if (c.trickT >= TRICKS[c.trick].time * (c.queued ? TRICK.done : 1)) { finish(c); if (c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); } }
@@ -160,7 +162,7 @@ export function showing(c) { if (!c.show) return 0; if (Math.abs(c.loop) >= c.sh
 // back wheel are. lift: how far above the seat the rider is. tumble: how far the rider has gone round by himself, backwards is more than 0, and under: the bike by itself, below him
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, hold = (k) => ease(k / 0.28) * ease((1 - k) / 0.28);
 const glide = (t) => { const r = 0.22, v = 1 / (1 - r); t = Math.max(0, Math.min(1, t)); return t < r ? (v * t * t) / (2 * r) : t > 1 - r ? 1 - (v * (1 - t) ** 2) / (2 * r) : v * (t - r / 2); }; // even speed, with a soft start and end
-const NONE = { flip: 0, spin: 0, barrel: 0, yaw: 0, roll: 0, nose: 0, ride: new Array(17).fill(0), tail: 0, lift: 0, tumble: 0, twist: 0, under: 0 };
+const NONE = { flip: 0, spin: 0, barrel: 0, yaw: 0, roll: 0, nose: 0, ride: new Array(19).fill(0), tail: 0, lift: 0, tumble: 0, twist: 0, under: 0 };
 const held = (n, v) => NONE.ride.map((_, k) => (k === n ? v : 0));
 export function poseOf(c) {
   const flip = Number.isFinite(c.loop) ? c.loop % TAU : 0, P = flip ? { ...NONE, flip } : NONE;
@@ -188,5 +190,7 @@ export function poseOf(c) {
   if (id === 'seatgrab') return { ...P, yaw: -0.28 * h, roll: -0.24 * h + 0.08 * sway, nose: 0.12 * h, ride: held(14, h) };
   if (id === 'cliffhanger') return { ...P, nose: 0.38 * h, roll: 0.08 * sway, ride: held(15, h) };
   if (id === 'surf') return { ...P, nose: 0.06 * h, roll: 0.16 * Math.sin((k + long * 1.2) * TAU) * h, ride: held(16, h) };
+  if (id === 'cordova') return { ...P, nose: 0.34 * h, roll: 0.07 * sway, ride: held(17, h) };
+  if (id === 'rocksolid') return { ...P, lift: 0.55 * h, nose: 0.12 * h, roll: 0.08 * sway, ride: held(18, h) };
   return { ...P, yaw: L * h, roll: L * 0.85 * h + 0.08 * sway };
 }

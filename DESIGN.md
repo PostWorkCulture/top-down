@@ -76,16 +76,16 @@ Ratings run from **1 to 5** (3 is average), and every bike's five stats (**Speed
 In the air on mobile, a dedicated **trick stick** replaces the pedals; on desktop/gamepad, dedicated trick controls apply without interrupting driving inputs.
 
 - **Flips:** Hold **Up** (frontflip) or **Down** (backflip) and release in time to land level. Cleaner landings and multiple rotations pay larger landing speed boosts (double flip needs ~1.6 s air; triple flip needs ~2.3 s).
-- **10 Base Tricks:** Push the trick stick 1–3 times in a direction:
+- **12 Base Tricks:** Push the trick stick 1–3 times in a direction (quick-tapping Up or Down fires a single trick while holding Up or Down flips):
   - **Left:** 1× 360 Left spin (0.7 s; hold for 720/1080), 2× Whip (0.5 s), 3× Triple tailwhip (0.9 s)
   - **Right:** 1× 360 Right spin (0.7 s; hold for 720/1080), 2× No hands (0.55 s), 3× Superman (0.9 s)
-  - **Up:** 2× Heel clicker (0.7 s), 3× Rider flip (0.9 s)
-  - **Down:** 2× Lazy boy (0.7 s), 3× Bike flip (0.9 s)
+  - **Up:** Quick-tap 1× Lazy boy (0.66 s; hold for Front flip), 2× Kiss of death (0.64 s), 3× Rider flip (0.9 s)
+  - **Down:** Quick-tap 1× Heel clicker (0.66 s; hold for Backflip), 2× Seat grab (0.62 s), 3× Bike flip (0.9 s)
 - **12 Pro Tricks (Hold Spacebar / Mobile PRO button / Controller Left Trigger):** Holding **Spacebar** on keyboard, the pop-up **PRO** button on the left side of mobile screens, or **Left Trigger** on a controller shifts the trick stick into the cyan **PRO** bank for 12 additional stunts across all 4 directions (1–3 pushes):
   - **Left:** 1× Barrel roll Left (0.72 s; hold for Double/Triple), 2× Nac-nac (0.62 s), 3× Indian air (0.88 s)
   - **Right:** 1× Barrel roll Right (0.72 s; hold for Double/Triple), 2× Can-can (0.62 s), 3× Hart attack (0.88 s)
-  - **Up:** 1× Kiss of death (0.64 s), 2× Tsunami (0.74 s), 3× Body varial (0.9 s; hold for extra 360s)
-  - **Down:** 1× Seat grab (0.62 s), 2× Cliffhanger (0.74 s), 3× Bike surf (0.86 s)
+  - **Up:** 1× Cordova (0.66 s), 2× Tsunami (0.74 s), 3× Body varial (0.9 s; hold for extra 360s)
+  - **Down:** 1× Rock solid (0.68 s), 2× Cliffhanger (0.74 s), 3× Bike surf (0.86 s)
 - **Holding & Linking:** Hold the final push to extend a pose or keep spinning for extra boost (turns red when it is time to let go). Link multiple tricks in one jump—or trigger a trick mid-flip—for a 1.25× combo multiplier (capped at 1.5 s boost). Across a row of jumps, trick boosts bank until the final landing so you do not overshoot the next ramp.
 - **Botched Landings:** Landing near completion causes a wobble; landing midway through a trick or flip throws the rider off.
 

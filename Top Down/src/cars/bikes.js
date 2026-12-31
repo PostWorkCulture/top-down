@@ -209,8 +209,12 @@ export const BIG_TRICKS = [
   ({ seat: y, ...B }) => ({ ...B, hip: [-0.38, y + 0.36], sh: [-0.62, y + 0.88], head: [-0.66, y + 1.08], elbow: [-0.58, y + 1.12, 0.52], hand: [-0.5, y + 1.38, 0.82], knee: [0.06, y + 0.52, 0.28], foot: [0.42, y + 0.18, 0.34] }),
   // Bike surf: standing tall right on top of the seat surfing the bike through the air
   ({ seat: y, ...B }) => ({ ...B, hip: [-0.14, y + 0.94], sh: [-0.1, y + 1.54], head: [-0.02, y + 1.74], elbow: [-0.14, y + 1.48, 0.52], hand: [-0.18, y + 1.46, 0.94], kneeL: [-0.24, y + 0.5, -0.18], footL: [-0.38, y + 0.04, -0.12], kneeR: [0.04, y + 0.5, 0.18], footR: [0.14, y + 0.06, 0.12] }),
+  // Cordova: hands on bars, boots tucked under bars, torso arched backward facing the sky
+  ({ seat: y, ...B }) => ({ ...B, hip: [0.46, y + 1.16], sh: [0.16, y + 0.66], head: [0.02, y + 0.78], elbow: [0.28, y + 0.42, 0.36], knee: [0.68, y + 0.72, 0.28], foot: [0.44, y + 0.22, 0.28] }),
+  // Rock solid: full no-handed, no-footed horizontal flight hovering above the bike
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.74, y + 0.56], sh: [-0.14, y + 0.6], head: [0.06, y + 0.68], elbow: [-0.46, y + 0.62, 0.42], hand: [-0.82, y + 0.66, 0.62], knee: [-1.22, y + 0.54, 0.18], foot: [-1.74, y + 0.56, 0.2] }),
 ];
-export const HOLDS = [true, true, false, false, false, true, true, true, false, true, true, false, 'L', false, false]; // true: both hands on bars, 'L': left hand on bar, false: no hands pinned
+export const HOLDS = [true, true, false, false, false, true, true, true, false, true, true, false, 'L', false, false, true, false]; // true: both hands on bars, 'L': left hand on bar, false: no hands pinned
 // Marks what fn adds as part of the front end: it turns with the bars, so it stays with the rider when the rest of the bike goes round
 export function front(K, fn) { const n = K.list.length; fn(); for (const g of K.list.slice(n)) { const t = new Int8Array(g.attributes.position.count * 4); for (let i = 3; i < t.length; i += 4) t[i] = 64; g.setAttribute('aTurn0', new THREE.BufferAttribute(t, 4, true)); } return K; }
 // Tells every point of the rider how far each pose moves it, and turns the way it faces. car.js blends between them on the graphics card.
