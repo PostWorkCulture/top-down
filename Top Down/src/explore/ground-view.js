@@ -154,7 +154,7 @@ function plantKinds(uniforms, kit, rider) {
 const LAID = 1.44, R0 = new THREE.Matrix4(), R1 = new THREE.Matrix4(), AX = new THREE.Vector3(); // how far over a tree lies once it is down
 export class Ground {
   constructor(w, { noise, uniforms, quality, kit, touch }) {
-    this.w = w; this.root = new THREE.Group(); this.falling = []; this.squares = new Map(); this.inflight = new Set(); this.queue = []; this.want = []; this.came = []; this.owner = new Map(); this.most = touch ? 68 : 104; // owner: which square is in each place of the two pictures, as those start again after 12. most: how many squares are kept
+    this.w = w; this.root = new THREE.Group(); this.falling = []; this.squares = new Map(); this.inflight = new Set(); this.queue = []; this.want = []; this.wantKeys = new Set(); this.came = new Map(); this.owner = new Map(); this.most = touch ? 76 : 140; // owner: which square is in each place of the two pictures, as those start again after 12. most: how many squares are kept
     const pic = (type, format, data, filter) => { const t = new THREE.DataTexture(data, TEX, TEX, format, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = filter; t.needsUpdate = true; return t; };
     this.heights = pic(THREE.HalfFloatType, THREE.RedFormat, new Uint16Array(TEX * TEX).fill(THREE.DataUtils.toHalfFloat(-16)), THREE.LinearFilter); this.seeds = pic(THREE.UnsignedByteType, THREE.RGBAFormat, new Uint8Array(TEX * TEX * 4), THREE.NearestFilter);
     // Reusable scratch textures for paint() so streaming squares never allocate/dispose WebGL textures mid-ride
@@ -176,7 +176,8 @@ export class Ground {
           if (e.data === 'ready') return;
           if (e.data.chart) { this.chart = e.data.chart; this.rough(this.chart); this.charted?.(this.chart); return; }
           slot.busy = false; if (slot.key !== null) this.inflight.delete(slot.key); slot.key = null;
-          this.came.push(e.data); this.dispatch(); this.wake?.();
+          const k = key(e.data.a, e.data.b); if (!this.squares.has(k)) this.came.set(k, e.data);
+          this.dispatch(); this.wake?.();
         };
         wkr.onerror = () => {
           if (slot.key !== null) this.inflight.delete(slot.key);
@@ -190,7 +191,7 @@ export class Ground {
     for (const slot of this.workers) {
       if (slot.busy) continue;
       let next = null;
-      while (this.queue.length && !next) { const q = this.queue.shift(), k = key(q[0], q[1]); if (!this.squares.has(k) && !this.inflight.has(k)) next = [q[0], q[1], k]; }
+      while (this.queue.length && !next) { const q = this.queue.shift(), k = key(q[0], q[1]); if (!this.squares.has(k) && !this.came.has(k) && !this.inflight.has(k)) next = [q[0], q[1], k]; }
       if (!next) break;
       slot.busy = true; slot.key = next[2]; this.inflight.add(next[2]); slot.w.postMessage([[next[0], next[1]]]);
     }
@@ -216,7 +217,7 @@ export class Ground {
 
   // Puts a finished square into the picture
   install(q) {
-    const k = key(q.a, q.b); this.inflight.delete(k); if (this.squares.has(k)) return; const g = new THREE.Group(), x = q.a * SPAN, z = q.b * SPAN; this.w.nets.set(k, q.net); this.w.last = null;
+    const k = key(q.a, q.b); this.inflight.delete(k); this.came.delete(k); if (this.squares.has(k)) return; if (this.wantKeys.has(k) && this.missing > 0) this.missing--; const g = new THREE.Group(), x = q.a * SPAN, z = q.b * SPAN; this.w.nets.set(k, q.net); this.w.last = null;
     if (q.high > -14) {
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); G.setAttribute('aBio', new THREE.BufferAttribute(q.bio, 4, true)); G.setAttribute('aTint', new THREE.BufferAttribute(q.tint, 4, true)); G.setIndex(this.index);
       G.boundingBox = new THREE.Box3(new THREE.Vector3(x, q.low, z), new THREE.Vector3(x + SPAN, q.high, z + SPAN)); G.boundingSphere = G.boundingBox.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(G, this.mat); m.receiveShadow = true; m.castShadow = q.high - q.low > 2; g.add(m);
@@ -249,15 +250,33 @@ export class Ground {
 
   // Which squares can be seen, those under you first. x, z: where you are. box: [x0, x1, z0, z1]. soon: more such boxes, for what will be seen in a moment
   see(x, z, box, soon = []) {
-    const [x0, x1, z0, z1] = box.map((v) => v / SPAN).map(Math.floor), want = []; this.box = box; for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) want.push([a, b, Math.hypot((a + 0.5) * SPAN - x, (b + 0.5) * SPAN - z)]); want.sort((p, q) => p[2] - q[2]); this.want = want; let repainted = 0; for (const [a, b] of want) { const q = this.squares.get(key(a, b)); if (q && this.owner.get(((b % WRAP) + WRAP) % WRAP * WRAP + ((a % WRAP) + WRAP) % WRAP) !== key(a, b)) { this.paint(q); if (++repainted >= 2) break; } } const need = want.filter(([a, b]) => !this.squares.has(key(a, b))); this.missing = need.length;
-    for (const q of soon) { const [p0, p1, r0, r1] = q.map((v) => Math.floor(v / SPAN)), l = []; for (let b = r0; b <= r1; b++) for (let a = p0; a <= p1; a++) if (!this.squares.has(key(a, b)) && !need.some((e) => e[0] === a && e[1] === b)) l.push([a, b, Math.hypot((a + 0.5) * SPAN - (q[0] + q[1]) / 2, (b + 0.5) * SPAN - (q[2] + q[3]) / 2)]); need.push(...l.sort((p, e) => p[2] - e[2])); }
-    this.queue = need.filter(([a, b]) => !this.inflight.has(key(a, b))); this.dispatch();
-    if (this.squares.size > this.most) { const far = [...this.squares].map(([k, q]) => [k, Math.max(Math.abs((q.a + 0.5) * SPAN - x), Math.abs((q.b + 0.5) * SPAN - z))]).filter(([k]) => !want.some(([a, b]) => key(a, b) === k)).sort((p, q) => q[1] - p[1]); for (const [k] of far.slice(0, this.squares.size - this.most)) this.drop(k); }
+    const [x0, x1, z0, z1] = box.map((v) => v / SPAN).map(Math.floor), want = [], wantKeys = new Set(); this.box = box; for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) { want.push([a, b, Math.hypot((a + 0.5) * SPAN - x, (b + 0.5) * SPAN - z)]); wantKeys.add(key(a, b)); } want.sort((p, q) => p[2] - q[2]); this.want = want; this.wantKeys = wantKeys; let repainted = 0; for (const [a, b] of want) { const q = this.squares.get(key(a, b)); if (q && this.owner.get(((b % WRAP) + WRAP) % WRAP * WRAP + ((a % WRAP) + WRAP) % WRAP) !== key(a, b)) { this.paint(q); if (++repainted >= 2) break; } }
+    const need = [], needKeys = new Set(); for (const e of want) { const k = key(e[0], e[1]); if (!this.squares.has(k)) { need.push(e); needKeys.add(k); } } this.missing = need.length;
+    for (const q of soon) { const [p0, p1, r0, r1] = q.map((v) => Math.floor(v / SPAN)), l = []; for (let b = r0; b <= r1; b++) for (let a = p0; a <= p1; a++) { const k = key(a, b); if (!this.squares.has(k) && !needKeys.has(k)) { needKeys.add(k); l.push([a, b, Math.hypot((a + 0.5) * SPAN - (q[0] + q[1]) / 2, (b + 0.5) * SPAN - (q[2] + q[3]) / 2)]); } } need.push(...l.sort((p, e) => p[2] - e[2])); }
+    for (const k of this.came.keys()) if (!needKeys.has(k)) this.came.delete(k); // drop stale squares that scrolled out of sight before installation
+    this.queue = need.filter(([a, b]) => { const k = key(a, b); return !this.came.has(k) && !this.inflight.has(k); }); this.dispatch();
+    if (this.squares.size > this.most) { const far = [...this.squares].map(([k, q]) => [k, Math.max(Math.abs((q.a + 0.5) * SPAN - x), Math.abs((q.b + 0.5) * SPAN - z))]).filter(([k]) => !wantKeys.has(k)).sort((p, q) => q[1] - p[1]); for (const [k] of far.slice(0, this.squares.size - this.most)) this.drop(k); }
   }
-  // Takes in what has come. most: how many at once
-  take(most = 4) { let n = 0; while (this.came.length && n < most) { this.install(this.came.shift()); n++; } if (!this.workers.length && this.missing) { const q = this.want.find(([a, b]) => !this.squares.has(key(a, b))); if (q) { this.install(makeSquare(this.w, q[0], q[1])); this.missing--; } } }
+  // Takes in what has come, nearest first, never leaving the ground under the rider unrendered. most: max distant squares per frame
+  take(most = 4, rx = null, rz = null) {
+    if (rx !== null && rz !== null) {
+      const a0 = Math.floor(rx / SPAN), b0 = Math.floor(rz / SPAN), k0 = key(a0, b0);
+      if (!this.squares.has(k0)) { const q = this.came.get(k0); this.install(q || makeSquare(this.w, a0, b0)); }
+    }
+    const t0 = performance.now(); let n = 0;
+    for (const [a, b, dist] of this.want) {
+      const k = key(a, b), q = this.came.get(k); if (!q) continue;
+      if (dist >= 165 && (n >= most || (n > 0 && performance.now() - t0 > 2.5))) break;
+      this.install(q); if (dist >= 165) n++;
+    }
+    for (const [, q] of this.came) {
+      if (n >= most || (n > 0 && performance.now() - t0 > 2.5)) break;
+      this.install(q); n++;
+    }
+    if (!this.workers.length && this.missing) { const q = this.want.find(([a, b]) => !this.squares.has(key(a, b))); if (q) this.install(makeSquare(this.w, q[0], q[1])); }
+  }
   // Waits until all that can be seen is there
-  async fill(step) { const all = this.missing || 1; for (;;) { this.take(12); this.missing = this.want.filter(([a, b]) => !this.squares.has(key(a, b))).length; step?.(1 - this.missing / all); if (!this.missing) return; if (this.workers.length && !this.came.length) await new Promise((r) => { this.wake = r; setTimeout(r, 400); }); else await new Promise((r) => setTimeout(r)); } }
+  async fill(step) { const all = this.missing || 1; for (;;) { this.take(12); this.missing = this.want.filter(([a, b]) => !this.squares.has(key(a, b))).length; step?.(1 - this.missing / all); if (!this.missing) return; if (this.workers.length && !this.came.size) await new Promise((r) => { this.wake = r; setTimeout(r, 400); }); else await new Promise((r) => setTimeout(r)); } }
   // No grass where a spawn point is painted
   clear(at) { if (at) this.grass.U.uMark.value.set(at.x, at.z, 3.5); else this.grass.U.uMark.value.z = 0; }
   trunks(x, z) { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), q = this.squares.get(key(a, b)); return q ? q.trunks[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))] : null; }
