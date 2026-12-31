@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const { PACE } = await import('../src/sim.js');
 const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, makeCar, place, step } = await import('../src/sim.js');
-const { TRICKS, TRICK, FLIP, SIDE, WAYS, coast, flipPay, poseOf, airLeft, showOff, stunt, toGo, later, touchdown, flying, drop } = await import('../src/tricks.js'), { BIKES } = await import('../src/shape.js');
+const { TRICKS, TRICK, FLIP, SIDE, ALT_SIDE, WAYS, coast, flipPay, poseOf, airLeft, showOff, stunt, toGo, later, touchdown, flying, drop } = await import('../src/tricks.js'), { BIKES } = await import('../src/shape.js');
 const dt = 1 / 120, bike = [...BIKES][0];
 const go = (ask = 0) => ({ steer: 0, throttle: 1, brake: false, use: false, manual: true, ...(typeof ask === 'object' ? ask : { trick: ask }) }), TAU = Math.PI * 2;
 const { FALLS, SPILLS } = await import('../src/crash.js');
@@ -58,7 +58,7 @@ for (let k = 1; k < TRICKS.length; k++) { const r = fly((t) => (t > plain.flew -
   const slip = fly((t) => (t < 0.04 ? { turn: 1 } : t < 0.06 ? { trick: 2 } : 0)); assert(!slip.spill && Math.abs(slip.styled - TRICKS[2].worth) < 1e-6, 'a slip of the thumb on the way to the side is no flip'); const late = fly((t) => (t > plain.flew - 0.8 && t < plain.flew - 0.62 ? { turn: 1 } : t > plain.flew - 0.62 && t < plain.flew - 0.6 ? { trick: 4 } : 0)); assert(!late.c.carry);
 }
 { // held: it goes on for as long as you hold it, pays more, and has to be let go of in time
-  const big = buildTrack({ ...pit, dirt: null, bmx: [], heights: [], routes: [] }), J2 = { track: big, lip: big.jumps.filter((q) => q.lip < big.n && !big.wild[q.lip]).sort((a, b) => b.gap - a.gap)[0].lip }, long = fly(() => 0, J2), hold = (k, until, first) => { let most = 0, turned = 0, was = 0; const r = fly((t, c) => { most = Math.max(most, c.heldT); const p = poseOf(c); turned = Math.max(turned, Math.abs(p.spin) + Math.abs(p.tail) + Math.abs(p.tumble) + Math.abs(p.under)); was = t; return { trick: t < 0.02 ? k : 0, keep: t < until ? k : 0, ...first }; }, J2); return { ...r, most, turned, was }; }; assert(long.flew > 1.75, `only ${long.flew}`);
+  const big = buildTrack({ ...pit, dirt: null, bmx: [], heights: [], routes: [] }), J2 = { track: big, lip: big.jumps.filter((q) => q.lip < big.n && !big.wild[q.lip]).sort((a, b) => b.gap - a.gap)[0].lip }, long = fly(() => 0, J2), hold = (k, until, first) => { let most = 0, turned = 0, was = 0; const r = fly((t, c) => { most = Math.max(most, c.heldT); const p = poseOf(c); turned = Math.max(turned, Math.abs(p.spin) + Math.abs(p.barrel) + Math.abs(p.tail) + Math.abs(p.tumble) + Math.abs(p.twist) + Math.abs(p.under)); was = t; return { trick: t < 0.02 ? k : 0, keep: t < until ? k : 0, ...first }; }, J2); return { ...r, most, turned, was }; }; assert(long.flew > 1.75, `only ${long.flew}`);
   for (let k = 1; k < TRICKS.length; k++) {
     const q = TRICKS[k], at = q.time * q.at, tap = hold(k, 0.12), some = hold(k, at + 0.1), more = hold(k, at + 0.3), all = hold(k, 99); assert(tap.most === 0 && Math.abs(tap.styled - q.worth) < 1e-6, `${q.name}: a tap is the trick as it always was`);
     const fits = (n) => at + n + q.time * (TRICK.done - q.at) < long.flew - 0.05, turns = (t) => (q.round ? Math.ceil(t / q.round - 1e-6) * q.round : t); for (const [r, t] of [[some, 0.1], [more, 0.3]]) if (fits(turns(t) + 0.02)) { assert(!r.fluffed && !r.spill, `${q.name} held for ${t} s more: a bad landing`); assert(Math.abs(r.most - turns(t)) < 0.02, `${q.name}: ${r.most} longer, not ${turns(t)}`); assert(Math.abs(r.styled - q.worth - TRICK.hold * r.most) < 0.01); if (q.round) assert(Math.abs(r.turned / TAU - (q.id === 'tailwhip' ? 3 : 1) - Math.round(turns(t) / q.round)) < 0.03, `${q.name}: ${r.turned / TAU} turns`); }
@@ -97,8 +97,8 @@ for (let k = 1; k < TRICKS.length; k++) { const r = fly((t) => (t > plain.flew -
   const c = Object.assign(makeCar(0), { style: bike }); place(T, c, 100, 0, 30); c.air = true; stunt(T, c, 1, dt); assert.equal(c.trick, 1); c.bank = 0.5; c.spin = 1; stunt(T, c, 0, dt); assert(!c.trick && !c.bank); drop(c); touchdown(T, c, 100, true, false); assert(!c.styled && !c.fluffed);
 }
 { // how it is held: starts and ends level, all the way round once for a 360, and nothing odd from a friend's screen can break it
-  for (let k = 1; k < TRICKS.length; k++) { const at = (f) => poseOf({ trick: k, trickT: f * TRICKS[k].time, trickL: -1 }), a = at(0), b = at(1), m = at(0.5); for (const q of [a, b]) assert(Math.abs(q.yaw) + Math.abs(q.roll) + Math.abs(q.nose) + q.ride.reduce((s, v) => s + v, 0) + Math.abs(q.lift) < 1e-6); for (const [f, id, most] of [['tail', 'tailwhip', 3], ['tumble', 'riderflip', 1], ['under', 'bikeflip', 1]]) { const n = Math.abs(b[f]) / TAU; assert(Math.abs(a[f]) < 1e-6 && Math.abs(n - (TRICKS[k].id === id ? most : 0)) < 1e-6, `${TRICKS[k].name}: ${n} times round`); } assert(Math.abs(b.spin) < 1e-6 || Math.abs(Math.abs(b.spin) - TAU) < 1e-6); assert(Math.abs(m.yaw) + Math.abs(m.roll) + m.ride.reduce((s, v) => s + v, 0) + Math.abs(m.spin) > 0.9); }
-  for (const c of [{}, { trick: 77 }, { trick: 4, trickT: 1e9, trickL: 1e9 }, { trick: 4, trickT: 0.2, trickL: 0 }, { loop: NaN }, { loop: 1e9 }, { loop: -3, trick: 77 }]) { const p = poseOf(c); assert([p.flip, p.spin, p.yaw, p.roll, p.nose, p.tail, p.lift, p.tumble, p.under, ...p.ride].every((q) => Number.isFinite(q) && Math.abs(q) < 7)); } assert.deepEqual(Object.values(WAYS).sort(), [1, 2, 3, 4]);
+  for (let k = 1; k < TRICKS.length; k++) { const at = (f) => poseOf({ trick: k, trickT: f * TRICKS[k].time, trickL: -1 }), a = at(0), b = at(1), m = at(0.5); for (const q of [a, b]) assert(Math.abs(q.yaw) + Math.abs(q.roll) + Math.abs(q.nose) + q.ride.reduce((s, v) => s + v, 0) + Math.abs(q.lift) < 1e-6); for (const [f, id, most] of [['tail', 'tailwhip', 3], ['tumble', 'riderflip', 1], ['twist', 'varial', 1], ['under', 'bikeflip', 1], ['barrel', 'barrel', 1]]) { const n = Math.abs(b[f]) / TAU; assert(Math.abs(a[f]) < 1e-6 && Math.abs(n - (TRICKS[k].id === id ? most : 0)) < 1e-6, `${TRICKS[k].name}: ${n} times round`); } assert(Math.abs(b.spin) < 1e-6 || Math.abs(Math.abs(b.spin) - TAU) < 1e-6); assert(Math.abs(m.yaw) + Math.abs(m.roll) + m.ride.reduce((s, v) => s + v, 0) + Math.abs(m.spin) + Math.abs(m.barrel) > 0.9); }
+  for (const c of [{}, { trick: 77 }, { trick: 4, trickT: 1e9, trickL: 1e9 }, { trick: 4, trickT: 0.2, trickL: 0 }, { loop: NaN }, { loop: 1e9 }, { loop: -3, trick: 77 }]) { const p = poseOf(c); assert([p.flip, p.spin, p.barrel, p.yaw, p.roll, p.nose, p.tail, p.lift, p.tumble, p.twist, p.under, ...p.ride].every((q) => Number.isFinite(q) && Math.abs(q) < 7)); } assert.deepEqual(Object.values(WAYS).sort(), [1, 2, 3, 4]);
 }
 // On every track there are jumps with time for a trick, and the guess at how long is left is about right
 for (const m of MAPS.filter((q) => q.data)) {
@@ -129,7 +129,7 @@ for (const m of MAPS.filter((q) => q.data)) {
     assert(who.every((q) => q > 50) && used.size === BONES.length && Math.max(...used) < BONES.length, `${STYLES[k].name}: ${who}, bones ${[...used]}`);
     // In the big tricks nothing of him is stretched, a rider who sits still stays as he is, and where he holds on his hands never leave the bars
     assert.equal(HOLDS.length, BIG_TRICKS.length); assert.equal(BIG_TRICKS.length + 2, poseOf({}).ride.length); const S = STYLES[k], rest = jointsOf(S.rider), out = BONES.map(() => new Matrix4()), bones = new Skeleton(rest); bones.pose(rest, out); assert(out.every((m) => m.elements.every((v, j) => Math.abs(v - (j % 5 ? 0 : 1)) < 1e-5)), 'sitting still');
-    BIG_TRICKS.forEach((P, w) => { const p = bent(rest, P(S.rider), HOLDS[w] ? [J.WL, J.WR] : []); for (const [a, b, len] of sticksOf(rest)) assert(Math.abs(p[a].distanceTo(p[b]) - len) < 0.03, `big trick ${w}: ${a} to ${b} is ${p[a].distanceTo(p[b]).toFixed(2)} and not ${len.toFixed(2)}`); if (HOLDS[w]) assert(p[J.WL].distanceTo(rest[J.WL]) < 1e-6); bones.pose(p, out); BONES.forEach(([a], q) => assert(rest[a].clone().applyMatrix4(out[q]).distanceTo(p[a]) < 1e-4)); });
+    BIG_TRICKS.forEach((P, w) => { const pins = HOLDS[w] === true ? [J.WL, J.WR] : HOLDS[w] === 'L' ? [J.WL] : []; const p = bent(rest, P(S.rider), pins); for (const [a, b, len] of sticksOf(rest)) assert(Math.abs(p[a].distanceTo(p[b]) - len) < 0.03, `big trick ${w}: ${a} to ${b} is ${p[a].distanceTo(p[b]).toFixed(2)} and not ${len.toFixed(2)}`); if (pins.includes(J.WL)) assert(p[J.WL].distanceTo(rest[J.WL]) < 1e-6); if (pins.includes(J.WR)) assert(p[J.WR].distanceTo(rest[J.WR]) < 1e-6); bones.pose(p, out); BONES.forEach(([a], q) => assert(rest[a].clone().applyMatrix4(out[q]).distanceTo(p[a]) < 1e-4)); });
   }
   // A graphics card takes 16 sets of numbers for each point. One more and the thing is not drawn at all, without a word: that is how all the wheels once went missing
   const code = readFileSync(new URL('../src/car.js', import.meta.url), 'utf8'), head = code.match(/attribute vec4 aFx[\s\S]*?varying float vHot/)[0].replace('${RIDING}', code.match(/const RIDING = '([^']*)'/)[1]), count = (s) => [...s.matchAll(/attribute \w+ ([^;]+);/g)].reduce((a, m) => a + m[1].split(',').length, 0), plain = head.replace(/#ifdef RIDER[\s\S]*?#endif/, '');
@@ -157,5 +157,19 @@ for (const m of MAPS.filter((q) => q.data)) {
   C.tricks.gone = performance.now(); key('keydown', 's'); now(); assert.deepEqual(now(), [1, 0, 0, 0], 'S just after landing was meant for a trick: it does not brake'); key('keyup', 's'); C.tricks.gone = -1e9;
   key('keydown', 'd'); key('keyup', 'd'); now(); assert.equal(C.tricks.hand, 'arrows', 'one letter does not change the hand you drive with while you hold an arrow');
   key('keydown', 's'); now(); assert.equal(now()[1], 1, 'on the ground S brakes as always'); key('keyup', 's'); key('keyup', 'ArrowUp'); assert.deepEqual(now(), [0, 0, 0, 0], 'and all let go is all let go'); key('keydown', 'w'); assert.equal(C.tricks.hand, 'letters', 'driving with the letters: the arrows do the tricks'); C.tricks.on = true; key('keydown', 'ArrowDown'); assert.deepEqual(now(), [1, 0, 0, 10]); key('keyup', 'ArrowDown'); key('keyup', 'w');
+  // Pro tricks: holding Spacebar on keyboard or altTouch (mobile PRO button) opens all 12 ALT_SIDE tricks without firing use or flipping
+  C.tricks.hide(); C.tricks.gone = -1e9; key('keydown', 'ArrowUp'); now(); C.tricks.on = true;
+  key('keydown', ' '); assert.equal(C.tricks.alt, true, 'Space turns on Pro tricks in the air'); assert.equal(C.read().use, false, 'Space in the air does not trigger pickup/jump');
+  for (const [k, way] of [['w', 1], ['d', 2], ['s', 3], ['a', 4]]) {
+    C.tricks.side = 0; C.tricks.last = -1e9;
+    for (let tap = 0; tap < 3; tap++) {
+      key('keydown', k); const r = C.read(); assert.equal(r.trick, ALT_SIDE[way][tap], `Space+${k} tap ${tap + 1}`); assert.equal(r.turn, 0, `Space+${k} does not flip`); assert.equal(C.tricks.keep, ALT_SIDE[way][tap]); key('keyup', k);
+    }
+  }
+  key('keyup', ' '); assert.equal(C.tricks.alt, false); C.tricks.hide(); key('keyup', 'ArrowUp');
+  // Mobile touch PRO button held simultaneously with the trick stick
+  C.tricks.on = true; C.tricks.side = 0; C.tricks.altTouch = 42;
+  C.tricks.down(7, 200, 200); C.tricks.move(7, 200, 160); assert.equal(C.tricks.turn, 0, 'mobile PRO + up does Kiss of death, not a flip'); assert.equal(C.read().trick, ALT_SIDE[1][0]);
+  C.tricks.up(7); C.tricks.altTouch = null; C.tricks.hide();
 }
 console.log('OK');

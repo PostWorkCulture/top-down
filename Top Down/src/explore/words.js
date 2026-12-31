@@ -8,10 +8,10 @@ const SAY = [['Nice air', 'Tidy', 'Up you go'], ['Wicked jump', 'Lovely stuff', 
 const ALSO = [[], [], ['That was aces', 'Textbook'], ['Somebody should have filmed that'], ['Physics would like a word']];
 const OVER = { lava: 'the volcano', canyon: 'the canyon', runway: 'the runway', motorway: 'the motorway', jet: 'a jumbo', church: 'the church', tower: 'the church tower', hangar: 'the hangar', market: 'the supermarket', windmill: 'the windmill', barn: 'the barn', castle: 'the sandcastle', pumps: 'the petrol station', chalet: 'a chalet', house: 'a house', shop: 'the shops', terminal: 'the terminal', control: 'the control tower', stand: 'the football ground', store: 'a roof', bus: 'the buses', lorry: 'the lorries', cars: 'the car park', combine: 'the combines', digger: 'the diggers', logs: 'the logs', bales: 'the bales', bags: 'the luggage', icecream: 'the ice cream vans', hut: 'the beach huts', boat: 'the boats', groyne: 'the groynes', parasol: 'the sunshades', ferry: 'the ferry', water: 'the water', road: 'the road' };
 export const TIMES = ['', '', 'Double ', 'Triple ', 'Quadruple ', 'Quintuple '];
-const SPIN_L = 1 << 3, SPIN_R = 1 << 6;
+const SPIN_L = 1 << 3, SPIN_R = 1 << 6, ROLL_L = 1 << 11, ROLL_R = 1 << 14;
 const countWord = (n) => (n < TIMES.length ? TIMES[n] : `${n}\u00d7 `);
 
-// Headline listing ALL landed flips, spins (360, 720, ...), and tricks (No hands, Whip, Superman, etc.)
+// Headline listing ALL landed flips, spins (360, 720, ...), barrel rolls, and tricks
 export function stuntTitle(t) {
   if (!t) return '';
   const hasDir = t.front !== undefined || t.backs !== undefined;
@@ -19,14 +19,18 @@ export function stuntTitle(t) {
   const backs = hasDir ? t.backs || 0 : (t.back && t.loops) || 0;
   const spinsL = t.spinsL ?? (t.did & SPIN_L ? 1 : 0);
   const spinsR = t.spinsR ?? (t.did & SPIN_R ? 1 : 0);
+  const rollsL = t.rollsL ?? (t.did & ROLL_L ? 1 : 0);
+  const rollsR = t.rollsR ?? (t.did & ROLL_R ? 1 : 0);
   const parts = [];
   if (front > 0) parts.push(`${countWord(front)}Front Flip`);
   if (backs > 0) parts.push(`${countWord(backs)}Backflip`);
   const spins = [spinsL, spinsR].filter((n) => n > 0).sort((a, b) => b - a);
   for (const n of spins) parts.push(`${n * 360}`);
+  const rolls = [rollsL, rollsR].filter((n) => n > 0).sort((a, b) => b - a);
+  for (const n of rolls) parts.push(`${countWord(n)}Barrel roll`);
   const did = t.did || 0;
   for (let k = 1; k < TRICKS.length; k++) {
-    if (k === 3 || k === 6) continue; // spins already listed above with exact degrees
+    if (k === 3 || k === 6 || k === 11 || k === 14) continue; // spins and barrel rolls already listed above with counts
     if (did & (1 << k)) parts.push(TRICKS[k].short || TRICKS[k].name);
   }
   return parts.length ? `${parts.join(' + ')}!` : '';

@@ -201,8 +201,10 @@ function embers() {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const BIG = BIG_TRICKS.map((_, j) => `p${j}`), about = (M, a, x, y) => { const c = Math.cos(a), s = Math.sin(a); return M.makeRotationZ(a).setPosition(x - c * x + s * y, y - s * x - c * y, 0); }; // a turn head over heels about a point
+const aboutY = (M, a, x, z) => { const c = Math.cos(a), s = Math.sin(a); return M.makeRotationY(a).setPosition(x - c * x - s * z, 0, z + s * x - c * z); }; // a pirouette around vertical Y
+const pinsOf = (h) => (h === true ? [J.WL, J.WR] : h === 'L' ? [J.WL] : h === 'R' ? [J.WR] : []);
 // The joints of a bike's rider: as he sits, and in the big tricks
-const sat = new Map(), riderOf = (B) => { if (!sat.has(B)) { const rest = jointsOf(B); sat.set(B, { rest, bones: new Skeleton(rest), big: BIG_TRICKS.map((P, j) => bent(rest, P(B), HOLDS[j] ? [J.WL, J.WR] : [])) }); } return sat.get(B); };
+const sat = new Map(), riderOf = (B) => { if (!sat.has(B)) { const rest = jointsOf(B); sat.set(B, { rest, bones: new Skeleton(rest), big: BIG_TRICKS.map((P, j) => bent(rest, P(B), pinsOf(HOLDS[j]))) }); } return sat.get(B); };
 // How far a motorbike leans, in radians: into a bend, and never in the air. It levels itself as it leaves the ground, however you were turning, and only a trick
 // you ask for lays it over. A hop too short to see does not make it bob
 export const bankOf = (c) => clamp(c.yaw * c.speed * 0.02, -0.6, 0.6) * (c.air ? 1 - clamp((c.airT - 0.08) * 8, 0, 1) : 1);
@@ -278,16 +280,18 @@ export class Fleet {
     const rear = S.wheels[1].x * SIZE * z, idle = S.shake * Math.max(0, 1 - Math.abs(c.speed) / 14);
     root.position.set(c.x, c.y - rear * Math.sin(M.lift), c.z); root.rotation.set((c.roll || 0) - (c.tilt || 0) + M.bank, -c.h + (c.whirl || 0), c.pitch + M.lift);
     { const over = (c.roll || 0) + M.bank, a = -c.h + (c.whirl || 0), s = 0.4 * z * Math.sin(over); root.position.x -= s * Math.sin(a); root.position.z -= s * Math.cos(a); root.position.y += 0.3 * z * Math.abs(Math.sin(c.roll || 0)); } // leans about its tyres, with its weight staying over the same spot. Down on its side, it lies on its handlebar
-    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, flip: 0, spin: 0, tail: 0, lift: 0, tumble: 0, under: 0, ...Object.fromEntries(BIG.map((k) => [k, 0])) }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
-    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); BIG.forEach((k, j) => to(k, pose.ride[j + 2])); to('lift', pose.lift); for (const k of ['flip', 'spin', 'tail', 'tumble', 'under']) if (pose[k]) P[k] = pose[k]; else { P[k] = Math.atan2(Math.sin(P[k]), Math.cos(P[k])); to(k, 0); } fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
-    if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || P.spin || P.yaw || P.roll || P.nose || P.under) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
-      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll; root.rotation.y += P.yaw + P.spin; root.rotation.z += P.nose + P.flip + P.under; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
+    const pose = poseOf(c), P = (M.held ||= { yaw: 0, roll: 0, nose: 0, a: 0, b: 0, flip: 0, spin: 0, barrel: 0, tail: 0, lift: 0, tumble: 0, twist: 0, under: 0, ...Object.fromEntries(BIG.map((k) => [k, 0])) }), soft = 1 - Math.exp(-dt * 20), to = (k, v) => { P[k] += (v - P[k]) * soft; if (Math.abs(P[k]) < 0.001 && !v) P[k] = 0; };
+    to('yaw', pose.yaw); to('roll', pose.roll); to('nose', pose.nose); to('a', pose.ride[0]); to('b', pose.ride[1]); BIG.forEach((k, j) => to(k, pose.ride[j + 2])); to('lift', pose.lift); for (const k of ['flip', 'spin', 'barrel', 'tail', 'tumble', 'twist', 'under']) if (pose[k]) P[k] = pose[k]; else { P[k] = Math.atan2(Math.sin(P[k]), Math.cos(P[k])); to(k, 0); } fx.uRide.value.set(P.a, P.b); // eased, so that one trick can turn into another, and what was left of a flip is gone just after landing
+    if (Math.abs(P.flip) > Math.PI) P.flip -= Math.sign(P.flip) * TAU; if (P.flip || P.spin || P.barrel || P.yaw || P.roll || P.nose || P.under) { // a trick in the air (see tricks.js): turned about the middle of the bike, so it stays where it is flying
+      const mid = this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation); root.position.add(mid); root.rotation.x += P.roll + P.barrel; root.rotation.y += P.yaw + P.spin; root.rotation.z += P.nose + P.flip + P.under; root.position.sub(this.v.set(0, 0.95, 0).multiply(root.scale).applyEuler(root.rotation));
     }
-    const apart = BIG.some((k) => P[k]) || P.tail || P.lift || P.tumble || P.under ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider flies above it
+    const apart = BIG.some((k) => P[k]) || P.tail || P.lift || P.tumble || P.twist || P.under ? 1 : 0, F = fx.uFrame.value; if (apart) { // the frame and the back wheel go round the line it steers about, and the rider flies above it
       const [ux, uy] = S.axis, [hx, hy] = S.head, R = riderOf(S.rider), U = this.u.makeTranslation(0, P.lift, 0); F.makeRotationAxis(this.v.set(ux, uy, 0), P.tail); this.v.set(hx, hy, 0).applyMatrix4(F); F.setPosition(hx - this.v.x, hy - this.v.y, -this.v.z);
       if (P.under) U.premultiply(about(this.u2, -P.under, 0, 0.95)); // the bike goes round and he does not
       const Q = this.joints, still = 1 - BIG.reduce((a, k) => a + P[k], 0); Q.forEach((q, j) => { q.copy(R.rest[j]).multiplyScalar(still); BIG.forEach((k, n) => { if (P[k]) q.addScaledVector(R.big[n][j], P[k]); }); });
-      if (P.tumble) U.multiply(about(this.u2, P.tumble, (Q[J.P].x + Q[J.N].x) / 2, (Q[J.P].y + Q[J.N].y) / 2)); Q.forEach((q) => q.applyMatrix4(U)); R.bones.pose(this.joints, fx.uBone.value);
+      if (P.tumble) U.multiply(about(this.u2, P.tumble, (Q[J.P].x + Q[J.N].x) / 2, (Q[J.P].y + Q[J.N].y) / 2));
+      if (P.twist) U.multiply(aboutY(this.u2, P.twist, (Q[J.P].x + Q[J.N].x) / 2, (Q[J.P].z + Q[J.N].z) / 2));
+      Q.forEach((q) => q.applyMatrix4(U)); R.bones.pose(this.joints, fx.uBone.value);
     } else if (fx.uApart.value) F.identity(); if (apart || fx.uApart.value) M.pane?.matrix.copy(F); fx.uApart.value = apart;
     const falling = c.flipT > 0, d = falling ? 1 - c.flipT / c.flipL : 0, kind = SPILLS[c.spill] || 'bars', flung = falling && !(M.fell && d >= M.fell - 0.05); M.fell = falling ? Math.max(d, 1e-6) : 0;
     if (falling) { // the bike goes its own way, see LOOSE

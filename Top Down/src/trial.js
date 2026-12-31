@@ -74,7 +74,7 @@ export class Trial {
     return { show: Math.abs(g), digits: L ? 2 : 1, leading: g <= 0, trend: g <= 0 ? 1 : -1, other: { id: 'ghost', name: 'your ghost', color: 0xbfe3ff } };
   }
   // The trick it was doing, and how far into it: since the first moment on the tape that has it. One that lasted longer than it takes was held
-  trick(f) { const { tape, rate } = this.best, k = Math.min(tape.length - 1, Math.floor(f)), on = (i) => ((tape[i]?.[9] >> 9) & 7) | (((tape[i]?.[9] >> 13) & 1) << 3), trick = on(k), q = TRICKS[trick]; if (!q) return { trick: 0, trickT: 0, heldT: 0 }; let from = k, to = k + 1; while (on(from - 1) === trick) from--; while (on(to) === trick) to++;
+  trick(f) { const { tape, rate } = this.best, k = Math.min(tape.length - 1, Math.floor(f)), on = (i) => ((tape[i]?.[9] >> 9) & 7) | (((tape[i]?.[9] >> 13) & 7) << 3), trick = on(k), q = TRICKS[trick]; if (!q) return { trick: 0, trickT: 0, heldT: 0 }; let from = k, to = k + 1; while (on(from - 1) === trick) from--; while (on(to) === trick) to++;
     const t = ((f - from) / rate) * PACE, at = q.time * q.at; let long = ((to - from) / rate) * PACE - q.time; long = long < 0.08 ? 0 : q.round ? Math.round(long / q.round) * q.round : long; return { trick, trickT: t < at ? t : Math.max(at, t - long), heldT: Math.max(0, Math.min(long, t - at)) }; }
   // Puts a car where the ghost was at this point of its lap. False when there is nothing to show.
   pose(t, car) {

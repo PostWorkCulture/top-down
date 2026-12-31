@@ -5,7 +5,7 @@
 // Keep the last push held and that one goes on for as long as you do. It turns red when it is time to let go.
 // To link them, push for the next while the last is still going, or go round from up or down to the side in the middle of a flip, which then finds level by itself.
 // While you flip, a dot goes round the rim as the bike does. The top of the rim is wheels down: it lights up when that is where you would stop.
-import { TRICKS, TRICK, FLIP, SIDE, ahead, airLeft, coast, flying, grows, toGo } from './tricks.js';
+import { TRICKS, TRICK, FLIP, SIDE, bankOf, ahead, airLeft, coast, flying, grows, toGo } from './tricks.js';
 import { JOBS, chosen } from './keys.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +34,8 @@ const drag = (from, to, far) => (to - from > far ? to - far : from - to > far ? 
 
 export class TrickPad {
   constructor() {
-    this.on = false; this.hand = 'arrows'; this.flick = 0; this.at = this.gone = this.last = -1e9; this.side = this.taps = 0; this.way = this.keyWay = this.keyHeld = this.padWay = 0; this.lets = false; this.thumb = this.eased = null; this.reach = 0; this.x0 = this.y0 = 0; this.t = this.left = this.look = 0; this.drawn = ''; this.pad = this.lit = this.tick = false;
+    this.on = false; this.hand = 'arrows'; this.flick = 0; this.at = this.gone = this.last = -1e9; this.side = this.taps = 0; this.altSide = false; this.altKey = this.altPad = false; this.altTouch = null; this.way = this.keyWay = this.keyHeld = this.padWay = 0; this.lets = false; this.thumb = this.eased = null; this.reach = 0; this.x0 = this.y0 = 0; this.t = this.left = this.look = 0; this.drawn = ''; this.pad = this.lit = this.tick = false;
+    this.altBtn = $('trick-alt');
     const el = (this.el = $('tricks')); if (!el) return;
     const make = (tag, parent) => { const q = document.createElement(tag); parent.append(q); return q; };
     this.arrows = WAYS.map(([way, d]) => {
@@ -43,16 +44,18 @@ export class TrickPad {
       return b;
     });
     make('em', el); this.dot = make('u', el); this.knob = make('i', el);
+    const hint = make('span', el); hint.className = 'hint'; hint.textContent = 'Space';
   }
-  // Pushed. A second push soon after the first asks for another trick, and a third for the big one. Up or down, the first is a flip, for as long as it is held. Not enough time for it any more: it is in red, and you can still try, and come off. Hardly any time at all: nothing happens
-  push(way) {
-    const now = performance.now(), S = SIDE[way]; this.taps = this.side === way && now - this.last < TWICE && this.taps < S?.length ? this.taps + 1 : 1; const k = S?.[this.taps - 1]; this.side = way; this.last = now;
+  get alt() { return this.altKey || this.altTouch !== null || this.altPad; }
+  // Pushed. A second push soon after the first asks for another trick, and a third for the big one. Up or down, the first is a flip, for as long as it is held (unless holding Space / PRO button, which opens 12 extra tricks). Not enough time for it any more: it is in red, and you can still try, and come off. Hardly any time at all: nothing happens
+  push(way, alt = this.alt) {
+    const now = performance.now(), pro = !!alt, S = bankOf(pro)[way]; this.taps = this.side === way && this.altSide === pro && now - this.last < TWICE && this.taps < S?.length ? this.taps + 1 : 1; const k = S?.[this.taps - 1]; this.side = way; this.altSide = pro; this.last = now;
     if (!k || (this.on && this.late?.[k] && !this.risky?.[k])) return; this.flick = k; this.at = now;
   }
   // Which way it is being held to flip: -1 forwards, 1 backwards
-  get turn() { const w = this.on ? [this.keyWay, this.way, this.padWay].find((q) => q === 1 || q === 3) : 0; if (w === this.side && this.taps > 1) return 0; /* the second push and the third are for another trick, however long they last */ return w === 1 ? -1 : w === 3 ? 1 : 0; }
+  get turn() { const w = this.on ? [this.keyWay, this.way, this.padWay].find((q) => q === 1 || q === 3) : 0; if (this.alt || (w === this.side && (this.altSide || this.taps > 1))) return 0; /* holding Space/PRO or the second/third push does a trick instead of flipping */ return w === 1 ? -1 : w === 3 ? 1 : 0; }
   // The trick whose push is still being held, 0 for none
-  get keep() { const w = this.side; return this.on && w && (this.keyHeld === w || this.way === w || this.padWay === w) ? SIDE[w][this.taps - 1] || 0 : 0; }
+  get keep() { const w = this.side; return this.on && w && (this.keyHeld === w || this.way === w || this.padWay === w) ? bankOf(this.altSide)[w][this.taps - 1] || 0 : 0; }
   // Called once a frame. c: your own bike, mine: whether you are riding it just now, spot(): where on the screen it goes, { x, y, id } with the thumb already there, if any
   frame(T, c, mine, secs, spot) {
     if (!mine || !flying(c)) { this.t = 0; if (this.on) this.hide(); return; }
@@ -61,20 +64,21 @@ export class TrickPad {
     if (this.on) this.draw(c);
   }
   show(at) {
-    this.on = true; this.way = this.side = 0; this.thumb = this.eased = null; document.body.classList.add('airborne'); this.shown?.(); if (!this.el) return;
+    this.on = true; this.way = this.side = 0; this.altSide = false; this.thumb = this.eased = null; document.body.classList.add('airborne'); this.shown?.(); if (!this.el) return;
     const put = !!this.el.dataset.put, R = RING * (parseFloat(this.el.style.getPropertyValue?.('--hs')) || 1) + 6; /* put: you chose a place for it, see ui/layout.js. The thumb still works where it is */ if (at) { if (!put) { this.el.style.left = `${Math.max(R, Math.min(innerWidth - R, at.x))}px`; this.el.style.top = `${Math.max(R, Math.min(innerHeight - R, at.y))}px`; } if (at.id !== undefined) this.down(at.id, at.x, at.y); } else if (!put) this.el.style.left = this.el.style.top = '';
-    this.el.classList.toggle('pad', this.pad); this.slide(0, 0);
+    this.el.classList.toggle('pad', this.pad); this.el.classList.toggle('pro', this.alt); this.altBtn?.classList.toggle('on', this.alt); this.slide(0, 0);
   }
-  hide() { this.on = false; this.gone = performance.now(); this.thumb = this.eased = null; this.way = this.keyWay = this.keyHeld = this.flick = this.side = 0; this.lets = false; this.look = 0; this.drawn = ''; this.late = this.risky = null; this.lit = false; document.body.classList.remove('airborne'); this.slide(0, 0); }
+  hide() { this.on = false; this.gone = performance.now(); this.thumb = this.eased = null; this.way = this.keyWay = this.keyHeld = this.flick = this.side = 0; this.altKey = this.altPad = this.altSide = false; this.altTouch = null; this.lets = false; this.look = 0; this.drawn = ''; this.late = this.risky = null; this.lit = false; document.body.classList.remove('airborne'); this.el?.classList.remove('pro'); this.altBtn?.classList.remove('on'); this.slide(0, 0); }
   slide(dx, dy) { if (this.knob) this.knob.style.transform = dx || dy ? `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px)` : ''; }
-  draw(c) { // gold arrow: active or landed. red: let go now. coral: risky. dim: too late
+  draw(c) { // gold arrow: active or landed. red: let go now. coral: risky. dim: too late. cyan ring: Pro tricks active
+    const pro = this.alt, bank = bankOf(pro);
     const going = !!(c.loop || c.loopV), wait = toGo(c), late = (this.late = TRICKS.map((q, k) => !!q && c.trick !== k && (grows(c, k) ? -ahead(c, k) : wait) + q.time * (TRICK.done + 0.08) > this.left)) /* one more push starts the next one at once */, risky = (this.risky = this.late.map((q, k) => q && this.left > RISK && (!c.trick || grows(c, k)))), noFlip = !going && FLIP.least > this.left;
     const round = Math.abs(c.loop) + (this.turn ? coast : 0), off = Math.abs(round - Math.round(round / TAU) * TAU), lit = going && round > Math.PI && off < FLIP.near; if (lit && !this.lit) this.tick = true; this.lit = lit;
     const lets = !!c.trick && this.keep === c.trick && toGo(c) + (TRICKS[c.trick].round || 0) + LAST > this.left; if (lets && !this.lets && c.heldT > 0) this.tick = true; this.lets = lets; // no time for another turn, or to hold on any longer
     if (going && this.dot) this.dot.style.rotate = `${(-c.loop).toFixed(3)}rad`;
     const back = c.loop > 0 || c.loopV > 0;
     const dirState = (way) => {
-      const list = SIDE[way], flip = way === 1 || way === 3, onFlip = flip && going && (way === 3 ? back : !back);
+      const list = bank[way], flip = !pro && (way === 1 || way === 3), onFlip = flip && going && (way === 3 ? back : !back);
       if (list.some((k) => k && c.trick === k)) return lets && c.heldT > 0 ? 'now drop' : 'now';
       if (onFlip) return 'now';
       if (list.some((k) => k && (c.did & (1 << k))) || (flip && c.loops)) return 'done';
@@ -83,10 +87,10 @@ export class TrickPad {
       if (active.some((k) => risky[k])) return 'risky';
       return 'late';
     };
-    const states = [1, 2, 3, 4].map(dirState), now = `${states.join()}|${going}|${lit}`;
+    const states = [1, 2, 3, 4].map(dirState), now = `${states.join()}|${going}|${lit}|${pro}`;
     if (now === this.drawn || !this.arrows) return; this.drawn = now;
     this.arrows.forEach((b, k) => { b.className = states[k] ? `${WAYS[k][0]} ${states[k]}` : WAYS[k][0]; });
-    this.el.classList.toggle('turning', going); this.el.classList.toggle('lit', lit);
+    this.el.classList.toggle('turning', going); this.el.classList.toggle('lit', lit); this.el.classList.toggle('pro', pro); this.altBtn?.classList.toggle('on', pro);
   }
   // A thumb on the stick
   down(id, x, y) { if (this.thumb !== null) return; this.thumb = id; this.x0 = x; this.y0 = y; this.way = 0; this.eased = null; }
@@ -98,12 +102,19 @@ export class TrickPad {
     if (now && now !== this.way) this.push(now); this.way = now; this.slide(dx, dy);
   }
   up(id) { if (id === this.thumb) { this.thumb = this.eased = null; this.way = 0; this.slide(0, 0); } }
-  // Pressed in the air: is it one of ours?
-  key(k) { if (!this.on) return false; const n = trickKey(k, this.hand); if (n) { this.pad = false; if (n === 1 || n === 3) this.keyWay = n; this.keyHeld = n; this.push(n); const d = [[0, 0], [0, -FAR * 0.7], [FAR * 0.7, 0], [0, FAR * 0.7], [-FAR * 0.7, 0]][n]; this.slide(d[0], d[1]); } return n > 0; }
-  letGo(k) { if (this.keyHeld && trickKey(k, this.hand) === this.keyHeld) { this.keyHeld = 0; if (this.thumb === null) this.slide(0, 0); } if (this.keyWay && trickKey(k, this.hand) === this.keyWay) this.keyWay = 0; }
+  // Pressed in the air: is it one of ours? Space holds open the Pro trick bank
+  key(k) {
+    if (!this.on) return false;
+    if (k === ' ') { this.pad = false; this.altKey = true; this.el?.classList.toggle('pro', this.alt); return true; }
+    const n = trickKey(k, this.hand); if (n) { this.pad = false; if (!this.alt && (n === 1 || n === 3)) this.keyWay = n; this.keyHeld = n; this.push(n, this.alt); const d = [[0, 0], [0, -FAR * 0.7], [FAR * 0.7, 0], [0, FAR * 0.7], [-FAR * 0.7, 0]][n]; this.slide(d[0], d[1]); } return n > 0;
+  }
+  letGo(k) {
+    if (k === ' ') { this.altKey = false; this.el?.classList.toggle('pro', this.alt); return; }
+    if (this.keyHeld && trickKey(k, this.hand) === this.keyHeld) { this.keyHeld = 0; if (this.thumb === null) this.slide(0, 0); } if (this.keyWay && trickKey(k, this.hand) === this.keyWay) this.keyWay = 0;
+  }
   // What was asked for since the last frame, once. gp: the controller, if there is one
   take(gp) {
-    if (gp) { const b = (i) => (gp.buttons[i]?.pressed ? 1 : 0), x = (gp.axes[2] || 0) + b(15) - b(14), y = (gp.axes[3] || 0) + b(13) - b(12), now = pushed(x, y, this.padWay, 0.55); if (now && now !== this.padWay) { this.pad = true; this.push(now); } this.padWay = now; if (this.on && this.thumb === null) this.slide(Math.max(-1, Math.min(1, x)) * FAR * (now ? 1 : 0), Math.max(-1, Math.min(1, y)) * FAR * (now ? 1 : 0)); }
+    if (gp) { const b = (i) => (gp.buttons[i]?.pressed ? 1 : 0), x = (gp.axes[2] || 0) + b(15) - b(14), y = (gp.axes[3] || 0) + b(13) - b(12), now = pushed(x, y, this.padWay, 0.55); this.altPad = (gp.buttons[6]?.value || 0) > 0.35; if (now && now !== this.padWay) { this.pad = true; this.push(now, this.alt); } this.padWay = now; if (this.on && this.thumb === null) this.slide(Math.max(-1, Math.min(1, x)) * FAR * (now ? 1 : 0), Math.max(-1, Math.min(1, y)) * FAR * (now ? 1 : 0)); } else this.altPad = false;
     if (!this.flick) return 0; if (!this.on) { if (performance.now() - this.at > EARLY) this.flick = 0; return 0; } const k = this.flick; this.flick = 0; return this.late?.[k] && !this.risky?.[k] ? 0 : k;
   }
 }

@@ -12,7 +12,7 @@ export const ITEMS = [
   { id: 'standing', name: 'Place and lap time', free: 'Jumps made', corner: true }, { id: 'gap', name: 'Gap to the next rider', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'ba-strip', name: 'Jumps progress' }, { id: 'pause', name: 'Pause' }, { id: 'full', name: 'Full screen' },
   { id: 'spawn', name: 'Set a spawn point' }, { id: 'again', name: 'Back to it' }, // only while you explore
   { id: 'stick', name: 'Steering' }, { id: 'pedal-go', name: 'Go' }, { id: 'pedal-brake', name: 'Brake' }, { id: 'pad-use', name: 'Pickup', free: 'Jump' },
-  { id: 'wow', name: 'Jump comments', pop: true }, { id: 'leap', name: 'The jump ahead', pop: true }, { id: 'pin-bar', name: 'Pinned waypoint', pop: true }, { id: 'shout', name: 'Start and finish', pop: true }, { id: 'note', name: 'Short messages', pop: true }, { id: 'tricks', name: 'Trick dial', pop: true }, { id: 'keys', name: 'Key reminders', pop: true },
+  { id: 'wow', name: 'Jump comments', pop: true }, { id: 'leap', name: 'The jump ahead', pop: true }, { id: 'pin-bar', name: 'Pinned waypoint', pop: true }, { id: 'shout', name: 'Start and finish', pop: true }, { id: 'note', name: 'Short messages', pop: true }, { id: 'tricks', name: 'Trick dial', pop: true }, { id: 'trick-alt', name: 'Pro tricks button', pop: true }, { id: 'keys', name: 'Key reminders', pop: true },
 ]; // corner: grows from its top left, as its words change length. free: what it is while you explore. pop: only there now and then
 // Words at the side of the screen line up with it, and are kept narrow enough to leave the middle free (see style.css)
 export const sideOf = (x) => (x === null ? '' : x < 0.3 ? 'left' : x > 0.7 ? 'right' : 'mid');

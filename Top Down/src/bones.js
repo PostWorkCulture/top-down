@@ -9,9 +9,10 @@ export const BONES = [[J.P, J.N, -1], [J.N, J.H, 0], [J.SL, J.EL, 0], [J.SR, J.E
 const TRUNK = [J.P, J.N, J.SL, J.SR, J.QL, J.QR];
 
 // The joints of a rider held in the way B says (see rider in cars/bikes.js)
-export function jointsOf({ hip, sh, head, elbow, hand, knee, foot }) {
+export function jointsOf({ hip, sh, head, elbow, hand, knee, foot, elbowL, elbowR, handL, handR, kneeL, kneeR, footL, footR }) {
   const two = (f) => [f(-1), f(1)], at = ([x, y, z]) => two((s) => V(x, y, s * z));
-  return [V(...hip), V(...sh), V(...head), ...at([sh[0] - 0.03, sh[1] - 0.05, 0.2]), ...at(elbow), ...at(hand), ...at([hip[0] + 0.03, hip[1] - 0.03, 0.125]), ...at(knee), ...at(foot)];
+  const pair = (both, l, r) => [l ? V(...l) : V(both[0], both[1], -both[2]), r ? V(...r) : V(both[0], both[1], both[2])];
+  return [V(...hip), V(...sh), V(...head), ...at([sh[0] - 0.03, sh[1] - 0.05, 0.2]), ...pair(elbow, elbowL, elbowR), ...pair(hand, handL, handR), ...at([hip[0] + 0.03, hip[1] - 0.03, 0.125]), ...pair(knee, kneeL, kneeR), ...pair(foot, footL, footR)];
 }
 // How far apart joints have to stay: the body is one stiff piece, and each limb keeps its length
 export function sticksOf(rest) {

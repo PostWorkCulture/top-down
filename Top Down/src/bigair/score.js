@@ -8,7 +8,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const round1 = (v) => Math.round(clamp(v, 0, 10) * 10) / 10;
 
 // Big signature tricks (3-tap) get extra style weight
-const BIG_IDS = new Set(['superman', 'tailwhip', 'riderflip', 'bikeflip']);
+const BIG_IDS = new Set(['superman', 'tailwhip', 'riderflip', 'bikeflip', 'indian', 'hart', 'varial', 'surf']);
 
 export const JUDGES = [
   { id: 'style', name: 'Mia', role: 'Style', color: '#e05a2b' },
@@ -31,13 +31,17 @@ export function describeJump(j) {
   const spinsR = j.spinsR ?? (j.did & (1 << 6) ? 1 : 0);
   const spins = [spinsL, spinsR].filter((n) => n > 0).sort((a, b) => b - a);
   for (const n of spins) bits.push(`${n * 360}`);
+  const rollsL = j.rollsL ?? (j.did & (1 << 11) ? 1 : 0);
+  const rollsR = j.rollsR ?? (j.did & (1 << 14) ? 1 : 0);
+  const rolls = [rollsL, rollsR].filter((n) => n > 0).sort((a, b) => b - a);
+  for (const n of rolls) bits.push(`${countWord(n)}Barrel roll`);
   if (j.did) {
     for (let k = 1; k < TRICKS.length; k++) {
-      if (k === 3 || k === 6) continue;
+      if (k === 3 || k === 6 || k === 11 || k === 14) continue;
       if (j.did & (1 << k)) bits.push(TRICKS[k].short || TRICKS[k].name);
     }
   } else if (j.tricks?.length) {
-    for (const name of j.tricks) if (name !== '360' || !spins.length) bits.push(name);
+    for (const name of j.tricks) if ((name !== '360' || !spins.length) && (name !== 'Barrel roll' || !rolls.length)) bits.push(name);
   }
   if (!bits.length) return j.fell ? 'Bailed' : j.cleared ? 'Clean air' : 'Short';
   return bits.join(' + ');

@@ -188,8 +188,29 @@ export const BIG_TRICKS = [
   ({ seat: y, ...B }) => ({ ...B, hip: [-0.42, y + 0.2], sh: [-0.94, y + 0.24], head: [-1.13, y + 0.36], elbow: [-1.02, y + 0.3, 0.52], hand: [-1.24, y + 0.3, 0.16], knee: [0.0, y + 0.52, 0.17], foot: [0.44, y + 0.36, 0.13] }),
   // Bike flip: hanging in the air like a star, arms up
   ({ seat: y, ...B }) => ({ ...B, hip: [-0.3, y + 0.42], sh: [-0.16, y + 0.92], head: [-0.06, y + 1.12], elbow: [-0.14, y + 1.08, 0.5], hand: [-0.12, y + 1.3, 0.78], knee: [-0.14, y + 0.08, 0.38], foot: [-0.32, y - 0.28, 0.58] }),
+  // Pro tricks (hold Space / PRO button + trick stick)
+  // Nac-nac: hands on bars, left leg swung right across behind the right leg
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.46, y + 0.28], sh: [0.02, y + 0.52], head: [0.2, y + 0.66], elbow: [0.18, y + 0.38, 0.44], kneeL: [-0.66, y + 0.14, 0.22], footL: [-1.14, y + 0.28, 0.48], kneeR: [-0.08, y - 0.16, 0.26], footR: [-0.32, y - 0.66, 0.24] }),
+  // Indian air: Superman behind the bike with legs scissored wide apart
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.68, y + 0.52], sh: [-0.06, y + 0.48], head: [0.12, y + 0.58], elbow: [0.18, y + 0.36, 0.42], kneeL: [-1.12, y + 0.78, -0.26], footL: [-1.56, y + 1.02, -0.34], kneeR: [-1.14, y + 0.24, 0.26], footR: [-1.6, y + 0.04, 0.34] }),
+  // Can-can: hands on bars, both legs kicked straight out to the right side of the bike
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.38, y + 0.36], sh: [0.04, y + 0.56], head: [0.22, y + 0.7], elbow: [0.2, y + 0.42, 0.46], kneeL: [-0.26, y + 0.28, 0.44], footL: [-0.22, y + 0.4, 0.96], kneeR: [-0.42, y + 0.24, 0.6], footR: [-0.38, y + 0.38, 1.12] }),
+  // Hart attack: right hand grabbing seat, legs kicked sky-high, left arm reaching up
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.52, y + 1.16], sh: [-0.22, y + 0.64], head: [-0.1, y + 0.48], elbowL: [-0.18, y + 0.94, -0.44], handL: [-0.12, y + 1.24, -0.62], elbowR: [-0.34, y + 0.36, 0.32], handR: [-0.38, y + 0.12, 0.24], kneeL: [-0.82, y + 1.56, -0.26], footL: [-1.14, y + 1.96, -0.34], kneeR: [-0.78, y + 1.54, 0.26], footR: [-1.06, y + 1.92, 0.34] }),
+  // Kiss of death: steep nose-down vertical over the front bars
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.12, y + 1.16], sh: [0.22, y + 0.66], head: [0.34, y + 0.5], elbow: [0.32, y + 0.44, 0.4], knee: [-0.24, y + 1.64, 0.2], foot: [-0.32, y + 2.16, 0.2] }),
+  // Tsunami: full vertical handstand on the bars with legs arched forward over the front wheel
+  ({ seat: y, ...B }) => ({ ...B, hip: [0.46, y + 1.24], sh: [0.34, y + 0.64], head: [0.36, y + 0.46], elbow: [0.38, y + 0.42, 0.38], knee: [0.76, y + 1.6, 0.22], foot: [1.14, y + 1.54, 0.2] }),
+  // Body varial: tucked mid-air helicopter pirouette above the bike
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.28, y + 0.36], sh: [-0.22, y + 0.96], head: [-0.16, y + 1.16], elbow: [-0.16, y + 0.72, 0.4], hand: [-0.04, y + 0.66, 0.22], knee: [-0.06, y + 0.02, 0.24], foot: [-0.34, y - 0.38, 0.22] }),
+  // Seat grab: left hand on bars, right hand grabbing the back of the seat, legs trailing behind
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.66, y + 0.4], sh: [-0.08, y + 0.52], head: [0.1, y + 0.66], elbowL: [0.16, y + 0.38, -0.42], elbowR: [-0.26, y + 0.32, 0.36], handR: [-0.46, y + 0.08, 0.22], knee: [-1.04, y + 0.14, 0.24], foot: [-1.42, y - 0.14, 0.28] }),
+  // Cliffhanger: boots hooked under the bars, leaning back with arms flung wide to the sky
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.38, y + 0.36], sh: [-0.62, y + 0.88], head: [-0.66, y + 1.08], elbow: [-0.58, y + 1.12, 0.52], hand: [-0.5, y + 1.38, 0.82], knee: [0.06, y + 0.52, 0.28], foot: [0.42, y + 0.18, 0.34] }),
+  // Bike surf: standing tall right on top of the seat surfing the bike through the air
+  ({ seat: y, ...B }) => ({ ...B, hip: [-0.14, y + 0.94], sh: [-0.1, y + 1.54], head: [-0.02, y + 1.74], elbow: [-0.14, y + 1.48, 0.52], hand: [-0.18, y + 1.46, 0.94], kneeL: [-0.24, y + 0.5, -0.18], footL: [-0.38, y + 0.04, -0.12], kneeR: [0.04, y + 0.5, 0.18], footR: [0.14, y + 0.06, 0.12] }),
 ];
-export const HOLDS = [true, true, false, false, false]; // in which of them his hands stay on the bars
+export const HOLDS = [true, true, false, false, false, true, true, true, false, true, true, false, 'L', false, false]; // true: both hands on bars, 'L': left hand on bar, false: no hands pinned
 // Marks what fn adds as part of the front end: it turns with the bars, so it stays with the rider when the rest of the bike goes round
 export function front(K, fn) { const n = K.list.length; fn(); for (const g of K.list.slice(n)) { const t = new Int8Array(g.attributes.position.count * 4); for (let i = 3; i < t.length; i += 4) t[i] = 64; g.setAttribute('aTurn0', new THREE.BufferAttribute(t, 4, true)); } return K; }
 // Tells every point of the rider how far each pose moves it, and turns the way it faces. car.js blends between them on the graphics card.

@@ -45,12 +45,12 @@ export class Controls {
       if (!e.repeat && PRESS[k] && !(job && /closer|further/.test(PRESS[k])) && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
       if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
-    // A trick key pressed just as you leave the ground, before the stick is there, counts as well
-    this.since = new Map(); tricks.shown = () => { for (const k of [...this.down]) if (performance.now() - (this.since.get(k) || 0) < 300 && tricks.key(k)) { this.spent.add(k); this.down.delete(k); this.freed(k); } };
+    // A trick key pressed just as you leave the ground, before the stick is there, counts as well (and holding Space off a ramp opens Pro tricks)
+    this.since = new Map(); tricks.shown = () => { if (this.down.has(' ')) tricks.altKey = true; for (const k of [...this.down]) if (k !== ' ' && performance.now() - (this.since.get(k) || 0) < 300 && tricks.key(k)) { this.spent.add(k); this.down.delete(k); this.freed(k); } };
     this.freed = (k) => { const job = jobOf(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); }; // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
     addEventListener('keyup', (e) => { const k = keyOf(e); tricks.letGo(k); this.down.delete(k); this.spent.delete(k); this.freed(k); if (HOLD[k]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; this.taps.clear(); gaze.id = null; this.mouse.x = this.mouse.y = null; this.release(); };
+    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; tricks.altKey = tricks.altPad = false; tricks.altTouch = null; this.taps.clear(); gaze.id = null; this.mouse.x = this.mouse.y = null; this.release(); };
     addEventListener('blur', clear);
 
     if (touch) document.body.classList.add('touch');
@@ -118,10 +118,17 @@ export class Controls {
       el.addEventListener('pointermove', (e) => { const was = this.held.get(e.pointerId); if (!was) return; this.spots.set(e.pointerId, [e.clientX, e.clientY]); if (tricks.on) { this.sure.delete(e.pointerId); gaze.up(e.pointerId); tricks.move(e.pointerId, e.clientX, e.clientY); return; } if (e.timeStamp - (this.sized || 0) > 250) { this.sized = e.timeStamp; pads = round(); } if (peek(e, pads, was)) return; if (was.length && e.timeStamp - tricks.gone < 900 && !under(pads, e.clientX, e.clientY).includes(was[0])) return; /* just landed: a thumb left where the last trick took it keeps its pedal, and does not find itself on the brake */ at(e, was); }); // a thumb can slide from one to the next without lifting
       el.addEventListener('pointerup', (e) => { const t = this.tap; if (t && t[0] === e.pointerId && Math.hypot(e.clientX - t[1], e.clientY - t[2]) < 14 && e.timeStamp - t[3] < 300) this.taps.add('use'); this.tap = null; off(e); }); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
     }
+    // Mobile pop-up Pro tricks modifier button (held with the left thumb while the right thumb uses the trick stick)
+    const altBtn = $('trick-alt');
+    if (altBtn) {
+      const altOff = (e) => { if (tricks.altTouch === e.pointerId) { tricks.altTouch = null; altBtn.classList.remove('on'); tricks.el?.classList.toggle('pro', tricks.alt); } };
+      altBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); wake(); altBtn.setPointerCapture?.(e.pointerId); tricks.altTouch = e.pointerId; altBtn.classList.add('on'); tricks.el?.classList.toggle('pro', tricks.alt); });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) altBtn.addEventListener(type, altOff);
+    }
   }
   release(stickOnly) {
     this.dropStick();
-    if (!stickOnly) { this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = null; for (const [id] of this.pads) $(id).classList.remove('on'); }
+    if (!stickOnly) { this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = null; this.tricks.altTouch = null; this.tricks.altKey = false; $('trick-alt')?.classList.remove('on'); for (const [id] of this.pads) $(id).classList.remove('on'); }
   }
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();
