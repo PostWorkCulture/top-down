@@ -6,8 +6,8 @@ import { STYLES } from './playlist.js';
 const KEY = 'drift-settings', VERSION = 2, DB = 'drift-prefs', BOX = 'kv';
 const store = () => globalThis.localStorage;
 
-// Turns a 1..10 notch into a multiplier from 0.15x (very heavy) to 2x (very quick), with 5 right at 1x.
-const SCALES = [0.15, 0.3, 0.5, 0.75, 1, 1.2, 1.4, 1.6, 1.8, 2];
+// Turns a 1..10 notch into a multiplier from 0.05x (ultra-calm) to 1.75x (razor sharp), with default 5 at a smooth 0.38x.
+const SCALES = [0.05, 0.1, 0.17, 0.26, 0.38, 0.54, 0.75, 1, 1.35, 1.75];
 export const scale = (n) => SCALES[Math.max(1, Math.min(10, Math.round(n))) - 1];
 export const unscale = (s) => { let best = 1, gap = Infinity; SCALES.forEach((v, i) => { const d = Math.abs(v - s); if (d < gap) { gap = d; best = i + 1; } }); return best; };
 

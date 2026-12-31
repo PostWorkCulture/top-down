@@ -69,7 +69,7 @@ Ratings run from **1 to 5** (3 is average), and every bike's five stats (**Speed
 - **Sliding & Drifting:** Turning hard at speed builds drift, widening yaw while conserving ~42% of lost lateral speed as forward momentum.
 - **Straight-line run:** Holding steady full throttle builds extra top speed (`TUNE.straight = 9`).
 - **Gentle Catch-Up (`CATCH`):** Activates gradually between 90 and 420 units behind (small speed nudges only—fades out before anyone catches up so it never hands out unearned wins).
-- **Steering Sensitivity & Help:** Adjustable 1–10 Steering Sensitivity slider (with 5 at 1×, ranging from 0.15× very heavy at 1 up to 2× at 10) and 0–10 Steering Help slider in Settings. All Settings sliders (volume, music, engines, effects, callouts, sensitivity, help, camera shake, lens blur) and Customise HUD sliders (size 1–10, transparency 0–10) use discrete notched 0–10 or 1–10 steps.
+- **Steering Sensitivity & Help:** Adjustable 1–10 Steering Sensitivity slider (default 5 at a smooth 0.38×, ranging from 0.05× ultra-calm at 1 up to 1.75× razor-sharp at 10, with crisp self-centering on release) and 0–10 Steering Help slider in Settings. All Settings sliders (volume, music, engines, effects, callouts, sensitivity, help, camera shake, lens blur) and Customise HUD sliders (size 1–10, transparency 0–10) use discrete notched 0–10 or 1–10 steps.
 
 ### Air Tricks & Flips (`src/tricks.js`)
 
@@ -170,12 +170,12 @@ An unscripted ~3.0 × 2.8 km island (`src/explore/`) built procedurally from mat
 
 - **Biomes & Landmarks:** Town streets, farms & barns, woods, snow mountains (Big Whites), volcano crater (Mount Grumble), desert dunes & red canyon, quarry, international airport with jets/hangars, river, ponds, pier, islets, and a ~100 m wide flat coastal beach (**The Strand**).
 - **Jumps:**
-  - **47 Named Jumps** (`jumps.js`) colour-coded on roadside signboards by difficulty: **1 Green** (Easy), **2 Gold** (Flat out), **3 Orange** (Exact speed), **4 Blue** (Needs boost arrows), **5 Red** (Impossible / never made).
-  - **~70 Beach Sand Jumps** in rows along the strand (plus 4 named strand jumps) made of darker packed sand, plus 200+ inland dirt mounds.
+  - **48 Named Jumps** (`jumps.js`) with wide 19.5 m ramps (50% wider than classic tracks; `Pipe Dream` stays 13 m to fit the half-pipe), colour-coded on roadside signboards by difficulty: **1 Green** (Easy), **2 Gold** (Flat out), **3 Orange** (Exact speed), **4 Blue** (Needs boost arrows), **5 Red** (Impossible / never made).
+  - **~85 Beach Sand Jumps** in rows along the strand (plus 4 named strand jumps) made of darker packed sand, plus 200+ wide inland dirt mounds.
   - **Jump Button (`Space` / `X` / phone button):** Tap for a quick hop, hold up to 0.22 s for extra lift, or time at ramp lips for extra distance—tuned so Tier 5 jumps stay strictly impossible.
   - **Clean Runouts:** Trees and buildings automatically stay 165 m clear after named jump landings and 55 m after small mounds.
 - **Destructibles & Water:** Shallow water (river, ponds, coastal shelf) is rideable with splashes; water deeper than 1.5 m resets you. Three in five trees (visibly smaller) and all cacti knock down cleanly on contact at zero speed cost.
-- **Riders to Find (`crew.js`):** 5 roaming packs (9 riders total) ride between easy jumps and drift circles in open clearings, keeping ≥320 m away from the spawn point. If you ride with them, they wait up to 16 s at run-ups, slow if you lag behind, and cheer/hop when you land a jump.
+- **Riders to Find (`crew.js`):** 5 roaming packs (9 riders total) ride across the island and drop by near you independently (up to 3 at a time). When visiting, each rider does their own thing around you—hitting nearby jumps, spinning donuts, cruising close by, or occasionally following you over 1–2 jumps (at most one follower at a time)—while actively yielding out of your lane, then heading off after a few actions before returning later.
 - **Garages (`garage-view.js`):** 6 roadside workshops marked with spanner icons on the map. Roll slowly into the painted front box to open the bike selector and swap bikes on the fly.
 - **Hexagon Challenges & Cash (`jobs.js`):** 14 glowing ground hexagons across three types:
   - **6 Pizza Runs** (timed deliveries to landmarks; fast-travelling >80 m fails the run).

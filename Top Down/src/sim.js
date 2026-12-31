@@ -151,7 +151,8 @@ export function step(T, c, input, dt) {
   let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
   const surf = SURF[c.surf], H = handling(c.style, input.manual), [quick, hold, pull, fast] = feel(c); // H: what this bike is good at, see stats.js. The rest: how big it is, see size.js
   const top = (TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), H.rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run * (input.manual ? 1 : TUNE.rival)) * (input.pace || 1) * (c.off ? VERGE.slow : 1);
-  c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
+  const resp = input.response || 14, back = Math.abs(input.steer) < Math.abs(c.steer) || input.steer * c.steer < 0;
+  c.steer += (input.steer - c.steer) * Math.min(1, dt * (back ? Math.max(resp, 10) : resp));
   c.invuln = Math.max(0, c.invuln - dt);
 
   if (!c.air) {

@@ -6,7 +6,7 @@ import { mound } from '../bmx.js';
 
 const RAD = Math.PI / 180, N = SIDE + 1, HASH = 48, FALL = 12; // FALL: half of gravity, for how far something drops in a time
 export const STEP = 1.15; // a car gets up on anything no higher than this
-export const RAMP = 6.5; // half as wide as a ramp
+export const RAMP = 9.75; // half as wide as a ramp (19.5 m full width)
 // The sand jumps on the strand. rows: how far inland each row lies, and which way round the island it runs. sets: what stands in a row, and how big.
 // room: how many metres of bare sand between one set and the next, at least and at most
 export const SAND = { lift: 2.2, rows: [[40, 1], [6, -1], [-28, 1]], room: [55, 130], sets: [[['table'], 1.25], [['double', 'double'], 1.1], [['roll', 'roll', 'roll', 'roll'], 1.3], [['table', 'roll', 'roll', 'table'], 1], [['triple'], 1.2], [['whoops', 'table'], 1.1], [['low', 'low', 'low'], 1.3], [['double'], 1.25], [['roll', 'roll', 'table'], 1.1], [['table', 'table'], 1], [['table'], 1.6]] };
@@ -68,18 +68,18 @@ export class World {
     // The ground: the run-up, room for the flight, and the landing hill
     const strip = (d0, d1, w, e, y, extra) => { const S = { x: J.x, z: J.z, c, sn, d0, d1, w, e, y, ...extra }, mid = (d0 + d1) / 2; file(this.strips, S, J.x + c * mid, J.z + sn * mid, Math.hypot((d1 - d0) / 2 + e, w + 34), HASH); return S; };
     const solid = Array.isArray(J.over), wide = solid ? Math.max(...J.over.map(([k]) => THINGS[k].w)) / 2 + 3 : 0;
-    strip(0.2, G, J.intoPipe ? 6 : 13, 0, (d) => flight(J, J.least, d) - 4.5, { cut: true });
+    strip(0.2, G, J.intoPipe ? 6 : 19, 0, (d) => flight(J, J.least, d) - 4.5, { cut: true });
     if (solid) strip(1, G - 2, wide, 6, (d) => lerp(up(0), down(G), smooth(0, G, d)));
-    if (J.pier) strip(4 - J.pier, 2, 8.5, 0, (d) => lerp(deck + 1, deck - 1.3, smooth(4 - J.pier, 20 - J.pier, d)), { cut: true }); // no dune comes up through the boards
-    if (!J.pier) strip(-J.run, 1, 9, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: J.piste ? 0 : 1, sand: J.strand });
+    if (J.pier) strip(4 - J.pier, 2, 12.5, 0, (d) => lerp(deck + 1, deck - 1.3, smooth(4 - J.pier, 20 - J.pier, d)), { cut: true }); // no dune comes up through the boards
+    if (!J.pier) strip(-J.run, 1, J.intoPipe ? 9 : 13.5, J.id === 'hot' || J.id === 'ski' ? 30 : 16, up, { dirt: J.piste ? 0 : 1, sand: J.strand });
     if (!J.roof && J.id !== 'table' && !J.intoPipe) {
-      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (J.id === 'hot' ? 4 : hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 11, J.id === 'hot' ? 5 : 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - (J.id === 'hot' ? 4 : 10), G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: J.piste ? 0 : 1, sand: J.strand });
+      const hk = J.hk, knee = J.kneeY, r = 9, foot2 = G + J.flat; strip(G - (J.id === 'hot' ? 4 : hk ? 11 : 4), G + J.flat + (hk ? hk / J.q + 12 : 0) + J.out, 16.5, J.id === 'hot' ? 5 : 18, (d) => { const g = down(d); if (!hk) return g; if (d < G) return lerp(Math.min(g, knee), knee, smooth(G - (J.id === 'hot' ? 4 : 10), G, d)); const e = d - foot2, y = e < 0 ? knee : e < r ? knee - (J.q * e * e) / (2 * r) : knee - J.q * (e - r / 2); return smax(g, y, 1.2) - 0.3; }, { dirt: J.piste ? 0 : 1, sand: J.strand });
     }
-    { const e = -(J.pier ? J.pier + 6 : Math.min(J.run - 6, L + 52)), a = c >= 0 ? -15 : 15; J.board = { x: J.x + c * e - sn * a, z: J.z + sn * e + c * a }; } // where its name stands
+    { const e = -(J.pier ? J.pier + 6 : Math.min(J.run - 6, L + 52)), a = c >= 0 ? -18.5 : 18.5; J.board = { x: J.x + c * e - sn * a, z: J.z + sn * e + c * a }; } // where its name stands
     // The ramp itself, and a building or a boat to land on
-    this.block({ k: 'ramp', x: J.x - (c * L) / 2, z: J.z - (sn * L) / 2, h, l: L, w: RAMP * 2, y0: Math.min(foot, up(0)) - 1, top: (d) => J.top(d - L / 2), J });
-    if (J.roof) this.block({ k: J.pier ? 'ferry' : 'store', x: J.x + c * (G + J.flat / 2), z: J.z + sn * (G + J.flat / 2), h, l: J.flat, w: 24, y0: J.pier ? -1 : ground - 0.5, y1: J.kneeY, J });
-    if (J.pier) this.block({ k: 'pier', x: J.x - c * (J.pier / 2 - 1), z: J.z - sn * (J.pier / 2 - 1), h, l: J.pier, w: 15, y0: 4.2, y1: deck, deck: true, J });
+    this.block({ k: 'ramp', x: J.x - (c * L) / 2, z: J.z - (sn * L) / 2, h, l: L, w: J.intoPipe ? 13 : RAMP * 2, y0: Math.min(foot, up(0)) - 1, top: (d) => J.top(d - L / 2), J });
+    if (J.roof) this.block({ k: J.pier ? 'ferry' : 'store', x: J.x + c * (G + J.flat / 2), z: J.z + sn * (G + J.flat / 2), h, l: J.flat, w: 36, y0: J.pier ? -1 : ground - 0.5, y1: J.kneeY, J });
+    if (J.pier) this.block({ k: 'pier', x: J.x - c * (J.pier / 2 - 1), z: J.z - sn * (J.pier / 2 - 1), h, l: J.pier, w: 22.5, y0: 4.2, y1: deck, deck: true, J });
     return J;
   }
   // What stands in the gap
@@ -110,15 +110,15 @@ export class World {
     return this.block(o);
   }
   // Is it in the way after a named jump: straight on from where you come down? r: how big it is
-  ahead(x, z, r, far = 300) { for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d > J.gap && d < J.gap + J.flat + far + r && Math.abs(dz * J.c - dx * J.sn) < 15 + r) return true; } return false; }
+  ahead(x, z, r, far = 300) { for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn; if (d > J.gap && d < J.gap + J.flat + far + r && Math.abs(dz * J.c - dx * J.sn) < 19 + r) return true; } return false; }
   // And after a small one, which starts here and is this long
-  blocked(x, z, c, sn, long) { for (const B of this.blocks) { const dx = B.x - x, dz = B.z - z, d = dx * c + dz * sn, r = Math.hypot(B.l, B.w) / 2; if (d > -r && d < long + 80 + r && Math.abs(dz * c - dx * sn) < 8 + r) return true; } return false; }
+  blocked(x, z, c, sn, long) { for (const B of this.blocks) { const dx = B.x - x, dz = B.z - z, d = dx * c + dz * sn, r = Math.hypot(B.l, B.w) / 2; if (d > -r && d < long + 80 + r && Math.abs(dz * c - dx * sn) < 10 + r) return true; } return false; }
   // Is there room here for something this big, clear of jumps, roads and other buildings?
   clear(x, z, r, road = 6) {
     const n = this.roads.near(x, z, this.q); if (n && n.d < n.R.half + r + road) return false;
     if (Math.abs(x - SKI.x) < SKI.w + SKI.berm + 10 + r && z > SKI.z0 - 8 - r && z < SKI.z1 + 20 + r) return false;
     if (Math.abs(x - PIPE.x) < PIPE.deck + 8 + r && z > PIPE.z0 - 16 - r && z < PIPE.z1 + 24 + r) return false;
-    for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 40 - r && d < J.gap + J.flat + J.out + 50 + r && a < 13 + r) return false; }
+    for (const J of this.jumps) { const dx = x - J.x, dz = z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 40 - r && d < J.gap + J.flat + J.out + 50 + r && a < 17.5 + r) return false; }
     if (this.garages) for (const G of this.garages) if (Math.hypot(G.px - x, G.pz + 4 - z) < 15 + r) return false;
     for (const B of this.solids.get(key(x, z, HASH)) || NONE) if (Math.hypot(B.x - x, B.z - z) < Math.hypot(B.l, B.w) / 2 + r) return false; return true;
   }
@@ -149,14 +149,14 @@ export class World {
     }
   }
   // The same as clear(), for a box that may stand close to a street
-  free(x, z, a, b) { for (const J of this.jumps) for (const [i, k] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const dx = x + a * i - J.x, dz = z + b * k - J.z, d = dx * J.c + dz * J.sn, l = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 10 && d < J.gap + J.flat + J.out + 20 && l < 14) return false; } return true; }
+  free(x, z, a, b) { for (const J of this.jumps) for (const [i, k] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const dx = x + a * i - J.x, dz = z + b * k - J.z, d = dx * J.c + dz * J.sn, l = Math.abs(dz * J.c - dx * J.sn); if (d > -J.run - 10 && d < J.gap + J.flat + J.out + 20 && l < 18) return false; } return true; }
   slope(x, z) { const e = 5; return Math.hypot(this.base(x + e, z) - this.base(x - e, z), this.base(x, z + e) - this.base(x, z - e)) / (2 * e); }
 
   /* ---------- Small jumps, everywhere ---------- */
   // x, z: the middle of its foot. Each lies on a patch of its own, level or on a gentle hill
   heap(x, z, h, kind, size, lift = 1) {
     const M = mound(kind, size, lift), c = Math.cos(h), sn = Math.sin(h), mid = M.len / 2, X = x + c * mid, Z = z + sn * mid, e = mid * 0.8, gd = clamp((this.base(X + c * e, Z + sn * e) - this.base(X - c * e, Z - sn * e)) / (2 * e), -0.3, 0.3), gl = clamp((this.base(X - sn * 10, Z + c * 10) - this.base(X + sn * 10, Z - c * 10)) / 20, -0.25, 0.25), y = (this.base(X, Z) + this.base(x, z) + this.base(X + c * mid, Z + sn * mid)) / 3 - gd * mid;
-    const Q = { x, z, h, c, sn, kind, size, M, w: lift > 1 ? 6.5 : 5.5, fall: lift > 1 ? Math.min(17, 3 + M.high * 1.4) : 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 26), HASH); file(this.outs, Q, x + c * (M.len + 30), z + sn * (M.len + 30), 34, HASH); return Q;
+    const Q = { x, z, h, c, sn, kind, size, M, w: lift > 1 ? 9.75 : 8.25, fall: lift > 1 ? Math.min(17, 3 + M.high * 1.4) : 3 + M.high * 2, y, gd, gl }; this.mounds.push(Q); file(this.heaps, Q, X, Z, Math.hypot(mid + 20, 32), HASH); file(this.outs, Q, x + c * (M.len + 30), z + sn * (M.len + 30), 34, HASH); return Q;
   }
   scatterMounds() {
     // The quarry's own motocross track: rows of them, side by side

@@ -172,7 +172,8 @@ export class BigAir {
       + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0)
       + TUNE.straight * c.run;
 
-    c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14));
+    const resp = input.response || 14, back = Math.abs(input.steer) < Math.abs(c.steer) || input.steer * c.steer < 0;
+    c.steer += (input.steer - c.steer) * Math.min(1, dt * (back ? Math.max(resp, 10) : resp));
     c.invuln = Math.max(0, c.invuln - dt);
 
     if (!c.air) {

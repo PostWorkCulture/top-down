@@ -9,7 +9,7 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
   assert.equal(settings.volume, 4); assert.equal(settings.sensitivity, 10); assert.equal(settings.graphics, 'auto'); assert.equal(settings.fps, false); assert.equal(settings.help, 10);
   for (const o of OPTIONS) if (o.type === 'range') { assert.equal(o.max, 10); assert.equal(o.step, 1); assert(o.min === 0 || o.min === 1); }
   for (let n = 1; n <= 10; n++) assert.equal(unscale(scale(n)), n);
-  assert.equal(scale(1), 0.15); assert.equal(scale(5), 1); assert.equal(scale(10), 2);
+  assert.equal(scale(1), 0.05); assert.equal(scale(5), 0.38); assert.equal(scale(8), 1); assert.equal(scale(10), 1.75);
   const heard = []; const stop = onChange((k, v) => heard.push([k, v])); change('shake', 4.4); assert.equal(settings.shake, 4); assert.deepEqual(heard, [['shake', 4]]); assert.equal(JSON.parse(saved['drift-settings']).shake, 4);
   assert.equal(JSON.parse(saved['drift-settings']).futureKey, 'keep-me', 'unknown keys from other game versions are preserved');
   // Quota-full storage frees disposable cache/ghosts so settings still save cleanly
@@ -21,7 +21,7 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
 { // old percentage saves convert cleanly to 0..10 and 1..10 notches on first load
   saved['drift-settings'] = JSON.stringify({ volume: 80, music: 60, engines: 100, effects: 25, callouts: 0, sensitivity: 100, help: 70, shake: 40, blur: 90 });
   const old = await import('../src/settings.js?legacy');
-  assert.equal(old.settings.volume, 8); assert.equal(old.settings.music, 6); assert.equal(old.settings.engines, 10); assert.equal(old.settings.effects, 3); assert.equal(old.settings.callouts, 0); assert.equal(old.settings.sensitivity, 5); assert.equal(old.settings.help, 7); assert.equal(old.settings.shake, 4); assert.equal(old.settings.blur, 9);
+  assert.equal(old.settings.volume, 8); assert.equal(old.settings.music, 6); assert.equal(old.settings.engines, 10); assert.equal(old.settings.effects, 3); assert.equal(old.settings.callouts, 0); assert.equal(old.settings.sensitivity, 8); assert.equal(old.settings.help, 7); assert.equal(old.settings.shake, 4); assert.equal(old.settings.blur, 9);
   assert.equal(JSON.parse(saved['drift-settings']).v, 2);
 }
 { // camera defaults: Close for races & time trials, Behind for Explore open world; cycling updates only the active mode
@@ -43,7 +43,7 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
 }
 { // full lock is always full lock; sensitivity only changes how quickly you get there; touchCurve softens the center
   for (const s of [1, 5, 10]) { assert.equal(bend(1, s), 1); assert.equal(bend(-1, s), -1); assert.equal(bend(0, s), 0); }
-  assert.equal(bend(0.4, 5), 0.4); assert(bend(0.4, 1) < 0.4 && bend(0.4, 10) > 0.4);
+  assert(bend(0.4, 1) < bend(0.4, 5) && bend(0.4, 5) < 0.4 && bend(0.4, 8) === 0.4 && bend(0.4, 10) > 0.4);
   assert.equal(touchCurve(0), 0); assert.equal(touchCurve(1), 1); assert.equal(touchCurve(-1), -1);
   assert(touchCurve(0.4) > 0 && touchCurve(0.4) < 0.35 && touchCurve(-0.4) === -touchCurve(0.4), 'touch stick is softer near center');
 }

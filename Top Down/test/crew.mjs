@@ -49,10 +49,22 @@ assert(shows > 25, `they show off: ${shows} tricks`);
 { const Q = make(), G = Q.gang, c = Q.player; Object.assign(c, { x: 5000, z: 5000 }); const at = G.riders.map((r) => [r.c.x, r.c.z]), t0 = performance.now(); let far = 0; for (let t = 0; t < 240; t += 0.05) { Q.others(0.05); assert(G.riders.every((r) => !r.live && r.c.gone)); G.riders.forEach((r, k) => { far = Math.max(far, hyp(r.c.x - at[k][0], r.c.z - at[k][1])); }); } assert(far > 300, 'they get about when nobody is looking'); assert((performance.now() - t0) / 4800 < 2, 'at no cost');
   const r = G.riders.find((q) => q.mode === 'ride'); Object.assign(c, { x: r.c.x + NEAR - 60, z: r.c.z }); Q.others(DT); assert(r.live && !r.c.gone, 'and are really there when you come near'); Q.others(DT); assert(r.c.y > w.ground(r.c.x, r.c.z) - 0.3); }
 
-/* ---------- Riding out solo on the island: a crew seeks you out and rides alongside you ---------- */
-{ const Q = make(), G = Q.gang, c = Q.player; Q.put(HOME[0], HOME[1], -Math.PI / 2, 18); let closest = 1e9;
-  for (let t = 0; t < 18; t += DT) { Q.update(DT, { ...idle, throttle: 0.45 }); Q.others(DT); for (const r of G.riders) if (r.live) closest = Math.min(closest, hyp(r.c.x - c.x, r.c.z - c.z)); }
-  assert(closest < 65, `riders should seek you out and ride nearby (closest ${closest.toFixed(0)} m)`); }
+/* ---------- Riding out solo on the island: independent riders visit your area, do their own jumps/donuts, and leave after a few actions ---------- */
+{ const Q = make(), G = Q.gang, c = Q.player; Q.put(HOME[0], HOME[1], -Math.PI / 2, 18);
+  let visitors = new Set(), jobs = new Set(), leftCount = 0, followersAtOnce = 0;
+  for (let t = 0; t < 65; t += DT) {
+    Q.update(DT, { ...idle, throttle: t < 20 ? 0.35 : 0.12 });
+    Q.others(DT);
+    let fol = 0;
+    for (const r of G.riders) {
+      if (r.live && r.job) { visitors.add(r.c.id); jobs.add(r.job); if (r.job === 'follow') fol++; if (r.job === 'leave') leftCount++; }
+    }
+    followersAtOnce = Math.max(followersAtOnce, fol);
+  }
+  assert(visitors.size >= 1, `riders should come visit your area (got ${visitors.size})`);
+  assert(jobs.has('toJump') || jobs.has('toSkid') || jobs.has('roam'), `visiting riders should do independent nearby activities (saw ${[...jobs]})`);
+  assert(followersAtOnce <= 1, `at most one rider should follow you at a time (got ${followersAtOnce})`);
+  assert(leftCount > 0, 'visiting riders should leave after a few actions to return later'); }
 
 /* ---------- Garages ---------- */
 assert.equal(w.garages.length, GARAGES.length); for (const G of w.garages) {

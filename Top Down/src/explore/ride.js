@@ -40,7 +40,8 @@ export function step(w, sky, c, input, dt, traffic, mods = null) {
   const cs = Math.cos(c.h), sn = Math.sin(c.h); let vf = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
   const surf = SURF[c.surf], H = handling(c.style, true), [quick, hold, pull, fast] = feel(c), rough = Math.min(1, H.rough + (mods?.rough || 0));
   const top = TUNE.maxSpeed * H.top * fast * (surf.speed < 1 ? surf.speed + (1 - surf.speed) * Math.max(big(c), rough) : surf.speed) + (c.boost > 0 ? TUNE.boostSpeed * H.boost * (c.zoom > 0 ? TUNE.zoom : 1) : 0) + TUNE.straight * c.run;
-  c.steer += (input.steer - c.steer) * Math.min(1, dt * (input.response || 14)); c.invuln = Math.max(0, c.invuln - dt);
+  const resp = input.response || 14, back = Math.abs(input.steer) < Math.abs(c.steer) || input.steer * c.steer < 0;
+  c.steer += (input.steer - c.steer) * Math.min(1, dt * (back ? Math.max(resp, 10) : resp)); c.invuln = Math.max(0, c.invuln - dt);
   if (!c.air) {
     c.aim = null; const turning = Math.abs(input.steer) > 0.5 && vf > 13;
     c.run = clamp(c.run + (Math.abs(c.yaw) < 0.4 && input.throttle > 0.5 && !input.brake && vf > 24 ? 0.75 : -1.8) * dt, 0, 1);
@@ -135,7 +136,7 @@ function bump(w, c, traffic, dt) {
   for (let k = 0; k < l.length; k++) {
     const Q = l[k]; if (c.y > Q.y1 - 0.05 || c.y + 1.7 < Q.y0) continue; const reach = 4, dx = c.x - Q.x, dz = c.z - Q.z, d = dx * Q.c + dz * Q.sn, a = dz * Q.c - dx * Q.sn; if (Math.abs(d) > Q.l / 2 + reach || Math.abs(a) > Q.w / 2 + reach) continue;
     const t = Q.top(clamp(d, -Q.l / 2 + 0.05, Q.l / 2 - 0.05), clamp(a, -Q.w / 2 + 0.05, Q.w / 2 - 0.05)); if (c.y > t - STEP) continue; // up on it, or low enough here to ride on to
-    if (Q.k === 'ramp') { if (d < 0.5 - Q.l / 2 && Math.abs(a) < RAMP + 0.6) continue; /* its foot is where the ground ends, however steep the hill */ const nose = c.x + Math.cos(c.h) * 2.4, tail = c.z + Math.sin(c.h) * 2.4, d2 = (nose - Q.x) * Q.c + (tail - Q.z) * Q.sn; if (Q.top(clamp(d2, -Q.l / 2, Q.l / 2), 0) < c.y + STEP && Math.abs(a) < RAMP) continue; }
+    if (Q.k === 'ramp') { const hw = Q.w / 2; if (d < 0.5 - Q.l / 2 && Math.abs(a) < hw + 0.6) continue; /* its foot is where the ground ends, however steep the hill */ const nose = c.x + Math.cos(c.h) * 2.4, tail = c.z + Math.sin(c.h) * 2.4, d2 = (nose - Q.x) * Q.c + (tail - Q.z) * Q.sn; if (Q.top(clamp(d2, -Q.l / 2, Q.l / 2), 0) < c.y + STEP && Math.abs(a) < hw) continue; }
     const p = sink(Q.S, c); if (p) push(c, p, dt, 0, 0);
   }
   const trees = w.trunks?.(c.x, c.z); if (trees) for (let k = 0; k < trees.length; k += TREE) { const dx = trees[k] - c.x, dz = trees[k + 1] - c.z; if (dx * dx + dz * dz > 20 || c.y > trees[k + 2] + 4.4 || c.y < trees[k + 2] - 4) continue; T2.x = trees[k]; T2.z = trees[k + 1]; T2.r = trees[k + 3]; const p = sink(T2, c); if (!p || w.down.has(spot(trees, k))) continue; if (trees[k + 4]) { const v = hyp(c.vx, c.vz) || 1, e = v > 3 ? [c.vx / v, c.vz / v] : [-p[0], -p[1]]; w.down.set(spot(trees, k), e); (c.felled ||= []).push({ type: 'felled', x: trees[k], z: trees[k + 1], y: trees[k + 2], id: trees[k + 5], nx: e[0], nz: e[1], v }); continue; } /* a small tree goes over and costs you nothing */ push(c, p, dt, 0, 0); }
@@ -241,7 +242,7 @@ export class Roam {
   }
   // The jump whose run-up you are on, going the right way
   ahead(c) {
-    let best = null, least = 1e9; for (const J of this.w.jumps) { const dx = c.x - J.x, dz = c.z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn), far = J.pier || J.run; if (d < 1 && d > -far - 90 && a < 14 + Math.max(0, -d - far * 0.6) * 0.35 && Math.cos(c.h) * J.c + Math.sin(c.h) * J.sn > 0.6 && -d + a * 3 < least) { least = -d + a * 3; best = J; } }
+    let best = null, least = 1e9; for (const J of this.w.jumps) { const dx = c.x - J.x, dz = c.z - J.z, d = dx * J.c + dz * J.sn, a = Math.abs(dz * J.c - dx * J.sn), far = J.pier || J.run; if (d < 1 && d > -far - 90 && a < 20 + Math.max(0, -d - far * 0.6) * 0.35 && Math.cos(c.h) * J.c + Math.sin(c.h) * J.sn > 0.6 && -d + a * 3 < least) { least = -d + a * 3; best = J; } }
     if (best) this.dist = -((c.x - best.x) * best.c + (c.z - best.z) * best.sn); return best;
   }
   // Left the ground
@@ -265,7 +266,7 @@ export class Roam {
     if (J && (c.x - J.x) * J.c + (c.z - J.z) * J.sn < 0) return; // a hop on the ramp itself
     this.jobs?.landed(c, base);
     if (J) {
-      this.done.tries++; const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = Math.abs((c.z - J.z) * J.c - (c.x - J.x) * J.sn), G = J.gap, on = c.under, sheer = J.try === 3, ok = a < 20 && !base.fell && (sheer ? (J.roof ? on && on !== 'bridge' && (on.k === 'store' || on.k === 'ferry') : d > G - 4 && d < G + J.flat + 6 && c.y > J.kneeY - 9) : d > G - 4) && (J.hk || J.roof || sheer || d > G - 4);
+      this.done.tries++; const d = (c.x - J.x) * J.c + (c.z - J.z) * J.sn, a = Math.abs((c.z - J.z) * J.c - (c.x - J.x) * J.sn), G = J.gap, on = c.under, sheer = J.try === 3, ok = a < 26 && !base.fell && (sheer ? (J.roof ? on && on !== 'bridge' && (on.k === 'store' || on.k === 'ferry') : d > G - 4 && d < G + J.flat + 6 && c.y > J.kneeY - 9) : d > G - 4) && (J.hk || J.roof || sheer || d > G - 4);
       const M = (this.done.meta[J.id] ||= { best: this.done.jumps[J.id] || 0, tricks: 0, bikes: [], tries: 0 }); M.tries++;
       if (ok) {
         const first = !this.done.jumps[J.id], far = !first && dist > this.done.jumps[J.id] + 1;
