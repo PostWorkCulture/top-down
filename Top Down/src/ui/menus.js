@@ -45,7 +45,7 @@ export class Menus {
     Object.assign(this, o); this.screen = 'loading'; this.on = false; this.turn = 0; this.pace = 1; this.pads = {}; this.live = 0;
     this.playable = inOrder(o.maps.filter((m) => m.data)); this.left = {}; this.track = Math.max(0, this.playable.findIndex((m) => m.id === o.map.id));
     this.mode = o.friend.room ? 'friend' : o.cup ? 'cup' : o.bigair ? 'bigair' : 'race'; this.progress = load(); this.shelf = CUPS.indexOf(o.cup?.cup || current(this.progress)); this.shapes = {}; this.bags = {}; this.sealed = true; // shelf: the cup on show
-    this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend); this.titleScene = new TitleScene(o.renderer, o.env);
+    this.stage = new Stage(o.renderer, o.env, o.noise); this.prizes = new Prizes(this); this.lobby = new Lobby(this, o.friend); this.titleScene = null;
     $('car-row').replaceChildren(...LINEUP.map((i, n) => {
       const S = o.styles[i], b = document.createElement('button'), im = new Image(); b.type = 'button'; b.className = 'chip'; b.tabIndex = -1; b.setAttribute('aria-label', S.name); im.src = o.pics[i]; im.alt = ''; b.append(im); b.onclick = () => { this.choose(n - LINEUP.indexOf(this.race.pick)); this.focus(); }; return b;
     }));
@@ -56,7 +56,7 @@ export class Menus {
     watchTaps(document);
     document.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do]'); if (b && this.screen) { this.sound.start(); if (b.dataset.go) this.go(b.dataset.go); else this.act(b.dataset.do); } });
     addEventListener('keydown', (e) => this.key(e), true);
-    addEventListener('resize', () => { this.sweep(this.at, true); this.look(true); this.titleScene.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); });
+    addEventListener('resize', () => { this.sweep(KIND[this.screen] === 'side' ? this.sideAt(this.screen) : this.at, true); this.look(true); this.more?.(); if (this.screen === 'title' && this.titleScene) this.titleScene.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); });
     document.addEventListener('fullscreenchange', () => this.switches());
     const v = $('view'), swipe = { id: null };
     for (const el of [$('cars'), $('tracks'), $('cups')]) {
@@ -74,10 +74,15 @@ export class Menus {
   get style() { return this.styles[this.race.pick]; }
 
   /* ---------- Moving between screens ---------- */
+  sideAt(name) {
+    if (name === 'records' || name === 'help' || name === 'friend' || name === 'atlas') return 'full';
+    if (name === 'settings' || name === 'keyboard') return innerHeight <= 480 || innerWidth < innerHeight * 0.9 ? 'full' : 'wide';
+    return 'side';
+  }
   sweep(at, instant = false) {
     const w = innerWidth, h = innerHeight, R = 1.25 * Math.max(w, h), tall = w < h * 0.9, el = $('sweep'); this.at = at;
     const edge = Math.max(w * 0.5, Math.min(w * 0.6, 640));
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), far = Math.max(w * 0.6, Math.min(w * 0.92, rem * 47), w * 0.05 + rem * 33 + R - Math.sqrt(R * R - (h * 1.05) ** 2)); // the edge leans in towards the top, and must miss the settings there too
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), far = Math.max(w * 0.6, Math.min(w * 0.92, rem * 47), w * 0.05 + rem * 33 + 52 + R - Math.sqrt(R * R - (h * 1.05) ** 2)); // the edge leans in towards the top, and must miss the settings and stripe band there too
     const [x, y] = { full: [w * 0.5, h * 0.5], side: tall ? [w * 0.12, h * (this.screen === 'title' ? 0.28 : 0.4) + R] : [edge - R, h * 1.05], wide: tall ? [w * 0.12, h * 0.1 + R] : [far - R, h * 1.05], left: tall ? [w * 0.12, h + R + 90] : [-R - 90, h * 1.05], right: tall ? [w * 0.6, -R - 90] : [w + R + 90, h * 0.35] }[at];
     if (instant) el.style.transition = 'none';
     el.style.setProperty('--sx', `${x}px`); el.style.setProperty('--sy', `${y}px`); el.style.setProperty('--sr', `${R}px`);
@@ -101,7 +106,7 @@ export class Menus {
       ready();
     } else {
       if (this.on) { $('sweep').hidden = false; this.sweep('full', true); this.on = false; }
-      if (b === 'side') { if (!a && !from) this.sweep('left', true); requestAnimationFrame(() => { if (!stale()) this.sweep(name === 'records' || name === 'help' || name === 'friend' || name === 'atlas' ? 'full' : name !== 'settings' && name !== 'help' && name !== 'keyboard' ? 'side' : innerHeight < 480 || innerWidth < innerHeight * 0.9 ? 'full' : 'wide'); }); if (a !== 'side') await wait(calm ? 0 : 260); if (!stale()) ready(); } else { requestAnimationFrame(() => { if (!stale()) this.sweep(a === 'side' && from !== 'loading' ? 'left' : 'right'); }); ready(); }
+      if (b === 'side') { if (!a && !from) this.sweep('left', true); requestAnimationFrame(() => { if (!stale()) this.sweep(this.sideAt(name)); }); if (a !== 'side') await wait(calm ? 0 : 260); if (!stale()) ready(); } else { requestAnimationFrame(() => { if (!stale()) this.sweep(a === 'side' && from !== 'loading' ? 'left' : 'right'); }); ready(); }
     }
   }
   go(name) { if (name === this.screen) return; this.chirp(true); // a second click on the way there: nothing more to do
@@ -147,7 +152,7 @@ export class Menus {
 
   /* ---------- What each screen shows ---------- */
   dress() { // the menus take on the colours of your car
-    const t = carTheme(this.style); paint(t); ['s1', 's2', 's3'].forEach((k, i) => document.documentElement.style.setProperty(`--c${i + 1}`, t[k])); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t)); this.titleScene.setStyle(this.race.pick, t);
+    const t = carTheme(this.style); paint(t); ['s1', 's2', 's3'].forEach((k, i) => document.documentElement.style.setProperty(`--c${i + 1}`, t[k])); $('title-car').src = this.pics[this.race.pick]; localStorage.setItem('drift-flood', JSON.stringify(t)); this.titleScene?.setStyle(this.race.pick, t);
   }
   fill(name) {
     if (name === 'friend') { paint(carTheme(this.style)); this.lobby.fill(); }
@@ -155,7 +160,7 @@ export class Menus {
       if (this.free) $('paused').querySelector('[data-do=quit]').textContent = 'Quit'; $('paused-info').textContent = both ? 'Your friend is still riding, so the island carries on.' : this.free ? `${$('lap').textContent}. ${race.made} of ${race.w.jumps.length} jumps made.` : ba ? `Big air. Jump ${Math.min(6, (race.jumpAt || 0) + 1)} of 6.${race.best ? ` Personal best ${race.best.best.toFixed(1)}/10.` : ''}` : pals ? 'Your friend is still riding, so the race carries on.' : `${this.cup ? `${this.cup.cup.name}, race ${this.cup.n + 1} of ${this.cup.cup.races.length}.${overall(this.progress.runs[this.cup.cup.id])} ` : ''}${ORD[race.order.indexOf(p)]} place, lap ${Math.min(race.laps, Math.max(1, p.lap + 1))} of ${race.laps}`; }
     if (name === 'title') { const c = CUPS.find((q) => this.progress.runs[q.id]), el = $('title-cup'); el.hidden = !c; el.previousElementSibling.textContent = c ? 'Continue cup' : 'Tournament'; if (c) el.textContent = `${c.name}, race ${this.progress.runs[c.id].length + 1} of ${c.races.length}`; }
     if (name === 'records') this.trophies();
-    if (name === 'settings') { this.undo = null; this.switches(); }
+    if (name === 'settings') { this.undo = null; this.switches(); requestAnimationFrame(() => this.more?.()); }
     if (name === 'keyboard') this.keyboard(); if (name === 'help') this.controls();
     if (name === 'cars') { this.car(); this.free?.shopBoard?.render(); } if (name === 'atlas') this.free.board.open((J) => { this.race.travel(J); this.resume(); }, () => this.resume());
     if (name === 'layout') this.layout.begin();
@@ -163,18 +168,29 @@ export class Menus {
     if (name === 'cups') this.cup_();
     if (name === 'board') { paint(cupTheme(this.prizes.at.cup)); this.prizes.fill(); } if (name === 'reel' || name === 'podium') { paint(nightTheme(this.prizes.at.cup)); this.prizes[name](); }
   }
-  // The settings themselves live in settings.js; this draws a row for each.
+  // The settings themselves live in settings.js; this draws clearly shaded sections split into two balanced columns for short wide screens.
   options() {
-    const groups = [...new Set(OPTIONS.map((o) => o.group))].map((g) => {
-      const f = document.createElement('fieldset'); f.innerHTML = `<legend>${g}</legend>`; f.append(...OPTIONS.filter((o) => o.group === g && (o.key !== 'vibrate' || navigator.vibrate)).map((o) => this.option(o)));
-      if (g === 'Driving') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt keyboard-only'; b.dataset.do = 'keyboard'; b.innerHTML = '<span>Change keys</span><output>Steer, go, brake, pickup</output>'; f.append(b); }
-      if (g === 'Screen') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'layout'; b.innerHTML = '<span>Customise HUD</span><output>Move, resize, fade</output>'; f.append(b); }
-      if (g === 'Screen' && needsHomeScreen()) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'To play full screen on an iPhone, tap Share, then Add to Home Screen.'; f.append(p); }
-      if (g === 'Screen' && document.fullscreenEnabled) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'full'; b.setAttribute('role', 'switch'); b.innerHTML = '<span>Full screen <kbd>F</kbd></span><i></i>'; f.append(b); } return f;
-    });
-    const list = $('options'); list.replaceChildren(...groups);
+    const names = [...new Set(OPTIONS.map((o) => o.group))];
+    const make = (g) => {
+      const slug = g.toLowerCase().split(/\W+/)[0], s = document.createElement('section');
+      s.className = 'opt-group'; s.dataset.group = slug; s.setAttribute('aria-label', g);
+      const h = document.createElement('h3'); h.className = 'opt-head'; h.textContent = g; s.append(h);
+      s.append(...OPTIONS.filter((o) => o.group === g && (o.key !== 'vibrate' || navigator.vibrate)).map((o) => this.option(o)));
+      if (g === 'Graphics') {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt'; b.dataset.do = 'layout'; b.innerHTML = '<span>Customise HUD</span><output>Move, resize, fade</output>'; s.append(b);
+        if (needsHomeScreen()) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'To play full screen on an iPhone, tap Share, then Add to Home Screen.'; s.append(p); }
+        if (document.fullscreenEnabled) { const f = document.createElement('button'); f.type = 'button'; f.className = 'btn opt'; f.dataset.do = 'full'; f.setAttribute('role', 'switch'); f.innerHTML = '<span>Full screen <kbd>F</kbd></span><i></i>'; s.append(f); }
+      }
+      if (g === 'Driving & Sensitivity') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn opt keyboard-only'; b.dataset.do = 'keyboard'; b.innerHTML = '<span>Change keys</span><output>Steer, go, brake, pickup</output>'; s.append(b); }
+      return s;
+    };
+    const left = document.createElement('div'), right = document.createElement('div');
+    left.className = 'opt-col'; right.className = 'opt-col';
+    for (const g of names) (g === 'Graphics' || g === 'Sound' ? left : right).append(make(g));
+    const list = $('options'); list.replaceChildren(left, right);
     // Shows there is more below, until you reach the end.
-    const more = () => list.classList.toggle('more', list.scrollHeight - list.clientHeight - list.scrollTop > 6); list.addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe(list);
+    const more = () => list.classList.toggle('more', list.scrollHeight - list.clientHeight - list.scrollTop > 6);
+    this.more = more; list.addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe(list);
   }
   /* Choosing keys: pick a row, then press the key you want for it */
   keyboard(say = 'Choose a row, then press the new key. The usual keys go on working too.') {
@@ -488,5 +504,5 @@ export class Menus {
     this.prizes.update(dt); if (this.cup && this.sealed && this.screen === 'results' && document.body.dataset.screen === 'results' && (this.held += dt) > READ) this.show('board');
   }
   render() { this.stage.render(); }
-  renderTitle() { this.titleScene.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); this.titleScene.render(); }
+  renderTitle() { if (!this.titleScene) { this.titleScene = new TitleScene(this.renderer, this.env); this.titleScene.setStyle(this.race.pick, carTheme(this.style)); } this.titleScene.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); this.titleScene.render(); }
 }

@@ -14,24 +14,24 @@ export const unscale = (s) => { let best = 1, gap = Infinity; SCALES.forEach((v,
 const CAMERAS = [['wide', 'Wide'], ['close', 'Close'], ['rider', 'Rider'], ['behind', 'Behind']];
 
 export const OPTIONS = [
+  { key: 'graphics', group: 'Graphics', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'ultra' }, // what each one draws: detail.js
+  { key: 'blur', group: 'Graphics', label: 'Lens blur', type: 'range', min: 0, max: 10, step: 1, start: 10 },
+  { key: 'fps', group: 'Graphics', label: 'Show frame rate', type: 'toggle', start: true },
   { key: 'volume', group: 'Sound', label: 'Volume', type: 'range', min: 0, max: 10, step: 1, start: 8 },
   { key: 'music', group: 'Sound', label: 'Music', type: 'range', min: 0, max: 10, step: 1, start: 6 },
   { key: 'soundtrack', group: 'Sound', label: 'Soundtrack', type: 'choice', choices: STYLES, start: 'mix' }, // the songs are in songs.js
   { key: 'engines', group: 'Sound', label: 'Engines', type: 'range', min: 0, max: 10, step: 1, start: 10 },
-  { key: 'effects', group: 'Sound', label: 'Crashes, crowd and effects', type: 'range', min: 0, max: 10, step: 1, start: 10 },
-  { key: 'callouts', group: 'Sound', label: 'Pickups, menus and signals', type: 'range', min: 0, max: 10, step: 1, start: 10 },
-  { key: 'sensitivity', group: 'Driving', label: 'Steering sensitivity', type: 'range', min: 1, max: 10, step: 1, start: 5 },
-  { key: 'help', group: 'Driving', label: 'Steering help', type: 'range', min: 0, max: 10, step: 1, start: 10 },
-  { key: 'autogo', group: 'Driving', label: 'Automatic go', type: 'toggle', start: false },
-  { key: 'view', group: 'Screen', label: 'Race camera', type: 'choice', choices: CAMERAS, start: 'close' }, // default for races and time trials
-  { key: 'shake', group: 'Screen', label: 'Camera shake', type: 'range', min: 0, max: 10, step: 1, start: 10 },
-  { key: 'graphics', group: 'Screen', label: 'Graphics', type: 'choice', choices: [['auto', 'Auto'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], start: 'auto' }, // what each one draws: detail.js
-  { key: 'blur', group: 'Screen', label: 'Lens blur', type: 'range', min: 0, max: 10, step: 1, start: 10 },
-  { key: 'fps', group: 'Screen', label: 'Show frame rate', type: 'toggle', start: false },
-  { key: 'exploreView', group: 'Explore', label: 'Explore camera', type: 'choice', choices: CAMERAS, start: 'behind' }, // default for open world
+  { key: 'effects', group: 'Sound', label: 'Effects & crowd', type: 'range', min: 0, max: 10, step: 1, start: 10 },
+  { key: 'callouts', group: 'Sound', label: 'Menus & pickups', type: 'range', min: 0, max: 10, step: 1, start: 10 },
+  { key: 'sensitivity', group: 'Driving & Sensitivity', label: 'Steering sensitivity', type: 'range', min: 1, max: 10, step: 1, start: 5 },
+  { key: 'help', group: 'Driving & Sensitivity', label: 'Steering help', type: 'range', min: 0, max: 10, step: 1, start: 10 },
+  { key: 'autogo', group: 'Driving & Sensitivity', label: 'Automatic go', type: 'toggle', start: false },
+  { key: 'vibrate', group: 'Driving & Sensitivity', label: 'Vibration', type: 'toggle', touchOnly: true, start: true },
+  { key: 'view', group: 'Camera', label: 'Race camera', type: 'choice', choices: CAMERAS, start: 'behind' }, // default for races and time trials
+  { key: 'exploreView', group: 'Camera', label: 'Explore camera', type: 'choice', choices: CAMERAS, start: 'wide' }, // default for open world
+  { key: 'shake', group: 'Camera', label: 'Camera shake', type: 'range', min: 0, max: 10, step: 1, start: 2 },
   { key: 'islandTime', group: 'Explore', label: 'Island time', type: 'choice', choices: [['day', 'Day'], ['sunset', 'Golden hour'], ['night', 'Night'], ['cycle', 'Cycle']], start: 'day' },
   { key: 'islandTraffic', group: 'Explore', label: 'Island traffic', type: 'choice', choices: [['normal', 'Normal'], ['light', 'Light']], start: 'normal' },
-  { key: 'vibrate', group: 'Driving', label: 'Vibration', type: 'toggle', touchOnly: true, start: true },
 ];
 
 const KNOWN = new Set(OPTIONS.map((o) => o.key));

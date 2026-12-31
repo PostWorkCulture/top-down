@@ -6,7 +6,7 @@ const { settings, change, reset, onChange, OPTIONS, scale, unscale, persist } = 
 const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await import('../src/track.js'), { Race, place, setHelp, ASSIST, step } = await import('../src/sim.js'), { bend, touchCurve } = await import('../src/controls.js'), { ORDER } = await import('../src/gear.js');
 
 { // saved values load, bad ones are repaired, changes are saved and announced, and unknown keys survive updates
-  assert.equal(settings.volume, 4); assert.equal(settings.sensitivity, 10); assert.equal(settings.graphics, 'auto'); assert.equal(settings.fps, false); assert.equal(settings.help, 10);
+  assert.equal(settings.volume, 4); assert.equal(settings.sensitivity, 10); assert.equal(settings.graphics, 'ultra'); assert.equal(settings.fps, true); assert.equal(settings.help, 10); assert.equal(settings.shake, 2);
   for (const o of OPTIONS) if (o.type === 'range') { assert.equal(o.max, 10); assert.equal(o.step, 1); assert(o.min === 0 || o.min === 1); }
   for (let n = 1; n <= 10; n++) assert.equal(unscale(scale(n)), n);
   assert.equal(scale(1), 0.05); assert.equal(scale(5), 0.38); assert.equal(scale(8), 1); assert.equal(scale(10), 1.75);
@@ -24,18 +24,18 @@ const { MAPS } = await import('../src/maps/index.js'), { buildTrack } = await im
   assert.equal(old.settings.volume, 8); assert.equal(old.settings.music, 6); assert.equal(old.settings.engines, 10); assert.equal(old.settings.effects, 3); assert.equal(old.settings.callouts, 0); assert.equal(old.settings.sensitivity, 8); assert.equal(old.settings.help, 7); assert.equal(old.settings.shake, 4); assert.equal(old.settings.blur, 9);
   assert.equal(JSON.parse(saved['drift-settings']).v, 2);
 }
-{ // camera defaults: Close for races & time trials, Behind for Explore open world; cycling updates only the active mode
+{ // camera defaults: Behind for races & time trials, Wide for Explore open world; cycling updates only the active mode
   const { VIEWS, nextView, viewName, wanted, isBehind, setViewMode } = await import('../src/view.js');
-  setViewMode(false); assert.equal(settings.view, 'close'); assert.equal(viewName(), 'Close'); assert.equal(wanted(true, 0), VIEWS.close); assert.equal(isBehind(true, 0), false);
+  setViewMode(false); assert.equal(settings.view, 'behind'); assert.equal(viewName(), 'Behind'); assert.equal(wanted(true, 0), 1); assert.equal(isBehind(true, 0), true); assert.equal(isBehind(true, 3), false); assert.equal(isBehind(false, 0), false);
   assert.equal(wanted(true, 3), 1); assert.equal(wanted(false, 0), 1);
+  assert.equal(nextView(), 'Wide'); assert.equal(wanted(true, 0), 1); assert.equal(isBehind(true, 0), false); assert.equal(JSON.parse(saved['drift-settings']).view, 'wide');
+  assert.equal(nextView(), 'Close'); assert.equal(wanted(true, 0), VIEWS.close);
   assert.equal(nextView(), 'Rider'); assert.equal(wanted(true, 0), VIEWS.rider);
-  assert.equal(nextView(), 'Behind'); assert.equal(isBehind(true, 0), true); assert.equal(isBehind(true, 3), false); assert.equal(isBehind(false, 0), false); assert.equal(wanted(true, 0), 1);
-  assert.equal(nextView(), 'Wide'); assert.equal(wanted(true, 0), 1); assert.equal(JSON.parse(saved['drift-settings']).view, 'wide');
-  assert.equal(nextView(), 'Close');
-  // Explore mode defaults to Behind independently of race camera
-  setViewMode(true); assert.equal(settings.exploreView, 'behind'); assert.equal(viewName(), 'Behind'); assert.equal(isBehind(true, 0), true);
-  assert.equal(nextView(), 'Wide'); assert.equal(settings.view, 'close', 'changing Explore camera does not change Race camera');
-  change('exploreView', 'behind'); setViewMode(false);
+  assert.equal(nextView(), 'Behind');
+  // Explore mode defaults to Wide independently of race camera
+  setViewMode(true); assert.equal(settings.exploreView, 'wide'); assert.equal(viewName(), 'Wide'); assert.equal(isBehind(true, 0), false);
+  assert.equal(nextView(), 'Close'); assert.equal(settings.view, 'behind', 'changing Explore camera does not change Race camera');
+  change('exploreView', 'wide'); setViewMode(false);
   const { lead, tug, safe } = await import('../src/view.js'); for (const down of [true, false, null]) assert.equal(lead(1, down, 1.8), 1, 'nothing changes in the usual view'); assert(lead(0.5, null, 1.8) > 0.5 && lead(0.5, null, 0.46) === 0.5);
   // the bike runs off to every side: the camera goes after it until it is well inside the picture, and leaves it alone there
   for (const share of Object.values(VIEWS)) for (const aspect of [0.46, 1.78]) for (const [x, y, z] of [[60, 0, 0], [-60, 0, 0], [0, 0, 60], [0, 0, -60], [0, 25, 0], [0, -25, 0], [30, 10, -30]]) { let a = x, b = z; for (let k = 0; k < 240; k++) { const [p, q] = tug(a, y, b, 45, aspect, share, 1 / 60); a -= p; b -= q; } const half = (45 - y * 0.722 - b * 0.692) * Math.tan((17.5 * Math.PI) / 180), at = [a / (half * aspect), (y * 0.692 - b * 0.722) / half]; assert(at.every((v) => Math.abs(v) < safe(share) + 0.03 && safe(share) < 0.9), `from ${[x, y, z]}: left at ${at.map((v) => v.toFixed(2))}`); }

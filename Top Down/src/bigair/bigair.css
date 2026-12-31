@@ -4,7 +4,7 @@
 .bigair #pads #pad-use { scale: var(--hs, 1); background: var(--gold); color: var(--ink); }
 
 /* 6-jump progress strip in top-right corner */
-#ba-strip { position: fixed; top: var(--t); right: calc(var(--r) + 3.8rem); display: flex; align-items: flex-end; gap: .32rem; padding: .42rem .6rem; border-radius: var(--rad); background: rgb(23 24 29 / .88); box-shadow: 0 0 0 .14rem rgb(246 240 226 / .2); z-index: 4; pointer-events: none; translate: var(--hx, 0) var(--hy, 0); scale: var(--hs, 1); opacity: var(--ho, 1); }
+#ba-strip { position: fixed; top: var(--t); right: calc(var(--r) + 3.8rem); display: flex; align-items: flex-end; gap: .32rem; padding: .42rem .6rem; border-radius: var(--rad); background: rgb(23 24 29 / .88); box-shadow: 0 0 0 .14rem rgb(246 240 226 / .2); z-index: 4; pointer-events: none; translate: var(--hx, 0) var(--hy, 0); scale: var(--hs, 1); opacity: var(--ho, .73); }
 #ba-strip i { display: grid; place-items: center; font-style: normal; width: 1.55rem; border-radius: .2rem; background: rgb(246 240 226 / .18); color: rgb(246 240 226 / .75); font: 700 .85rem/1 'Roboto Condensed', sans-serif; transition: background .2s, transform .2s; }
 #ba-strip i.med { height: 1.55rem; }
 #ba-strip i.huge { height: 2.35rem; background: rgb(224 90 43 / .35); color: #ffd7c2; }
@@ -12,12 +12,12 @@
 #ba-strip i.ok { background: #4a9d5c; color: var(--white); }
 #ba-strip i.gold { background: var(--gold); color: var(--ink); }
 #ba-strip i.bad { background: #c9392b; color: var(--white); }
-body:not([data-screen='race']) #ba-strip { opacity: 0 !important; }
+body:not([data-screen='race']):not([data-screen='layout']) #ba-strip { opacity: 0 !important; }
 
-/* Landing callout banner (#wow styling shared with Explore when Big Air loads standalone) */
-.bigair #wow { position: fixed; left: 0; right: 0; width: max-content; max-width: 96vw; margin-inline: auto; translate: var(--hx, 0) var(--hy, 0); scale: var(--hs, 1); top: calc(var(--t) - .2rem); z-index: 5; display: grid; justify-items: center; text-align: center; pointer-events: none; opacity: 0; color: var(--white); font: 700 1.3rem/1.2 'Roboto Condensed', sans-serif; transition: opacity .28s; }
-.bigair #wow.show { opacity: var(--ho, 1); transition: none; }
-.bigair #wow b { font: 400 clamp(2.8rem, 10vmin, 6.2rem)/.95 var(--show); text-transform: uppercase; -webkit-text-stroke: .06em var(--ink); paint-order: stroke fill; stroke-linejoin: round; text-shadow: .03em .03em var(--ink); padding: 0 .18em .05em; rotate: -2deg; }
+/* Landing callout banner — anchored low so the next jump ahead at the top stays unobstructed */
+.bigair #wow { position: fixed; left: 0; right: 0; width: max-content; max-width: 96vw; margin-inline: auto; translate: var(--hx, 0) var(--hy, 0); scale: var(--hs, 1); bottom: calc(var(--b) + 1.2rem); z-index: 5; display: grid; justify-items: center; text-align: center; pointer-events: none; opacity: 0; color: var(--white); font: 700 1.2rem/1.2 'Roboto Condensed', sans-serif; transition: opacity .28s; }
+.bigair #wow.show { opacity: var(--ho, .73); transition: none; }
+.bigair #wow b { font: 400 clamp(2.4rem, 8.5vmin, 5rem)/.95 var(--show); text-transform: uppercase; -webkit-text-stroke: .06em var(--ink); paint-order: stroke fill; stroke-linejoin: round; text-shadow: .03em .03em var(--ink); padding: 0 .18em .05em; rotate: -2deg; }
 .bigair #wow.t2 b { color: #ffe0a0; }
 .bigair #wow.t3 b { color: var(--gold); }
 .bigair #wow.bad b { color: #ff8e82; rotate: 2deg; }
@@ -25,7 +25,7 @@ body:not([data-screen='race']) #ba-strip { opacity: 0 !important; }
 .bigair #wow p { background: linear-gradient(90deg, var(--c1) .3rem, var(--c2) 0 .6rem, var(--c3) 0) 0 0 / .9rem 100% no-repeat, var(--ink); border-radius: var(--rad); padding: .26rem .95rem .32rem 1.55rem; font-size: 1.3rem; margin-top: .2rem; }
 .bigair #wow span { background: var(--ink); padding: .12rem .85rem .28rem; border-radius: 0 0 var(--rad) var(--rad); font-weight: 500; font-size: 1.08rem; margin-top: -.16rem; }
 .bigair #wow strong { background: var(--gold); color: var(--ink); border-radius: var(--rad); padding: .18rem .85rem .24rem; margin-top: .34rem; font: 400 1.25rem/1.1 var(--solid); }
-body:not([data-screen='race']) .bigair #wow { opacity: 0 !important; transition: none; }
+body.bigair:not([data-screen='race']):not([data-screen='layout']) #wow { opacity: 0 !important; transition: none; }
 
 /* Judges' Scorecard on #results */
 #judges { display: none; }

@@ -1,16 +1,12 @@
-/* The stars while the police are after you. They have the top of the screen to themselves, and whatever else is there moves down. See police-board.js */
-#fuzz { position: fixed; left: 0; right: 0; top: var(--t); width: max-content; margin-inline: auto; z-index: 6; display: flex; gap: .2rem; padding: .35rem .8rem .4rem; border-radius: var(--rad); background: var(--ink); pointer-events: none; opacity: 0; visibility: hidden; translate: 0 -.8rem; transition: opacity .2s, translate .25s var(--spring), visibility 0s .2s; }
-[data-screen='race'] #fuzz.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .2s, translate .25s var(--spring); }
+/* The stars while the police are after you: tucked top-left under the main bar so the top-center stays clear for jumps. See police-board.js */
+#fuzz { position: fixed; left: var(--l); top: calc(var(--t) + 5.4rem); width: max-content; z-index: 6; display: flex; gap: .2rem; padding: .35rem .8rem .4rem; border-radius: var(--rad); background: var(--ink); pointer-events: none; opacity: 0; visibility: hidden; translate: 0 -.6rem; transition: opacity .2s, translate .25s var(--spring), visibility 0s .2s; }
+[data-screen='race'] #fuzz.on { opacity: .73; visibility: visible; translate: 0 0; transition: opacity .2s, translate .25s var(--spring); }
 #fuzz svg { width: 2.1rem; height: 2.1rem; fill: rgb(246 240 226 / .16); transition: fill .15s; } #fuzz svg.lit { fill: var(--gold); }
 #fuzz svg.fading { animation: fading .5s steps(2, jump-none) infinite alternate; } @keyframes fading { to { fill: rgb(246 240 226 / .16); } }
 @media (prefers-reduced-motion: no-preference) { #fuzz svg.lit:not(.fading) { animation: star .3s var(--spring); } } @keyframes star { from { scale: 1.6; } }
-.hunted #leap:not([data-put]) { top: calc(var(--t) + 3.5rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 2.9rem); } .hunted #job { top: calc(var(--t) + 9rem); }
-@media (min-aspect-ratio: 9 / 10) { #wow.under:not([data-put]) { top: calc(var(--t) + 5.2rem); } } /* below the cash, which goes up at the same moment */
 /* How nearly you are busted: it hangs below the stars and fills up while they have you penned in */
 #fuzz .pen { position: absolute; left: 0; right: 0; top: calc(100% + .3rem); padding: .18rem .8rem .5rem; border-radius: var(--rad); background: #c4281c; color: var(--white); font: 700 1.15rem/1.2 'Roboto Condensed', 'Barlow Menu', sans-serif; text-align: center; opacity: 0; transition: opacity .15s; } #fuzz.shut .pen { opacity: 1; } #fuzz .pen b { font-weight: 700; } #fuzz .pen i { position: absolute; left: .4rem; right: .4rem; bottom: .22rem; height: .26rem; background: var(--white); transform-origin: 0 50%; scale: 0 1; }
 #wow.busted b { color: #ff5a48; } #wow.busted strong { background: #c4281c; color: var(--white); } body:has(#fuzz.shut) #leap:not([data-put]) { opacity: 0 !important; }
 #atlas-legend .key .police::before { width: 1em; height: .62em; background: #2f7bf0; }
-@media (max-aspect-ratio: 9 / 10) { #fuzz { top: calc(var(--t) + 5.5rem); } .hunted #leap:not([data-put]) { display: none; } .hunted #wow:not([data-put]) { top: calc(var(--t) + 8.7rem); } .hunted #job { top: calc(var(--t) + 19.6rem); } }
-@media (max-height: 480px) and (min-aspect-ratio: 9 / 10) { #fuzz { padding: .22rem .6rem .28rem; } #fuzz svg { width: 1.55rem; height: 1.55rem; } .hunted #leap:not([data-put]) { top: calc(var(--t) + 2.6rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 2rem); } .hunted #job { top: calc(var(--t) + 6.4rem); } }
-@media (max-height: 480px) and (min-aspect-ratio: 9 / 10) { #wow.under:not([data-put]) { top: calc(var(--t) + 3.7rem); } }
-@media (max-height: 480px) and (max-width: 720px) and (min-aspect-ratio: 9 / 10) { #fuzz { top: calc(var(--t) + 3.9rem); } .hunted #wow:not([data-put]) { top: calc(var(--t) + 5.9rem); } } /* no room between the corners */
+@media (max-aspect-ratio: 9 / 10) { #fuzz { top: calc(var(--t) + 9.2rem); } }
+@media (max-height: 480px) and (min-aspect-ratio: 9 / 10) { #fuzz { top: calc(var(--t) + 4rem); padding: .22rem .6rem .28rem; } #fuzz svg { width: 1.55rem; height: 1.55rem; } }

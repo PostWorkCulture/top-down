@@ -6,6 +6,10 @@ Chronological log of every major feature, design change, tuning pass, and fix bu
 
 ## 2026-12-31
 
+- **Settings cleanup, race-focus HUD & new defaults:**
+  - Reorganised the Settings menu with **Graphics** at the top and five flush-stacked, distinctly shaded sections (**Graphics**, **Sound**, **Driving & Sensitivity**, **Camera**, **Explore**) with zero gaps across desktop, landscape mobile, and portrait mobile (`src/settings.js`, `src/ui/menus.js`, `src/style.css`).
+  - Updated default settings to match active play: **Graphics Ultra**, **Show frame rate ON**, **Race camera Behind**, **Explore camera Wide**, and **Camera shake 2/10**.
+  - Moved HUD text, callouts, FPS readout, job prompts, and wanted stars out of the top-centre of the screen so upcoming jumps stay clear, and enabled **3/10 HUD transparency** (`0.27`) by default across all HUD elements (`src/ui/layout.js`, `src/style.css`, `src/callouts.css`, `src/explore/*.css`, `src/bigair/bigair.css`).
 - **`dccdc85` — Fix Explore terrain streaming queue flood:** Bounded chunk streaming requests in `src/explore/ground-view.js` so fast riding never drops or leaves ground tiles unrendered.
 - **`2f81294` — Red Canyon expansion, knockable vanishing trees & softer low-speed bumps:** Added extra Red Canyon jumps and clean exits, made knockable trees vanish cleanly on contact, and softened low-speed bump physics (`VERSION = 46`).
 - **`6e04766` — Quick-tap Up/Down base tricks:** Mapped quick-tap Up to **Lazy boy** and quick-tap Down to **Heel clicker** while keeping hold Up/Down for Front/Backflips (`VERSION = 45`).

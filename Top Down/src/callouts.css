@@ -2,7 +2,7 @@
 
 /* Time gap to the leader, or back to second place, under your position */
 #gap { position: absolute; left: var(--l); top: calc(var(--t) + 5.4rem); display: flex; align-items: center; gap: .5rem; padding: .3rem .9rem .34rem .9rem; border-radius: var(--rad); background: var(--ink); color: var(--white); font: 500 1.15rem/1.2 'Roboto Condensed', sans-serif; white-space: nowrap; opacity: 0; transition: opacity .25s; }
-#gap.show { opacity: 1; }
+#gap.show { opacity: var(--ho, .73); }
 #gap b { min-width: 2.7em; font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; transition: color .3s; }
 #gap.good b { color: #7fd6a0; } #gap.bad b { color: #ff9285; }
 /* a dash while the gap holds, an arrow up when it is going your way, down when it is not */

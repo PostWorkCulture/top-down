@@ -100,17 +100,18 @@ In the air on mobile, a clean arrow-only **trick stick** (no instruction words) 
 
 ---
 
-## 5. Camera & HUD Design
+## 5. Camera, Settings & HUD Design
 
 - **Four Camera Views (`src/view.js`):**
-  1. **Wide** *(track default)*: Shows ~1.4 s ahead driving up-screen, 1.3 s sideways, 0.8 s downward.
+  1. **Wide** *(Explore default)*: Shows ~1.4 s ahead driving up-screen, 1.3 s sideways, 0.8 s downward.
   2. **Close** (`0.68×` distance): Closer action framing.
   3. **Rider** (`0.47×` distance): Intimate, nearly double-size bikes.
-  4. **Behind** *(Explore default)*: Rides behind the rider, turning with heading and looking lower towards the horizon.
+  4. **Behind** *(Race default)*: Rides behind the rider, turning with heading and looking lower towards the horizon.
 - **Countdown & Finish:** Always pull out to Wide view so start lights and finish celebrations are fully visible.
 - **Jump Look-Ahead:** Before gaps longer than 24 units or drops over 10 units, the camera leans toward the landing zone and pulls back slightly so you always see where you will land before leaving the lip.
 - **Free Look (`src/gaze.js`):** Drag with mouse, swipe empty screen space, or slide your Go thumb upward off the Go button (keeping throttle down) to orbit around the rider and tilt from straight overhead down to the horizon. Automatically rises to clear hills and fades in the sky/horizon haze (`src/sky.js`) when looking low.
-- **HUD & Typography:** Mud-splattered capital display lettering (`Rubik Dirt`) paired with solid bold numerals (`Rubik Solid`) for race position and cash. No mid-race text pop-ups on tracks (only countdown and finish). Players can move, resize, and adjust transparency of every HUD element and pop-up separately in **Customise HUD** (`src/ui/layout.js`).
+- **Settings Menu (`src/settings.js`, `src/ui/menus.js`):** Organised with **Graphics** at the top across five flush-stacked, distinctly shaded sections with zero layout gaps (**Graphics**, **Sound**, **Driving & Sensitivity**, **Camera**, **Explore**) and two balanced columns on landscape mobile. Default settings match active play preferences: **Graphics Ultra** (auto-steps down if needed; High on touch), **Show frame rate ON**, **Race camera Behind**, **Explore camera Wide**, and **Camera shake 2/10**.
+- **HUD Focus & Typography:** Mud-splattered capital display lettering (`Rubik Dirt`) paired with solid bold numerals (`Rubik Solid`) for race position and cash. All HUD elements and pop-ups default to **3/10 transparency** (`DEFAULT_CLEAR = 0.27`, opacity `0.73`), and countdowns, callouts, FPS readout, job prompts, and wanted stars sit away from the top-centre of the screen so upcoming jumps stay completely clear. Players can move, resize, and adjust transparency of every HUD element and pop-up separately in **Customise HUD** (`src/ui/layout.js`).
 
 ---
 

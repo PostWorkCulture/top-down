@@ -7,7 +7,7 @@ import { LEARN } from '../rules.js';
 import { scale, unscale } from '../settings.js';
 
 const KEY = 'drift-hud', store = globalThis.localStorage, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SIZE = [0.5, 2], CLEAR = [0, 0.9]; // smallest and biggest, and how see-through
+export const SIZE = [0.5, 2], CLEAR = [0, 0.9], DEFAULT_CLEAR = 0.27; // smallest and biggest, how see-through, and default 3/10 transparency
 export const ITEMS = [
   { id: 'standing', name: 'Place and lap time', free: 'Jumps made', corner: true }, { id: 'gap', name: 'Gap to the next rider', corner: true }, { id: 'minimap', name: 'Map' }, { id: 'ba-strip', name: 'Jumps progress' }, { id: 'pause', name: 'Pause' }, { id: 'full', name: 'Full screen' },
   { id: 'spawn', name: 'Set a spawn point' }, { id: 'again', name: 'Back to it' }, // only while you explore
@@ -28,7 +28,7 @@ const SAY = {
 // Saved choices, with anything odd left out
 export function tidy(saved) {
   const out = { wide: {}, tall: {} }, num = (v, a, b, or) => (Number.isFinite(v) ? clamp(v, a, b) : or);
-  for (const way of ['wide', 'tall']) for (const { id } of ITEMS) { const q = saved?.[way]?.[id]; if (q && typeof q === 'object') out[way][id] = { x: num(q.x, 0, 1, null), y: num(q.y, 0, 1, null), size: num(q.size, ...SIZE, 1), clear: num(q.clear, ...CLEAR, 0) }; }
+  for (const way of ['wide', 'tall']) for (const { id } of ITEMS) { const q = saved?.[way]?.[id]; if (q && typeof q === 'object') out[way][id] = { x: num(q.x, 0, 1, null), y: num(q.y, 0, 1, null), size: num(q.size, ...SIZE, 1), clear: num(q.clear, ...CLEAR, DEFAULT_CLEAR) }; }
   return out;
 }
 export const EDGE = 12; // pixels: words are not put right against the edge of the screen
@@ -49,7 +49,7 @@ export class Layout {
   get way() { return innerWidth < innerHeight * 0.9 ? 'tall' : 'wide'; }
   get free() { return document.body.classList.contains('explore'); }
   get items() { return ITEMS.filter((q) => !!q.pop === this.pops && $(q.id)?.getClientRects().length && (q.id !== 'keys' || this.hud.runs < LEARN)); }
-  mine(id = this.at) { return (this.saved[this.way][id] ||= { x: null, y: null, size: 1, clear: 0 }); }
+  mine(id = this.at) { return (this.saved[this.way][id] ||= { x: null, y: null, size: 1, clear: DEFAULT_CLEAR }); }
   save() { try { store?.setItem(KEY, JSON.stringify(this.saved)); } catch { /* private browsing: lasts until the page closes */ } }
   reset() { this.saved[this.way] = {}; this.save(); this.apply(); this.dodge(); }
 
@@ -85,7 +85,7 @@ export class Layout {
   begin() {
     const { hud } = this; this.open = true; const b = document.body, [n, th] = $('place').children; this.item = b.dataset.item || '';
     if (!n.textContent) { n.textContent = '1'; th.textContent = 'st'; hud.place = null; } if (!$('lap').textContent) { hud.set('lap', 'Lap 1/3'); hud.tick('0:12.34'); }
-    if (!this.item && !b.classList.contains('explore')) { b.dataset.item = 'rocket'; $('pad-use').firstElementChild.innerHTML = ICONS.rocket; }
+    if (!this.item && !b.classList.contains('explore') && !b.classList.contains('bigair')) { b.dataset.item = 'rocket'; $('pad-use').firstElementChild.innerHTML = ICONS.rocket; }
     if (!$('gap').classList.contains('show')) { const [num, label] = $('gap').children; num.textContent = '0.8s'; label.textContent = 'behind Turbo Tina'; $('gap').className = 'show'; }
     this.was = ITEMS.filter((q) => SAY[q.id] && $(q.id)).map((q) => { const el = $(q.id), w = [el, el.innerHTML, el.className.replace(/\bshow\b/, '').trim(), el.style.getPropertyValue('--grade')]; SAY[q.id](el, this.free); return w; });
     if (b.classList.contains('touch') && !$('tricks').dataset.put) { const r = $('pedal-go').getBoundingClientRect(), R = 100, S = $('tricks').style; if (r.width) { S.left = `${clamp(r.left + r.width / 2, R, innerWidth - R)}px`; S.top = `${clamp(r.top + r.height / 2, R, innerHeight - R)}px`; } } // it comes up under your thumb
@@ -105,7 +105,7 @@ export class Layout {
   end() { this.open = false; this.held = null; for (const q of ITEMS) $(q.id)?.removeAttribute('data-picked'); for (const [el, html, cls, grade] of this.was || []) { el.innerHTML = html; el.className = cls; if (grade) el.style.setProperty('--grade', grade); } this.was = null; document.body.classList.remove('dragging', 'pops'); document.body.dataset.item = this.item; this.hud.item = undefined; $('gap').className = ''; this.calls.shown = null; }
   pick(d) { const L = this.items, i = L.findIndex((q) => q.id === this.at); this.at = L[(i + d + L.length) % L.length].id; this.show(); this.dodge(); }
   show() {
-    const q = this.saved[this.way][this.at] || { size: 1, clear: 0 }; const it = ITEMS.find((o) => o.id === this.at); $('layout-name').textContent = (this.free && it.free) || it.name; for (const o of ITEMS) $(o.id)?.toggleAttribute('data-picked', o.id === this.at);
+    const q = this.saved[this.way][this.at] || { size: 1, clear: DEFAULT_CLEAR }; const it = ITEMS.find((o) => o.id === this.at); $('layout-name').textContent = (this.free && it.free) || (document.body.classList.contains('bigair') && it.id === 'pad-use' ? 'Jump' : it.name); for (const o of ITEMS) $(o.id)?.toggleAttribute('data-picked', o.id === this.at);
     for (const [id, n, min, max] of [['layout-size', unscale(q.size), 1, 10], ['layout-clear', Math.round(q.clear / 0.09), 0, 10]]) { const el = $(id), off = min === 0 && !n; el.value = n; el.style.setProperty('--at', (n - min) / (max - min)); el.setAttribute('aria-valuetext', off ? 'Off' : `${n} out of ${max}`); el.nextElementSibling.textContent = off ? 'Off' : `${n}/${max}`; }
   }
   drag(type, e) {
