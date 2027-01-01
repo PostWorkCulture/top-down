@@ -65,10 +65,11 @@ function pizzaBox(kit, print, rack) {
   const g = new THREE.Group(), card = new THREE.Mesh(join(parts), kit), top = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.95, w * 0.95).rotateX(-Math.PI / 2).translate(rack ? w * 0.02 : 0, t / 2 + 0.004, 0), print); card.castShadow = top.receiveShadow = true; g.add(card, top); return g;
 }
 
+import { ADDS } from '../light.js';
 export class JobView {
   constructor(w, kit, jobs) {
     this.jobs = jobs; this.root = new THREE.Group(); this.t = 0; this.mats = []; this.pads = []; const beam = fade(), flat = (map) => { const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }); this.mats.push(m); return m; };
-    const light = (c) => new THREE.MeshBasicMaterial({ map: beam, color: c, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const light = (c) => new THREE.MeshBasicMaterial({ map: beam, color: c, transparent: true, depthWrite: false, toneMapped: false, ...ADDS, side: THREE.DoubleSide, fog: false });
     const floors = {}, goals = {}, lights = {}; for (const k of Object.keys(KINDS)) { floors[k] = flat(paint(k)); lights[k] = light(KINDS[k].colour); } goals.pizza = flat(paint('pizza', true)); goals.sprint = flat(paint('sprint', true));
     const lamp = (x, z, y, r, h, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 6, 1, true), mat); m.position.set(x, y + h / 2 + 0.05, z); m.renderOrder = 0.7; return m; };
     const print = new THREE.MeshStandardMaterial({ map: lid(), roughness: 0.85 }); this.box = new THREE.Group(); this.box.matrixAutoUpdate = false; this.box.visible = false; const on = pizzaBox(kit, print, true); on.position.set(BOX.x, BOX.y, 0); on.rotation.z = -0.1; this.box.add(on); this.bike = null;

@@ -8,7 +8,7 @@ let meant = false; // leaving by the switch or for another track, not by swiping
 
 const mark = () => document.body?.classList.toggle('windowed', !!document.fullscreenEnabled && !on()); // could be full screen, but is not
 const enter = () => { back?.(); return document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
-export const toggleFull = () => { meant = on(); globalThis.localStorage?.setItem(OFF, on() ? '1' : ''); sessionStorage.removeItem(LEFT); if (on()) document.exitFullscreen(); else enter(); };
+export const toggleFull = () => { meant = on(); globalThis.localStorage?.setItem(OFF, on() ? '1' : ''); sessionStorage.removeItem(LEFT); if (on()) document.exitFullscreen?.()?.catch?.(() => {}); else enter(); };
 // Call just before loading the page again
 export const keepFull = () => { meant = true; sessionStorage.setItem(KEY, on() || back ? '1' : ''); };
 // An iPhone has no full screen for web pages, but a game added to the Home Screen opens without the browser round it.
@@ -16,7 +16,7 @@ export const needsHomeScreen = () => !document.fullscreenEnabled && /iPhone|iPod
 
 export function startFull() {
   mark(); if (!document.fullscreenEnabled) return;
-  addEventListener('keydown', (e) => { if (e.key.toLowerCase() !== 'f' || e.target?.matches?.('input[type=text], #key-rows .waiting') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); toggleFull(); }, true);
+  addEventListener('keydown', (e) => { if (e.key?.toLowerCase() !== 'f' || e.target?.matches?.('input[type=text], #key-rows .waiting') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); toggleFull(); }, true);
   addEventListener('fullscreenchange', () => { if (!on() && !meant && !document.hidden) sessionStorage.setItem(LEFT, '1'); meant = false; mark(); });
   let finger = false; const own = (e) => e.target?.closest?.('[data-do=full], #full'); // the buttons for it do their own switching
   const tap = (e) => { if (e.type === 'pointerup') finger = e.pointerType === 'touch'; if (finger && !on() && !globalThis.localStorage?.getItem(OFF) && !sessionStorage.getItem(LEFT) && !own(e)) enter(); };

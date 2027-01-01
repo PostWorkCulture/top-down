@@ -51,7 +51,7 @@ export class Wake {
       vertexShader: `uniform float uLevel; attribute float aSide; attribute vec4 aCar; varying vec2 vU; varying float vP, vY; uniform sampler2D uNoise; uniform float uTime;
         void main(){ float u = uv.x, v = uv.y, P = aCar.w; vU = uv; vP = P;
           float n = texture2D(uNoise, vec2(u * .35 - uTime * .9, aSide * .31 + aCar.x * .003)).r - .5;
-          float rise = sin(3.1416 * pow(u, .55)) * (1.5 + n * 2.2) * P;             // tall behind the wheel, falling away
+          float rise = sin(3.1416 * pow(max(u, 1e-4), .55)) * (1.5 + n * 2.2) * P;             // tall behind the wheel, falling away
           float curl = v * v * (1.1 + u * 1.6) * P;
           vec3 q = vec3(1.95 - u * (3.4 + 3.4 * P), max(0., rise) * sin(v * 1.9) * 1.05, aSide * (.72 + u * (1.5 + 1.7 * P) + curl));
           float c = cos(aCar.z), s = sin(aCar.z); vY = q.y;

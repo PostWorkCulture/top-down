@@ -1,6 +1,7 @@
 // The blue lights of the police (police.js): on the roof, and on the ground round the car. The cars themselves are drawn with the traffic, see scene.js.
 import * as THREE from 'three';
 import { picture } from '../shapes.js';
+import { ADDS } from '../light.js';
 
 const BEAT = 0.42; // seconds for once left and once right
 export class PoliceView {
@@ -9,7 +10,7 @@ export class PoliceView {
     const set = (geo, mat, order = 0) => { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = order; for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(0, 0, 0)); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; this.root.add(m); return m; };
     const halo = picture(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#ffffffff'); q.addColorStop(0.35, '#ffffff66'); q.addColorStop(1, '#ffffff00'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
     this.lamps = set(new THREE.BoxGeometry(0.42, 0.24, 0.62), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    this.glow = set(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 3);
+    this.glow = set(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, ...ADDS, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 3);
     this.M = new THREE.Matrix4(); this.L = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(); this.P = new THREE.Vector3(); this.ONE = new THREE.Vector3(1, 1, 1); this.C = new THREE.Color();
   }
   update(dt) {

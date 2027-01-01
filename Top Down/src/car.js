@@ -101,7 +101,7 @@ function material(envMap, two = false) {
       float fb(vec3 p){ return n3(p)*.55 + n3(p*2.1)*.27 + n3(p*4.3)*.18; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 fin = vec3(vFx.z, vFx.w, 0.); float worn = 0., tail = 0., hgt = .5, inner = gl_FrontFacing ? 0. : 1., pxl = length(fwidth(vP));
-      { vec3 n = normalize(vNo), a = abs(n);
+      { vec3 n = length(vNo) > 1e-5 ? normalize(vNo) : vec3(0., 1., 0.), a = abs(n);
         if (vFx.x > .5) { // the artwork, from above, the side or the end this part faces
           float u = (vP.x + 3.) / 6., v = ${HEIGHT}, s = smoothstep(-.03, .03, a.z - max(n.y*.95, a.x*1.05)), e = smoothstep(-.03, .03, a.x - max(n.y*.95, a.z*.95));
           vec2 T = vec2(u, 1. - (vP.z + 1.5)/v), F = vec2(u, 1. - ((n.z > 0. ? 5.25 : 7.5) - vP.y + uBase)/v), E = vec2((n.x > 0. ? 1.5 - vP.z : 4.5 + vP.z) / 6., 1. - (9.75 - vP.y + uBase)/v);
@@ -136,7 +136,7 @@ function material(envMap, two = false) {
       .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       if (inner < .5) {
         vec2 dH = vec2(dFdx(hgt), dFdy(hgt)) * uPaint.y;
-        if (abs(dH.x) + abs(dH.y) > 0.) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); clearcoatNormal = normal; }
+        if (abs(dH.x) + abs(dH.y) > 0.) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); if (abs(det) > 1e-6) { vec3 g = abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2); if (dot(g, g) > 1e-10) { normal = normalize(g); clearcoatNormal = normal; } } }
         // Flecks of metal under the lacquer on genuine metallic paint only (never on matte plastics, vinyl decals or cloth).
         float fl = uPaint.x * step(.5, vFx.x) * step(.2, fin.r) * step(fin.r, .5) * step(.15, fin.g) * (1. - fin.b) * (1. - worn) * smoothstep(.02, .006, pxl);
         if (fl > 0.) { vec3 c = floor(vP * 240.); normal = normalize(normal + (vec3(h3(c), h3(c + 17.3), h3(c + 31.7)) - .5) * fl); }
@@ -355,7 +355,7 @@ export class Fleet {
       if (apart && k) this.b.premultiply(F); /* the back wheel goes with the frame */ wheels.setMatrixAt(slot, this.b.premultiply(root.matrix)); hot.array[slot] = Math.round((M.mud || 0) * 100) + Math.min(0.985, M.hot * 0.985); if (M.wet) { wheels.material.userData.uSoil.value.copy(M.wet); wheels.material.userData.uDust.value.copy(M.dry); } wheels.instanceMatrix.needsUpdate = hot.needsUpdate = true;
     }
   }
-  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); for (const M of this.models) { M.body.material.dispose(); M.body.customDepthMaterial?.dispose(); } for (const w of Object.values(this.wheels)) { w.material.dispose(); w.dispose(); } }
+  dispose() { this.clear?.dispose(); this.embers.geometry.dispose(); this.embers.material.dispose(); for (const M of this.models) { M.body.material.dispose(); M.body.customDepthMaterial?.dispose(); } for (const w of Object.values(this.wheels)) { w.material.dispose(); if (w.geometry?.attributes?.aHot) { w.geometry.attributes = { aHot: w.geometry.attributes.aHot }; w.geometry.index = null; w.geometry.dispose(); } w.dispose(); } }
 }
 
 // Pictures of each bike for the menu: transparent, with a soft shadow, lit like the race. Gives a file for each.

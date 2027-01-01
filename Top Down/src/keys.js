@@ -12,7 +12,7 @@ export const JOBS = [ // usual: the first is the one to change
 const TAKEN = { Escape: 'pauses the race', p: 'pauses the race', r: 'restarts the race', m: 'turns the sound on and off', f: 'is for full screen', i: 'shows the frame rate' };
 const NOT_OURS = /^(F\d+|Control|Alt|AltGraph|Meta|OS|Tab|CapsLock|NumLock|ContextMenu|Dead|Process|Unidentified|PrintScreen|Pause|Insert|Audio.*|Media.*|Browser.*|Launch.*)$/;
 
-export const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+export const keyOf = (e) => (!e?.key ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key);
 export const keyName = (k) => ({ ' ': 'Space', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', Backspace: 'Bksp', Delete: 'Del', PageUp: 'PgUp', PageDown: 'PgDn' })[k] || (k.length === 1 ? k.toUpperCase() : k);
 
 const usual = () => Object.fromEntries(JOBS.map((j) => [j.id, j.usual[0]]));

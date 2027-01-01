@@ -94,6 +94,7 @@ export class Layout {
   // Two pages: what is always there, and what pops up
   tab(pops) {
     this.pops = pops; document.body.classList.toggle('pops', pops); $('layout-fixed').setAttribute('aria-pressed', !pops); $('layout-pops').setAttribute('aria-pressed', pops);
+    if (!this.items.length) return;
     if (!this.items.some((q) => q.id === this.at)) this.at = this.items[0].id; this.apply(); this.dodge();
   }
   // The panel gets out of the way of what you have picked, as far as there is room for both
@@ -113,6 +114,7 @@ export class Layout {
     if (type === 'pointerdown') {
       const card = e.target.closest?.('#layout .card'); // the panel itself can be pulled out of the way
       if (card) { if (this.held || e.target.closest('button, label')) return; const r = card.getBoundingClientRect(), [a, b] = (card.style.translate || '0px 0px').split(' ').map(parseFloat); this.held = { id: e.pointerId, card, x: e.clientX, y: e.clientY, a, b: b || 0, r }; return; }
+      if (!this.items.length) return;
       const el = e.target.closest?.(this.items.map((q) => `#${q.id}`).join()); if (!el || this.held) return; e.preventDefault(); e.stopImmediatePropagation();
       this.at = el.id; const r = el.getBoundingClientRect(); this.held = { id: e.pointerId, el, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height, x: e.clientX, y: e.clientY, moved: false }; this.show(); return;
     }

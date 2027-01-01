@@ -280,8 +280,8 @@ async function boot() {
       keepFull(); localStorage.setItem('drift-map', id); sessionStorage.setItem('drift-go', id); if (!LASTS || localStorage.getItem('drift-map') !== id) location.search = `?map=${id}`; /* nowhere to keep it */ else if (params.has('map')) location.search = ''; else location.reload(); return true;
     },
     // Off to the island, with whatever you are driving
-    async explore() { const got = await EXPLORE.scene().then(() => true, () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false)); if (!got) return false; keepFull(); sessionStorage.setItem('drift-go', 'explore'); if (params.has('map')) location.search = ''; else location.reload(); return true; },
-    async goBigAir() { const got = await BIGAIR.scene().then(() => true, () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false)); if (!got) return false; keepFull(); sessionStorage.setItem('drift-go', 'bigair'); if (params.has('map')) location.search = ''; else location.reload(); return true; },
+    async explore() { const got = await EXPLORE.scene().then(() => true, () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false)); if (!got) return false; keepFull(); sessionStorage.setItem('drift-go', 'explore'); if (!LASTS || sessionStorage.getItem('drift-go') !== 'explore') location.search = '?map=explore'; else if (params.has('map')) location.search = ''; else location.reload(); return true; },
+    async goBigAir() { const got = await BIGAIR.scene().then(() => true, () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false)); if (!got) return false; keepFull(); sessionStorage.setItem('drift-go', 'bigair'); if (!LASTS || sessionStorage.getItem('drift-go') !== 'bigair') location.search = '?map=bigair'; else if (params.has('map')) location.search = ''; else location.reload(); return true; },
     free: free ? land : null,
     bigair: bigair ? land : null,
     wipe() { keepFull(); clearAll(); dropFilm().finally(() => location.reload()); },
@@ -525,7 +525,7 @@ async function boot() {
   function draw(bench = false) {
     const now = performance.now(); if (now - shadowAt >= E.shadowGap - 2) { shadowAt = now; renderer.shadowMap.needsUpdate = true; }
     if (!bench && ui.covers) { ui.render(); return; }
-    if (!bench && state === 'menu') { ui.renderTitle?.(); return; }
+    if (!bench && state === 'menu') { if (ui.screen !== 'loading') ui.renderTitle?.(); return; }
     split.update(); renderer.info.reset(); composer.render(); if (!free && !bigair) hud.update(race, state !== 'menu', camera); else if (free && !bench) { if ($('tag').hidden === pal.here) $('tag').hidden = !pal.here; if (pal.here) hud.tag(pal.c, camera); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; }
 
   setState('menu'); snapCamera();

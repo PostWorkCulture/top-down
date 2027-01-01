@@ -109,8 +109,8 @@ export class Menus {
       if (b === 'side') { if (!a && !from) this.sweep('left', true); requestAnimationFrame(() => { if (!stale()) this.sweep(this.sideAt(name)); }); if (a !== 'side') await wait(calm ? 0 : 260); if (!stale()) ready(); } else { requestAnimationFrame(() => { if (!stale()) this.sweep(a === 'side' && from !== 'loading' ? 'left' : 'right'); }); ready(); }
     }
   }
-  go(name) { if (name === this.screen) return; this.chirp(true); // a second click on the way there: nothing more to do
-    if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help' || (name === 'cars' && this.bigair)) this.cameFrom = this.screen; if (name === 'tracks' && this.mode === 'friend') this.track = Math.max(0, this.playable.indexOf(this.lobby.track)); if (name === 'tracks' && this.screen === 'cars' && this.free) { this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.bigair) { if (this.cameFrom === 'results') { paint(mapTheme(this.map)); this.begin(); } else this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'explore') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.sail(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'bigair') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.launchBigAir(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); setTimeout(() => this.screen === 'cars' && this.show({ cup: 'cups', friend: 'friend' }[this.mode] || 'tracks'), calm ? 0 : 330); return; } this.show(name); }
+  go(name) { if (name === this.screen) return; this.chirp(true); clearTimeout(this.launchTimer); // a second click on the way there: cancel the queued transition
+    if (this.screen === 'results') this.seal(); if (name === 'settings' || name === 'help' || (name === 'cars' && this.bigair)) this.cameFrom = this.screen; if (name === 'tracks' && this.mode === 'friend') this.track = Math.max(0, this.playable.indexOf(this.lobby.track)); if (name === 'tracks' && this.screen === 'cars' && this.free) { this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.bigair) { if (this.cameFrom === 'results') { paint(mapTheme(this.map)); this.begin(); } else this.resume(); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'explore') { this.stage.launch(); this.launchTimer = setTimeout(() => this.screen === 'cars' && this.sail(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars' && this.mode === 'bigair') { this.stage.launch(); this.launchTimer = setTimeout(() => this.screen === 'cars' && this.launchBigAir(), calm ? 0 : 330); return; } if (name === 'tracks' && this.screen === 'cars') { this.stage.launch(); this.launchTimer = setTimeout(() => this.screen === 'cars' && this.show({ cup: 'cups', friend: 'friend' }[this.mode] || 'tracks'), calm ? 0 : 330); return; } this.show(name); }
   act(what) {
     const S = this.screen; if (what !== 'prev' && what !== 'next' && what !== 'random') this.chirp(what === 'back' ? 'back' : true);
     if (what === 'prev' || what === 'next') { const d = what === 'prev' ? -1 : 1; if (S === 'cars') this.choose(d); if (S === 'tracks') this.seek(d); if (S === 'cups') this.reach(d); if (S === 'layout') { this.layout.pick(d); this.chirp(); } }
@@ -144,7 +144,7 @@ export class Menus {
   sail() { localStorage.setItem('drift-flood', JSON.stringify(mapTheme({ id: 'explore' }))); $('loading-text').textContent = 'Unfolding the map'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.explore() === false) { $('loading-text').textContent = 'There is no signal, and the island has not been visited on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show('cars'), 3200); } }, 260); }
   launchBigAir() { localStorage.setItem('drift-flood', JSON.stringify(mapTheme({ id: 'bigair' }))); $('loading-text').textContent = 'Shaping the ramps'; this.screen = 'loading'; document.body.dataset.screen = 'loading'; setTimeout(async () => { if (await this.goBigAir() === false) { $('loading-text').textContent = 'There is no signal, and Big air has not been played on this device yet.'; setTimeout(() => this.screen === 'loading' && this.show('cars'), 3200); } }, 260); }
   back() {
-    const S = this.screen; if (this.shop) { this.resume(); return; }
+    const S = this.screen; if (S === 'cars' && this.free?.shopBoard?.open) { this.free.shopBoard.setOpen(false); return; } if (this.shop) { this.resume(); return; }
     if (this.bigair && S === 'cars') this.show(this.cameFrom === 'results' ? 'results' : 'paused'); else if (this.free && (S === 'cars' || S === 'atlas' || S === 'friend')) this.show('paused'); else if (this.mode === 'friend' && (S === 'cars' || S === 'tracks')) this.show('friend'); else if (S === 'friend') { this.mode = 'race'; this.dress(); this.home(); }
     else if (S === 'cars') { this.dress(); this.home(); } else if (S === 'tracks' || S === 'cups') this.show('cars'); else if (S === 'layout' || S === 'keyboard') this.show('settings'); else if (S === 'records') this.show('title'); else if (S === 'settings' || S === 'help') this.show(this.cameFrom || 'title'); else if (S === 'paused') this.resume(); else if (S === 'results') { this.seal(); this.dress(); this.home(); } else if (S === 'reel') this.show('podium'); else if (S === 'board' && !this.prizes.at.result) this.show('cups'); else if (S === 'board' || S === 'podium') this.act('home');
   }
@@ -358,7 +358,7 @@ export class Menus {
   // Sets the showroom for the current screen. `fresh` means it has just been switched on, `stay` keeps what is on show.
   look(instant = false, fresh = false, stay = false) {
     if (!this.on) return;
-    const w = innerWidth, h = innerHeight, tall = w < h * 0.9, low = h < 480, S = this.screen; this.stage.resize(w, h, Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (w * h))));
+    const w = innerWidth, h = innerHeight; if (!(w > 0 && h > 0)) return; const tall = w < h * 0.9, low = h < 480, S = this.screen; this.stage.resize(w, h, Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (w * h))));
     if (instant && !fresh && S !== 'results') { this.stage.view = this.view(S, tall, low); for (const q of this.stage.words) this.stage.write(q); return; }
     if (S === 'cars') this.stage.set({ theme: carTheme(this.style), text: this.style.name, style: this.race.pick, view: this.view(S, tall, low), instant: fresh, art: true });
     if (S === 'tracks') this.stage.set({ theme: mapTheme(this.playable[this.track]), text: '', view: this.view(S, tall, low), instant: fresh });
@@ -369,13 +369,13 @@ export class Menus {
   view(S, tall, low) {
     if (S === 'board' || S === 'reel' || S === 'podium') return this.prizes.view(S, tall, low);
     if (S === 'results') { // whatever space the heading, table and buttons leave
-      const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#results ${q}`).getBoundingClientRect(), table = at('table'), top = at('header').bottom / h, end = (tall ? table.top : at('nav').top) / h, wide = tall ? 1 : table.left / w, room = Math.max(0.2, end - top);
+      const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#results ${q}`).getBoundingClientRect(), table = at('table'), top = at('header').bottom / h, end = (tall ? table.top : at('nav').top) / h, wide = Math.max(0.05, tall ? 1 : table.left / w), room = Math.max(0.2, end - top);
       const beside = wide * w > room * h * 1.7, units = Math.max((this.board.cup ? 6.6 : 5.3) / (room * (beside ? 1 : 0.68)), 6.6 / ((w / h) * wide * (beside ? 0.56 : 0.8))), size = 6.6 / (units * (w / h)); // your place goes beside the car in a wide gap, above it otherwise
       return beside ? { x: wide * 0.69, tx: wide * 0.28, y: top + room * (this.board.cup ? 0.62 : 0.52), size, words: wide * 0.42, high: room * 0.8, base: top + room * 0.74 } : { x: wide / 2, y: top + room * (this.board.cup ? 0.74 : 0.69), size, words: wide * 0.8, high: room * 0.44, base: top + room * 0.49 };
     }
     if (S === 'cups') { // the cup stands in the space above the races
       const w = innerWidth, h = innerHeight, at = (q) => document.querySelector(`#cups ${q}`).getBoundingClientRect(), row = at('#cup-row').bottom / h, base = tall ? row + Math.min(0.16, (0.19 * w) / h) : low ? 0.425 : 0.48, top = tall ? base + 0.005 : low ? 0.03 : row + 0.02, end = at('footer').top / h, wide = tall ? 0.72 : low ? 0.36 : 0.5;
-      const units = Math.max(5.9 / (end - top), 6.4 / ((w / h) * wide)), y = (top + end) / 2 + 1.05 / units, size = 6.6 / (units * (w / h));
+      const units = Math.max(5.9 / Math.max(0.05, end - top), 6.4 / ((w / h) * wide)), y = (top + end) / 2 + 1.05 / units, size = 6.6 / (units * (w / h));
       return { y, size, split: false, ...(tall ? { x: 0.5, high: 0.16, base } : low ? { x: 0.765, tx: 0.31, words: 0.44, high: 0.23, base } : { x: 0.5, high: 0.23, base: (top + end) / 2 + 0.075, gap: 0.31, words: 0.95 }) };
     }
     if (S === 'tracks') return { x: 0.5, y: 0.5, size: 0.5 }; // nothing on show but the colour: the pictures are the page's own
@@ -487,6 +487,7 @@ export class Menus {
     if (S === 'records' && (k === 'up' || k === 'down')) return $('times').scrollBy({ top: (k === 'up' ? -1 : 1) * $('times').clientHeight * 0.4, behavior: calm ? 'auto' : 'smooth' });
     if (k === 'less' || k === 'more') { if (S === 'tracks') { const at = GROUPS.indexOf(groupOf(this.playable[this.track])) + (k === 'less' ? -1 : 1); if (GROUPS[at]) this.group(GROUPS[at].id); } return; }
     if (S === 'tracks' && (k === 'up' || k === 'down')) return this.climb(k === 'up' ? -1 : 1);
+    if (S === 'cars' && this.free?.shopBoard?.open && k !== 'back') return;
     if ((S === 'cars' || S === 'tracks' || S === 'cups') && (k === 'left' || k === 'right')) return this.act(k === 'left' ? 'prev' : 'next');
     if (S === 'atlas' && (k === 'left' || k === 'right')) return this.free.board.step(k === 'left' ? -1 : 1);
     if ((k === 'left' || k === 'right') && this.nudge(document.activeElement, k === 'left' ? -1 : 1)) return;

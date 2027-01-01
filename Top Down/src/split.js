@@ -55,8 +55,8 @@ function cutCopies(o) {
   const take = (a, ids) => { const s = a.itemSize, out = new a.array.constructor(ids.length * s); ids.forEach((i, k) => { for (let j = 0; j < s; j++) out[k * s + j] = a.array[i * s + j]; }); return new THREE.InstancedBufferAttribute(out, s, a.normalized, a.meshPerAttribute); };
   if (own.some(([, a]) => a.usage !== THREE.StaticDrawUsage || a.isInterleavedBufferAttribute || a.meshPerAttribute !== 1)) return null;
   return list.map((ids) => {
-    let q = g; if (own.length) { q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); for (const [k, a] of own) q.setAttribute(k, take(a, ids)); q.setIndex(g.index); q.boundingSphere = g.boundingSphere; }
-    const p = new THREE.InstancedMesh(q, o.material, 0); p.instanceMatrix = take(o.instanceMatrix, ids); p.count = ids.length; if (o.instanceColor) p.instanceColor = take(o.instanceColor, ids); p.computeBoundingSphere(); p.userData.ids = ids; return p;
+    let q = g, ownAttrs = null; if (own.length) { q = new THREE.BufferGeometry(); ownAttrs = []; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); for (const [k, a] of own) { const t = take(a, ids); q.setAttribute(k, t); ownAttrs.push(k); } q.setIndex(g.index); q.boundingSphere = g.boundingSphere; }
+    const p = new THREE.InstancedMesh(q, o.material, 0); p.instanceMatrix = take(o.instanceMatrix, ids); p.count = ids.length; if (o.instanceColor) p.instanceColor = take(o.instanceColor, ids); p.computeBoundingSphere(); p.userData.ids = ids; if (ownAttrs) p.userData.ownAttrs = ownAttrs; return p;
   });
 }
 
@@ -94,7 +94,7 @@ export class Split {
   follow({ o, pieces }) {
     for (const p of pieces) { for (const k of ['instanceMatrix', 'instanceColor']) if (o[k]) { const s = o[k].itemSize, from = o[k].array, to = p[k].array; p.userData.ids.forEach((i, n) => { for (let j = 0; j < s; j++) to[n * s + j] = from[i * s + j]; }); p[k].needsUpdate = true; } p.computeBoundingSphere(); }
   }
-  undo(c) { c.o.layers.mask = c.layers; for (const p of c.pieces) { c.o.remove(p); if (p.isInstancedMesh) p.dispose(); if (p.geometry !== c.geometry) { p.geometry.attributes = {}; p.geometry.dispose(); } } }
+  undo(c) { c.o.layers.mask = c.layers; for (const p of c.pieces) { c.o.remove(p); if (p.isInstancedMesh) p.dispose(); if (p.geometry !== c.geometry) { const keep = {}; if (p.userData.ownAttrs) for (const k of p.userData.ownAttrs) keep[k] = p.geometry.attributes[k]; p.geometry.attributes = keep; if (p.geometry.index === c.geometry.index) p.geometry.index = null; p.geometry.dispose(); } } }
 }
 
 // three.js looks up a surface's shader again each time it goes from a single thing to a set of copies made of the same

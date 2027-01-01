@@ -59,18 +59,22 @@ export class Together extends Far {
   tick(secs) {
     this.t += secs; if (this.t >= EVERY) { this.t = 0; this.fast(this.report()); } const G = this.race.gang;
     if (G && !this.isGuest && this.here) { this.slow += secs; this.call += secs; if (this.slow >= SLOW) { this.slow = 0; G.riders.forEach((r, k) => { if (r.live) this.fast(this.report(r.c, RIDER, k)); }); } if (this.call >= CALL) { this.call = 0; this.fast(new Float32Array([ROLL, ...G.roll()])); } }
-    if (this.fetch && this.stood) { this.fetch = false; this.race.beside(this.stood); } }
+    if (this.fetch) {
+      const p = this.race.player;
+      if (performance.now() - this.fetch.at > 6000 || Math.hypot(p.x - this.fetch.x, p.z - this.fetch.z) > 12) this.fetch = null;
+      else if (this.stood) { this.fetch = null; this.race.beside(this.stood); }
+    } }
   // n: which of the riders it is, if it is one of them
   report(c = this.race.player, kind = KIND, n = null) { const v = new Float32Array(n === null ? SIZE : SIZE + 1); if (n !== null) v[SIZE] = n; v[0] = kind; v[1] = this.now() % AGE; v[2] = c.style; v[3] = Math.max(0, GROUND.indexOf(c.surf)); FLAGS.forEach((k, i) => { if (c[k]) v[4] += 1 << i; }); ALL.forEach((k, i) => { v[5 + i] = c[k] || 0; }); return v; }
   data(buffer) {
     if (!(buffer.byteLength > 8) || buffer.byteLength % 4) return; const v = new Float32Array(buffer), G = this.race.gang;
     if (v[0] === ROLL) { if (this.isGuest && this.here && G?.read([...v.subarray(1)])) G.leave(true); return; }
-    if (v[0] === RIDER) { const F = this.others[v[SIZE]]; if (v.length === SIZE + 1 && F && this.isGuest && this.here && G.remote) F.read(v, this.now()); return; }
+    if (v[0] === RIDER) { const F = this.others[v[SIZE]]; if (v.length === SIZE + 1 && F && this.isGuest && this.here && G?.remote) F.read(v, this.now()); return; }
     if (v[0] !== KIND || v.length !== SIZE) return; const p = this.read(v, this.now()); if (!p) return; if (!p.air && p.y > RIDE.deep && !(p.flipT > 0)) this.stood = { x: p.x, y: p.y, z: p.z, h: p.h };
-    if (!this.here) { this.at = null; Object.assign(this.c, { far: true, name: 'Your friend', called: 'your friend' }); this.here = true; this.c.gone = false; this.race.news.push({ type: 'friend', here: true, back: this.met }); if (this.isGuest && !this.met) this.fetch = true; this.met = true; this.change?.(); }
+    if (!this.here) { this.at = null; Object.assign(this.c, { far: true, name: 'Your friend', called: 'your friend' }); this.here = true; this.c.gone = false; this.race.news.push({ type: 'friend', here: true, back: this.met }); if (this.isGuest && !this.met) this.fetch = { at: performance.now(), x: this.race.player.x, z: this.race.player.z }; this.met = true; this.change?.(); }
   }
   // left: for good. lost: the line went dead, and it is looking for them
-  gone({ left = false, lost = false } = {}) { this.told = this.at = this.stood = null; this.fetch = false; if (!this.here) return; this.here = false; this.c.gone = true; for (const F of this.others) F.told = F.at = null; this.race.gang?.leave(false); this.race.news.push({ type: 'friend', left, lost }); if (left) this.met = false; this.change?.(); }
+  gone({ left = false, lost = false } = {}) { this.told = this.at = this.stood = null; this.fetch = null; if (!this.here) return; this.here = false; this.c.gone = true; for (const F of this.others) F.told = F.at = null; this.race.gang?.leave(false); this.race.news.push({ type: 'friend', left, lost }); if (left) this.met = false; this.change?.(); }
   // One of the big jumps came off, a challenge started/finished, or police gave chase: they hear of it, and you of theirs
   made(e) { if (this.here) this.send({ t: 'e', e: 'made', n: this.race.w.jumps.indexOf(e.J), d: Math.round(e.dist) }); }
   job(what, id) { if (this.here && typeof id === 'string') this.send({ t: 'e', e: what === 'won' ? 'wonJob' : 'job', id }); }

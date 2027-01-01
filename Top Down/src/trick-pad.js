@@ -124,7 +124,8 @@ export class TrickPad {
   }
   // What was asked for since the last frame, once. gp: the controller, if there is one
   take(gp) {
-    if (gp) { const b = (i) => (gp.buttons[i]?.pressed ? 1 : 0), x = (gp.axes[2] || 0) + b(15) - b(14), y = (gp.axes[3] || 0) + b(13) - b(12), now = pushed(x, y, this.padWay, 0.55); this.altPad = (gp.buttons[6]?.value || 0) > 0.35; if (now && now !== this.padWay) { this.pad = true; this.push(now, this.alt); } else if (!now && this.padWay) this.releaseTap(this.padWay); this.padWay = now; if (this.on && this.thumb === null) this.slide(Math.max(-1, Math.min(1, x)) * FAR * (now ? 1 : 0), Math.max(-1, Math.min(1, y)) * FAR * (now ? 1 : 0)); } else this.altPad = false;
+    if (gp && this.on) { const b = (i) => (gp.buttons[i]?.pressed ? 1 : 0), x = (gp.axes[2] || 0) + b(15) - b(14), y = (gp.axes[3] || 0) + b(13) - b(12), now = pushed(x, y, this.padWay, 0.55); this.altPad = (gp.buttons[6]?.value || 0) > 0.35; if (now && now !== this.padWay) { this.pad = true; this.push(now, this.alt); } else if (!now && this.padWay) this.releaseTap(this.padWay); this.padWay = now; if (this.thumb === null) this.slide(Math.max(-1, Math.min(1, x)) * FAR * (now ? 1 : 0), Math.max(-1, Math.min(1, y)) * FAR * (now ? 1 : 0)); }
+    else { if (this.padWay) this.releaseTap(this.padWay); this.padWay = 0; this.altPad = false; }
     if (!this.flick) return 0; if (!this.on) { if (performance.now() - this.at > EARLY) this.flick = 0; return 0; } const k = this.flick; this.flick = 0; return this.late?.[k] && !this.risky?.[k] ? 0 : k;
   }
 }

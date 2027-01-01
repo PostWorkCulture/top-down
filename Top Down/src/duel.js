@@ -91,7 +91,7 @@ export class Duel {
     for (const c of own) { out[n++] = this.out(c.id); for (const k of ALL) out[n++] = c[k]; let f = 0; FLAGS.forEach((k, i) => { if (c[k]) f |= 1 << i; }); if (c.sunk) f |= 2; out[n++] = f; out[n++] = (ORDER.indexOf(c.item) + 1) * 100 + Math.max(0, GROUND.indexOf(c.surf)); } return out;
   }
   data(buffer) {
-    const { race } = this; if (!race.duel || this.alone || buffer.byteLength % 4 || buffer.byteLength > 8000) return; const v = new Float32Array(buffer); if (v[3] !== this.stamp) return; if (v[0] === 2) return this.nudge(v); if (v[0] !== 1 || !(v[1] >= 0) || v.length !== HEAD + v[2] * W) return;
+    const { race } = this; if (!race.duel || this.alone || buffer.byteLength % 4 || buffer.byteLength > 8000) return; const v = new Float32Array(buffer); if (v[3] !== this.stamp || !(v[1] >= 0)) return; if (v[0] === 2) return this.nudge(v); if (v[0] !== 1 || v.length !== HEAD + v[2] * W) return;
     for (let n = HEAD; n < v.length; n += W) {
       const c = this.car(v[n]), id = c?.id; if (!c || this.mine(id) || this.told[id]?.t > v[1]) continue; const p = { t: v[1] }; ALL.forEach((k, i) => { p[k] = v[n + 1 + i]; });
       if (ALL.some((k) => !(Math.abs(p[k]) <= MOST[k]) && !(k === 'bestLap' && p[k] === Infinity)) || !whole(p.i + 1, 1, race.T.total) || !Number.isInteger(p.lap)) continue; // nonsense
@@ -103,7 +103,7 @@ export class Duel {
   roll(L) { const out = new Float32Array(HEAD + L.length * 5); out.set([2, this.race.time, L.length, this.stamp]); L.forEach((b, k) => out.set([b.state && b.state !== 'on' ? 1 : 0, b.x, b.z, b.vx, b.vz], HEAD + k * 5)); return out; }
   nudge(v) {
     const L = this.loose(); if (this.host || v[2] !== L.length || v.length !== HEAD + L.length * 5) return; const age = clamp(this.race.time - v[1], 0, AHEAD) * PACE;
-    L.forEach((b, k) => { const [off, x, z, vx, vz] = v.subarray(HEAD + k * 5, HEAD + 5 + k * 5); if (off || ![x, z, vx, vz].every((q) => Math.abs(q) < 5000) || (b.state && b.state !== 'on') || b.on === false) return; const X = x + vx * age, Z = z + vz * age, d = Math.hypot(X - b.x, Z - b.z); if (d < 0.4) return; const f = d > 12 ? 1 : 0.5; b.x += (X - b.x) * f; b.z += (Z - b.z) * f; b.vx = vx; b.vz = vz; });
+    L.forEach((b, k) => { const [off, x, z, vx, vz] = v.subarray(HEAD + k * 5, HEAD + 5 + k * 5); if (off || ![x, z, vx, vz].every((q) => Math.abs(q) < 5000) || (b.state && b.state !== 'on') || b.on === false) return; const X = x + vx * age, Z = z + vz * age, d = Math.hypot(X - b.x, Z - b.z); if (!(d >= 0.4)) return; const f = d > 12 ? 1 : 0.5; b.x += (X - b.x) * f; b.z += (Z - b.z) * f; b.vx = vx; b.vz = vz; });
   }
 
   // Asked before anything is reported (Play.emit). False: leave it out

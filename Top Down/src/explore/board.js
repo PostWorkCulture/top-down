@@ -3,7 +3,7 @@
 import './explore.css';
 import { GRADE } from './models.js';
 import { CLASS } from './ride.js';
-import { HALF, PLACES, placeAt } from './land.js';
+import { CRATER, HALF, PLACES, placeAt } from './land.js';
 import { KINDS as JOB_KINDS, money } from './jobs.js';
 import { excuse, jibe, praise } from './words.js';
 import { marks } from './job-board.js';
@@ -34,7 +34,7 @@ export class Board {
     this.again = make('<button id="again" class="round hud" type="button" aria-label="Try that jump again"><svg viewBox="0 0 24 24"><path d="M6 12a6.500 6.500 0 1 0 2.200-4.900M8.500 3.500v4h4"/></svg></button>'); this.again.onclick = () => { if (document.body.classList.contains('paused')) return; roam.again(); this.again.blur(); };
     this.spawn = make('<button id="spawn" class="round hud" type="button" aria-label="Set a spawn point here"><svg viewBox="0 0 24 24"><path d="M7 21V3.500l11 4.500-11 4.500"/></svg></button>'); this.spawn.onclick = () => { if (document.body.classList.contains('paused')) return; roam.plant(); this.spawn.blur(); };
     this.veil = make('<div id="veil" aria-hidden="true"></div>'); document.body.append(this.plate, this.pinBar, this.wow, this.again, this.spawn, this.veil);
-    this.pinned = null; this.pinBar.querySelector('button').onclick = (e) => { this.clearPin(); e.currentTarget.blur(); };
+    this.pinned = null; this.pinBar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; this.clearPin(); b.blur(); });
     this.lines = new Path2D(); for (const R of w.roads.all) { if (R.kind === 'runway') continue; for (let i = 0; i < R.n; i += 3) this.lines[i ? 'lineTo' : 'moveTo'](R.x[i], R.z[i]); if (R.loop) this.lines.closePath(); else this.lines.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
     this.strip = new Path2D(); for (const R of w.roads.all) if (R.kind === 'runway') { this.strip.moveTo(R.x[0], R.z[0]); this.strip.lineTo(R.x[R.n - 1], R.z[R.n - 1]); }
     this.score(); this.atlas(); const jump = $('pad-use'); jump.firstElementChild.textContent = 'Jump'; jump.setAttribute('aria-label', 'Jump'); // nothing to pick up here, so its button is free
@@ -124,7 +124,7 @@ export class Board {
       for (const J of this.stops()) { const sx = J.garage ? J.px : J.x, sz = J.garage ? J.pz : J.z, q = Math.hypot(x + sx * z - px, y + sz * z - py); if (q < d) { d = q; best = J; } }
       const wx = (px - x) / z, wz = (py - y) / z;
       if (best && d < 32) return this.choose(best);
-      if (this.w.ground(wx, wz) > 0.4) return this.choose({ drop: true, x: Math.round(wx), z: Math.round(wz), name: placeAt(wx, wz)?.name || 'Custom pin' });
+      if (this.w.ground(wx, wz) > 0.4 && Math.hypot(wx - CRATER.x, wz - CRATER.z) >= CRATER.hole + 4) return this.choose({ drop: true, x: Math.round(wx), z: Math.round(wz), name: placeAt(wx, wz)?.name || 'Custom pin' });
       if (best) this.choose(best);
     };
     this.big.addEventListener('click', pick); const rows = $('atlas-legend'), key = { jumps: CLASS.map((n, k) => (k ? `<span style="--grade:${hex(GRADE[k])}">${n}</span>` : '')).join(''), jobs: '', places: '<span class="garage">Garage</span><span class="riders">Riders</span>' }; rows.innerHTML = Object.entries(SETS).map(([k, n]) => `<button class="btn opt" type="button" role="switch" data-show="${k}" aria-label="${n}" aria-checked="${this.show[k]}"><b>${n}</b><i></i><span class="key" aria-hidden="true">${key[k]}</span></button>`).join(''); rows.onclick = (e) => { const b = e.target.closest('[data-show]'); if (b) this.flip(b.dataset.show); };
@@ -146,9 +146,14 @@ export class Board {
   nearest(p, list = this.stops()) { let best = null, d = 1e9; for (const J of list) { const q = Math.hypot((J.garage ? J.px : J.x) - p.x, (J.garage ? J.pz : J.z) - p.z); if (q < d) { d = q; best = J; } } return best; }
   flip(k) {
     this.show[k] = !this.show[k]; try { store?.setItem(HIDE, Object.keys(SETS).filter((q) => !this.show[q]).join(' ')); } catch { /* private browsing: lasts until the page closes */ } $('atlas-legend').querySelector(`[data-show=${k}]`).setAttribute('aria-checked', this.show[k]); this.t = 1;
-    if (this.chosen && this.stops().includes(this.chosen)) this.chart(); else this.choose(this.nearest(this.chosen || this.roam.player)); // whatever was chosen is no longer there: the nearest thing that is
+    const same = (a, b) => !!a && !!b && (a === b || (!!a.pad && !!b.pad && a.J?.id === b.J?.id));
+    if (this.chosen && (this.chosen.drop || this.stops().some((q) => same(q, this.chosen)))) this.chart(); else this.choose(this.nearest(this.chosen || this.roam.player)); // whatever was chosen is no longer there: the nearest thing that is
   }
-  step(d) { const l = this.stops().sort((a, b) => a.x - b.x), k = l.indexOf(this.chosen); if (l.length) this.choose(l[k < 0 ? 0 : (k + d + l.length) % l.length]); }
+  step(d) {
+    const l = this.stops().sort((a, b) => a.x - b.x);
+    const k = l.findIndex((q) => q === this.chosen || (!!q.pad && !!this.chosen?.pad && q.J?.id === this.chosen.J?.id));
+    if (l.length) this.choose(l[k < 0 ? 0 : (k + d + l.length) % l.length]);
+  }
   // open: called when the pause menu shows it
   open(travel, onMeet) {
     this.travel = travel; this.onMeet = onMeet;

@@ -176,14 +176,16 @@ export class Ground {
           if (e.data === 'ready') return;
           if (e.data.chart) { this.chart = e.data.chart; this.rough(this.chart); this.charted?.(this.chart); return; }
           slot.busy = false; if (slot.key !== null) this.inflight.delete(slot.key); slot.key = null;
-          const k = key(e.data.a, e.data.b); if (!this.squares.has(k)) this.came.set(k, e.data);
+          const k = key(e.data.a, e.data.b); if (!this.squares.has(k) && (!this.needKeys || this.needKeys.has(k))) this.came.set(k, e.data);
           this.dispatch(); this.wake?.();
         };
         wkr.onerror = () => {
           if (slot.key !== null) this.inflight.delete(slot.key);
           if (slot.coord) this.queue.unshift(slot.coord);
-          slot.key = null; slot.coord = null;
-          this.workers = this.workers.filter((s) => s !== slot); this.dispatch(); this.wake?.();
+          slot.key = null; slot.coord = null; slot.w.terminate?.();
+          this.workers = this.workers.filter((s) => s !== slot);
+          if (!this.chart && this.workers.length) this.workers[0].w.postMessage({ needChart: true });
+          this.dispatch(); this.wake?.();
         };
         this.workers.push(slot);
       } catch { break; }
@@ -257,6 +259,7 @@ export class Ground {
     let room = Math.max(0, this.most - keepKeys.size);
     for (const q of soon) { const [p0, p1, r0, r1] = q.map((v) => Math.floor(v / SPAN)), l = []; for (let b = r0; b <= r1; b++) for (let a = p0; a <= p1; a++) { const k = key(a, b); if (!keepKeys.has(k)) l.push([a, b, Math.hypot((a + 0.5) * SPAN - (q[0] + q[1]) / 2, (b + 0.5) * SPAN - (q[2] + q[3]) / 2), k]); } l.sort((p, e) => p[2] - e[2]); for (const [a, b, d, k] of l) { if (room <= 0) break; keepKeys.add(k); room--; if (!this.squares.has(k) && !needKeys.has(k)) { needKeys.add(k); need.push([a, b, d]); } } }
     for (const k of this.came.keys()) if (!needKeys.has(k)) this.came.delete(k); // drop stale squares that scrolled out of sight before installation
+    this.needKeys = needKeys;
     this.queue = need.filter(([a, b]) => { const k = key(a, b); return !this.came.has(k) && !this.inflight.has(k); }); this.dispatch();
     if (this.squares.size > this.most) { const far = [...this.squares].map(([k, q]) => [k, Math.max(Math.abs((q.a + 0.5) * SPAN - x), Math.abs((q.b + 0.5) * SPAN - z))]).filter(([k]) => !keepKeys.has(k)).sort((p, q) => q[1] - p[1]); for (const [k] of far.slice(0, this.squares.size - this.most)) this.drop(k); }
   }
@@ -282,7 +285,7 @@ export class Ground {
   async fill(step) { const all = this.missing || 1; for (;;) { this.take(12); this.missing = this.want.filter(([a, b]) => !this.squares.has(key(a, b))).length; step?.(1 - this.missing / all); if (!this.missing) return; if (this.workers.length && !this.came.size) await new Promise((r) => { this.wake = r; setTimeout(r, 400); }); else await new Promise((r) => setTimeout(r)); } }
   // No grass where a spawn point is painted
   clear(at) { if (at) this.grass.U.uMark.value.set(at.x, at.z, 3.5); else this.grass.U.uMark.value.z = 0; }
-  trunks(x, z) { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), q = this.squares.get(key(a, b)); return q ? q.trunks[Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4))) * 4 + Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4)))] : null; }
+  trunks(x, z) { const a = Math.floor(x / SPAN), b = Math.floor(z / SPAN), q = this.squares.get(key(a, b)); return q ? q.trunks[Math.max(0, Math.min(3, Math.floor((z - b * SPAN) / (SPAN / 4)))) * 4 + Math.max(0, Math.min(3, Math.floor((x - a * SPAN) / (SPAN / 4))))] : null; }
   update(focus, camera, high, dt = 0) { for (const F of this.falling) { if (F.a < LAID || F.spin) { F.spin += (2 + 9 * Math.sin(F.a)) * dt; F.a += F.spin * dt; if (F.a > LAID) { F.a = LAID; F.spin = F.spin > 2.4 ? -F.spin * 0.22 : 0; } this.lay(F, F.a); } else if (F.wait > 0) { F.wait -= dt; } else { F.fade += dt / 0.65; if (F.fade >= 1) { this.lay(F, LAID, 0); F.done = true; } else this.lay(F, LAID, 1 - F.fade * F.fade, F.fade * 0.8); } } if (this.falling.some((F) => F.done)) this.falling = this.falling.filter((F) => !F.done); if (this.farHole) this.farHole.value = this.missing ? 0 : 160; this.sea.position.set(focus.x, 0, focus.z); { const x = focus.x - camera.position.x, z = focus.z - camera.position.z, l = 8 / (Math.hypot(x, z) || 1); this.grass.U.uMid.value.set(focus.x + x * l, focus.z + z * l); } /* a little ahead, whichever way you look */ this.grass.U.uFade.value = 1 - Math.max(0, Math.min(1, (high - 76) / 48)); this.grass.visible = high < 126; this.lava.visible = Math.hypot(focus.x - CRATER.x, focus.z - CRATER.z) < CRATER.r + 240; }
 }
 export { FULL };

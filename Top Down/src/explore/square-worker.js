@@ -17,6 +17,7 @@ function next() {
 ch.port1.onmessage = next;
 onmessage = (e) => {
   if (e.data?.noChart) { chart = null; return; }
+  if (e.data?.needChart) { chart ||= new Chart(w); if (!busy) { busy = true; ch.port2.postMessage(0); } return; }
   todo.length = 0; todo.push(...e.data);
   if (!busy) { busy = true; ch.port2.postMessage(0); }
 };

@@ -27,7 +27,7 @@ void main() {
   } else {
     float el = asin(d.y), da = mod(atan(d.z, d.x) - atan(uSun.z, uSun.x) + 3.14159, 6.28318) - 3.14159;
     if (uKind < .5) { // open sky: paler low down, a glow round the sun, a few clouds, and whatever stands round the track at the bottom
-      c = mix(uLow, uTop, pow(d.y, .45));
+      c = mix(uLow, uTop, pow(max(d.y, 1e-4), .45));
       float s = max(dot(d, uSun), 0.); c += uLight * (pow(s, 5.) * 1. + pow(s, 40.) * 6.);
       c = mix(c, uLight * 1.7, smoothstep(.5, .72, cloud(d.xz / (d.y + .3) * 1.6 + 3.)) * smoothstep(.03, .3, d.y) * .9);
       c = mix(uRound, c, smoothstep(0., .12, d.y));
@@ -43,7 +43,7 @@ void main() {
         vec3 hue = n < .5 ? vec3(1., .86, .6) : n < 1.5 ? vec3(1., .2, .16) : n < 2.5 ? vec3(1., .7, .2) : n < 3.5 ? vec3(.25, 1., .4) : vec3(.3, .5, 1.);
         c += hue * (14. * smoothstep(.045, .03, a) + .7 * exp(-a * a * 60.)); }
     } else { // outside at night: the moon, and lanterns low down
-      c = mix(uLow, uTop, pow(d.y, .6)); float a = off(d, uSun); c += uLight * (14. * smoothstep(.075, .06, a) + 2.2 * exp(-a * a * 3.5)); // a wide glow round the moon: most of the night's light is from there, and the rest of the sky stays dark
+      c = mix(uLow, uTop, pow(max(d.y, 1e-4), .6)); float a = off(d, uSun); c += uLight * (14. * smoothstep(.075, .06, a) + 2.2 * exp(-a * a * 3.5)); // a wide glow round the moon: most of the night's light is from there, and the rest of the sky stays dark
       for (float k = 0.; k < 5.; k += 1.) { float b = off(d, aim(k * 1.257 + .4, .16)); c += vec3(1., .62, .28) * (6. * smoothstep(.05, .035, b) + .5 * exp(-b * b * 30.)); }
     }
     c *= uGain;

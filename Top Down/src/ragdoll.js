@@ -108,7 +108,7 @@ export class Doll {
   // His head goes into the ground and stays there, moving with the bike's own slide
   plant(ground) {
     const h = this.p[J.H]; if (!this.stuck && this.landed && this.k < 0.8 && this.p[J.P].y > h.y) { this.stuck = true; this.thud = Math.max(this.thud, 14); this.held = h.clone(); } if (!this.stuck) return; if (this.k > 0.93) { this.stuck = false; return; }
-    const far = B.setFromMatrixPosition(this.world).sub(h).setY(0).length() > 2.6 * this.size ? 1.02 : 0.55, x = this.bikeV.x * far * H, z = this.bikeV.z * far * H; this.p.forEach((q, j) => { q.x += x; q.z += z; this.was[j].x += x; this.was[j].z += z; }); this.held.x += x; this.held.z += z; const y = ground(this.held.x, this.held.z) + FAT[J.H] * this.size * 0.55; this.p.forEach((q, j) => { q.y += y - this.held.y; this.was[j].y += y - this.held.y; }); this.held.y = y; h.copy(this.held); this.was[J.H].copy(this.held);
+    const far = B.setFromMatrixPosition(this.world).sub(h).setY(0).length() > 2.6 * this.size ? 1.02 : 0.55, x = this.bikeV.x * far * H, z = this.bikeV.z * far * H; this.p.forEach((q, j) => { q.x += x; q.z += z; this.was[j].x += x; this.was[j].z += z; }); this.held.x += x; this.held.z += z; const g = ground(this.held.x, this.held.z); if (!Number.isFinite(g)) { this.stuck = false; return; } const y = g + FAT[J.H] * this.size * 0.55; this.p.forEach((q, j) => { q.y += y - this.held.y; this.was[j].y += y - this.held.y; }); this.held.y = y; h.copy(this.held); this.was[J.H].copy(this.held);
   }
   stay() { this.p.forEach((q, j) => this.was[j].lerp(q, 0.6)); this.p.forEach((q) => { q.y += G * H * H; }); }
   // Where each of his bones is, seen from the bike

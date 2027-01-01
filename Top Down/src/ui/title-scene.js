@@ -29,7 +29,8 @@ export class TitleScene {
     const sun = (this.sun = new THREE.DirectionalLight(0xfff1d8, 2.75));
     sun.position.set(-5.5, 11, 8.5);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const sm = document.body.classList.contains('touch') ? 1024 : 2048;
+    sun.shadow.mapSize.set(sm, sm);
     sun.shadow.normalBias = 0.025;
     sun.shadow.radius = 4;
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 30 });
@@ -101,6 +102,8 @@ export class TitleScene {
     this.w = 0; this.h = 0; this.dpr = 1;
     this.style = -1;
     this.posed = false;
+    this.shadowDirty = true;
+    this.clearColor = new THREE.Color();
   }
 
   setStyle(index, theme) {
@@ -145,6 +148,7 @@ export class TitleScene {
         for (let i = 0; i < this.bikes.length; i++) this.fleet.update(i, this.bikes[i], 0.05);
       }
       this.posed = true;
+      this.shadowDirty = true;
     }
     const { r, cam, w, h } = this, a = w / h, tall = w < h * 0.9;
     cam.aspect = a;
@@ -160,10 +164,11 @@ export class TitleScene {
     }
     cam.updateProjectionMatrix();
 
-    const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha(), auto = r.autoClear;
+    const color = r.getClearColor(this.clearColor), alpha = r.getClearAlpha(), auto = r.autoClear;
     r.autoClear = true;
     r.setClearColor(0, 0);
-    r.shadowMap.needsUpdate = true;
+    r.shadowMap.needsUpdate = this.shadowDirty;
+    this.shadowDirty = false;
     r.setRenderTarget(this.rt);
     r.render(this.scene, cam);
 

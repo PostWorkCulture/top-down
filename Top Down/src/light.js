@@ -84,6 +84,7 @@ export function halo(bloom) {
     float past(float mark, float x) { return x * smoothstep(mark, mark * 1.6, x); }
     void main() {
       vec4 t = (clamp(texture2D(tDiffuse, vUv + uStep), 0., 65504.) + clamp(texture2D(tDiffuse, vUv - uStep), 0., 65504.) + clamp(texture2D(tDiffuse, vUv + uStep * vec2(1., -1.)), 0., 65504.) + clamp(texture2D(tDiffuse, vUv + uStep * vec2(-1., 1.)), 0., 65504.)) * .25;
+      if (!(t.r + t.g + t.b < 1e6)) t = vec4(0.);
       float v = max(t.r, max(t.g, t.b)), own = v * clamp(t.a, 0., 1.);
       float k = (past(uOwn, own) + past(luminosityThreshold, v - own)) / max(v, 1e-4);
       gl_FragColor = vec4(t.rgb * min(1., uCap / max(v, 1e-4)) * k, k);

@@ -95,7 +95,7 @@ function goOn(c, held, dt) {
 export function later(c, age) { const q = TRICKS[c.trick]; if (!q) { c.trick = 0; return; } if (c.heldT > 0 && Math.abs(c.trickT - q.time * q.at) < 1e-3) c.heldT += age; else c.trickT = Math.max(0, Math.min(q.time, c.trickT + age)); }
 // Every step in the air. want: the trick asked for, 0 for none. turn: -1 while up is held, 1 while down is. keep: the trick whose push is still being held
 export function stunt(T, c, want, dt, turn = 0, keep = 0) {
-  if (!flying(c)) { if (c.trick || c.loop || c.loopV || c.loops) drop(c); return; }
+  if (!flying(c)) { if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops || c.spinsL || c.spinsR || c.rollsL || c.rollsR) drop(c); return; }
   if (want && TRICKS[want]) { if (grows(c, want)) { const t = ahead(c, want); start(T, c, want); c.trickT = t; } else if (want !== c.trick) c.queued = want; const verticalBase = !TRICKS[want].alt && (TRICKS[want].way === 'up' || TRICKS[want].way === 'down'); if (Math.abs(c.loop) + c.loopV ** 2 / (2 * FLIP.stop) > (verticalBase ? FLIP.back : FLIP.meant) /* a quick tap up or down starts a tiny tilt that levels back out, not a flip */ && toLevel(c) / FLIP.rate + 0.05 < airLeft(T, c)) c.carry = true; }
   goRound(T, c, turn, dt); if (!c.trick && c.queued) { const k = c.queued; c.queued = 0; start(T, c, k); }
   if (!c.trick) return; goOn(c, keep === c.trick && !c.queued, dt);

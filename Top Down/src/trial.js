@@ -32,7 +32,7 @@ export function loadTrial(id) { try { const S = JSON.parse(store?.getItem(keyOf(
 export class Trial {
   constructor(T, id) {
     this.T = T; this.id = id; this.mark = markOf(T); this.best = null; const S = loadTrial(id);
-    if (S && S.mark === this.mark) try { this.keep(S.t, S.style, unpack(S.data, Array.isArray(S.mid) ? S.mid : []), S.rate > 0 ? S.rate : RATE); } catch { /* unreadable: start again */ }
+    if (S && S.mark === this.mark) try { const tape = unpack(S.data, Array.isArray(S.mid) ? S.mid : []); if (tape.length) this.keep(S.t, S.style, tape, S.rate > 0 ? S.rate : RATE); } catch { /* unreadable: start again */ }
     else if (S) try { store?.removeItem(keyOf(id)); } catch { /* private browsing */ }
     this.reset();
   }

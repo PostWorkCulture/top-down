@@ -489,7 +489,8 @@ export class Crew {
     this.helped = (this.helped || 0) + 1;
     if (r.job) {
       if (r.visitJ || r.mode === 'jump') { r.visitJ = null; r.mode = 'ride'; this.finishAction(r, r.who); }
-      else this.depart(r, r.who);
+      else if (r.job !== 'leave') this.depart(r, r.who);
+      else { this.endVisit(r); return; }
       const q = r.who;
       if (q && hyp(r.c.x - q.x, r.c.z - q.z) < 260) {
         // Gentle local unstuck onto clear dry ground without teleporting into the player's face

@@ -85,12 +85,12 @@ export class Prizes {
   view(S, tall, low) {
     const w = innerWidth, h = innerHeight, at = (q) => $(q).getBoundingClientRect(); if (S === 'reel') return { x: 0.5, y: 0.5, size: 0.5 };
     if (S === 'podium') { // between the lettering and the words underneath, whole podium in view
-      const top = tall ? 0.27 : low ? 0.02 : 0.25, foot = low ? 0.97 : at('podium-foot').top / h - 0.02, wide = low ? Math.max(0.4, 1 - at('podium-foot').right / w - 0.03) * 0.95 : 1, x = low ? 0.985 - wide / 2 : 0.5, units = Math.max(10.3 / (foot - top), 19.8 / ((w / h) * wide)); // units: how much the height of the screen covers
+      const top = tall ? 0.27 : low ? 0.02 : 0.25, foot = low ? 0.97 : at('podium-foot').top / h - 0.02, wide = low ? Math.max(0.4, 1 - at('podium-foot').right / w - 0.03) * 0.95 : 1, x = low ? 0.985 - wide / 2 : 0.5, units = Math.max(10.3 / Math.max(0.05, foot - top), 19.8 / ((w / h) * wide)); // units: how much the height of the screen covers
       return { x, y: foot - 4.5 / units, size: 6.6 / (units * (w / h)), dir: [0.16, 0.2, 1], look: 3.4, tx: 0.5, words: tall ? 0.9 : 0.72, high: tall ? 0.13 : 0.21, base: tall ? 0.215 : 0.235, split: false };
     }
     const T = at('board-table'), nav = at('board-nav'), head = at('board-top'); // the cup, and your place behind it, go in whatever space is left beside the table, or above it
     if (tall) { const top = head.bottom / h, room = Math.max(0.02, T.top / h - top), units = 6.3 / room; return room < 0.1 ? { x: 3, y: 0.5, size: 0.3, tx: 3 } : { x: 0.7, tx: 0.33, y: top + room * 0.78, size: 6.6 / (units * (w / h)), words: 0.5, high: room * 0.8, base: top + room * 0.76 }; }
-    if (low) return { x: 3, tx: 3, y: 0.5, size: 0.3 }; const left = T.right / w, x = (left + 1) / 2, wide = 1 - left, top = 0.1, end = nav.top / h, units = Math.max(9 / (end - top), 6.9 / ((w / h) * wide));
+    if (low) return { x: 3, tx: 3, y: 0.5, size: 0.3 }; const left = T.right / w, x = (left + 1) / 2, wide = Math.max(0.05, 1 - left), top = 0.1, end = nav.top / h, units = Math.max(9 / Math.max(0.05, end - top), 6.9 / ((w / h) * wide));
     return { x, tx: x, y: end - 1.9 / units, size: 6.6 / (units * (w / h)), words: wide * 0.76, high: 0.26, base: top + Math.min(0.24, (end - top) * 0.36), split: false };
   }
   // Film runs by the clock, not by the frame, so it keeps its speed on a slow screen

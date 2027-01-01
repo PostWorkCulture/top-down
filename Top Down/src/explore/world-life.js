@@ -84,23 +84,20 @@ export class WorldLife {
       jy = 9.8 + Math.max(0, (f - 0.55) / 0.45) ** 1.7 * 52;
       jh = 0; pitch = f > 0.52 ? 0.24 * ((f - 0.52) / 0.48) : 0;
     } else if (u < 0.82) {
-      // Wide scenic high-altitude oval over the island
-      const f = (u - 0.22) / 0.6, a = -Math.PI / 2 + f * Math.PI * 2;
-      // Start smoothly from (1260, 880) heading east -> north -> west -> south -> back to approach west of runway
-      const cx = 640, cz = 180, rx = 860, rz = 700;
-      const a2 = Math.PI / 2 - f * Math.PI * 2;
-      jx = cx + Math.cos(a2) * rx; jz = cz + Math.sin(a2) * rz;
-      const dx = Math.sin(a2) * rx, dz = -Math.cos(a2) * rz;
+      // Smooth scenic loop starting at (1260, 880) heading east, sweeping north across the island, ending at (-220, 880) heading east
+      const f = (u - 0.22) / 0.6, a2 = f * Math.PI * 2;
+      jx = (1260 - f * 1480) + Math.sin(a2) * 520;
+      jz = 880 - (1 - Math.cos(a2)) * 750;
+      const dx = -1480 + Math.cos(a2) * 520 * Math.PI * 2, dz = -Math.sin(a2) * 750 * Math.PI * 2;
       jh = Math.atan2(dz, dx);
-      jy = 62 + Math.sin(f * Math.PI) * 95;
+      jy = 61.8 + Math.sin(f * Math.PI) * 95;
       pitch = Math.cos(f * Math.PI) * 0.14;
       bank = -0.28 * Math.sin(f * Math.PI);
-      void a;
     } else {
       // Final descent back onto western threshold
       const f = (u - 0.82) / 0.18;
       jx = -220 + f * 860; jz = 880;
-      jy = 62 * (1 - f) ** 1.3 + 9.8;
+      jy = 9.8 + 52 * (1 - f) ** 1.3;
       jh = 0; pitch = -0.1 * (1 - f);
     }
     this.jet.position.set(jx, jy, jz);

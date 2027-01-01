@@ -69,7 +69,7 @@ export function step(w, sky, c, input, dt, traffic, mods = null) {
   // Half-pipe vert coping: riding up either wall to the lip pops you vertically into the air and arcs you back onto the transition inside the pipe
   if (!c.air && c.z > PIPE.z0 + 8 && c.z < PIPE.z1 - 12 && !(c.flipT > 0)) {
     const a = c.x - PIPE.x, s = Math.sign(a), vOut = c.vx * s, sp = hyp(c.vx, c.vz);
-    if (Math.abs(a) >= PIPE.lip && Math.abs(a) <= PIPE.edge + 1.4 && vOut > 2.2 && sp > 11) {
+    if (Math.abs(a) >= PIPE.lip && Math.abs(a) <= PIPE.edge + 0.4 && vOut > 2.2 && sp > 11) {
       const upV = clamp(14.2 + vOut * 0.48 + Math.max(0, c.vy) * 0.25 + (c.boost > 0 ? 2.2 : 0), 15.2, 24);
       c.vx = -s * clamp(3.4 + vOut * 0.16, 3.4, 5.6);
       if (Math.abs(c.vz) > 21) c.vz *= 0.78;
@@ -116,11 +116,13 @@ function leap(c, held, dt, mult = 1, inPipe = false) {
 
 function land(w, sky, c, rise, vy, v, mods = null, inPipe = false) {
   const a = inPipe ? c.x - PIPE.x : 0, onWall = inPipe && Math.abs(a) > PIPE.flat * 0.7 && Math.abs(a) < PIPE.edge + 1;
-  const hard = Math.max(0, rise - vy) * (onWall ? 0.42 : 1), H = handling(c.style, true), soak = H.soak + (mods?.soak || 0), bMult = mods?.boost || 1, down = onWall || rise < -v * 0.12; c.landed = Math.max(c.landed, Math.min(hard, 34)); const long = c.airT; c.air = c.sprung = false; c.lift = 0; c.crash = false; c.pipe = 0;
-  if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) { // down a slope at its own angle: a push, and a boost that grows with each one in a row
+  const hard = Math.max(0, rise - vy) * (onWall ? 0.42 : 1), H = handling(c.style, true), soak = H.soak + (mods?.soak || 0), bMult = mods?.boost || 1, down = onWall || rise < -v * 0.12; c.landed = Math.max(c.landed, Math.min(hard, 34)); const long = c.airT; c.air = c.sprung = false; c.lift = 0; c.crash = false; c.fluffed = false; c.sweet = 0; c.pipe = 0;
+  c.hardness = hard; c.wasLong = long; if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) c.tricked = touchdown(sky, c, 0, true, true);
+  if (c.fluffed) c.flow = 0;
+  else if (long > 0.45 && hard < RIDE.smooth + soak && down && !(c.flipT > 0)) { // down a slope at its own angle: a push, and a boost that grows with each one in a row
     c.flow++; c.sweet = c.flow; const k = Math.min(1, long / 1.6); if (!onWall) { c.vx += (c.vx / (v || 1)) * 5 * k; c.vz += (c.vz / (v || 1)) * 5 * k; } c.boost = Math.max(c.boost, (0.35 + 0.55 * k + 0.2 * Math.min(2, c.flow - 1)) * bMult);
   } else if (hard > RIDE.hard + soak) { const k = 1 - clamp((hard - RIDE.hard - soak) * 0.011, 0, 0.35); c.vx *= k; c.vz *= k; c.flow = 0; if (hard > RIDE.fall + soak && rollOver(c, c.steer < 0 ? -1 : 1, 8, -1, 'hard')) { c.crash = true; c.vx *= 0.6; c.vz *= 0.6; } }
-  c.hardness = hard; c.wasLong = long; if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) c.tricked = touchdown(sky, c, 0, true, true); c.airT = 0; c.arc = null;
+  c.airT = 0; c.arc = null;
   if (onWall && !(c.flipT > 0)) {
     const s = Math.sign(a), u = clamp((Math.abs(a) - PIPE.flat) / (PIPE.edge - PIPE.flat), 0, 1);
     const pump = clamp(Math.abs(vy) * (0.58 + 0.36 * u) + (c.boost > 0 ? 3.5 : 0), 10, 21.5);
@@ -195,7 +197,21 @@ export class Roam {
   // Back to it, facing the same way and as fast as you were going
   toSpot() { const S = this.spot; this.put(S.x, S.z, S.h, S.v); this.player.y = S.y; }
   // By the map to another jump, garage, challenge, or custom drop point. That takes the spawn point up, or the next try would bring you all the way back
-  travel(J) { this.spot = null; if (J.garage) this.put(J.px, J.pz + 14, -Math.PI / 2, 0); else if (J.drop || J.pad) { const y = this.w.ground(J.x, J.z); this.put(J.x, J.z, this.player.h, 0); if (y > RIDE.deep) this.player.y = y; } else this.toJump(J); }
+  travel(J) {
+    this.spot = null;
+    if (J.garage) this.put(J.px, J.pz + 14, -Math.PI / 2, 0);
+    else if (J.drop || J.pad) {
+      let x = J.x, z = J.z, y = this.w.ground(x, z);
+      const hot = (a, b) => hyp(a - CRATER.x, b - CRATER.z) < CRATER.hole + 4;
+      if (J.drop && (!this.clear(x, z, y) || hot(x, z))) {
+        outer: for (let r = 6; r <= 48; r += 6) for (let k = 0; k < 12; k++) {
+          const a = (k * Math.PI * 2) / 12, tx = J.x + Math.cos(a) * r, tz = J.z + Math.sin(a) * r, ty = this.w.ground(tx, tz);
+          if (ty > 0.4 && !hot(tx, tz) && this.clear(tx, tz, ty)) { x = tx; z = tz; y = ty; break outer; }
+        }
+      }
+      this.put(x, z, this.player.h, 0); if (y > RIDE.deep) this.player.y = y;
+    } else this.toJump(J);
+  }
   // Everybody but you, once a frame. dt: seconds in the game
   others(dt) { this.gang?.update(dt); }
   // Into the painted box in front of a garage, slowly enough to mean it: time for another bike. Too fast, and you are told what it is for

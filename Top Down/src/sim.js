@@ -110,7 +110,7 @@ export function place(T, c, i, lat, speed = 0) {
   c.x = T.x[i] + T.nx[i] * lat; c.z = T.z[i] + T.nz[i] * lat; c.y = T.y[i];
   c.h = Math.atan2(T.tz[i], T.tx[i]);
   c.vx = T.tx[i] * speed; c.vz = T.tz[i] * speed; c.vy = 0;
-  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.near = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.sunk = null; c.air = c.low = false; settle(c);
+  c.yaw = c.steer = c.drift = c.boost = c.stuck = c.held = c.near = c.spin = c.whirl = c.fell = c.lost = c.run = 0; c.fire = null; c.sunk = null; c.air = c.low = false; settle(c);
 }
 
 // Each use needs a fresh press.
@@ -407,7 +407,7 @@ export function aiInput(T, c, cars, time, playerProgress, avoid = [], train = nu
   const mixed = c.speed > 6 ? wrap(vh + wrap(c.h - vh) * AI.mix) : c.h;
   // Pure pursuit: the turn rate whose arc passes through the target point.
   const err = wrap(Math.atan2(pz - c.z, px - c.x) - mixed);
-  const rate = (2 * Math.sin(clamp(err, -1.5, 1.5)) * Math.max(8, c.speed)) / Math.hypot(px - c.x, pz - c.z);
+  const rate = (2 * Math.sin(clamp(err, -1.5, 1.5)) * Math.max(8, c.speed)) / Math.max(1e-3, Math.hypot(px - c.x, pz - c.z));
   const steer = clamp((rate * AI.gain) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
   const gap = playerProgress - (c.lap * T.n + T.prog(c.i));
   const pace = c.skill * (T.map.pace || 1) * (1 + clamp(gap / (T.n * 0.5), -c.lag, c.chase) + CATCH.rivals * far(gap) - CATCH.wait * far(-gap)), at = T.next(c.i, Math.round(c.speed * 0.3), c.route);
@@ -433,7 +433,7 @@ export function assist(T, c, input) {
   const px = T.x[t] + T.nx[t] * off, pz = T.z[t] + T.nz[t] * off;
   const vh = c.speed > 6 ? Math.atan2(c.vz, c.vx) : c.h, dir = wrap(vh + wrap(c.h - vh) * 0.5);
   const err = clamp(wrap(Math.atan2(pz - c.z, px - c.x) - dir), -1.5, 1.5);
-  const need = clamp((2 * Math.sin(err) * Math.max(8, c.speed)) / Math.hypot(px - c.x, pz - c.z) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
+  const need = clamp((2 * Math.sin(err) * Math.max(8, c.speed)) / Math.max(1e-3, Math.hypot(px - c.x, pz - c.z)) / (TUNE.turn + TUNE.driftTurn * c.drift), -1, 1);
   const s = input.steer, gate = free ? T.gateIn[c.i] || 0 : 0, near = gate ? Math.min(1, (75 - gate) / 45) : 0; // near the way back on to the road, the same help as on the road lines you up with it
   if (Math.abs(s) < 0.1) return { ...input, manual: true, steer: need * ASSIST.settle * (free ? 0.3 + 0.7 * near : 1) };
   if (free && near < 0.3) return { ...input, manual: true, steer: s * (0.5 + ASSIST.hold * 0.4) }; // you choose the way on open ground

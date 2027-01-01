@@ -31,8 +31,9 @@ html, body { height: 100%; overflow: hidden; background: var(--flood); overscrol
 }
 
 /* ---------- Shared pieces ---------- */
-.screen { position: fixed; inset: 0; color: var(--on); opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+.screen { position: fixed; inset: 0; color: var(--on); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .16s, visibility 0s .16s; }
 [data-screen='loading'] #loading, [data-screen='title'] #title, [data-screen='settings'] #settings, [data-screen='help'] #help, [data-screen='keyboard'] #keyboard, [data-screen='records'] #records, [data-screen='paused'] #paused, [data-screen='friend'] #friend, [data-screen='atlas'] #atlas, [data-screen='layout'] #layout, [data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results, [data-screen='board'] #board, [data-screen='reel'] #reel, [data-screen='podium'] #podium { opacity: 1; visibility: visible; transition: opacity .22s; }
+[data-screen='layout'] #layout, [data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results, [data-screen='board'] #board, [data-screen='reel'] #reel, [data-screen='podium'] #podium { pointer-events: auto; }
 h1, h2, .logo, .btn { font-family: var(--show); text-transform: uppercase; font-weight: 400; }
 h2 { font-size: 1.7rem; line-height: 1.1; }
 
@@ -66,7 +67,8 @@ em { font-style: normal; } .gold { background: var(--gold) !important; color: va
 /* ---------- Title, pause and settings, on the curve ---------- */
 [data-screen='title'] #title { transition-delay: .12s; }
 .side { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem; padding: var(--t) 0 var(--b) max(5vw, 1.8rem); pointer-events: none; }
-.side > * { pointer-events: auto; }
+.side > * { pointer-events: none; }
+[data-screen='title'] #title > *, [data-screen='settings'] #settings > *, [data-screen='help'] #help > *, [data-screen='keyboard'] #keyboard > *, [data-screen='records'] #records > *, [data-screen='paused'] #paused > *, [data-screen='friend'] #friend > *, [data-screen='atlas'] #atlas > * { pointer-events: auto; }
 .side h2 { font-size: 4rem; }
 .side nav { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; } .side nav .main { grid-column: 1 / -1; }
 .page header { display: flex; align-items: center; gap: 1rem; } .page > * { flex: none; }
@@ -225,7 +227,7 @@ body[data-item]:not([data-item='']) #held { transform: none; transition: transfo
 [data-screen='race'] #shout.show { animation: shout .95s both; } [data-screen='race'] #shout.name { animation-duration: 1.4s; } [data-screen='race'] #shout.lap { animation-duration: 2.1s; }
 @keyframes shout { 0% { opacity: 0; transform: translateX(-7vw); animation-timing-function: cubic-bezier(.15, .85, .3, 1); } 20%, 78% { opacity: var(--ho, .73); transform: none; animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateX(5vw); } }
 #keys { position: absolute; left: 0; right: 0; bottom: var(--b); width: max-content; margin-inline: auto; display: flex; gap: 1.5rem; background: var(--ink); color: var(--white); border-radius: var(--rad); padding: .7rem 1.3rem; font-size: 1.1rem; opacity: 0; transition: opacity .5s; white-space: nowrap; } #keys.show { opacity: var(--ho, .73); } #keys span { display: flex; align-items: center; } #keys kbd:last-of-type { margin-right: .55em; }
-#fps { position: fixed; left: var(--l); bottom: max(6px, env(safe-area-inset-bottom)); background: var(--ink); color: var(--white); border-radius: var(--rad); padding: .14rem .55rem .18rem; font-size: .85rem; opacity: .73; font-variant-numeric: tabular-nums; z-index: 5; pointer-events: none; }
+#fps { position: fixed; left: var(--l); bottom: max(6px, env(safe-area-inset-bottom)); background: var(--ink); color: var(--white); border-radius: var(--rad); padding: .14rem .55rem .18rem; font-size: .85rem; opacity: .73; font-variant-numeric: tabular-nums; z-index: 5; pointer-events: none; } #fps:empty { display: none; } .touch #fps { left: 0; right: 0; margin-inline: auto; width: max-content; }
 
 /* ---------- Touch ---------- */
 #pads { display: none; } .touch #keys, .touch #held, .touch #held-key, .touch #options kbd { display: none; } .opt kbd { font-size: .8em; margin-left: .35rem; }

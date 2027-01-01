@@ -18,7 +18,7 @@ const UP = 2 ** (1 / 12), AHEAD = 1.2; // the last lap's step up, and how many s
 export class Score {
   constructor(sound) {
     this.sound = sound; this.songs = {}; this.asked = new Set(); this.on = null; this.mood = 'none'; this.style = 'mix'; this.map = '';
-    document.addEventListener('visibilitychange', () => { const { x } = sound; if (x) document.hidden ? x.suspend() : x.resume(); });
+    document.addEventListener('visibilitychange', () => { const { x } = sound; if (x) (document.hidden ? x.suspend?.() : x.resume?.())?.catch?.(() => {}); });
   }
   // Call once the game is up and running. The songs turn up when they are ready, the menu's first.
   prepare(map) { this.map = map; this.ready = true; this.stock(true); }
@@ -55,7 +55,7 @@ export class Score {
   // To another part of the song: at once from or to the countdown, on the next bar line otherwise
   turn(part, t) {
     const O = this.on, now = !O.part || O.part === 'grid' || part === 'grid', bar = 240 / O.song.tempo / O.rate, from = O.groups.filter((G) => G.from <= t).at(-1)?.from ?? t, at = now ? t + 0.03 : from + Math.ceil((t + 0.08 - from) / bar) * bar;
-    for (const G of O.groups) { if (G.from >= at - 0.01) { for (const s of G.all) s.stop(); G.till = t; } else { G.out.gain.setTargetAtTime(0, at, now ? 0.03 : 0.012); for (const s of G.all) s.stop(at + 0.3); G.till = Math.min(G.till, at + 0.4); } }
+    for (const G of O.groups) { if (G.from >= at - 0.01) { for (const s of G.all) try { s.stop(); } catch {} G.till = t; } else { G.out.gain.setTargetAtTime(0, at, now ? 0.03 : 0.012); for (const s of G.all) try { s.stop(at + 0.3); } catch {} G.till = Math.min(G.till, at + 0.4); } }
     O.part = part; O.rate = part === 'last' ? UP : 1; O.next = at; O.step = 0;
   }
   // Lines up the next scene
@@ -64,5 +64,5 @@ export class Score {
     for (const [part, clip] of Object.entries(S.play)) { const C = parts[part][clip]; for (let b = 0; b < S.bars; b += C.bars) { const s = x.createBufferSource(); s.buffer = C.buffer; s.playbackRate.value = O.rate; s.connect(out); s.start(at + b * bar); all.push(s); } }
     O.next = at + S.bars * bar; O.step++; O.groups.push({ from: at, till: O.next + 3, out, all });
   }
-  stop(fade) { const O = this.on, t = this.sound.x.currentTime; this.on = null; if (!O) return; O.out.gain.setTargetAtTime(0, t, fade); O.lp.frequency.setTargetAtTime(300, t, fade); setTimeout(() => { for (const G of O.groups) for (const s of G.all) try { s.stop(); } catch { /* not started */ } O.out.disconnect(); }, fade * 7000); }
+  stop(fade) { const O = this.on, t = this.sound.x?.currentTime; this.on = null; if (!O || t === undefined) return; O.out.gain.setTargetAtTime(0, t, fade); O.lp.frequency.setTargetAtTime(300, t, fade); setTimeout(() => { for (const G of O.groups) { for (const s of G.all) try { s.stop(); } catch { /* not started */ } G.out.disconnect(); } O.lp.disconnect(); O.hp.disconnect(); O.out.disconnect(); }, fade * 7000); }
 }

@@ -136,7 +136,7 @@ class Ripple { // a wave spreading out from where the tap drips
   reset() { this.t = 0; this.r = 0; this.on = false; }
   update(dt, race) {
     const { D, T } = this, was = this.on; this.t = (this.t + dt) % D.period; this.r = this.t * D.speed; this.y = T.sea.y; this.on = this.r < D.r && this.y > D.floor; if (this.on && !was) this.play.emit('drip', this, {}); if (!this.on) return;
-    for (const c of race.cars) { const dx = c.x - D.x, dz = c.z - D.z, d = Math.hypot(dx, dz); if (c.air || c.out || c.drumT > 0 || Math.abs(d - this.r) > 2.4 || Math.abs(c.y - this.y) > 2.5) continue; const k = 1 - this.r / D.r; c.drumT = 0.8; c.air = true; c.vy = 2.5 + D.up * k; c.y += 0.1; c.vx += (dx / d) * D.push * k; c.vz += (dz / d) * D.push * k; }
+    for (const c of race.cars) { const dx = c.x - D.x, dz = c.z - D.z, d = Math.hypot(dx, dz); if (c.air || c.out || c.drumT > 0 || Math.abs(d - this.r) > 2.4 || Math.abs(c.y - this.y) > 2.5) continue; const k = 1 - this.r / D.r, ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0; c.drumT = 0.8; c.air = true; c.vy = 2.5 + D.up * k; c.y += 0.1; c.vx += ux * D.push * k; c.vz += uz * D.push * k; }
   }
 }
 
@@ -203,7 +203,7 @@ class Slice {
     this.kick = []; for (let k = 0; k < D.ramp; k++) { const f = (1 - k / D.ramp) ** 2 * D.up; this.kick.push([(this.J.lip - k + n) % n, f], [(this.J.land + k) % n, f * 0.7]); } this.y0 = this.kick.map(([q]) => T.y[q]); this.s0 = this.kick.map(([q]) => T.slope[q]); this.pit = [this.x, this.z, half + 3]; this.reset();
   }
   reset() { if (this.off) return; const { T, J } = this; this.state = 'in'; this.f = this.t = 0; for (const i of this.at) if (T.jumpOf[i] === J) { T.gap[i] = 0; T.jumpOf[i] = null; } T.jumpOf[J.lip] = T.jumpOf[J.land] = null; T.jumps = T.jumps.filter((q) => q !== J); for (const G of T.map.ground || []) if (G.round) G.holes = (G.holes || []).filter((q) => q !== this.pit); this.kick.forEach(([q], k) => { T.y[q] = this.y0[k]; T.slope[q] = this.s0[k]; }); }
-  open() { const { T, J } = this; this.state = 'out'; for (const i of this.at) { T.gap[i] = 1; T.jumpOf[i] = J; } T.jumpOf[J.lip] = T.jumpOf[J.land] = J; T.jumps.push(J); for (const G of T.map.ground || []) if (G.round) G.holes.push(this.pit); this.play.emit('slice', this, { look: this.D.look }); }
+  open() { const { T, J } = this; this.state = 'out'; for (const i of this.at) { T.gap[i] = 1; T.jumpOf[i] = J; } T.jumpOf[J.lip] = T.jumpOf[J.land] = J; T.jumps.push(J); for (const G of T.map.ground || []) if (G.round) (G.holes ||= []).push(this.pit); this.play.emit('slice', this, { look: this.D.look }); }
   update(dt, race) {
     if (this.off) return; const { T, D } = this, n = T.n;
     if (this.state === 'in') { const L = race.order?.[0], lap = race.laps - D.left; if (!L || L.lap < lap) return; const d = this.i - T.prog(L.i); if (!(L.lap > lap || L.finished || (d > 0 && d < D.warn))) return; this.open(); }
@@ -216,8 +216,8 @@ class Flood {
   constructor(T, D, play) { this.T = T; this.D = D; this.play = play; this.reset(); const inside = (c) => c.x > D.box[0] && c.z > D.box[1] && c.x < D.box[2] && c.z < D.box[3]; T.skin = (c, i) => (i < T.n && (T.wild[i] || T.apron[i] >= 0 || T.y[i] < T.sea.y - 1) && c.y < T.sea.y && inside(c) && T.sea.y > D.floor + 0.1 ? D.surf[this.lap] : null); }
   reset() { this.lap = 0; this.y = this.D.levels[0]; this.T.sea.y = this.y; }
   update(dt, race) {
-    const { D } = this, L = race.order?.[0], lap = clamp(L && !race.solo ? Math.max(0, L.lap) : 0, 0, D.levels.length - 1), k = race.laps > D.levels.length ? lap : Math.max(0, lap + D.levels.length - race.laps); // fewer laps: still ends with the last one
-    if (k !== this.lap) { this.lap = k; this.play.emit('tide', { x: L.x, y: this.y, z: L.z }, { lap: k }); } this.y += clamp(D.levels[k] - this.y, -dt * 1.3, dt * 1.3); this.T.sea.y = this.y;
+    const { D } = this, L = race.order?.[0], lap = clamp(L && !race.solo ? Math.max(0, L.lap) : 0, 0, D.levels.length - 1), k = race.laps > D.levels.length ? lap : clamp(lap + D.levels.length - race.laps, 0, D.levels.length - 1); // fewer laps: still ends with the last one
+    if (k !== this.lap) { this.lap = k; if (L) this.play.emit('tide', { x: L.x, y: this.y, z: L.z }, { lap: k }); } this.y += clamp(D.levels[k] - this.y, -dt * 1.3, dt * 1.3); this.T.sea.y = this.y;
   }
 }
 

@@ -61,5 +61,5 @@ export class Friend {
     if (m.t === 'go' && this.map === R.map && R.map !== ISLE && Number.isFinite(m.at)) { R.go = false; this.save(); this.run = at(2 ** 32, m.seed) || 1; this.parted = 0; this.on.go?.({ at: Math.max(this.now() - LEAD * 3, Math.min(m.at, this.now() + LEAD * 2)), seed: this.run, bots: m.bots === BOTS ? BOTS : 0, cars: [at(this.cars, m.cars?.[0]), at(this.cars, m.cars?.[1])], first: m.first === 1 ? 1 : 0, laps: at(21, m.laps) || 3, level: RIVALS.some((r) => r.id === m.level) ? m.level : 'normal' }); }
   }
   // Whoever lost starts in front next time. was: what was said at first, if their finish has turned up since and says otherwise
-  result(won, was = null) { const R = this.room; if (!R) return; if (was !== null) R.score[was ? 0 : 1]--; R.score[won ? 0 : 1]++; R.first = won === R.host ? 1 : 0; this.save(); }
+  result(won, was = null) { const R = this.room; if (!R) return; if (was !== null) R.score[was ? 0 : 1] = Math.max(0, R.score[was ? 0 : 1] - 1); R.score[won ? 0 : 1]++; R.first = won === R.host ? 1 : 0; this.save(); }
 }

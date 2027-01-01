@@ -36,7 +36,7 @@ export class WorldPass extends Pass {
         void main(){
           vec2 e = 1. / uRes; vec3 p = vp(vUv);
           vec3 r = vp(vUv + vec2(e.x,0.)) - p, l = p - vp(vUv - vec2(e.x,0.)), u = vp(vUv + vec2(0.,e.y)) - p, d = p - vp(vUv - vec2(0.,e.y));
-          vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
+          vec3 cx = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d); vec3 n = dot(cx, cx) > 1e-10 ? normalize(cx) : vec3(0., 0., 1.);
           float rot = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) * 6.2832, tight = 0., wide = 0.;
           for (int i = 0; i < 14; i++) {
             float t = (float(i) + .5) / 14., a = rot + float(i) * 2.39996;
@@ -65,9 +65,9 @@ export class WorldPass extends Pass {
             for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec2 q = vUv + (vec2(x, y) - 1.5) / uRes; float w = 1. / (.04 + abs(vp(q).z - p.z)); ao += texture2D(tAO, q).r * w; ws += w; }
             ao /= ws; }
           vec3 w = (uView * vec4(p, 1.)).xyz;
-          vec3 ray = w - uCam; float away = length(ray), air = step(.99999, texture2D(tDepth, vUv).x) * smoothstep(-.34, -.2, ray.y / away); // air: looking past everything into the sky (sky.js), where no shade falls
+          vec3 ray = w - uCam; float away = length(ray), air = step(.99999, texture2D(tDepth, vUv).x) * smoothstep(-.34, -.2, ray.y / max(away, 1e-4)); // air: looking past everything into the sky (sky.js), where no shade falls
           #ifndef DRY
-          if (w.y < 0.) { ao = mix(ao, 1., smoothstep(0., -.8, w.y)); w = uCam - ray * uCam.y / ray.y; }
+          if (w.y < 0.) { ao = mix(ao, 1., smoothstep(0., -.8, w.y)); if (ray.y < -1e-4 && uCam.y > 0.) w = uCam - ray * uCam.y / ray.y; }
           #endif
           // Occluded areas keep a little warm bounce instead of going grey
           c *= mix(vec3(.16,.15,.2), vec3(1.), ao);

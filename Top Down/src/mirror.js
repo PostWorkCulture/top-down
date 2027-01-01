@@ -36,8 +36,8 @@ export const SEARCH = `uniform sampler2D tColor; uniform mat4 uProj, uView;
     vec3 p = vp(vUv), up = normalize(vec3(uView[0].y, uView[1].y, uView[2].y)), r = reflect(normalize(p), up); // the ground is level
     vec2 at = mod(floor(gl_FragCoord.xy), 4.); float off = (mod((at.x * 4. + at.y) * 7., 16.) + .5) / 16., t = 0., was = 0.;
     for (int i = 0; i < 18; i++) { // steps grow as the line goes on: what is near is mirrored most exactly
-      was = t; t = .12 + 1.5 * (pow(1.2, float(i) + off) - 1.); vec3 q = p + r * t; vec4 s = uProj * vec4(q, 1.); vec2 u = s.xy / s.w * .5 + .5;
-      if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break;
+      was = t; t = .12 + 1.5 * (pow(1.2, float(i) + off) - 1.); vec3 q = p + r * t; vec4 s = uProj * vec4(q, 1.); if (s.w <= 1e-4) break; vec2 u = s.xy / s.w * .5 + .5;
+      if (!(u.x >= 0. && u.x <= 1. && u.y >= 0. && u.y <= 1.)) break;
       float gap = vp(u).z - q.z; // above 0: the line has gone behind what is drawn there
       if (gap > .03 && gap < (t - was) * 1.5 + 1.) { // not far behind: that would be under a bridge, not in it
         float a = was, b = t; for (int k = 0; k < 4; k++) { float m = (a + b) * .5; vec3 h = p + r * m; vec4 e = uProj * vec4(h, 1.); if (vp(e.xy / e.w * .5 + .5).z > h.z) b = m; else a = m; } // close in on where

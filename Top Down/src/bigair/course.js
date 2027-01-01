@@ -16,9 +16,9 @@ const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // boost: raked speed strip on the approach (m before kicker)   table: filled flat-ish top instead of open chasm
 const SPECS = [
   { id: 'warmup', name: 'Warm-Up Table', size: 'medium', approach: 88, dropIn: 3.0, up: 24, slope: 0.22, gap: 36, crestDrop: 1.5, landLen: 82, landSlope: 0.36, table: true, boost: 0 },
-  { id: 'ridge', name: 'Ridge Kicker', size: 'medium', approach: 68, dropIn: 3.5, up: 26, slope: 0.25, gap: 46, crestDrop: 2.5, landLen: 90, landSlope: 0.40, table: false, boost: 0 },
-  { id: 'canyon', name: 'Canyon Mega', size: 'huge', approach: 78, dropIn: 6.5, up: 34, slope: 0.34, gap: 82, crestDrop: 5.5, landLen: 130, landSlope: 0.48, table: false, boost: 28 },
-  { id: 'bowl', name: 'Step-Down Bowl', size: 'medium', approach: 66, dropIn: 3.5, up: 26, slope: 0.26, gap: 48, crestDrop: 3.0, landLen: 92, landSlope: 0.42, table: true, boost: 0 },
+  { id: 'ridge', name: 'Ridge Kicker', size: 'medium', approach: 68, dropIn: 3.5, up: 26, slope: 0.25, gap: 46, crestDrop: 2.5, landLen: 102, landSlope: 0.40, table: false, boost: 0 },
+  { id: 'canyon', name: 'Canyon Mega', size: 'huge', approach: 78, dropIn: 6.5, up: 34, slope: 0.34, gap: 82, crestDrop: 5.5, landLen: 140, landSlope: 0.48, table: false, boost: 28 },
+  { id: 'bowl', name: 'Step-Down Bowl', size: 'medium', approach: 66, dropIn: 3.5, up: 26, slope: 0.26, gap: 48, crestDrop: 3.0, landLen: 122, landSlope: 0.42, table: true, boost: 0 },
   { id: 'skyline', name: 'Skyline Launch', size: 'huge', approach: 82, dropIn: 8.0, up: 36, slope: 0.37, gap: 94, crestDrop: 7.0, landLen: 145, landSlope: 0.51, table: false, boost: 30 },
   { id: 'finale', name: 'Colossal Finale', size: 'huge', approach: 88, dropIn: 9.5, up: 40, slope: 0.40, gap: 108, crestDrop: 9.0, landLen: 162, landSlope: 0.54, table: false, boost: 32 },
 ];
@@ -26,7 +26,7 @@ const SPECS = [
 // Build exact continuous piecewise profile along s (metres from start, where world z = -s)
 function buildCourse() {
   const jumps = [], pads = [], segs = [];
-  let s = 0, y = 420; // high start so the whole downhill run stays well above y = 0
+  let s = 0, y = 435; // high start so the whole downhill run stays well above y = 0
 
   for (let idx = 0; idx < SPECS.length; idx++) {
     const D = SPECS[idx];
@@ -65,7 +65,7 @@ function buildCourse() {
   // Finish arena outrun past Jump 6
   const finishS = s + 64, endS = s + 170;
   segs.push({ kind: 'arena', s0: s, s1: endS, y0: y, y1: y, jump: -1 });
-  return { jumps, pads, segs, finishS, endS, finishY: y, startY: 420 };
+  return { jumps, pads, segs, finishS, endS, finishY: y, startY: 435 };
 }
 
 export const COURSE = buildCourse();

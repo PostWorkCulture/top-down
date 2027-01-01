@@ -46,12 +46,13 @@ export class Controls {
       if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
     // A trick key pressed just as you leave the ground, before the stick is there, counts as well (and holding Space off a ramp opens Pro tricks)
-    this.since = new Map(); tricks.shown = () => { if (this.down.has(' ')) tricks.altKey = true; for (const k of [...this.down]) if (k !== ' ' && performance.now() - (this.since.get(k) || 0) < 300 && tricks.key(k)) { this.spent.add(k); this.down.delete(k); this.freed(k); } };
+    this.since = new Map(); tricks.shown = () => { if (this.down.has(' ') && !document.body.classList.contains('explore') && !document.body.classList.contains('bigair')) tricks.altKey = true; for (const k of [...this.down]) if (k !== ' ' && performance.now() - (this.since.get(k) || 0) < 300 && tricks.key(k)) { this.spent.add(k); this.down.delete(k); this.freed(k); } };
     this.freed = (k) => { const job = jobOf(k); if (![...this.down].some((q) => jobOf(q) === job)) this.keys.delete(job); }; // two keys can have the same job: letting go of W after a trick does not let go of the up arrow
     addEventListener('keyup', (e) => { const k = keyOf(e); tricks.letGo(k); this.down.delete(k); this.spent.delete(k); this.freed(k); if (HOLD[k]) clearTimeout(this.long); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    const clear = () => { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); tricks.keyWay = tricks.keyHeld = 0; tricks.altKey = tricks.altPad = false; tricks.altTouch = null; this.taps.clear(); gaze.id = null; this.mouse.x = this.mouse.y = null; this.release(); };
+    const clear = () => { gaze.id = null; this.release(); };
     addEventListener('blur', clear);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
 
     if (touch) document.body.classList.add('touch');
     else addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }); // whenever that is: a laptop with a touch screen may start with the mouse
@@ -128,7 +129,7 @@ export class Controls {
   }
   release(stickOnly) {
     this.dropStick();
-    if (!stickOnly) { this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = null; this.tricks.altTouch = null; this.tricks.altKey = false; $('trick-alt')?.classList.remove('on'); for (const [id] of this.pads) $(id).classList.remove('on'); }
+    if (!stickOnly) { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); this.taps.clear(); this.tap = null; this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = null; this.tricks.keyWay = this.tricks.keyHeld = 0; this.tricks.altTouch = null; this.tricks.altKey = this.tricks.altPad = false; $('trick-alt')?.classList.remove('on'); for (const [id] of this.pads) $(id).classList.remove('on'); }
   }
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();

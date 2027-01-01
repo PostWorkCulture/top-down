@@ -37,7 +37,7 @@ void main() {
   show *= texture2D(tAir, (P.xz - uLean * P.y - uAirBox.xy) * uAirBox.zw).r; // only where the sun comes through: followed down its ray to the table
   show *= smoothstep(16., 38., -mv.z); // not right in front of the lens
   // How bright: a few bright and most faint, each turning over slowly so that it glints.
-  float glint = .35 + .65 * pow(.5 + .5 * sin(uTime * (.6 + 1.1 * h(aSeed.w * 9.7)) + aSeed.w * 97.), 3.), b = pow(h(aSeed.w * 13.1 + 4.), uRare);
+  float glint = .35 + .65 * pow(max(.5 + .5 * sin(uTime * (.6 + 1.1 * h(aSeed.w * 9.7)) + aSeed.w * 97.), 1e-4), 3.), b = pow(max(h(aSeed.w * 13.1 + 4.), 1e-4), uRare);
   // Out of focus it swells and fades, as far from the cars as lens.js says is soft.
   float soft = uLens * smoothstep(${LENS.sharp.toFixed(3)}, ${LENS.full.toFixed(3)}, abs(1. + mv.z / uFocus)), r0 = uR * (.75 + .5 * h(aSeed.w * 17.3)), r = r0 * (1. + 2. * soft);
   vAt = vec3(position.xy, uBright * b * glint * show * (r0 * r0) / (r * r));
@@ -54,7 +54,7 @@ export class Dust {
     this.on = true; this.has = false; this.tune = DUST; this.scale = 1; this.blur = 1; this.focus = null; // scale: dots drawn to a dot of the screen. blur: the Lens blur setting, 0 to 1. focus: the place the camera looks at
     this.by = typeof look.dust === 'number' ? look.dust : 1; // a look can ask for more or less with `dust`, or none with `dust: false`
     if (roomOf(id, look) !== 'window' || !look.shade || look.dust === false || !(this.by > 0)) return;
-    this.uTime = uTime; this.lean = new THREE.Vector2(sun.x / sun.y, sun.z / sun.y);
+    this.uTime = uTime; const sy = Math.max(0.05, sun.y); this.lean = new THREE.Vector2(sun.x / sy, sun.z / sy);
     // The track's own shade, run on its own: 1 where the sun comes through the window, 0 in the shade of the wall and the bars.
     const area = new THREE.Vector4(), range = new THREE.Vector2(0, 2);
     this.quad = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uSunDir: { value: sun }, uNoise: { value: noise }, uTime, uArea: { value: area }, uRange: { value: range }, ...look.uniforms },

@@ -103,7 +103,6 @@ export function* buildings(w, kit, uniforms) {
     const make = MODELS[B.k]; if (!make) continue; const foot = B.y0 + ({ jet: -1.2, house: 1, terminal: 1, control: 1, shop: B.row ? 1 : 0.5 }[B.k] ?? 0.5), y = { ramp: 1, pier: 1, ferry: 1 }[B.k] ? 0 : foot, h = B.y1 - foot; add(B.x, B.z, put(make(B, h, y), B.x, y, B.z, -B.h)); if (++n % 12 === 0) yield null;
   }
   for (const Q of w.spots || []) if (Q.k === 'pitch') { const L = { c: 0xece7da, r: 0.8 }, l = Q.l, d = Q.w - 4, at = (list) => add(Q.x, Q.z, put(list, Q.x, Q.y + 0.07, Q.z, -Q.h)); at([...[-1, 1].flatMap((s) => [S(box(l, 0.05, 0.25), L, 0, 0, (s * d) / 2), S(box(0.25, 0.05, d), L, (s * l) / 2, 0, 0), S(box(0.25, 0.05, 26), L, s * (l / 2 - 12), 0, 0), S(box(12, 0.05, 0.25), L, s * (l / 2 - 6), 0, 13), S(box(12, 0.05, 0.25), L, s * (l / 2 - 6), 0, -13), ...[-1, 1].map((q) => S(rod(0.14, 3, 0.14, 8), L, (s * l) / 2, 1.5, q * 4)), S(rod(0.14, 8, 0.14, 8).rotateX(HALF), L, (s * l) / 2, 3, 0)]), S(box(0.25, 0.05, d), L, 0, 0, 0), S(ring(8, 0.13, 40, 4).rotateX(HALF), L)]); }
-  for (const B of w.blocks) if (B.k === 'windmill') { const arm = new THREE.Mesh(join(...range(4, (k) => [S(box(0.3, 9, 0.3), WOOD, 0, 4.8, 0), S(box(1.9, 7, 0.1), { c: 0xece7da, r: 0.8 }, 0.95, 5.6, 0)].map((g) => g.rotateZ(k * HALF))), S(rod(0.7, 1, 0.5, 12).rotateX(HALF), DARK)), kit), turn = -B.h; arm.position.set(B.x + Math.sin(turn) * 4.6, B.y0 + 0.5 + THINGS.windmill.h - 3, B.z + Math.cos(turn) * 4.6); arm.rotation.set(0, turn, 0, 'YXZ'); arm.castShadow = true; arm.onBeforeRender = () => { arm.rotation.z = uniforms.uTime.value * 0.7; }; root.add(arm); }
   landmarks(w, add, root, kit, uniforms);
   for (const [x, z, list] of bridges(w)) add(x, z, list); yield null;
   for (const list of bins.values()) { const m = new THREE.Mesh(join(...list), kit); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; root.add(m); yield null; } yield root; // the last thing it gives is everything together
@@ -179,13 +178,17 @@ function landmarks(w, add, root, kit, uniforms) {
     );
     for (let k = 0; k < 6; k++) {
       const cab = new THREE.Mesh(gondola, kit), v = new THREE.Vector3();
-      cab.castShadow = true;
-      cab.onBeforeRender = () => {
+      const move = () => {
         const f = (uniforms.uTime.value * 0.016 + k / 6) % 1, up = f < 0.5, q = up ? f * 2 : 2 - f * 2;
         line.getPoint(0.03 + q * 0.94, v);
         cab.position.set(v.x + (up ? -3.3 : 3.3), v.y, v.z);
         cab.rotation.z = Math.sin(uniforms.uTime.value * 1.5 + k * 2) * 0.03;
+        cab.updateMatrixWorld();
       };
+      cab.castShadow = true;
+      cab.frustumCulled = false;
+      move();
+      cab.onBeforeRender = move;
       root.add(cab);
     }
   }

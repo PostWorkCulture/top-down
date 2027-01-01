@@ -7,7 +7,11 @@ export const shelf = { ground: null, made: null }; // the lie of the land, from 
 let db = null;
 const open = () => (db ||= new Promise((ok, no) => {
   if (!BUILD || !globalThis.indexedDB) { no(new Error('nothing is kept')); return; }
-  const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onerror = r.onblocked = () => no(r.error); r.onsuccess = () => ok(r.result); let n = 0; const wait = () => (++n > 20 ? no(new Error('too slow')) : setTimeout(wait, 100)); wait(); // twenty turns of the page, not two seconds: while a track is put together a whole second can go by in one turn
+  let done = false, timer = null;
+  const fail = (err) => { if (done) return; done = true; clearTimeout(timer); db = null; no(err); };
+  const r = indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onerror = r.onblocked = () => fail(r.error);
+  r.onsuccess = () => { if (done) { r.result.close(); return; } done = true; clearTimeout(timer); const d = r.result; d.onversionchange = d.onclose = () => { d.close(); db = null; }; ok(d); };
+  let n = 0; const wait = () => { if (done) return; if (++n > 20) fail(new Error('too slow')); else timer = setTimeout(wait, 100); }; wait(); // twenty turns of the page, not two seconds: while a track is put together a whole second can go by in one turn
 }));
 // What was kept under a name, or null
 export async function kept(name) { try { const d = await open(), v = await asked(d.transaction(STORE).objectStore(STORE).get(name)); return v?.build === BUILD ? v.value : null; } catch { return null; } }

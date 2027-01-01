@@ -65,8 +65,8 @@ const openDB = () => (dbP ||= new Promise((ok, no) => {
   if (!globalThis.indexedDB) { no(new Error('no idb')); return; }
   const r = indexedDB.open(DB, 1);
   r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(BOX)) r.result.createObjectStore(BOX); };
-  r.onerror = r.onblocked = () => no(r.error);
-  r.onsuccess = () => ok(r.result);
+  r.onerror = r.onblocked = () => { dbP = null; no(r.error); };
+  r.onsuccess = () => { const d = r.result; d.onversionchange = d.onclose = () => { d.close(); dbP = null; }; ok(d); };
 }));
 function mirrorSave(data) {
   openDB().then((d) => { d.transaction(BOX, 'readwrite').objectStore(BOX).put(data, KEY); }).catch(() => {});

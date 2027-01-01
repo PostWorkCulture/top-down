@@ -78,8 +78,9 @@ export class Stage {
   turn(dx) { this.drag = dx * 0.011; this.spin += this.drag; this.idle = 0; }
 
   resize(w, h, dpr) {
+    if (!(w > 0 && h > 0)) return;
     if (this.w === w && this.h === h && this.dpr === dpr) return;
-    this.w = w; this.h = h; this.dpr = dpr; const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    this.w = w; this.h = h; this.dpr = dpr; const W = Math.max(4, Math.round(w * dpr)), H = Math.max(4, Math.round(h * dpr));
     this.rt.setSize(W, H); this.u.uSize.value.set(W, H); this.u.uGap.value = dpr;
     for (const q of this.words) this.write(q);
   }
@@ -123,6 +124,7 @@ export class Stage {
   }
 
   render() {
+    if (!this.w || !this.h) return;
     const { r, cam, view: v, w, h } = this, a = w / h, tan = Math.tan((cam.fov * Math.PI) / 360);
     const tall = Math.max(6.6 / v.size / a, 6.2), D = tall / (2 * tan); // the car is about 6.6 across
     const eye = v.look || 1.1; cam.aspect = a; cam.position.set(...(v.dir || [0.62, 0.4, 0.68])).normalize().multiplyScalar(D); cam.position.y += eye; cam.near = D - 25 > 1 ? D - 25 : 1; cam.far = D + 60; cam.lookAt(0, eye, 0); this.show?.size((h * this.dpr) / (2 * tan));
@@ -131,7 +133,7 @@ export class Stage {
     r.shadowMap.needsUpdate = true; r.autoClear = true; r.setClearColor(0, 0); r.setRenderTarget(this.rt); r.render(this.scene, cam);
     const gloss = this.cur?.theme.gloss || 0; this.u.uMirror.value = gloss;
     if (gloss) { // the car again, upside down, at half the size so it comes out soft
-      const m = (this.mirror ||= new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType })), F = this.fleet; if (m.width !== this.rt.width >> 1 || m.height !== this.rt.height >> 1) m.setSize(this.rt.width >> 1, this.rt.height >> 1); this.u.tMirror.value = m.texture;
+      const m = (this.mirror ||= new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType })), F = this.fleet, mw = Math.max(4, this.rt.width >> 1), mh = Math.max(4, this.rt.height >> 1); if (m.width !== mw || m.height !== mh) m.setSize(mw, mh); this.u.tMirror.value = m.texture;
       F.root.scale.y = -1; this.floor.visible = false; if (this.cup) this.cup.visible = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(m); r.render(this.scene, cam); F.root.scale.y = 1; this.floor.visible = true; if (this.cup) this.cup.visible = true;
     }
     r.setRenderTarget(null); r.render(this.paper, this.flat); r.setClearColor(color, alpha); r.autoClear = auto; r.shadowMap.needsUpdate = true;

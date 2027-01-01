@@ -37,22 +37,22 @@ export class Sound {
   prepare({ indoors = false, extra = [], styles = [0], place = '' } = {}) {
     if (this.workers) return; styles = [...new Set(styles)]; this.place = PLACES[place] || null; this.asked = new Set(styles); const need = new Set(['echo', ...styles.map((i) => `engine${i}`), ...Object.keys(S.SOUNDS).filter((k) => S.SOUNDS[k].loop && S.wanted(k, extra))]), of = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
     this.workers = Array.from({ length: of }, (_, part) => {
-      const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => console.warn('No sound:', e.message);
+      const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.warn('No sound:', e.message); w.terminate(); };
       // Each is made ready as it arrives, not all at once on the first tap. The echo has to know the phone's own rate.
-      w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x || (data.name !== 'echo' && globalThis.AudioBuffer)) this.load1(data); else this.raw.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
+      w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x || (data.name !== 'echo' && globalThis.AudioBuffer)) this.load1(data); else this.raw?.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
       w.postMessage({ indoors, extra, part, of, styles }); return w;
     });
   }
   order(style) { // one more engine. Until it is here, that vehicle borrows another's
-    if (this.asked.has(style)) return; this.asked.add(style); const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => console.warn('No engine:', e.message); w.onmessage = ({ data }) => { if (data.done) w.terminate(); else if (this.x) this.load1(data); else this.raw.push(data); }; w.postMessage({ styles: [style], only: true });
+    if (this.asked.has(style)) return; this.asked.add(style); const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.warn('No engine:', e.message); w.terminate(); }; w.onmessage = ({ data }) => { if (data.done) w.terminate(); else if (this.x) this.load1(data); else this.raw?.push(data); }; w.postMessage({ styles: [style], only: true });
   }
   start() {
     this.wanted = true; this.woken = performance.now();
     const hidden = globalThis.document?.hidden; // a friend can start a race while you are in another tab. score.js turns the sound on when you are back
-    if (this.ctx) { if (!hidden) this.ctx.resume(); return; }
+    if (this.ctx) { if (!hidden) this.ctx.resume?.()?.catch?.(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !this.made) return;
-    this.ctx = new AC(); try { this.build(this.ctx, this.ctx.destination); } catch (e) { console.error('No sound:', e); this.x = null; } if (hidden) this.ctx.suspend(); // the race goes on without it
+    this.ctx = new AC(); try { this.build(this.ctx, this.ctx.destination); } catch (e) { console.error('No sound:', e); this.ctx.close?.()?.catch?.(() => {}); this.ctx = this.x = null; return; } if (hidden) this.ctx.suspend?.()?.catch?.(() => {}); // the race goes on without it
   }
   load1({ name, all, rate }) { // samples to buffers; engines are [off the throttle, on it] by speed
     const buf = (sides) => { const at = name === 'echo' ? this.x.sampleRate : rate, b = this.x ? this.x.createBuffer(sides.length, sides[0].length, at) : new AudioBuffer({ numberOfChannels: sides.length, length: sides[0].length, sampleRate: at }); sides.forEach((d, i) => b.copyToChannel(d, i)); return b; };
@@ -164,11 +164,11 @@ export class Sound {
   /* ---------- One-shots ---------- */
   // far, 0 to 1: how muffled by distance. to: which group it belongs to.
   play(all, vol = 0.5, rate = 1, pan = 0, verb = 0.15, far = 0, to = this.noises) {
-    if (!this.x || !all || vol < 0.004 || (this.live >= MAX && vol < 0.4) || this.asleep) return null;
+    if (!this.x || !all?.length || !Number.isFinite(vol) || !Number.isFinite(rate) || vol < 0.004 || (this.live >= MAX && vol < 0.4) || this.asleep) return null;
     const { x } = this, s = x.createBufferSource(), g = x.createGain(), p = x.createStereoPanner(), e = x.createGain(); let n = all.length > 1 ? (Math.random() * (all.length - 1)) | 0 : 0; if (all.length > 1 && n >= (all.last ?? 0)) n++; all.last = n; // never the same version twice running
     s.buffer = all[n]; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); e.gain.value = verb * (to === this.noises ? this.vol.effects : this.vol.callouts) ** 1.5; let from = s;
     if (far > 0.05) { const q = x.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = 14000 * (1 - far) ** 2 + 700; from = s.connect(q); }
-    from.connect(g).connect(p).connect(to); p.connect(e).connect(this.send); this.live++; s.onended = () => { this.live--; p.disconnect(); e.disconnect(); }; s.start(); return s;
+    from.connect(g).connect(p).connect(to); p.connect(e).connect(this.send); s.onended = () => { this.live--; p.disconnect(); e.disconnect(); }; s.start(); this.live++; return s;
   }
   // The browser is holding the sound back until the first tap or key (after changing track, say). Anything played now would wait, and all of it burst
   // out together. A moment is allowed for it to wake up, so that very first tap is heard
@@ -181,7 +181,7 @@ export class Sound {
     for (const [m, a] of [[1, 0.6], [2, 0.12], [3.01, 0.03]]) {
       const o = x.createOscillator(), g = x.createGain(); o.frequency.value = freq * m;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0008, t + len / Math.sqrt(m));
-      o.connect(g); g.connect(this.calls); g.connect(this.send); o.start(t); o.stop(t + len);
+      o.connect(g); g.connect(this.calls); g.connect(this.send); o.onended = () => { o.disconnect(); g.disconnect(); }; o.start(t); o.stop(t + len);
     }
   }
   // A crash of any weight. v is the speed of the hit; mine is false for other people's, where k and pan say how near and which side.

@@ -63,9 +63,9 @@ export class Particles {
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { uNoise: { value: noise }, uScale: this.uScale },
       vertexShader: `attribute vec4 aC; attribute vec2 aS; varying vec4 vC; varying float vR; uniform float uScale;
-        void main(){ vC = aC; vR = aS.y; vec4 m = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * m; gl_PointSize = aS.x * uScale / -m.z;
+        void main(){ vC = aC; vR = aS.y; vec4 m = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * m; gl_PointSize = m.z < -.1 ? aS.x * uScale / -m.z : 0.;
           // Draw puffs slightly nearer the camera so the road does not slice them.
-          vec4 b = projectionMatrix * vec4(m.xy, m.z + aS.x * .8, 1.); gl_Position.z = b.z / b.w * gl_Position.w; }`,
+          vec4 b = projectionMatrix * vec4(m.xy, min(m.z + aS.x * .8, -.1), 1.); gl_Position.z = b.z / max(b.w, 1e-4) * gl_Position.w; }`,
       fragmentShader: `uniform sampler2D uNoise; varying vec4 vC; varying float vR;
         void main(){ vec2 q = gl_PointCoord - .5; float d = length(q)*2.; float n = texture2D(uNoise, gl_PointCoord*.32 + vR).r;
           float a = smoothstep(1., .25, d + (n-.5)*.9) * smoothstep(1., .7, d) * vC.a; if (a < .01) discard;

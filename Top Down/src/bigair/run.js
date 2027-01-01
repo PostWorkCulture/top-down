@@ -12,7 +12,7 @@ import { judgeRun, scoreJump, trickNames, describeJump, loadBigAir, saveBigAir }
 const UP = -Math.PI / 2; // straight north (-Z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const RIDE = { climb: 0.65, over: 0.28, flatOver: 0.9, travel: 0.28, smooth: 16.5, hard: 22, fall: 68 };
+const RIDE = { climb: 0.65, over: 0.28, flatOver: 0.9, travel: 0.28, smooth: 35, hard: 40, fall: 68 }; // calibrated for Big Air's 35 m mega-jump landings (downslope check & c.fluffed still gate perfect landings)
 
 // Track-like adapter for tricks.js airLeft() so flip timing & red warnings match the exact landing slope below
 export const skyOf = () => ({
@@ -135,8 +135,8 @@ export class BigAir {
     // Detect finish line crossing
     if (!this.over && s >= COURSE.finishS && !c.air) {
       this.finish();
-    } else if (!this.over && s >= COURSE.finishS + 30) {
-      // Even if still flying well past the gantry, finish as soon as they touch down or pass the arena
+    } else if (!this.over && s >= COURSE.finishS + 80) {
+      if (c.air && c.hop) { c.air = false; this.onLand(c); }
       this.finish();
     }
 
@@ -281,7 +281,7 @@ export class BigAir {
     const hard = Math.max(0, rise - vy), H = handling(c.style, true), soak = H.soak;
     const down = rise < -v * 0.12, long = c.airT;
     c.landed = Math.max(c.landed, Math.min(hard, 34));
-    c.air = c.sprung = false; c.lift = 0; c.crash = false; c.fluffed = false;
+    c.air = c.sprung = false; c.lift = 0; c.crash = false; c.fluffed = false; c.sweet = 0;
     const heldBefore = c.heldT || 0;
     if (c.trick || c.did || c.bank || c.loop || c.loopV || c.loops) {
       c.tricked = touchdown(this.sky, c, 0, true, true);

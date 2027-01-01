@@ -95,7 +95,9 @@ export function judgeRun(results) {
       totalFlips += f;
       totalTricks += t;
       heldTotal += j.held || 0;
-      if (f > 0) uniqueMoves.add(j.back ? `backflip-${Math.min(3, f)}` : `frontflip-${Math.min(3, f)}`);
+      if (j.front > 0) uniqueMoves.add(`frontflip-${Math.min(3, j.front)}`);
+      if (j.backs > 0) uniqueMoves.add(`backflip-${Math.min(3, j.backs)}`);
+      if (f > 0 && !(j.front > 0) && !(j.backs > 0)) uniqueMoves.add(j.back ? `backflip-${Math.min(3, f)}` : `frontflip-${Math.min(3, f)}`);
       for (const id of (j.trickIds || [])) { uniqueMoves.add(id); if (BIG_IDS.has(id)) bigTricks++; }
       if ((f > 0 && t > 0) || t >= 2 || f >= 2) combos++;
     }

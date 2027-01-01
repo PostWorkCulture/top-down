@@ -10,7 +10,7 @@ const MONO = ['bass', 'low']; // parts with nothing to put left or right, to sav
 // How loud something sounds: the ear hardly hears the very bottom, and hears the top a little more
 export function loudness([l, r = l]) {
   const w = Math.round(SR * 0.4), sums = [], a = 1 - Math.exp((-6.283 * 60) / SR), b = 1 - Math.exp((-6.283 * 1500) / SR); let p = 0, q = 0, e = 0; for (let i = 0; i < l.length; i++) { const x = (l[i] + r[i]) * 0.5; p += a * (x - p); const y = x - p; q += b * (y - q); const z = y + (y - q) * 0.6; e += z * z; if (i % w === w - 1) { sums.push(e); e = 0; } }
-  const top = Math.max(...sums), on = sums.filter((v) => v > top * 0.1); return 10 * Math.log10(on.reduce((s, v) => s + v, 0) / on.length / w + 1e-12);
+  const top = Math.max(...sums), on = sums.filter((v) => v > top * 0.1); return on.length ? 10 * Math.log10(on.reduce((s, v) => s + v, 0) / on.length / w + 1e-12) : -120;
 }
 const gain = (sides, g) => { for (const d of sides) for (let i = 0; i < d.length; i++) d[i] *= g; };
 // Everything one scene plays, added together
