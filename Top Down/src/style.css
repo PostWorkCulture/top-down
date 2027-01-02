@@ -33,7 +33,7 @@ html, body { height: 100%; overflow: hidden; background: var(--flood); overscrol
 /* ---------- Shared pieces ---------- */
 .screen { position: fixed; inset: 0; color: var(--on); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .16s, visibility 0s .16s; }
 [data-screen='loading'] #loading, [data-screen='title'] #title, [data-screen='settings'] #settings, [data-screen='help'] #help, [data-screen='keyboard'] #keyboard, [data-screen='records'] #records, [data-screen='paused'] #paused, [data-screen='friend'] #friend, [data-screen='atlas'] #atlas, [data-screen='layout'] #layout, [data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results, [data-screen='board'] #board, [data-screen='reel'] #reel, [data-screen='podium'] #podium { opacity: 1; visibility: visible; transition: opacity .22s; }
-[data-screen='layout'] #layout, [data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results, [data-screen='board'] #board, [data-screen='reel'] #reel, [data-screen='podium'] #podium { pointer-events: auto; }
+[data-screen='cars'] #cars, [data-screen='tracks'] #tracks, [data-screen='cups'] #cups, [data-screen='results'] #results, [data-screen='board'] #board, [data-screen='reel'] #reel, [data-screen='podium'] #podium { pointer-events: auto; }
 h1, h2, .logo, .btn { font-family: var(--show); text-transform: uppercase; font-weight: 400; }
 h2 { font-size: 1.7rem; line-height: 1.1; }
 
@@ -129,7 +129,7 @@ input[type='range']::-moz-range-thumb { box-sizing: border-box; width: var(--tw)
 
 /* ---------- Choosing a car or a track ---------- */
 #cars, #tracks, #cups { touch-action: pan-y; } /* a swipe sideways is ours: left to itself the browser takes it for scrolling */
-.stage header { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; gap: 1rem; }
+.stage > header { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; gap: 1rem; }
 .stage footer { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .9rem 2rem; pointer-events: none; } .stage footer > * { pointer-events: auto; }
 .line { font-size: 1.45rem; line-height: 1.2; }
 /* What the car is good at, out of five: beside it, or beneath it on a phone held upright */

@@ -250,7 +250,7 @@ export class Ground {
     this.hTex.needsUpdate = true; this.renderer.copyTextureToTexture(this.hTex, this.heights, null, this.paintAt);
     this.sTex.image.data = q.seed; this.sTex.needsUpdate = true; this.renderer.copyTextureToTexture(this.sTex, this.seeds, null, this.paintAt);
   }
-  drop(k) { const q = this.squares.get(k); this.squares.delete(k); this.root.remove(q.g); q.g.traverse((o) => { if (o.isInstancedMesh) { o.dispose(); } else if (o.isMesh) { if (o.geometry.index === this.index) o.geometry.setIndex(null); o.geometry.dispose(); } }); }
+  drop(k) { const q = this.squares.get(k); this.squares.delete(k); this.w.nets.delete(k); this.w.last = null; this.root.remove(q.g); q.g.traverse((o) => { if (o.isInstancedMesh) { o.dispose(); } else if (o.isMesh) { if (o.geometry.index === this.index) o.geometry.setIndex(null); o.geometry.dispose(); } }); }
 
   // Which squares can be seen, those under you first. x, z: where you are. box: [x0, x1, z0, z1]. soon: more such boxes, for what will be seen in a moment
   see(x, z, box, soon = []) {

@@ -21,7 +21,7 @@ export const plain = (L) => !L || !(L.reverse || L.via?.length || L.shut?.length
 // The samples of the main road in driving order, and of each side road that is still open.
 export function order(T, { reverse = false, via = [], shut = [] }) {
   let main = [];
-  for (let i = 0; i < T.n; i++) { const B = T.branches.find((b) => b.from === i && via.includes(b.id)); if (B) { for (let k = 0; k < B.len; k++) main.push(B.start + k); i = B.to; } else main.push(i); }
+  for (let i = 0; i < T.n; i++) { const B = T.branches.find((b) => b.from === i && via.includes(b.id)); if (B && B.to >= i) { for (let k = 0; k < B.len; k++) main.push(B.start + k); i = B.to; } else main.push(i); }
   const open = T.branches.filter((b) => !via.includes(b.id) && !shut.includes(b.id)), sides = open.map((B) => Array.from({ length: B.len }, (_, k) => B.start + (reverse ? B.len - 1 - k : k)));
   if (reverse) { main.reverse(); const s = main.indexOf(START); main = [...main.slice(s), ...main.slice(0, s)]; }
   return { main, sides, open };

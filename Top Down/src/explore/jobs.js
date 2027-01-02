@@ -121,8 +121,8 @@ export class Jobs {
     if (J.kind === 'jumps' && !J.named && base.dist >= J.least) this.count(1);
     if (J.kind !== 'tricks' || !T) return; const flips = T.loops || 0;
     if (J.combo) { if (bits(T.did) + (flips ? 1 : 0) >= J.combo) this.count(1); }
-    else if (J.different) { const was = Q.got.size; for (let k = 1; k < TRICKS.length; k++) if (T.did & (1 << k)) Q.got.add(TRICKS[k].id); if (flips) Q.got.add(T.back ? 'backflip' : 'frontflip'); this.count(Q.got.size - was); }
-    else if (J.trick === 'backflip') { if (flips && T.back) this.count(flips); }
+    else if (J.different) { const was = Q.got.size; for (let k = 1; k < TRICKS.length; k++) if (T.did & (1 << k)) Q.got.add(TRICKS[k].id); const front = T.front ?? (!T.back ? flips : 0), backs = T.backs ?? (T.back ? flips : 0); if (front > 0) Q.got.add('frontflip'); if (backs > 0) Q.got.add('backflip'); this.count(Q.got.size - was); }
+    else if (J.trick === 'backflip') { const backs = T.backs ?? (T.back ? flips : 0); if (backs > 0) this.count(backs); }
     else { const k = TRICKS.findIndex((t) => t && t.id === J.trick); if (k > 0 && T.did & (1 << k)) this.count(1); }
   }
   // Made one of the big jumps with a name

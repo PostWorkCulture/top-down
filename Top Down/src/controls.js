@@ -37,13 +37,14 @@ export class Controls {
       if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return;
       const k = keyOf(e), job = jobOf(k); if (!e.repeat) wake(); // after changing track the race starts without a click, and browsers keep the sound off until a key is pressed
       if (!e.repeat) this.spent.delete(k); else if (this.spent.has(k)) { e.preventDefault(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const hand = handOf(k); if (!e.repeat && hand && hand !== tricks.hand && !tricks.on && performance.now() - tricks.gone < 400) { this.spent.add(k); e.preventDefault(); return; } // meant for a trick, but you had just landed: it does not brake or steer
-      if (tricks.on && !e.ctrlKey && !e.metaKey && !e.altKey && !this.down.has(k) && tricks.key(k)) { this.spent.add(k); e.preventDefault(); return; } // the other hand's keys do tricks in the air. One already held down before you took off goes on driving
+      if (tricks.on && !this.down.has(k) && tricks.key(k)) { this.spent.add(k); e.preventDefault(); return; } // the other hand's keys do tricks in the air. One already held down before you took off goes on driving
       if (!e.repeat) { this.down.add(k); this.since.set(k, performance.now()); } if (!tricks.on && hand && ![...this.down].some((q) => handOf(q) && handOf(q) !== hand)) tricks.hand = hand; // the hand you drive with, once the other has let go
-      if ((job === 'view' || job === 'spawn') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) press(job);
+      if ((job === 'view' || job === 'spawn') && !e.repeat) press(job);
       if (job) { this.keys.add(job); if (!e.repeat) this.taps.add(job); e.preventDefault(); }
-      if (!e.repeat && PRESS[k] && !(job && /closer|further/.test(PRESS[k])) && !e.ctrlKey && !e.metaKey && !e.altKey) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
-      if (!e.repeat && HOLD[k] && !e.ctrlKey && !e.metaKey && !e.altKey) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
+      if (!e.repeat && PRESS[k] && !(job && /closer|further/.test(PRESS[k]))) press(PRESS[k]); // leaves Ctrl+R, Ctrl+F and so on to the browser
+      if (!e.repeat && HOLD[k]) { press(`${HOLD[k]}?`); clearTimeout(this.long); this.long = setTimeout(() => press(HOLD[k]), LONG); }
     });
     // A trick key pressed just as you leave the ground, before the stick is there, counts as well (and holding Space off a ramp opens Pro tricks)
     this.since = new Map(); tricks.shown = () => { if (this.down.has(' ') && !document.body.classList.contains('explore') && !document.body.classList.contains('bigair')) tricks.altKey = true; for (const k of [...this.down]) if (k !== ' ' && performance.now() - (this.since.get(k) || 0) < 300 && tricks.key(k)) { this.spent.add(k); this.down.delete(k); this.freed(k); } };
@@ -129,7 +130,7 @@ export class Controls {
   }
   release(stickOnly) {
     this.dropStick();
-    if (!stickOnly) { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); this.taps.clear(); this.tap = null; this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = null; this.tricks.keyWay = this.tricks.keyHeld = 0; this.tricks.altTouch = null; this.tricks.altKey = this.tricks.altPad = false; $('trick-alt')?.classList.remove('on'); for (const [id] of this.pads) $(id).classList.remove('on'); }
+    if (!stickOnly) { clearTimeout(this.long); this.keys.clear(); this.down.clear(); this.spent.clear(); this.taps.clear(); this.tap = null; this.mouse.x = this.mouse.y = this.mouse.tap = null; if (this.view && document.pointerLockElement === this.view) try { document.exitPointerLock?.(); } catch {} this.held.clear(); this.spots.clear(); this.sure.clear(); this.tricks.thumb = this.tricks.eased = null; this.tricks.way = this.tricks.side = this.tricks.keyWay = this.tricks.keyHeld = 0; this.tricks.pushAt = -1e9; this.tricks.slide?.(0, 0); this.tricks.altTouch = null; this.tricks.altKey = this.tricks.altPad = false; $('trick-alt')?.classList.remove('on'); for (const [id] of this.pads) $(id).classList.remove('on'); }
   }
   read() {
     const taps = this.taps, on = (n) => this.keys.has(n) || taps.has(n) || [...this.held.values()].some((h) => h.includes(n)); this.taps = new Set();

@@ -3,7 +3,7 @@
 // services, under a name made from the race code, and once the direct line is up those are hung up again.
 // Anybody can read those services, so all a note shows is a public key: the rest is encrypted, and only the
 // two browsers can work out the key.
-export const VERSION = 48; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
+export const VERSION = 49; // raise it when the messages change, or the tracks do, or the rules of the race (how cars hit walls and each other, say), so an old page does not race a new one
 export const SIZE = 5, LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no code spells anything
 const MEET = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']; // two, in case one is down
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -84,18 +84,18 @@ export class Link {
   async hear(s) {
     let m; try { m = JSON.parse(s); } catch { return; }
     if (this.over || this.open || !m || typeof m.f !== 'string' || m.f === this.me || m.h === +this.host || typeof m.k !== 'string' || (m.to && m.to !== this.me) || this.heard.has(m.n)) return; this.heard.add(m.n);
-    if (m.v !== VERSION) return this.tell('old');
-    if (this.peer && m.f !== this.peer && this.pc) return; // busy with somebody already
+    if (m.v !== VERSION) { if (!this.pc && !this.peer) this.tell('old'); return; }
+    if (this.peer && this.pc && (m.f !== this.peer || (this.with && m.k !== this.with))) return; // busy with somebody already
     try {
       const key = await this.secret(m.k);
-      if (this.over || this.open || (this.peer && m.f !== this.peer && this.pc)) return;
+      if (this.over || this.open || (this.peer && this.pc && (m.f !== this.peer || (this.with && m.k !== this.with)))) return;
       if (!m.d) {
         const fresh = this.with !== m.k || this.peer !== m.f; this.with = m.k; this.key = key; this.peer = m.f;
         if (this.state !== 'blocked') this.tell('found');
         if (fresh) this.put({ to: m.f }); if (this.host && (fresh || !this.pc)) this.offer(m.f, key).catch(() => {}); return;
       }
       const o = JSON.parse(words.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(m.i) }, key, un64(m.d))));
-      if (this.over || this.open || (this.peer && m.f !== this.peer && this.pc)) return;
+      if (this.over || this.open || (this.peer && this.pc && (m.f !== this.peer || (this.with && m.k !== this.with)))) return;
       this.with = m.k; this.key = key; this.peer = m.f; if (this.state !== 'blocked') this.tell('found');
       if (o.type === 'offer' && !this.host) await this.answer(o, m.f, key); else if (o.type === 'answer' && this.host && o.a === this.turn && this.pc?.signalingState === 'have-local-offer') await this.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp });
     } catch { /* not for us, or damaged: they will knock again */ }

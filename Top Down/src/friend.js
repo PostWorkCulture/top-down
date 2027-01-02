@@ -28,7 +28,7 @@ export class Friend {
     if (!this.room || this.link || !this.can()) return; const { code, host, me } = this.room; this.began = performance.now(); setTimeout(() => this.changed(), 15100);
     this.link = this.make({ code, host, me, on: { state: () => this.changed(), open: () => { this.say(); this.push(); this.changed(); }, lost: () => { this.them = null; this.parted = this.run; this.on.lost?.(); this.changed(); }, message: (m) => this.hear(m), data: (b) => this.on.data?.(b) } });
   }
-  leave() { if (!this.room) return; this.link?.send({ t: 'bye' }); this.link?.end(); this.link = this.them = this.room = null; this.run = this.parted = 0; this.save(); }
+  leave() { clearTimeout(this.loadTimer); this.loadTimer = null; if (!this.room) return; this.link?.send({ t: 'bye' }); this.link?.end(); this.link = this.them = this.room = null; this.run = this.parted = 0; this.save(); }
   away() { this.send({ t: 'brb' }); } // just before this page loads again
   changed() { this.on.change?.(); }
   now() { return this.link ? this.link.now() : performance.now(); }
@@ -39,9 +39,9 @@ export class Friend {
   wear(car) { this.car = car; if (this.room) this.say(); }
   set(o) { if (!this.room?.host) return; if (o.map && o.map !== this.room.map) o = { go: false, ...o }; Object.assign(this.room, o); this.save(); this.push(); this.changed(); }
   // Either of you can ask for another race, but it is the host that starts it
-  race() { if (!this.joined || this.them.busy || (this.room.host && this.room.map === ISLE)) return; if (!this.room.host) return this.send({ t: 'again' }); this.room.go = true; this.save(); this.push(); this.changed(); if (this.map !== this.room.map) setTimeout(() => this.on.load?.(this.room.map), 200); }
+  race() { if (!this.joined || this.them.busy || (this.room.host && this.room.map === ISLE)) return; if (!this.room.host) return this.send({ t: 'again' }); this.room.go = true; this.save(); this.push(); this.changed(); if (this.map !== this.room.map) { const map = this.room.map; clearTimeout(this.loadTimer); this.loadTimer = setTimeout(() => { if (this.room) this.on.load?.(map); }, 200); } }
   // Off to the island, both of you
-  roam() { if (!this.joined || this.them.busy || !this.room.host) return; this.set({ map: ISLE, go: true }); if (this.map !== ISLE) setTimeout(() => this.on.load?.(ISLE), 200); }
+  roam() { if (!this.joined || this.them.busy || !this.room.host) return; this.set({ map: ISLE, go: true }); if (this.map !== ISLE) { clearTimeout(this.loadTimer); this.loadTimer = setTimeout(() => { if (this.room) this.on.load?.(ISLE); }, 200); } }
   // Out of the race you shared, though you may go on alone: they hear of it as soon as there is a line again
   out() { this.run = 0; this.say(); }
   loaded() { this.ready = true; if (this.room?.map === ISLE && this.map === ISLE) { this.room.go = false; this.save(); } this.say(); this.push(); const R = this.room; if (R && !R.host && R.go && R.map && this.map !== R.map) this.on.load?.(R.map); } // the host chose another track while this one was loading

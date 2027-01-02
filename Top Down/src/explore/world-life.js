@@ -1,6 +1,7 @@
 // Ambient living details on the island: a coastal ferry, an airport jet taking off and banking over the island, and spinning windmill sails.
 import * as THREE from 'three';
 import { shape as S, join, rbox, rod, ball } from '../shapes.js';
+import { THINGS } from './jumps.js';
 
 function makeFerry(kit) {
   const hull = 0xc2352c, deck = 0xf4ecd8, cabin = 0x243448, rail = 0xe8b038;
@@ -41,6 +42,7 @@ function makeSails(kit) {
     arm.rotateZ(a);
     parts.push(arm);
   }
+  parts.push(S(rod(0.7, 1.4, 0.5, 12).rotateX(Math.PI / 2), { c: 0x26292e, r: 0.7 }, 0, 0, -0.5));
   const m = new THREE.Mesh(join(parts), kit); m.castShadow = true; return m;
 }
 
@@ -53,9 +55,9 @@ export class WorldLife {
     this.sails = [];
     for (const B of w.blocks) {
       if (B.k !== 'windmill') continue;
-      const s = makeSails(kit);
-      s.position.set(B.x + B.sn * (B.w / 2 + 0.6), B.y0 + 13.8, B.z - B.c * (B.w / 2 + 0.6));
-      s.rotation.y = Math.atan2(B.sn, -B.c);
+      const s = makeSails(kit), turn = -B.h;
+      s.position.set(B.x + Math.sin(turn) * 4.6, B.y0 + 0.5 + THINGS.windmill.h - 3, B.z + Math.cos(turn) * 4.6);
+      s.rotation.set(0, turn, 0, 'YXZ');
       this.root.add(s); this.sails.push(s);
     }
     this.wakeT = 0;
@@ -64,8 +66,8 @@ export class WorldLife {
   update(dt, fx, q) {
     this.t += dt;
     // 1. Coastal ferry cruising a wide south-coast loop outside Sandy Bottom & Pier Pressure
-    const fa = this.t * 0.032, fx0 = 150 + Math.cos(fa) * 920, fz0 = 1580 + Math.sin(fa) * 140;
-    const fvx = -Math.sin(fa) * 920, fvz = Math.cos(fa) * 140, fh = Math.atan2(fvz, fvx);
+    const fa = this.t * 0.032, fx0 = 150 + Math.cos(fa) * 920, fz0 = 1710 + Math.sin(fa) * 80;
+    const fvx = -Math.sin(fa) * 920, fvz = Math.cos(fa) * 80, fh = Math.atan2(fvz, fvx);
     this.ferry.position.set(fx0, -0.35 + Math.sin(this.t * 1.8) * 0.25, fz0);
     this.ferry.rotation.set(Math.sin(this.t * 1.4) * 0.03, -fh, Math.cos(this.t * 1.9) * 0.02);
     this.wakeT -= dt;

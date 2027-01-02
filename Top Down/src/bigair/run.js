@@ -136,7 +136,7 @@ export class BigAir {
     if (!this.over && s >= COURSE.finishS && !c.air) {
       this.finish();
     } else if (!this.over && s >= COURSE.finishS + 80) {
-      if (c.air && c.hop) { c.air = false; this.onLand(c); }
+      if (c.air && c.hop) { this.landBike(c, 0, c.vy, Math.hypot(c.vx, c.vz)); c.gap = 0; this.onLand(c); }
       this.finish();
     }
 

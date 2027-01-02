@@ -3,12 +3,32 @@
 import { compose, VERSION, SR } from './music.js';
 
 const NAME = 'drift-music', wait = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-async function shelf() { try { const q = indexedDB.open(NAME, 1); q.onupgradeneeded = () => q.result.createObjectStore('songs'); return await wait(q); } catch { return null; } } // private browsing: make them each time
+let dbP = null;
+function shelf() {
+  if (dbP) return dbP;
+  dbP = new Promise((ok) => {
+    let done = false; const finish = (d) => { if (done) { try { d?.close?.(); } catch {} return; } done = true; clearTimeout(timer); ok(d); };
+    const timer = setTimeout(() => finish(null), 2000);
+    try {
+      const q = indexedDB.open(NAME, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('songs');
+      q.onblocked = () => finish(null);
+      q.onerror = () => finish(null);
+      q.onsuccess = () => {
+        const d = q.result;
+        if (done) { try { d.close(); } catch {} return; }
+        d.onversionchange = d.onclose = () => { try { d.close(); } catch {} dbP = null; };
+        finish(d);
+      };
+    } catch { finish(null); }
+  });
+  return dbP;
+}
 const each = (song, f) => { for (const P of Object.values(song.parts)) for (const C of Object.values(P)) C.sides = C.sides.map(f); return song; };
 
-const db = shelf(); let line = Promise.resolve();
+let line = Promise.resolve();
 async function make(name) {
-  const D = await db, store = (mode) => D.transaction('songs', mode).objectStore('songs');
+  const D = await shelf(), store = (mode) => D.transaction('songs', mode).objectStore('songs');
   let kept = null; try { kept = D && (await wait(store('readonly').get(name))); } catch { /* make it again */ }
   let song; if (kept?.version === VERSION) song = each(kept.song, (d) => Float32Array.from(d, (v) => v / 32767)); // 16-bit on the shelf, half the size
   else {

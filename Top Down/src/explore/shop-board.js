@@ -21,7 +21,9 @@ export class ShopBoard {
       if (this.shop.has(id)) { this.shop.toggle(id); this.sound?.one('thump', 0.2, 0, 1.4); }
       else if (this.shop.buy(id)) { this.jobs?.cash(false); this.sound?.one('whoosh', 0.22, 0, 1.5); }
       else this.sound?.one('thump', 0.16, 0, 0.7);
-      this.render(); b.blur();
+      this.render();
+      if (e.detail === 0) (this.drawer.querySelector(`button[data-item="${id}"]:not(:disabled)`) || this.drawer.querySelector('header button'))?.focus({ preventScroll: true });
+      else b.blur();
     });
     this.render();
   }
@@ -29,7 +31,10 @@ export class ShopBoard {
     this.open = !!on;
     if (this.drawer) this.drawer.hidden = !this.open;
     if (this.btn) this.btn.setAttribute('aria-expanded', String(this.open));
-    if (this.open) this.render();
+    if (this.open) {
+      this.render();
+      this.drawer?.querySelector('button[data-item]:not(:disabled), header button')?.focus({ preventScroll: true });
+    }
   }
   render() {
     if (!this.btn || !this.drawer) return;

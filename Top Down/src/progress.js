@@ -28,12 +28,17 @@ export function unbeaten(id, store = globalThis.localStorage) { const S = loadPl
 const LAID = 'drift-laid', MOVED = new Set(['island', 'ultra', 'jungle', 'alpine', 'canyon', 'garden', 'dipper', 'treehouse', 'volcano', 'moon', 'breakfast', 'pool']);
 export const laid = (M) => { let h = 0; for (const c of JSON.stringify([M.points, M.heights, M.ground, M.routes, ...(M.dirt ? [M.bmx, M.camber, M.mounds] : [])])) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
 export function forget(maps, store = globalThis.localStorage) {
-  let was = null; try { was = JSON.parse(store.getItem(LAID)); } catch { /* unreadable: start again */ } const now = {};
+  let was = null; try { was = JSON.parse(store.getItem(LAID)); } catch { /* unreadable: start again */ } const now = {}, drop = [];
   for (const m of maps) {
     const id = m.best || m.id, old = was?.[m.id], lay = (now[m.id] = laid(m.data)); if (old ? old === lay : !MOVED.has(m.id)) continue;
-    for (const k of mine(store)) if (k === `drift-best-${id}` || k === `drift-records-${id}` || k.startsWith(`drift-records-${id}~`) || k === `drift-trial-${id}`) store.removeItem(k);
+    drop.push(id);
   }
-  if (JSON.stringify(now) !== JSON.stringify(was)) try { store.setItem(LAID, JSON.stringify(now)); } catch { /* no room */ }
+  const raw = JSON.stringify(now);
+  if (raw !== JSON.stringify(was)) {
+    try { store.setItem(LAID, raw); } catch { return; /* no room to persist marker, so don't wipe records repeatedly */ }
+    if (store.getItem(LAID) !== raw) return;
+  }
+  for (const id of drop) for (const k of mine(store)) if (k === `drift-best-${id}` || k === `drift-records-${id}` || k.startsWith(`drift-records-${id}~`) || k === `drift-trial-${id}`) store.removeItem(k);
 }
 
 // When the whole race is made faster or slower (PACE in sim.js), times set before are stretched to match, ghosts and all, so each is just as hard to beat as when it was set

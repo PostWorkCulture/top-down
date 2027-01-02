@@ -121,7 +121,7 @@ export async function build({ T, noise, uniforms, quality, touch, renderer, alon
       if (e.type === 'garage') { if (e.fast) board.note('Slow down to enter the garage & shop', e.G.name); else if (away > 0 || !at.live) race.shop = null; /* not while the ground is still being laid: it asks again */ else { sound.one('thump', 0.3, 0, 1.2); out.garage?.(e.G); } continue; }
       if (e.type === 'made') {
         race.pal.made(e); race.gang.cheer();
-        if (board.pinned?.id === e.J.id) board.clearPin();
+        if (board.pinned?.id === `jump:${e.J.id}`) board.clearPin();
         if (race.kit.active('fireworks')) for (let k = 0; k < 24; k++) { const a = (k / 24) * 6.283, s = 5 + Math.random() * 8; at.fx.emit(k % 3 ? `star${k % 4}` : `paper${k % 5}`, q.x, q.y + 1.5, q.z, Math.cos(a) * s, 8 + Math.random() * 7, Math.sin(a) * s, 1.1); }
         if (race.kit.active('horn')) { sound.one('whoosh', 0.18, 0, 1.65); race.gang.cheer(); }
       }

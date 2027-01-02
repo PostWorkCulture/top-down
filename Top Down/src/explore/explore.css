@@ -54,9 +54,9 @@ body:not([data-screen='race']) :is(#wow, .explore #note) { opacity: 0 !important
 /* Garage shop button and drawer inside #cars (Explore only) */
 body:not(.explore) :is(#shop-btn, #shop-drawer) { display: none !important; }
 #shop-btn { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; } #shop-btn b { color: var(--gold); }
-#shop-drawer { position: fixed; top: calc(var(--t) + 4rem); right: var(--r); bottom: calc(var(--b) + 7.2rem); width: min(26rem, calc(100vw - var(--l) - var(--r))); z-index: 9; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6rem; padding: 1rem 1.1rem; border-radius: var(--rad); background: rgb(23 24 29 / .94); color: var(--white); box-shadow: 0 0 0 .16rem rgb(246 240 226 / .2), 0 1rem 2.5rem rgb(0 0 0 / .45); font: 500 1.05rem/1.25 'Roboto Condensed', sans-serif; }
+#shop-drawer { position: fixed; top: calc(var(--t) + 4rem); right: var(--r); bottom: calc(var(--b) + 7.2rem); width: min(26rem, calc(100vw - var(--l) - var(--r))); z-index: 9; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6rem; padding: 1rem 1.1rem; border-radius: var(--rad); background: var(--ink); color: var(--white); box-shadow: 0 0 0 .16rem rgb(246 240 226 / .2), 0 1rem 2.5rem rgb(0 0 0 / .45); font: 500 1.05rem/1.25 'Roboto Condensed', sans-serif; }
 #shop-drawer[hidden] { display: none; }
-#shop-drawer header { display: flex; align-items: center; gap: .7rem; } #shop-drawer header h3 { font: 400 1.8rem/1 var(--show); text-transform: uppercase; margin-right: auto; } #shop-drawer .purse { font-weight: 700; color: var(--gold); }
+#shop-drawer header { position: static; inset: auto; display: flex; align-items: center; gap: .7rem; } #shop-drawer header h3 { font: 400 1.8rem/1 var(--show); text-transform: uppercase; margin-right: auto; } #shop-drawer .purse { font-weight: 700; color: var(--gold); }
 #shop-drawer .items { overflow-y: auto; display: grid; gap: .8rem; padding-right: .25rem; align-content: start; }
 #shop-drawer section { display: grid; gap: .45rem; } #shop-drawer h4 { font-size: .92rem; text-transform: uppercase; letter-spacing: .08em; opacity: .65; margin-top: .2rem; }
 .shop-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .7rem; padding: .5rem .65rem; border-radius: var(--rad); background: rgb(246 240 226 / .07); }

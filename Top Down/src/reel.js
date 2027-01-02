@@ -12,7 +12,7 @@ export class Camera {
   constructor() { this.ring = []; this.want = []; this.t = 0; this.on = false; this.broken = !('VideoEncoder' in globalThis && 'VideoFrame' in globalThis); }
   // Ready for a race. size: pixels in each frame, about
   async start(w, h, pixels) {
-    this.stop(); this.ring = []; this.want = []; this.t = 0; this.last = this.key = -9; if (this.broken) return; const turn = (this.turn = (this.turn || 0) + 1);
+    this.stop(); this.ring = []; this.want = []; this.config = null; this.t = 0; this.last = this.key = -9; if (this.broken) return; const turn = (this.turn = (this.turn || 0) + 1);
     const k = Math.min(1, Math.sqrt(pixels / (w * h))), W = Math.max(64, Math.round((w * k) / 16) * 16), H = Math.max(64, Math.round((h * k) / 16) * 16);
     try {
       for (const codec of CODECS) for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) {
@@ -58,7 +58,7 @@ export class Projector {
   over() { const d = this.done; this.stop(); d?.(); }
   stop() { this.turn = (this.turn || 0) + 1; for (const f of this.frames) f.close(); this.frames = []; if (this.dec && this.dec.state !== 'closed') try { this.dec.close(); } catch { /* already gone */ } this.dec = this.film = this.done = null; this.wait = 0; }
   update(dt) {
-    const { film, frames, dec } = this; if (!film) return; while (dec && this.next < film.chunks.length && dec.decodeQueueSize + frames.length < 12) { const c = film.chunks[this.next++]; dec.decode(new EncodedVideoChunk({ type: c.key ? 'key' : 'delta', timestamp: Math.round(c.t * 1e6), data: c.data })); if (this.next === film.chunks.length) dec.flush().catch(() => {}); }
+    const { film, frames, dec } = this; if (!film) return; while (dec && this.next < film.chunks.length && dec.decodeQueueSize + frames.length < 12) { const c = film.chunks[this.next++]; try { dec.decode(new EncodedVideoChunk({ type: c.key ? 'key' : 'delta', timestamp: Math.round(c.t * 1e6), data: c.data })); } catch { this.over(); return; } if (this.next === film.chunks.length) dec.flush().catch(() => {}); }
     const at = (f) => f.timestamp / 1e6; if (!frames.length) { this.wait += dt; if (this.wait > 2.5) this.over(); return; } this.wait = 0;
     if (at(frames.at(-1)) >= film.from) this.t += dt * speed(this.t - film.at); while (frames.length > 1 && at(frames[1]) <= this.t) frames.shift().close(); // nothing moves until the lead-in has been read
     const [a] = frames, { g, canvas } = this; if (a !== this.up && (at(a) >= film.from - 0.05 || this.t > film.from)) { this.up = a; g.drawImage(a, 0, 0, canvas.width, canvas.height); }

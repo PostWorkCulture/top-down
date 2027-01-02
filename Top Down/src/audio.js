@@ -36,15 +36,17 @@ export class Sound {
   // styles: the vehicles in this race. Any other engine is made when somebody turns up in it, see order().
   prepare({ indoors = false, extra = [], styles = [0], place = '' } = {}) {
     if (this.workers) return; styles = [...new Set(styles)]; this.place = PLACES[place] || null; this.asked = new Set(styles); const need = new Set(['echo', ...styles.map((i) => `engine${i}`), ...Object.keys(S.SOUNDS).filter((k) => S.SOUNDS[k].loop && S.wanted(k, extra))]), of = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 3);
-    this.workers = Array.from({ length: of }, (_, part) => {
-      const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.warn('No sound:', e.message); w.terminate(); };
+    const spawn = (part, retry = true) => {
+      const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' });
+      w.onerror = (e) => { console.warn('No sound:', e.message); w.terminate(); if (retry) this.workers[part] = spawn(part, false); };
       // Each is made ready as it arrives, not all at once on the first tap. The echo has to know the phone's own rate.
       w.onmessage = ({ data }) => { if (data.done) return w.terminate(); if (this.x || (data.name !== 'echo' && globalThis.AudioBuffer)) this.load1(data); else this.raw?.push(data); need.delete(data.name); if (!need.size && !this.made) { this.made = true; if (this.wanted) this.start(); } };
       w.postMessage({ indoors, extra, part, of, styles }); return w;
-    });
+    };
+    this.workers = Array.from({ length: of }, (_, part) => spawn(part));
   }
   order(style) { // one more engine. Until it is here, that vehicle borrows another's
-    if (this.asked.has(style)) return; this.asked.add(style); const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.warn('No engine:', e.message); w.terminate(); }; w.onmessage = ({ data }) => { if (data.done) w.terminate(); else if (this.x) this.load1(data); else this.raw?.push(data); }; w.postMessage({ styles: [style], only: true });
+    if (this.asked.has(style)) return; this.asked.add(style); const w = new Worker(new URL('./synth-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => { console.warn('No engine:', e.message); this.asked.delete(style); w.terminate(); }; w.onmessage = ({ data }) => { if (data.done) w.terminate(); else if (this.x) this.load1(data); else this.raw?.push(data); }; w.postMessage({ styles: [style], only: true });
   }
   start() {
     this.wanted = true; this.woken = performance.now();
@@ -64,7 +66,7 @@ export class Sound {
   // everything else -> noises  > out -> glue -> limiter. Both dip when a callout or a wreck needs room.
   // callouts and menus -> calls /   music -> tunes, see score.js
   build(x, dest) {
-    this.x = x; for (const m of this.raw) this.load1(m); this.raw = null; const { b } = this, gain = (v = 1) => { const g = x.createGain(); g.gain.value = v; return g; };
+    this.x = x; for (const m of this.raw || []) this.load1(m); const { b } = this, gain = (v = 1) => { const g = x.createGain(); g.gain.value = v; return g; };
     this.out = gain(); this.motors = gain(); this.noises = gain(); this.calls = gain(); this.dipM = gain(); this.dipN = gain();
     this.tunes = gain(); this.dipT = gain(); this.tunes.connect(this.dipT).connect(this.out); this.motors.connect(this.dipM).connect(this.out); this.noises.connect(this.dipN).connect(this.out); this.calls.connect(this.out); this.mix(0);
     const shelf = (type, f, g) => { const q = x.createBiquadFilter(); q.type = type; q.frequency.value = f; q.gain.value = g; return q; }, press = (t, r, a, l, k) => { const c = x.createDynamicsCompressor(); c.threshold.value = t; c.ratio.value = r; c.attack.value = a; c.release.value = l; c.knee.value = k; return c; };
@@ -80,6 +82,7 @@ export class Sound {
     this.ground = Object.fromEntries(Object.keys(GROUND).map((k) => [k, loop(k)])); this.hazard = { train: loop('train'), bell: loop('bell', this.noises, 0), rock: loop('rock') };
     this.close = Object.fromEntries(Object.keys(NEAR).filter((k) => b[k]).map((k) => [k, { ...loop(k), v: 0, rate: 1 }]));
     this.sea = loop('surf'); this.fans = loop('crowd'); const send = gain(0.35); this.fans.g.connect(send).connect(verb);
+    this.raw = null;
   }
   toggle() { this.muted = !this.muted; localStorage.setItem('drift-muted', this.muted ? '1' : '0'); this.mix(); return this.muted; }
   // Volumes from 0 to 1. 0.8 overall is the level the game was balanced at.

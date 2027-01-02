@@ -482,12 +482,12 @@ export class Menus {
     const S = this.screen; if (document.body.dataset.screen === 'moving' && k !== 'back') return;
     if (k === 'pause') { if (S === 'paused') this.resume(); return; }
     if (k === 'back') { this.chirp('back'); this.back(); return; }
-    if (k === 'ok') { const f = document.activeElement; if (f?.matches?.('input')) return; const b = f?.closest?.('.screen button') || $(S).querySelector('.btn.main'); b?.click(); return; }
+    if (k === 'ok') { const f = document.activeElement; if (f?.matches?.('input')) return; const root = S === 'cars' && this.free?.shopBoard?.open ? this.free.shopBoard.drawer : $(S); const b = f?.closest?.('button') && root.contains(f) ? f.closest('button') : root.querySelector('.btn.main:not(:disabled), button:not(:disabled)'); b?.click(); return; }
     if (k === 'random') return this.act('random'); if (k === 'rivals' || k === 'laps') return S === 'tracks' ? this.act(k) : undefined;
     if (S === 'records' && (k === 'up' || k === 'down')) return $('times').scrollBy({ top: (k === 'up' ? -1 : 1) * $('times').clientHeight * 0.4, behavior: calm ? 'auto' : 'smooth' });
     if (k === 'less' || k === 'more') { if (S === 'tracks') { const at = GROUPS.indexOf(groupOf(this.playable[this.track])) + (k === 'less' ? -1 : 1); if (GROUPS[at]) this.group(GROUPS[at].id); } return; }
     if (S === 'tracks' && (k === 'up' || k === 'down')) return this.climb(k === 'up' ? -1 : 1);
-    if (S === 'cars' && this.free?.shopBoard?.open && k !== 'back') return;
+    if (S === 'cars' && this.free?.shopBoard?.open && k !== 'back') { const list = [...this.free.shopBoard.drawer.querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent), i = list.indexOf(document.activeElement), n = list[(i + (k === 'up' || k === 'left' ? -1 : 1) + list.length) % list.length]; if (n && n !== document.activeElement) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); this.chirp(); } return; }
     if ((S === 'cars' || S === 'tracks' || S === 'cups') && (k === 'left' || k === 'right')) return this.act(k === 'left' ? 'prev' : 'next');
     if (S === 'atlas' && (k === 'left' || k === 'right')) return this.free.board.step(k === 'left' ? -1 : 1);
     if ((k === 'left' || k === 'right') && this.nudge(document.activeElement, k === 'left' ? -1 : 1)) return;

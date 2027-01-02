@@ -144,7 +144,7 @@ export class Balls {
     if (black.state === 'loose') this.roam(black, cars, dt);
   }
   // Up and down the alley, slowing at each end: where it is t seconds in
-  along(t) { const { T } = this, [a, e] = this.lane, len = e - a, w = (t * this.D.alley.speed) / len, s = a + (0.5 - 0.5 * Math.cos(w * 2)) * len, i = Math.floor(s), f = s - i; return [T.x[i] + (T.x[i + 1] - T.x[i]) * f, T.z[i] + (T.z[i + 1] - T.z[i]) * f, i]; }
+  along(t) { const { T } = this, [a, e] = this.lane, len = Math.max(1, e - a), w = (t * this.D.alley.speed) / len, s = a + (0.5 - 0.5 * Math.cos(w * 2)) * len, i = Math.max(a, Math.min(e - 1, Math.floor(s))), f = s - i; return [T.x[i] + (T.x[i + 1] - T.x[i]) * f, T.z[i] + (T.z[i + 1] - T.z[i]) * f, i]; }
   patrol(b, cars, dt) {
     const { T } = this; this.alleyT += dt; const [x, z, i] = this.along(this.alleyT);
     const go = Math.hypot(x - b.x, z - b.z) < 5; b.vx = go ? (x - b.x) / dt : 0; b.vz = go ? (z - b.z) / dt : 0; if (go) { b.dx += x - b.x; b.dz += z - b.z; } b.x = x; b.z = z; b.y = 0; b.i = i; b.lat = 0; b.by = -1;

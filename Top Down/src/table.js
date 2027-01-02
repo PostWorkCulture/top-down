@@ -288,6 +288,7 @@ export function spills(T, noise, uniforms) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(idx); g.computeVertexNormals();
     const soft = S.surf === 'chalk' || S.surf === 'mud', L = LIQUID[S.look || S.surf], m = new THREE.MeshStandardMaterial({ color: new THREE.Color(...L.c), roughness: L.r, envMapIntensity: 1.1, transparent: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+    m.customProgramCacheKey = () => `spill:${soft ? 'soft' : S.surf === 'milk' ? 'milk' : S.look === 'jam' ? 'jam' : 'liq'}`;
     m.onBeforeCompile = (s) => {
       s.uniforms.uNoise = { value: noise }; s.uniforms.uTime = uniforms.uTime; s.uniforms.uSize = { value: Math.min(S.rx, S.rz) };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vT; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = uv; vWp = position;');

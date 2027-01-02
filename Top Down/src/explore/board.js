@@ -67,7 +67,8 @@ export class Board {
   pin(target) {
     if (!target) return this.clearPin();
     const x = target.garage ? target.px : target.x, z = target.garage ? target.pz : target.z, name = target.pad ? target.J.name : target.name || 'Dropped pin';
-    this.pinned = { x, z, name, id: target.id || target.J?.id || '' };
+    const kind = target.garage ? 'garage:' : target.pad ? 'job:' : target.drop ? 'drop:' : 'jump:', rawId = target.id || target.J?.id || '';
+    this.pinned = { x, z, name, id: rawId ? `${kind}${rawId}` : '' };
     this.pinBar.querySelector('b').textContent = name;
     this.pinBar.classList.add('on'); this.t = 1; this.chart();
   }
